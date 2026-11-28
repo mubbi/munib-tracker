@@ -17,6 +17,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { IconButton } from "@/components/ui/icon-button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { useResponsiveColumns } from "@/components/ui/responsive-grid";
+import { RetryCard } from "@/components/ui/retry-card";
 import { SearchField } from "@/components/ui/search-field";
 import { TvFlatList } from "@/components/ui/tv-flat-list";
 import { TvUndoButton } from "@/components/ui/tv-undo-button";
@@ -104,7 +105,12 @@ export default function ZikrCategoryScreen() {
   const searching = query.trim().length > 0;
   // Cold opens (notification / deep link) never visit /zikr first, so the corpus
   // must be warmed here — zikrByCategory is sync and returns [] until ready.
-  const { ready: corpusReady } = useContentCorpus(ZIKR_CORPUS);
+  const {
+    ready: corpusReady,
+    failed: corpusFailed,
+    error: corpusError,
+    retry: retryCorpus,
+  } = useContentCorpus(ZIKR_CORPUS);
 
   const categoryParam = paramValue(params.category);
   const isKnownCategory = isZikrCategoryId(categoryParam ?? "");
@@ -494,6 +500,9 @@ export default function ZikrCategoryScreen() {
           actionLabel={t("zikr.browseAdhkar")}
           onAction={() => router.replace("/zikr")}
         />
+      ) : corpusFailed ? (
+        // A failed load is never "this set is empty": say why and offer Try again.
+        <RetryCard error={corpusError} onRetry={retryCorpus} />
       ) : !corpusReady ? (
         <ContentState status="loading" skeleton="rows" loadingLabel={t("zikr.loadingAdhkar")} />
       ) : allItems.length === 0 ? (

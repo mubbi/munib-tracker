@@ -11,6 +11,7 @@ import { Spacing } from "@/constants/theme";
 import { createCircle } from "@/lib/circles/api";
 import { useCircleMutation } from "@/lib/circles/hooks";
 import { isTV } from "@/lib/platform/is-tv";
+import { requestFailureMessage } from "@/lib/request-error";
 import { useToast } from "@/providers/toast-provider";
 
 /** "Start a family circle" (NF-3.16) — phone / web only; TV shows the setup note. */
@@ -40,8 +41,8 @@ export function CreateFamilyCard() {
         displayName: displayName.trim() || undefined,
       });
       toast.success(t("family.created"));
-    } catch {
-      toast.error(t("circles.common.offline"));
+    } catch (error) {
+      toast.error(requestFailureMessage(t, error, { fallback: t("uiFeedback.actionFailed") }));
     }
   };
 

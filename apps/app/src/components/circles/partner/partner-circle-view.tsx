@@ -175,6 +175,11 @@ export function PartnerCircleView({ circleId, onLeft }: { circleId: string; onLe
         </Card>
       ) : null}
 
+      {/* Failed signals would read as empty dots — say so instead. */}
+      {signals.isError && !signals.data ? (
+        <CircleRetryCard error={signals.error} onRetry={() => void signals.refetch()} />
+      ) : null}
+
       <PartnerDots
         rows={rows}
         readOnly={tv}
@@ -186,6 +191,7 @@ export function PartnerCircleView({ circleId, onLeft }: { circleId: string; onLe
         <InvitePanel
           circleId={circleId}
           inviteRole="member"
+          shareKind="partner"
           title={t("partnerCircle.invite.title")}
           hint={t("partnerCircle.invite.hint")}
         />

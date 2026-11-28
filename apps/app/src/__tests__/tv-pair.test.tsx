@@ -67,6 +67,19 @@ describe("TV pairing claim (phone)", () => {
     await waitFor(() => expect(claim).toHaveBeenCalledTimes(2));
   });
 
+  it("says the claim needs internet when the request never reached the server", async () => {
+    setMockAuth({ session: { accessToken: "tok" }, isAuthenticated: true, isGuest: false });
+    claim.mockRejectedValueOnce(new TypeError("Network request failed"));
+    await renderWithTheme(<TvPairScreen />);
+    await fireEvent.press(screen.getByRole("button", { name: "Sign in on TV" }));
+    await waitFor(() =>
+      expect(
+        screen.getByText("This feature needs an internet connection. Connect and try again."),
+      ).toBeTruthy(),
+    );
+    expect(screen.queryByText(/Generate a new code on the TV/)).toBeNull();
+  });
+
   it("gives guests one message and no doomed Retry", async () => {
     setMockAuth({ session: { accessToken: "guest" }, isAuthenticated: true, isGuest: true });
     await renderWithTheme(<TvPairScreen />);

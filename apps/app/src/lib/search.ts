@@ -187,27 +187,37 @@ export async function preloadSearchCorpora(): Promise<void> {
   hadithFuse = null;
 }
 
+/**
+ * Sync getters kick off a corpus load and return `[]` meanwhile. On web the
+ * corpus is an async chunk, so an offline fetch can reject — swallow it (the
+ * cache stays empty, so the next search retries) rather than leaving an
+ * unhandled rejection.
+ */
+function warmCorpus(load: () => Promise<unknown>): void {
+  load().catch(() => {});
+}
+
 function loadDuaItems(): DuaItem[] {
   if (duaItemsCache) return duaItemsCache;
-  void ensureDuaItems();
+  warmCorpus(ensureDuaItems);
   return [];
 }
 
 function loadZikrItems(): ZikrItem[] {
   if (zikrItemsCache) return zikrItemsCache;
-  void ensureZikrItems();
+  warmCorpus(ensureZikrItems);
   return [];
 }
 
 function loadDuroodItems(): DurudItem[] {
   if (duroodItemsCache) return duroodItemsCache;
-  void ensureDuroodItems();
+  warmCorpus(ensureDuroodItems);
   return [];
 }
 
 function loadNames(): NameOfAllah[] {
   if (namesCache) return namesCache;
-  void ensureNames();
+  warmCorpus(ensureNames);
   return [];
 }
 function getNamePosition(): Map<string, number> {
@@ -422,16 +432,28 @@ export function createHadithSearch(items: HadithItem[]): FuzzyIndex<HadithItem> 
     return fuse;
   };
 
+  // A bare number ("998") is a hadith-number lookup — deep links such as
+  // `/hadith/bukhari?q=998` (marketing site, evidence links) land on it first.
+  const exactNumber = (query: string): HadithItem[] => {
+    const trimmed = query.trim();
+    if (!/^\d+$/.test(trimmed)) return [];
+    return items.filter((item) => item.number === trimmed);
+  };
+
   return {
     search(query, limit) {
+      const allExact = exactNumber(query);
+      const exact = limit ? allExact.slice(0, limit) : allExact;
       const tokens = tokenize(query).filter((token) => token.length >= MIN_TOKEN_LENGTH);
-      if (tokens.length === 0) return [];
+      if (tokens.length === 0) return exact;
 
-      const fast: HadithItem[] = [];
+      const fast: HadithItem[] = [...exact];
+      const exactIds = new Set(exact.map((item) => item.id));
       for (const doc of docs) {
+        if (limit && fast.length >= limit) break;
+        if (exactIds.has(doc.item.id)) continue;
         if (!tokens.every((token) => doc.haystack.includes(token))) continue;
         fast.push(doc.item);
-        if (limit && fast.length >= limit) break;
       }
       if (fast.length > 0) return fast;
 
@@ -442,7 +464,7 @@ export function createHadithSearch(items: HadithItem[]): FuzzyIndex<HadithItem> 
     },
     count(query) {
       const tokens = tokenize(query).filter((token) => token.length >= MIN_TOKEN_LENGTH);
-      if (tokens.length === 0) return 0;
+      if (tokens.length === 0) return exactNumber(query).length;
       let n = 0;
       for (const doc of docs) {
         if (tokens.every((token) => doc.haystack.includes(token))) n += 1;

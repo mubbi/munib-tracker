@@ -53,7 +53,7 @@ export default function FamilyScreen() {
         ) : circles.isLoading ? (
           <CircleLoading />
         ) : circles.isError ? (
-          <CircleRetryCard onRetry={() => void circles.refetch()} />
+          <CircleRetryCard error={circles.error} onRetry={() => void circles.refetch()} />
         ) : family ? (
           <FamilyDashboard circleId={family.id} />
         ) : (

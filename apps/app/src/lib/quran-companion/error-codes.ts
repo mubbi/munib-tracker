@@ -50,9 +50,13 @@ export function toPracticeErrorCode(
   return fallback;
 }
 
-/** Report a practice failure. Tags only — no ayah text, transcript or audio. */
+/**
+ * Report a practice failure. Tags only — no ayah text, transcript or audio.
+ * User states (cancelled, mic refused) and connectivity failures (offline model
+ * download) are not defects, so they stay out of Sentry.
+ */
 export function reportPracticeError(error: unknown, code: PracticeErrorCode, phase: string): void {
-  if (code === "download-cancelled" || code === "mic-denied") return;
+  if (code === "download-cancelled" || code === "mic-denied" || code === "no-connection") return;
   captureAppException(error instanceof Error ? error : new PracticeError(code), {
     tags: { area: "quran-practice", code, phase },
   });

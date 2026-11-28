@@ -14,6 +14,7 @@ import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { buildHttpsAppUrl } from "@/lib/app-links";
 import { createInvite, type InviteCreated } from "@/lib/circles/api";
 import { useCircleAction } from "@/lib/circles/hooks";
+import { buildInviteShareMessage, type InviteShareKind } from "@/lib/circles/invite-share";
 import { isTV } from "@/lib/platform/is-tv";
 import { formatDisplayDateTime } from "@/lib/time";
 import { useToast } from "@/providers/toast-provider";
@@ -46,11 +47,17 @@ export function inviteJoinUrl(code: string): string {
 export function InvitePanel({
   circleId,
   inviteRole,
+  shareKind,
+  shareTitle,
   title,
   hint,
 }: {
   circleId: string;
   inviteRole: Extract<CircleRole, "parent" | "member" | "admin">;
+  /** Which invite this is — picks the share text that explains the app and what joining means. */
+  shareKind: InviteShareKind;
+  /** Optional name shown in the share text (group khatm title). */
+  shareTitle?: string | null;
   title: string;
   hint: string;
 }) {
@@ -71,16 +78,32 @@ export function InvitePanel({
     }
   };
 
+  const expiresLabel = (expiresAt: string) =>
+    formatDisplayDateTime(
+      new Date(expiresAt),
+      prefs.timeFormat,
+      prefs.locale,
+      location.timeZone,
+      prefs.defaultCalendar,
+    );
+
   const onShare = async () => {
     if (!invite) return;
-    const url = inviteJoinUrl(invite.code);
+    const message = buildInviteShareMessage(
+      {
+        kind: shareKind,
+        code: formatInviteCode(invite.code),
+        url: inviteJoinUrl(invite.code),
+        when: expiresLabel(invite.expiresAt),
+        title: shareTitle,
+      },
+      t,
+    );
     try {
-      await Share.share({
-        message: t("circles.invite.shareMessage", { code: formatInviteCode(invite.code), url }),
-      });
+      await Share.share({ message });
     } catch {
-      // Share sheet unavailable (some web browsers): copy the link instead, and say so.
-      if (await copyText(url)) toast.success(t("common.copied"));
+      // Share sheet unavailable (some web browsers): copy the invite instead, and say so.
+      if (await copyText(message)) toast.success(t("common.copied"));
       else toast.error(t("circles.invite.shareFailed"));
     }
   };
@@ -126,13 +149,7 @@ export function InvitePanel({
             </ThemedText>
             <ThemedText type="caption" themeColor="mutedForeground">
               {t(invite.maxUses > 1 ? "circles.invite.expiresShared" : "circles.invite.expires", {
-                when: formatDisplayDateTime(
-                  new Date(invite.expiresAt),
-                  prefs.timeFormat,
-                  prefs.locale,
-                  location.timeZone,
-                  prefs.defaultCalendar,
-                ),
+                when: expiresLabel(invite.expiresAt),
               })}
             </ThemedText>
             <View style={[styles.actions, { borderColor: colors.border }]}>

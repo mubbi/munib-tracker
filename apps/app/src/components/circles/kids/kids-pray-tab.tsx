@@ -21,6 +21,7 @@ import {
   signalWindow,
 } from "@/lib/circles/family";
 import { circleKeys, useCircleSignals, useFardStatusLog } from "@/lib/circles/hooks";
+import { requestFailureMessage } from "@/lib/request-error";
 import { useToast } from "@/providers/toast-provider";
 
 /** Days of signals the reward bar looks back over. */
@@ -140,7 +141,11 @@ export function ParentPrayTab({ child, circleId }: { child: ChildProfile; circle
       onToggle={(prayer) =>
         void log
           .toggle(child.id, today, prayer)
-          .catch(() => toast.error(t("circles.common.offline")))
+          .catch((error: unknown) =>
+            toast.error(
+              requestFailureMessage(t, error, { fallback: t("uiFeedback.actionFailed") }),
+            ),
+          )
       }
     />
   );

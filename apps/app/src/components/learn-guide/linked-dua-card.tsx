@@ -1,4 +1,5 @@
 import { ReadingCard } from "@/components/content/reading-card";
+import { RetryCard } from "@/components/ui/retry-card";
 import { useContentCorpus } from "@/hooks/use-content-corpus";
 import { DUA_CORPUS, getDuaByIdFrom } from "@/lib/content-loaders";
 import {
@@ -12,13 +13,15 @@ import {
  * ReadingCard (Arabic, transliteration, translation, audio, favorites).
  */
 export function LinkedDuaCard({ duaId, sourceHref }: { duaId: string; sourceHref?: string }) {
-  const { items } = useContentCorpus(DUA_CORPUS);
+  const { items, failed, error, retry } = useContentCorpus(DUA_CORPUS);
   const dua = getDuaByIdFrom(items, duaId);
 
   useEnsureDuaFavoritesLoaded();
   const isFavorite = useIsFavoriteDua(duaId);
   const { toggle } = useDuaFavoritesActions();
 
+  // A failed load is a retry, not a silently missing dua.
+  if (failed) return <RetryCard error={error} onRetry={retry} />;
   if (!dua) return null;
 
   return (

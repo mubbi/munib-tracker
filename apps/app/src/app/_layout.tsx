@@ -9,6 +9,7 @@ import "@/global.css";
 import { setAppVersionInfo } from "@munib-tracker/api-client";
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { AppIconHost } from "@/components/app-icon/app-icon-host";
+import { DeferredInviteHost } from "@/components/app-links/deferred-invite-host";
 import { AppStack } from "@/components/app-stack";
 import { AppVersionGate } from "@/components/app-update/app-version-gate";
 import { MiniPlayerErrorBoundary } from "@/components/audio/mini-player-error-boundary";
@@ -20,7 +21,6 @@ import { FocusLockHost } from "@/components/focus-lock/focus-lock-host";
 import { IdleMount } from "@/components/idle-mount";
 import { LocalePathBootstrap } from "@/components/locale-path-bootstrap";
 import { LockAwareToastHost } from "@/components/lock-aware-toast-host";
-import { OnboardingGate } from "@/components/onboarding-gate";
 import { WebPwaBootstrap } from "@/components/pwa/web-pwa-bootstrap";
 import { RtlLayoutBootstrap } from "@/components/rtl-layout-bootstrap";
 import { TvRemoteBridge } from "@/components/tv/tv-remote-bridge";
@@ -52,13 +52,21 @@ import { preferencesStore } from "@/stores/preferences-store";
 const MiniPlayer = lazy(() =>
   import("@/components/audio/mini-player").then((mod) => ({ default: mod.MiniPlayer })),
 );
+/**
+ * Background helpers mounted above every screen: a chunk that fails to load
+ * (offline web, cold cache) renders nothing instead of throwing into the root
+ * error boundary and replacing the whole app.
+ */
+const renderNothing = () => null;
 const ShareQrWarmup = lazy(() =>
-  import("@/components/share/share-qr-warmup").then((mod) => ({ default: mod.ShareQrWarmup })),
+  import("@/components/share/share-qr-warmup")
+    .then((mod) => ({ default: mod.ShareQrWarmup }))
+    .catch(() => ({ default: renderNothing })),
 );
 const WebReminderAdhanBridge = lazy(() =>
-  import("@/components/notifications/web-reminder-adhan-bridge").then((mod) => ({
-    default: mod.WebReminderAdhanBridge,
-  })),
+  import("@/components/notifications/web-reminder-adhan-bridge")
+    .then((mod) => ({ default: mod.WebReminderAdhanBridge }))
+    .catch(() => ({ default: renderNothing })),
 );
 
 /**
@@ -164,9 +172,13 @@ function RootLayout() {
         <AppApiProvider>
           <MunibThemeProvider>
             <WebLayoutDirectionBridge>
-              {/* Catches render, global JS, and unhandled promise errors; reports to Sentry. */}
+              {/*
+                Last resort for fatal render / global JS errors only. Unhandled promise
+                rejections (e.g. an API call failing offline) are still reported to Sentry
+                by its default handlers, but must never replace the whole app — features
+                show an inline RetryCard and screens have ScreenErrorBoundary.
+              */}
               <Sentry.GlobalErrorBoundary
-                includeUnhandledRejections
                 fallback={({ resetError }) => <ErrorFallback onReset={resetError} />}
               >
                 <AppProviders>
@@ -199,7 +211,6 @@ function RootLayout() {
                                               <LocalePathBootstrap />
                                               <RtlLayoutBootstrap />
                                               <WebPwaBootstrap />
-                                              <OnboardingGate />
                                               {/* Toasts sit BELOW the PIN lock (G-92) and
                                         unmount while it is up. Outside
                                         BlurTargetView so Android can capture a
@@ -211,6 +222,8 @@ function RootLayout() {
                                               <FocusLockHost />
                                               {/* NF-3.16: kids-mode guard, fard share, D34 re-consent. */}
                                               <CirclesHost />
+                                              {/* First launch after installing from an invite / QR: open it. */}
+                                              <DeferredInviteHost />
                                               {/* NF-2.23b: seasonal launcher icon (no-op on web / TV). */}
                                               <AppIconHost />
                                               <DeferredMiniPlayer />

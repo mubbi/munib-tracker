@@ -1164,7 +1164,13 @@
     "locationHighlight3Tv": "Podsjetnici najbolje rade na telefonu",
     "locationHighlight4Tv": "Promijenite grad bilo kada u Postavkama",
     "ctaBodyTv": "Počnite kao gost ili se prijavite skeniranjem QR koda telefonom. Na ovom TV-u sve radi bez interneta.",
-    "finishLater": "Završi kasnije"
+    "finishLater": "Završi kasnije",
+    "pending": {
+      "body": "Dodajte svoju lokaciju i podsjetnike za tačna vremena namaza i aplikaciju prilagođenu vama.",
+      "action": "Završi podešavanje",
+      "barTitle": "Vaše podešavanje je na čekanju",
+      "barBody": "Završite ga za bolje i vama prilagođeno iskustvo."
+    }
   },
   "appearance": {
     "eyebrow": "Postavke",
@@ -3184,7 +3190,9 @@
   },
   "errors": {
     "title": "Nešto je pošlo naopako",
-    "body": "Aplikacija je naišla na neočekivan problem. Vaši sačuvani podaci su sigurni — možete pokušati ponovo."
+    "body": "Aplikacija je naišla na neočekivan problem. Vaši sačuvani podaci su sigurni — možete pokušati ponovo.",
+    "screenTitle": "Nije moguće otvoriti",
+    "screenBody": "Ovaj dio aplikacije naišao je na problem. Vaši sačuvani podaci su sigurni — pokušajte ponovo."
   },
   "notFound": {
     "title": "Stranica nije pronađena",
@@ -3431,7 +3439,12 @@
     "correctTotalConfirmTitle": "Ažurirati ukupno pročitano?",
     "correctTotalConfirmMsg": "Postaviti ukupan zbir hatme na {{count}} ajeta?",
     "correctTotalConfirmMsgPages": "Postaviti ukupan zbir hatme na {{count}} stranica?",
-    "correctTotalConfirmAction": "Ažuriraj ukupno"
+    "correctTotalConfirmAction": "Ažuriraj ukupno",
+    "groupPromo": {
+      "title": "Čitate s drugima?",
+      "body": "Pokrenite grupnu hatmu s porodicom, prijateljima ili džematom. Kur'an se dijeli na dijelove i svako čita svoj dio.",
+      "action": "Isprobajte grupnu hatmu"
+    }
   },
   "hifz": {
     "short": "Hifz",
@@ -10259,14 +10272,23 @@
       "create": "Kreirajte pozivnicu",
       "another": "Novi kod",
       "share": "Podijelite link",
-      "shareMessage": "Pridružite se mom krugu u aplikaciji Munib Tracker s kodom {{code}}: {{url}}",
       "expires": "Vrijedi do {{when}} · može se iskoristiti jednom",
       "error": "Pozivnica se nije mogla kreirati. Pokušajte ponovo.",
       "codeA11y": "Pozivni kod {{code}}",
       "qrA11y": "QR kod za link pozivnice",
       "expiresShared": "Vrijedi do {{when}} · može ga koristiti svako iz vaše grupe",
       "copyCode": "Kopiraj kod",
-      "shareFailed": "Pozivnicu nije moguće podijeliti ili kopirati. Pokušajte ponovo."
+      "shareFailed": "Pozivnicu nije moguće podijeliti ili kopirati. Pokušajte ponovo.",
+      "shareIntro": {
+        "familyParent": "Esselamu alejkum! Napravio/la sam našu porodicu u aplikaciji {{appName}}, besplatnoj islamskoj aplikaciji za namaz, Kur'an i zikr. Pridruži se kao drugi roditelj da zajedno brinemo o profilima djece i njihovom namazu.",
+        "familyMember": "Esselamu alejkum! Pozvan/a si da se pridružiš našoj porodici u aplikaciji {{appName}}, besplatnoj islamskoj aplikaciji za namaz, Kur'an i zikr. Koristit ćeš svoj račun, a tvoj namaz se nikad ne dijeli bez tvog izbora.",
+        "partner": "Esselamu alejkum! Hoćeš li biti moj partner za odgovornost u aplikaciji {{appName}}, besplatnoj islamskoj aplikaciji za namaz, Kur'an i zikr? Podržavat ćemo jedno drugo: svako vidi samo tiho \"gotovo\" kad drugi završi svoj dnevni cilj.",
+        "khatm": "Esselamu alejkum! Pridruži se našoj grupnoj hatmi u aplikaciji {{appName}}, besplatnoj islamskoj aplikaciji za namaz, Kur'an i zikr. Odaberi dio Kur'ana koji ćeš proučiti i zajedno ćemo završiti hatmu. Račun nije potreban.",
+        "khatmNamed": "Esselamu alejkum! Pridruži se našoj grupnoj hatmi \"{{title}}\" u aplikaciji {{appName}}, besplatnoj islamskoj aplikaciji za namaz, Kur'an i zikr. Odaberi dio Kur'ana koji ćeš proučiti i zajedno ćemo završiti hatmu. Račun nije potreban."
+      },
+      "shareLink": "Dodirni da se pridružiš (otvara aplikaciju ili radi u pregledniku): {{url}}",
+      "shareCode": "Ili otvori {{appName}} → {{hub}} → {{join}} i unesi kod {{code}}.",
+      "shareValid": "Ova pozivnica vrijedi do {{when}}."
     },
     "join": {
       "eyebrow": "Pozivnica",
@@ -11822,7 +11844,9 @@
     "availableInAppBody": "Instalirajte Munib Tracker na telefon ili tablet da biste ovo koristili.",
     "numberBetween": "Unesite broj od {{min}} do {{max}}",
     "numberAtMost": "Unesite {{max}} ili manje",
-    "numberAtLeast": "Unesite {{min}} ili više"
+    "numberAtLeast": "Unesite {{min}} ili više",
+    "needsInternet": "Ova funkcija zahtijeva internetsku vezu. Povežite se i pokušajte ponovo.",
+    "serverError": "Došlo je do greške na serveru Munib Tracker. Pokušajte ponovo za trenutak."
   },
   "a11yProgress": {
     "todaySalah": "Današnji namaz",
@@ -11951,5 +11975,18 @@
     "moveLater": "Pomjeri nazad",
     "handleLabel": "Promijeni redoslijed: {{item}}",
     "handleHint": "Prevucite za pomjeranje ili pritisnite strelice gore i dolje"
+  },
+  "openInApp": {
+    "title": "Otvorite ovo u aplikaciji",
+    "body": "Imate li Munib Tracker na ovom telefonu? Link će se otvoriti tamo. Ako nemate, preuzmite ga iz trgovine — aplikacija će nakon instalacije otvoriti ovaj link. Ili nastavite ovdje u pregledniku.",
+    "action": "Otvori u aplikaciji",
+    "continueHere": "Nastavi u pregledniku"
+  },
+  "deferredInvite": {
+    "title": "Došli ste preko pozivnice?",
+    "body": "Ako ste instalirali aplikaciju preko Munib Tracker pozivnice ili QR koda, dodirnite «Zalijepi» da nastavite gdje ste stali. Međuspremnik se čita samo kada dodirnete «Zalijepi».",
+    "paste": "Zalijepi link pozivnice",
+    "notNow": "Ne sada",
+    "notALink": "To nije link pozivnice za Munib Tracker."
   }
 }

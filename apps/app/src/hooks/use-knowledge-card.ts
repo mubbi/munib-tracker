@@ -52,9 +52,12 @@ export function useKnowledgeCard(): {
 
   useEffect(() => {
     let cancelled = false;
-    void pickKnowledgeCard(seed, new Date(), prefs).then((resolved) => {
-      if (!cancelled) setCard(resolved);
-    });
+    // A failed content load (offline web chunk / CDN) keeps the current card.
+    pickKnowledgeCard(seed, new Date(), prefs)
+      .then((resolved) => {
+        if (!cancelled) setCard(resolved);
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };

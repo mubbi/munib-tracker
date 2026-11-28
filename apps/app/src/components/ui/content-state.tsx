@@ -21,8 +21,13 @@ export type ContentStateProps = {
   loadingLabel?: string;
   /** Required for `status="empty"`: what to show and the one next step. */
   empty?: EmptyContent;
-  /** `error` / `offline`: "Couldn't load {object}. {cause}" — defaults to a generic line. */
+  /** `error` / `offline`: "Couldn't load {object}. {cause}" — defaults to a line matched to `error`. */
   errorMessage?: string;
+  /**
+   * `error`: the failure (e.g. `query.error`). Without an `errorMessage` it picks
+   * the needs-internet / Munib Tracker server / generic copy — see `RetryCard`.
+   */
+  error?: unknown;
   retryLabel?: string;
   /** `error` / `offline`: the Try again action. */
   onRetry?: () => void;
@@ -48,6 +53,7 @@ export function ContentState({
   loadingLabel,
   empty,
   errorMessage,
+  error,
   retryLabel,
   onRetry,
   cached = false,
@@ -71,6 +77,7 @@ export function ContentState({
       const card = (
         <RetryCard
           message={errorMessage}
+          error={offline ? undefined : error}
           retryLabel={retryLabel}
           onRetry={onRetry ?? noop}
           offline={offline}

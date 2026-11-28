@@ -57,7 +57,7 @@ export default function PartnerScreen() {
       <View style={styles.stack}>
         {circles.isError ? (
           <CircleRetryCard
-            message={t("partnerCircle.loadError")}
+            error={circles.error}
             retryLabel={t("partnerCircle.retry")}
             onRetry={() => void circles.refetch()}
           />

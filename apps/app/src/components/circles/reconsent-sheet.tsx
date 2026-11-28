@@ -10,6 +10,7 @@ import { Spacing } from "@/constants/theme";
 import { type ChildProfile, confirmChildConsent, deleteChild } from "@/lib/circles/api";
 import { CHILD_CONSENT_POLICY_VERSION, consentDaysLeft } from "@/lib/circles/consent";
 import { useCircleAction } from "@/lib/circles/hooks";
+import { requestFailureMessage } from "@/lib/request-error";
 import { useToast } from "@/providers/toast-provider";
 
 /**
@@ -54,8 +55,8 @@ export function ReconsentSheet({
       await fn();
       toast.success(t(okKey));
       onDone();
-    } catch {
-      toast.error(t("circles.common.offline"));
+    } catch (error) {
+      toast.error(requestFailureMessage(t, error, { fallback: t("uiFeedback.actionFailed") }));
     }
   };
 

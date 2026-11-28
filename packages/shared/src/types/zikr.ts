@@ -35,6 +35,12 @@ export interface ZikrItem {
    */
   prayerTargets?: Partial<Record<AfterSalahPrayer, number>>;
   /**
+   * After-salah only: the "why we recite this" line after specific salah, when
+   * it differs from `virtues` (e.g. the Quls' ×3 reason only after Fajr and
+   * Maghrib). Read through `zikrVirtue(item, prayer)`.
+   */
+  prayerVirtues?: Partial<Record<AfterSalahPrayer, string>>;
+  /**
    * Only weak (da'if) narrations support it: shown with a note, but never
    * required for its set to count as done.
    */
@@ -85,6 +91,11 @@ export interface ZikrSourceHadith {
   reference: string;
   /** Authenticity grade as published with the edition (e.g. "Sahih (Al-Albani)"). */
   grade?: string;
+  /**
+   * After-salah only: the salah this narration is about (e.g. Tirmidhi 3575's
+   * morning/evening ×3 → Fajr and Maghrib). Absent ⇒ shown after every salah.
+   */
+  prayers?: AfterSalahPrayer[];
   arabic: string;
   english: string;
   /** Dataset translations keyed by app locale (ur, id, tr, bn, fr, ru). */

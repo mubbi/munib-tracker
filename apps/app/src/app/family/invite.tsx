@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 
 import { CircleAccountGate } from "@/components/circles/account-gate";
 import { InvitePanel } from "@/components/circles/invite-panel";
+import { CircleRetryCard } from "@/components/circles/query-state";
 import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
 import { ThemedText } from "@/components/themed-text";
@@ -28,6 +29,9 @@ export default function FamilyInviteScreen() {
   const circle = useCircle(auth.isAccount ? circleId : undefined);
   // Only the owner may mint a parent invite (API: owner-only, single-use, ≤ 48 h).
   const canInviteParent = circle.data?.myRole === "owner";
+  // Without the circle we can't tell whether this user may invite a parent —
+  // say why (offline / server) instead of silently hiding that panel.
+  const circleFailed = circle.isError && !circle.data;
 
   return (
     <ScreenLayout
@@ -56,10 +60,14 @@ export default function FamilyInviteScreen() {
         />
       ) : (
         <View style={styles.stack}>
+          {circleFailed ? (
+            <CircleRetryCard error={circle.error} onRetry={() => void circle.refetch()} />
+          ) : null}
           {canInviteParent ? (
             <InvitePanel
               circleId={circleId}
               inviteRole="parent"
+              shareKind="familyParent"
               title={t("family.invite.parentTitle")}
               hint={t("family.invite.parentHint")}
             />
@@ -67,6 +75,7 @@ export default function FamilyInviteScreen() {
           <InvitePanel
             circleId={circleId}
             inviteRole="member"
+            shareKind="familyMember"
             title={t("family.invite.memberTitle")}
             hint={t("family.invite.memberHint")}
           />

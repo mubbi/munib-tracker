@@ -43,6 +43,7 @@ export function useManualSync() {
         else if (outcome === "ok") toast.success(t("sync.done"));
         await refresh();
       })
+      .catch(() => toast.error(t("sync.failed")))
       .finally(() => setSyncing(false));
   }, [refresh, syncNow, t, toast]);
 

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
+import { OpenInAppBanner } from "@/components/app-links/open-in-app-banner";
 import { JoinNearbyButton } from "@/components/circles/nearby/nearby-join-sheet";
 import { ScreenLayout } from "@/components/screen-layout";
 import { TextField } from "@/components/self-review/text-field";
@@ -15,7 +16,9 @@ import { Spacing } from "@/constants/theme";
 import { circleErrorStatus, redeemChildLink } from "@/lib/circles/api";
 import { saveChildSession, useChildSession } from "@/lib/circles/child-session";
 import { goBackOrReplace } from "@/lib/navigation";
+import { nativeAppCandidateOs } from "@/lib/open-in-app";
 import { isTV } from "@/lib/platform/is-tv";
+import { classifyRequestFailure, requestFailureMessage } from "@/lib/request-error";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 
 const LINK_TOKEN_RE = /^mtl_[A-Za-z0-9_-]{16,64}$/;
@@ -33,9 +36,22 @@ export default function KidsLinkScreen() {
   const fromLink = (Array.isArray(params.token) ? params.token[0] : params.token) ?? "";
   const [token, setToken] = useState(fromLink);
   const [status, setStatus] = useState<"idle" | "linking" | "error">("idle");
-  const [errorKey, setErrorKey] = useState("kids.link.error");
+  // Boxed so the message is picked at render (follows a locale switch).
+  const [linkFailure, setLinkFailure] = useState<{ error: unknown } | null>(null);
   const autoRan = useRef(false);
   const valid = LINK_TOKEN_RE.test(token.trim());
+
+  /**
+   * Too many tries → wait; no connection / Munib Tracker server down → say so
+   * (the code may still be fine); any other API answer → the code didn't work;
+   * a non-API failure (e.g. saving the session) → generic retry.
+   */
+  const linkFailureMessage = (error: unknown): string => {
+    const code = circleErrorStatus(error);
+    if (code === 429) return t("kids.link.rateLimited");
+    if (classifyRequestFailure(error) !== "unknown") return requestFailureMessage(t, error);
+    return code === 0 ? t("uiFeedback.actionFailed") : t("kids.link.error");
+  };
 
   const redeem = async (value: string) => {
     setStatus("linking");
@@ -44,14 +60,7 @@ export default function KidsLinkScreen() {
       await saveChildSession(result.childToken, result.child);
       router.replace("/kids");
     } catch (error) {
-      const code = circleErrorStatus(error);
-      setErrorKey(
-        code === 429
-          ? "kids.link.rateLimited"
-          : code === 0
-            ? "circles.common.offline"
-            : "kids.link.error",
-      );
+      setLinkFailure({ error });
       setStatus("error");
     }
   };
@@ -60,6 +69,9 @@ export default function KidsLinkScreen() {
   useEffect(() => {
     if (autoRan.current || !LINK_TOKEN_RE.test(fromLink)) return;
     autoRan.current = true;
+    // A phone browser that the QR opened instead of the app must not spend the
+    // one-time token: the child picks "Open in the app" (or links here) first.
+    if (nativeAppCandidateOs()) return;
     void redeem(fromLink);
   }, [fromLink]);
 
@@ -80,33 +92,38 @@ export default function KidsLinkScreen() {
             <Button label={t("kids.link.open")} onPress={() => router.replace("/kids")} />
           </Card>
         ) : (
-          <Card style={styles.gap}>
-            <ThemedText type="small" themeColor="mutedForeground">
-              {t("kids.link.howTo")}
-            </ThemedText>
-            <TextField
-              label={t("kids.link.tokenLabel")}
-              value={token}
-              onChangeText={setToken}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            {status === "error" ? (
-              <ThemedText type="small" themeColor="mutedForeground">
-                {t(errorKey)}
-              </ThemedText>
+          <>
+            {LINK_TOKEN_RE.test(fromLink) && status === "idle" ? (
+              <OpenInAppBanner path={`/kids/link?token=${encodeURIComponent(fromLink)}`} />
             ) : null}
-            <Button
-              label={status === "linking" ? t("circles.common.working") : t("kids.link.cta")}
-              disabled={!valid || status === "linking"}
-              onPress={() => void redeem(token)}
-            />
-            {/* NF-3.25: find the parent's phone over Bluetooth; the parent approves (D42). */}
-            <JoinNearbyButton purpose="child_link" />
-            <ThemedText type="caption" themeColor="mutedForeground">
-              {t("kids.link.privacy")}
-            </ThemedText>
-          </Card>
+            <Card style={styles.gap}>
+              <ThemedText type="small" themeColor="mutedForeground">
+                {t("kids.link.howTo")}
+              </ThemedText>
+              <TextField
+                label={t("kids.link.tokenLabel")}
+                value={token}
+                onChangeText={setToken}
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+              {status === "error" ? (
+                <ThemedText type="small" themeColor="mutedForeground">
+                  {linkFailureMessage(linkFailure?.error)}
+                </ThemedText>
+              ) : null}
+              <Button
+                label={status === "linking" ? t("circles.common.working") : t("kids.link.cta")}
+                disabled={!valid || status === "linking"}
+                onPress={() => void redeem(token)}
+              />
+              {/* NF-3.25: find the parent's phone over Bluetooth; the parent approves (D42). */}
+              <JoinNearbyButton purpose="child_link" />
+              <ThemedText type="caption" themeColor="mutedForeground">
+                {t("kids.link.privacy")}
+              </ThemedText>
+            </Card>
+          </>
         )}
       </View>
     </ScreenLayout>

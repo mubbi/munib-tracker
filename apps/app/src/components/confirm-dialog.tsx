@@ -10,6 +10,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { TextField } from "@/components/ui/text-field";
 import { Spacing } from "@/constants/theme";
 import { isTV } from "@/lib/platform/is-tv";
+import { classifyRequestFailure, requestFailureMessage } from "@/lib/request-error";
 
 type ConfirmDialogProps = {
   visible: boolean;
@@ -49,7 +50,11 @@ type ConfirmDialogProps = {
   confirmWord?: string;
   /** Overrides the "Type {{word}} to confirm" field label. */
   confirmWordLabel?: string;
-  /** Inline error shown when an async `onConfirm` rejects. Defaults to a generic retry line. */
+  /**
+   * Inline error shown when an async `onConfirm` rejects. Defaults to a generic
+   * retry line. A lost connection / Munib Tracker server failure always reads
+   * the needs-internet / server line instead (the title already says what failed).
+   */
   errorMessage?: string;
   /**
    * Control to focus after closing. Optional: the sheet already returns focus
@@ -87,7 +92,8 @@ export function ConfirmDialog({
   const { t } = useTranslation();
   const tv = isTV();
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  // The rejection reason, boxed so a falsy reason still counts as a failure.
+  const [failure, setFailure] = useState<{ error: unknown } | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
   const [typed, setTyped] = useState("");
   const mounted = useRef(true);
@@ -104,7 +110,7 @@ export function ConfirmDialog({
     if (!visible) return;
     setAcknowledged(false);
     setTyped("");
-    setFailed(false);
+    setFailure(null);
     setPending(false);
   }, [visible]);
 
@@ -119,14 +125,14 @@ export function ConfirmDialog({
 
   const handleConfirm = () => {
     if (working || confirmBlocked) return;
-    setFailed(false);
+    setFailure(null);
     let result: unknown;
     try {
       result = onConfirm();
     } catch (error) {
       // Show the inline failure, but keep the error visible to the global
       // handler / Sentry exactly as before.
-      setFailed(true);
+      setFailure({ error });
       throw error;
     }
     if (!isPromiseLike(result)) {
@@ -140,10 +146,10 @@ export function ConfirmDialog({
         setPending(false);
         onClose();
       },
-      () => {
+      (error: unknown) => {
         if (!mounted.current) return;
         setPending(false);
-        setFailed(true);
+        setFailure({ error });
       },
     );
   };
@@ -184,8 +190,12 @@ export function ConfirmDialog({
           placeholder={confirmWord}
         />
       ) : null}
-      {failed ? (
-        <Callout tone="danger">{errorMessage ?? t("uiFeedback.actionFailed")}</Callout>
+      {failure ? (
+        <Callout tone="danger">
+          {classifyRequestFailure(failure.error) === "unknown"
+            ? (errorMessage ?? t("uiFeedback.actionFailed"))
+            : requestFailureMessage(t, failure.error)}
+        </Callout>
       ) : null}
       <View style={styles.actions}>
         <Button

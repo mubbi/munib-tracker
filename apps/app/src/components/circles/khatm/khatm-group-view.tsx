@@ -31,6 +31,7 @@ import {
 } from "@/lib/circles/hooks";
 import {
   assignmentModeHintKey,
+  classifyKhatmError,
   currentKhatm,
   deadlineState,
   isKhatmManager,
@@ -178,8 +179,8 @@ export function KhatmGroupView({
     try {
       await patch.mutateAsync({ deadline: addDays(base, EXTEND_DAYS) });
       toast.success(t("khatmGroups.deadline.extended"));
-    } catch {
-      toast.error(t("khatmGroups.error.unknown"));
+    } catch (error) {
+      toast.error(t(khatmErrorKey(classifyKhatmError(error))));
     }
   };
 
@@ -187,16 +188,16 @@ export function KhatmGroupView({
     try {
       await patch.mutateAsync({ openRemainingParts: true });
       toast.success(t("khatmGroups.deadline.opened"));
-    } catch {
-      toast.error(t("khatmGroups.error.unknown"));
+    } catch (error) {
+      toast.error(t(khatmErrorKey(classifyKhatmError(error))));
     }
   };
 
   const startRound = async () => {
     try {
       await nextRound.mutateAsync();
-    } catch {
-      toast.error(t("khatmGroups.error.unknown"));
+    } catch (error) {
+      toast.error(t(khatmErrorKey(classifyKhatmError(error))));
     }
   };
 
@@ -410,6 +411,8 @@ export function KhatmGroupView({
         <InvitePanel
           circleId={circleId}
           inviteRole="member"
+          shareKind="khatm"
+          shareTitle={detail?.title}
           title={t("khatmGroups.invite.title")}
           hint={t("khatmGroups.invite.hint")}
         />

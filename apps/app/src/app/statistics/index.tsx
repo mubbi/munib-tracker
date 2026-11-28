@@ -167,7 +167,12 @@ export default function StatisticsScreen() {
   const dawn = useCategoryHue("dawn");
   // The corpus maps stored zikr ids to their set — memos below must recompute
   // once it lands, or a cold open shows every adhkar set as empty.
-  const { ready: corpusReady } = useContentCorpus(ZIKR_CORPUS);
+  const {
+    ready: corpusReady,
+    failed: corpusFailed,
+    error: corpusError,
+    retry: retryCorpus,
+  } = useContentCorpus(ZIKR_CORPUS);
 
   const locale = i18n.language?.split("-")[0];
   const formatCount = useCallback((value: number) => value.toLocaleString(locale), [locale]);
@@ -686,7 +691,12 @@ export default function StatisticsScreen() {
         ]}
       />
     ) : null;
-  const adhkarBlock = hasAdhkarHistory ? (
+  // A failed corpus load hides the per-set history — say so instead of dropping the block.
+  const adhkarBlock = corpusFailed ? (
+    <View style={styles.block}>
+      <RetryCard error={corpusError} onRetry={retryCorpus} />
+    </View>
+  ) : hasAdhkarHistory ? (
     <View style={styles.block}>
       <BlockTitle
         title={t("statistics.adhkarBySet")}

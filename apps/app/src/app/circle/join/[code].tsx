@@ -1,14 +1,17 @@
 import {
   CIRCLE_LIMITS,
+  circleJoinPath,
   formatInviteCode,
   isValidInviteCode,
   normalizeInviteCode,
 } from "@munib-tracker/shared/circles";
 import { type Href, useLocalSearchParams, useRouter } from "expo-router";
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
+import { OpenInAppBanner } from "@/components/app-links/open-in-app-banner";
 import { CircleAccountGate } from "@/components/circles/account-gate";
 import { CircleCodeEntry } from "@/components/circles/code-entry";
 import { CircleLoading, CircleRetryCard } from "@/components/circles/query-state";
@@ -25,6 +28,7 @@ import { circleErrorStatus, joinCircle } from "@/lib/circles/api";
 import { canUseCircleType, circleHomeHref } from "@/lib/circles/family";
 import { useCircleAuth, useCircleMutation, useInvitePreview } from "@/lib/circles/hooks";
 import { goBackOrReplace } from "@/lib/navigation";
+import { requestFailureMessage } from "@/lib/request-error";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { useAuth } from "@/providers/auth-provider";
 import { useToast } from "@/providers/toast-provider";
@@ -34,12 +38,19 @@ function isGone(status: number): boolean {
   return status === 404 || status === 410;
 }
 
-function errorKey(status: number): string {
+/** Invite-specific copy for a known status; `null` when the cause is generic. */
+function errorKey(status: number): string | null {
   if (isGone(status)) return "circles.join.invalid";
   if (status === 429) return "circles.join.rateLimited";
   if (status === 409) return "circles.join.full";
   if (status === 403) return "circles.join.forbidden";
-  return "circles.common.offline";
+  return null;
+}
+
+/** Invite copy when the status says what went wrong, else needs-internet / server / offline. */
+function joinFailureMessage(t: TFunction, error: unknown): string {
+  const key = errorKey(circleErrorStatus(error));
+  return key ? t(key) : requestFailureMessage(t, error, { fallback: t("circles.common.offline") });
 }
 
 /**
@@ -76,7 +87,7 @@ export default function CircleJoinScreen() {
       toast.success(t("circles.join.joined"));
       router.replace(circleHomeHref(circle) as Href);
     } catch (error) {
-      toast.error(t(errorKey(circleErrorStatus(error))));
+      toast.error(joinFailureMessage(t, error));
     }
   };
 
@@ -89,6 +100,7 @@ export default function CircleJoinScreen() {
     >
       <Seo path="/circle/join" index={false} />
       <View style={styles.stack}>
+        {valid ? <OpenInAppBanner path={`/${circleJoinPath(code)}`} /> : null}
         {!valid || (preview.isError && isGone(circleErrorStatus(preview.error))) ? (
           // A bad, expired or used code is not a dead end: say so and offer the code field.
           <Card style={styles.gap}>
@@ -107,7 +119,8 @@ export default function CircleJoinScreen() {
           <CircleLoading />
         ) : preview.isError || !data ? (
           <CircleRetryCard
-            message={t(errorKey(circleErrorStatus(preview.error)))}
+            message={joinFailureMessage(t, preview.error)}
+            error={preview.error}
             onRetry={() => void preview.refetch()}
           />
         ) : (

@@ -1,5 +1,6 @@
 import { ZIKR_CATEGORY_IDS } from "@munib-tracker/shared/constants";
 
+import * as contentLoaders from "@/lib/content-loaders";
 import { ensureZikrCorpus, getZikrById, zikrByCategory, zikrCategories } from "@/lib/zikr";
 
 // jest.setup.ts warms the zikr corpus synchronously.
@@ -31,6 +32,33 @@ describe("zikr corpus accessors", () => {
       expect(category.count).toBe(zikrByCategory(category.id).length);
       expect(category.label).toBeTruthy();
       expect(category.icon).toBeDefined();
+    }
+  });
+});
+
+describe("cold corpus load failure", () => {
+  it("swallows a failed warm-up from a sync getter and retries on the next call", async () => {
+    const [first] = await ensureZikrCorpus();
+    const loadZikrItems = jest
+      .spyOn(contentLoaders, "loadZikrItems")
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce([first]);
+    const unhandled = jest.fn();
+    process.on("unhandledRejection", unhandled);
+    try {
+      await jest.isolateModulesAsync(async () => {
+        // A cold copy: the setup-warmed instance already holds the corpus.
+        const cold = jest.requireActual<typeof import("@/lib/zikr")>("@/lib/zikr");
+        expect(cold.zikrByCategory(first.categoryId)).toEqual([]);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await expect(cold.ensureZikrCorpus()).resolves.toEqual([first]);
+        expect(cold.getZikrById(first.id)).toEqual(first);
+      });
+      expect(loadZikrItems).toHaveBeenCalledTimes(2);
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off("unhandledRejection", unhandled);
+      loadZikrItems.mockRestore();
     }
   });
 });

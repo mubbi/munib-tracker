@@ -28,9 +28,12 @@ export function TakbirWording({ rules }: { rules: MadhhabRules | null }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let active = true;
-    void ensureZikrCorpus().then(() => {
-      if (active) setReady(true);
-    });
+    // A failed chunk load (offline web) just keeps the described wording below.
+    ensureZikrCorpus()
+      .then(() => {
+        if (active) setReady(true);
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };

@@ -16,6 +16,7 @@ import { Spacing } from "@/constants/theme";
 import { useFormatCalendarDate } from "@/hooks/use-calendar-format";
 import { listContentReports } from "@/lib/content-report-api";
 import { isTV } from "@/lib/platform/is-tv";
+import { classifyRequestFailure, requestFailureMessage } from "@/lib/request-error";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -33,7 +34,8 @@ export default function MyReportsScreen() {
   const { formatDate } = useFormatCalendarDate();
   const [items, setItems] = useState<ContentReportSummary[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  /** The failed load (null while none) — picks the needs-internet / server line. */
+  const [error, setError] = useState<unknown>(null);
   const tv = isTV();
   /**
    * G-93: every card opens the full report (description is clamped in the list).
@@ -47,12 +49,12 @@ export default function MyReportsScreen() {
       return;
     }
     setLoading(true);
-    setError(false);
+    setError(null);
     try {
       const response = await listContentReports(session.accessToken);
       setItems(response.items);
-    } catch {
-      setError(true);
+    } catch (loadError) {
+      setError(loadError ?? new Error("listContentReports failed"));
     } finally {
       setLoading(false);
     }
@@ -84,6 +86,12 @@ export default function MyReportsScreen() {
         <EmptyState
           icon={{ ios: "wifi.slash", android: "cloud_off", web: "cloud_off" }}
           title={t("contentReport.loadFailed")}
+          // Say why when we know (no connection / server trouble); the title already says what.
+          description={
+            classifyRequestFailure(error) === "unknown"
+              ? undefined
+              : requestFailureMessage(t, error)
+          }
           actionLabel={t("common.tryAgain")}
           onAction={() => void load()}
         />

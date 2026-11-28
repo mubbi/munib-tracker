@@ -41,7 +41,7 @@ import { routeMetadata } from "@/lib/seo/route-metadata";
 import { articleSchema } from "@/lib/seo/structured-data";
 import { formatReadingShare } from "@/lib/share";
 import { ensureZikrCorpus, getZikrById } from "@/lib/zikr";
-import { getZikrCountFromMap, isZikrItemDone, zikrTarget } from "@/lib/zikr-count-key";
+import { getZikrCountFromMap, isZikrItemDone, zikrTarget, zikrVirtue } from "@/lib/zikr-count-key";
 import { zikrQuranHref, zikrQuranRanges } from "@/lib/zikr-quran";
 import { recordContinueActivity } from "@/stores/continue-store";
 import { useFavoriteZikrIds, usePreferencesActions } from "@/stores/preferences-store";
@@ -308,23 +308,25 @@ export default function ZikrDetailScreen() {
   );
 
   const sourceHref = `/zikr/detail/${item.id}`;
+  // After-salah: the reason for this salah (the Quls' ×3 only after Fajr/Maghrib).
+  const virtue = zikrVirtue(item, afterSalahPrayer);
   const readingBody = (
     <Stagger>
       {!showSideFilters ? <ScriptureReadingFilters /> : null}
       {quranRanges ? (
         <>
           <QuranAyahRangeCards ranges={quranRanges} sourceHref={sourceHref} shareCard={shareCard} />
-          {item.virtues ? (
+          {virtue ? (
             <Card>
               <ThemedText type="small" themeColor="mutedForeground">
-                {item.virtues}
+                {virtue}
               </ThemedText>
             </Card>
           ) : null}
         </>
       ) : (
         <ReadingCard
-          item={item}
+          item={virtue === item.virtues ? item : { ...item, virtues: virtue }}
           shareCard={shareCard}
           sourceHref={sourceHref}
           enableContextMenu={!tv}
@@ -349,7 +351,7 @@ export default function ZikrDetailScreen() {
       {/* Wide web / tablets: progress + actions move into the aside beside the text. */}
       {showSideFilters ? null : progressCard}
       {showSideFilters ? null : actionButtons}
-      <ZikrHadithContext key="why" item={item} showVirtue={false} />
+      <ZikrHadithContext key="why" item={item} prayer={afterSalahPrayer} showVirtue={false} />
     </Stagger>
   );
 

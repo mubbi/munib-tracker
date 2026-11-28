@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { claimTvPairing } from "@/api/endpoints";
+import { OpenInAppBanner } from "@/components/app-links/open-in-app-banner";
 import { SocialLoginButtons } from "@/components/auth/social-login-buttons";
 import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
@@ -14,6 +15,7 @@ import { Spacing } from "@/constants/theme";
 import { useLargeScreenLayout } from "@/hooks/use-large-screen-layout";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
+import { requestFailureMessage } from "@/lib/request-error";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -55,9 +57,10 @@ export default function TvPairScreen() {
     try {
       await claimTvPairing(session.accessToken, code);
       setStatus("done");
-    } catch {
+    } catch (claimError) {
       claimedRef.current = false;
-      setError(t("tv.qrClaimError"));
+      // Offline / server trouble says so; anything else keeps the "new code" advice.
+      setError(requestFailureMessage(t, claimError, { fallback: t("tv.qrClaimError") }));
       setStatus("error");
     }
   }, [code, session?.accessToken, isGuest, t]);
@@ -100,6 +103,9 @@ export default function TvPairScreen() {
       />
 
       <View style={styles.body}>
+        {code && status !== "done" ? (
+          <OpenInAppBanner path={`/tv-pair?code=${encodeURIComponent(code)}`} />
+        ) : null}
         {!code ? (
           <EmptyState
             icon={{ ios: "qrcode.viewfinder", android: "qr_code_scanner", web: "qr_code_scanner" }}

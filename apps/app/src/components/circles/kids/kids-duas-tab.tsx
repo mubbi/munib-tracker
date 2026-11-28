@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
-import { CircleLoading } from "@/components/circles/query-state";
+import { CircleLoading, CircleRetryCard } from "@/components/circles/query-state";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -33,6 +33,18 @@ export function KidsDuasTab() {
     [ready, duas.items, adhkar.items],
   );
 
+  // A failed load is a retry, never an empty tab.
+  if (duas.failed || adhkar.failed) {
+    return (
+      <CircleRetryCard
+        error={duas.failed ? duas.error : adhkar.error}
+        onRetry={() => {
+          if (duas.failed) duas.retry();
+          if (adhkar.failed) adhkar.retry();
+        }}
+      />
+    );
+  }
   if (!items) return <CircleLoading />;
 
   return (

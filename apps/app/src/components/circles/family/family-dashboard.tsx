@@ -39,6 +39,7 @@ import {
 } from "@/lib/circles/hooks";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
+import { requestFailureMessage } from "@/lib/request-error";
 import { useToast } from "@/providers/toast-provider";
 
 type MemberDays = Map<string, Map<string, MemberDay>>;
@@ -60,7 +61,9 @@ export function FamilyDashboard({ circleId }: { circleId: string }) {
 
   if (detail.isLoading) return <CircleLoading />;
   if (detail.isError || !detail.data) {
-    return <CircleRetryCard onRetry={() => void detail.refetch()} />;
+    return (
+      <CircleRetryCard error={detail.error ?? undefined} onRetry={() => void detail.refetch()} />
+    );
   }
 
   const members = detail.data.members;
@@ -69,6 +72,10 @@ export function FamilyDashboard({ circleId }: { circleId: string }) {
 
   return (
     <View style={styles.stack}>
+      {/* Failed signals would read as "nothing logged" dots — say so instead. */}
+      {signals.isError && !signals.data ? (
+        <CircleRetryCard error={signals.error} onRetry={() => void signals.refetch()} />
+      ) : null}
       {parent ? (
         <FamilyChildrenSection circleId={circleId} today={today} window={window} index={index} />
       ) : null}
@@ -115,15 +122,20 @@ function FamilyChildrenSection({
   const onToggle = async (memberId: string, prayer: FardPrayer) => {
     try {
       await logFard.toggle(memberId, today, prayer);
-    } catch {
-      toast.error(t("circles.common.offline"));
+    } catch (error) {
+      toast.error(requestFailureMessage(t, error, { fallback: t("uiFeedback.actionFailed") }));
     }
   };
 
   return (
     <>
       <SectionHeader title={t("family.childrenTitle")} />
-      {list.length === 0 ? (
+      {children.isLoading ? (
+        <CircleLoading />
+      ) : children.isError && !children.data ? (
+        // A failed read is never "No children yet".
+        <CircleRetryCard error={children.error} onRetry={() => void children.refetch()} />
+      ) : list.length === 0 ? (
         <Card>
           <ThemedText type="small" themeColor="mutedForeground">
             {t("family.noChildren")}
@@ -178,8 +190,8 @@ function ShareMineCard({ circleId, me }: { circleId: string; me: CircleMember })
   const onShare = async (on: boolean) => {
     try {
       await share.mutateAsync(on);
-    } catch {
-      toast.error(t("circles.common.offline"));
+    } catch (error) {
+      toast.error(requestFailureMessage(t, error, { fallback: t("uiFeedback.actionFailed") }));
     }
   };
 
@@ -233,7 +245,6 @@ function LeaveFamilyButton({ circleId, role }: { circleId: string; role: CircleR
         message={owner ? t("family.deleteConfirmBody") : t("family.leaveConfirmBody")}
         confirmLabel={owner ? t("family.delete") : t("family.leave")}
         destructive
-        errorMessage={t("circles.common.offline")}
         onConfirm={onConfirm}
         onClose={() => setConfirm(false)}
       />

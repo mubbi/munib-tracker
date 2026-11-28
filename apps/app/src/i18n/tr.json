@@ -1152,7 +1152,13 @@
     "locationHighlight3Tv": "Hatırlatmalar telefonda en iyi çalışır",
     "locationHighlight4Tv": "Şehri istediğiniz zaman Ayarlar'dan değiştirin",
     "ctaBodyTv": "Misafir olarak başlayın veya telefonunuzla QR kodunu tarayarak giriş yapın. Bu TV'de her şey çevrimdışı çalışır.",
-    "finishLater": "Sonra bitir"
+    "finishLater": "Sonra bitir",
+    "pending": {
+      "body": "Doğru namaz vakitleri ve size göre uyarlanmış bir uygulama için konumunuzu ve hatırlatıcılarınızı ekleyin.",
+      "action": "Kurulumu tamamla",
+      "barTitle": "Kurulumunuz bekliyor",
+      "barBody": "Daha iyi ve size özel bir deneyim için tamamlayın."
+    }
   },
   "appearance": {
     "eyebrow": "Ayarlar",
@@ -3164,7 +3170,9 @@
   },
   "errors": {
     "title": "Bir şeyler ters gitti",
-    "body": "Uygulama beklenmedik bir sorunla karşılaştı. Kayıtlı verileriniz güvende — tekrar deneyebilirsiniz."
+    "body": "Uygulama beklenmedik bir sorunla karşılaştı. Kayıtlı verileriniz güvende — tekrar deneyebilirsiniz.",
+    "screenTitle": "Bu açılamadı",
+    "screenBody": "Uygulamanın bu bölümünde bir sorun oluştu. Kaydettiğiniz veriler güvende — tekrar deneyin."
   },
   "notFound": {
     "title": "Sayfa bulunamadı",
@@ -3411,7 +3419,12 @@
     "correctTotalConfirmTitle": "Okunan toplam güncellensin mi?",
     "correctTotalConfirmMsg": "Hatim toplamı {{count}} ayet olsun mu?",
     "correctTotalConfirmMsgPages": "Hatim toplamı {{count}} sayfa olsun mu?",
-    "correctTotalConfirmAction": "Toplamı güncelle"
+    "correctTotalConfirmAction": "Toplamı güncelle",
+    "groupPromo": {
+      "title": "Başkalarıyla mı okuyorsunuz?",
+      "body": "Ailenizle, arkadaşlarınızla ya da cami cemaatinizle bir grup hatmi başlatın. Kur'an bölümlere ayrılır ve herkes kendi payını okur.",
+      "action": "Grup hatmini deneyin"
+    }
   },
   "hifz": {
     "short": "Hıfz",
@@ -10208,14 +10221,23 @@
       "create": "Davet oluştur",
       "another": "Yeni kod",
       "share": "Bağlantıyı paylaş",
-      "shareMessage": "Munib Tracker'da {{code}} koduyla halkama katıl: {{url}}",
       "expires": "{{when}} tarihine kadar geçerli · bir kez kullanılabilir",
       "error": "Davet oluşturulamadı. Lütfen tekrar deneyin.",
       "codeA11y": "Davet kodu {{code}}",
       "qrA11y": "Davet bağlantısının QR kodu",
       "expiresShared": "{{when}} tarihine kadar geçerli · grubunuzdaki herkes kullanabilir",
       "copyCode": "Kodu kopyala",
-      "shareFailed": "Davet paylaşılamadı veya kopyalanamadı. Lütfen tekrar deneyin."
+      "shareFailed": "Davet paylaşılamadı veya kopyalanamadı. Lütfen tekrar deneyin.",
+      "shareIntro": {
+        "familyParent": "Esselâmu aleyküm! Ailemizi {{appName}} üzerinde kurdum; namaz, Kur'an ve zikir için ücretsiz bir İslami uygulama. Diğer ebeveyn olarak katıl, çocukların profillerine ve namazlarına birlikte göz kulak olalım.",
+        "familyMember": "Esselâmu aleyküm! {{appName}} üzerindeki ailemize katılmaya davetlisin; namaz, Kur'an ve zikir için ücretsiz bir İslami uygulama. Kendi hesabını kullanacaksın ve kendi namazın sen istemedikçe asla paylaşılmaz.",
+        "partner": "Esselâmu aleyküm! {{appName}} üzerinde hesap verme ortağım olur musun? Namaz, Kur'an ve zikir için ücretsiz bir İslami uygulama. Birbirimizi motive edeceğiz: diğeri günlük hedefini bitirdiğinde her birimiz yalnızca sessiz bir \"tamam\" görür.",
+        "khatm": "Esselâmu aleyküm! {{appName}} üzerindeki grup hatmimize katıl; namaz, Kur'an ve zikir için ücretsiz bir İslami uygulama. Okumak için Kur'an'dan bir bölüm seç, hatmi birlikte tamamlayalım. Hesap gerekmez.",
+        "khatmNamed": "Esselâmu aleyküm! {{appName}} üzerindeki \"{{title}}\" grup hatmimize katıl; namaz, Kur'an ve zikir için ücretsiz bir İslami uygulama. Okumak için Kur'an'dan bir bölüm seç, hatmi birlikte tamamlayalım. Hesap gerekmez."
+      },
+      "shareLink": "Katılmak için dokun (uygulamayı açar veya tarayıcıda çalışır): {{url}}",
+      "shareCode": "Ya da {{appName}} → {{hub}} → {{join}} yolunu izleyip {{code}} kodunu gir.",
+      "shareValid": "Bu davet {{when}} tarihine kadar geçerlidir."
     },
     "join": {
       "eyebrow": "Davet",
@@ -11755,7 +11777,9 @@
     "availableInAppBody": "Bunu kullanmak için Munib Tracker'ı telefonunuza veya tabletinize yükleyin.",
     "numberBetween": "{{min}} ile {{max}} arasında bir sayı girin",
     "numberAtMost": "{{max}} veya daha az girin",
-    "numberAtLeast": "{{min}} veya daha fazla girin"
+    "numberAtLeast": "{{min}} veya daha fazla girin",
+    "needsInternet": "Bu özellik internet bağlantısı gerektirir. Bağlanıp tekrar deneyin.",
+    "serverError": "Munib Tracker sunucusunda bir sorun oluştu. Lütfen birazdan tekrar deneyin."
   },
   "a11yProgress": {
     "todaySalah": "Bugünkü namaz",
@@ -11884,5 +11908,18 @@
     "moveLater": "Sona taşı",
     "handleLabel": "{{item}} sırasını değiştir",
     "handleHint": "Taşımak için sürükleyin veya yukarı ve aşağı ok tuşlarına basın"
+  },
+  "openInApp": {
+    "title": "Bunu uygulamada açın",
+    "body": "Bu telefonda Munib Tracker var mı? Bağlantı orada açılır. Yoksa mağazadan indirin — uygulama kurulumdan sonra bu bağlantıyı açar. Ya da burada tarayıcıda devam edin.",
+    "action": "Uygulamada aç",
+    "continueHere": "Tarayıcıda devam edin"
+  },
+  "deferredInvite": {
+    "title": "Bir davetten mi geldiniz?",
+    "body": "Uygulamayı bir Munib Tracker davetinden veya QR kodundan yüklediyseniz, kaldığınız yerden devam etmek için «Yapıştır»a dokunun. Pano yalnızca «Yapıştır»a dokunduğunuzda okunur.",
+    "paste": "Davet bağlantısını yapıştır",
+    "notNow": "Şimdi değil",
+    "notALink": "Bu bir Munib Tracker davet bağlantısı değil."
   }
 }

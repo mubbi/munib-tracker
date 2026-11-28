@@ -252,6 +252,43 @@ describe("createHadithSearch", () => {
     expect(index.search("intentions").map((h) => h.id)).toEqual(["bukhari:1"]);
     expect(index.search("belief").map((h) => h.id)).toEqual(["bukhari:2"]);
   });
+
+  it("puts the exact hadith number first for a bare-number query", () => {
+    const items = ["1", "46", "146", "460"].map((n) =>
+      buildHadithItem({
+        id: `bukhari:${n}`,
+        number: n,
+        reference: `Sahih al-Bukhari ${n}`,
+        english: n === "1" ? "Narrated 46 people" : "Text",
+      }),
+    );
+    const index = createHadithSearch(items);
+    expect(index.search("46")[0]?.id).toBe("bukhari:46");
+    // Single digits are below the token minimum but still look up the number.
+    expect(index.search("1").map((h) => h.id)).toEqual(["bukhari:1"]);
+    expect(index.count("1")).toBe(1);
+  });
+
+  it("honours the limit for bare-number lookups", () => {
+    const items = ["46", "46", "146"].map((n, i) =>
+      buildHadithItem({ id: `bukhari:${n}-${i}`, number: n, reference: `Sahih al-Bukhari ${n}` }),
+    );
+    const index = createHadithSearch(items);
+    // Exact matches fill the limit before any substring match.
+    expect(index.search("46", 1).map((h) => h.id)).toEqual(["bukhari:46-0"]);
+    expect(index.search("46", 2).map((h) => h.id)).toEqual(["bukhari:46-0", "bukhari:46-1"]);
+    expect(index.search("46").map((h) => h.id)).toEqual([
+      "bukhari:46-0",
+      "bukhari:46-1",
+      "bukhari:146-2",
+    ]);
+    // Below the token minimum: exact number only, capped by the limit.
+    const single = createHadithSearch(
+      ["7", "7"].map((n, i) => buildHadithItem({ id: `m:${i}`, number: n })),
+    );
+    expect(single.search("7", 1)).toHaveLength(1);
+    expect(single.count("x")).toBe(0);
+  });
 });
 
 describe("createDuaSearch", () => {
@@ -464,5 +501,49 @@ describe("ayah index lifecycle", () => {
     await ensureAyahFuse();
     clearAyahIndex();
     expect(isAyahIndexReady()).toBe(false);
+  });
+});
+
+describe("cold corpus loads", () => {
+  it("swallows a failed corpus chunk and recovers on the next preload", async () => {
+    const corpora = jest.requireActual<typeof import("@/lib/search-corpora-test-loader")>(
+      "@/lib/search-corpora-test-loader",
+    );
+    let failing = true;
+    const loader =
+      <T>(items: () => T[]) =>
+      async (): Promise<T[]> => {
+        if (failing) throw new TypeError("Failed to fetch");
+        return items();
+      };
+    const unhandled = jest.fn();
+    process.on("unhandledRejection", unhandled);
+    try {
+      await jest.isolateModulesAsync(async () => {
+        jest.doMock("@/lib/content-loaders", () => ({
+          ...jest.requireActual("@/lib/content-loaders"),
+          DUA_CORPUS: { load: loader(corpora.loadDuaItemsSyncForTests), peek: () => undefined },
+          DUROOD_CORPUS: {
+            load: loader(corpora.loadDuroodItemsSyncForTests),
+            peek: () => undefined,
+          },
+          NAMES_CORPUS: { load: loader(corpora.loadNamesSyncForTests), peek: () => undefined },
+          loadZikrItems: loader(corpora.loadZikrItemsSyncForTests),
+        }));
+        const cold = jest.requireActual<typeof import("@/lib/search")>("@/lib/search");
+        const categories = () => cold.searchLight("rahman").map((group) => group.category);
+
+        // Every corpus getter warms a load that rejects; nothing is indexed yet.
+        expect(categories()).not.toContain("name");
+        await new Promise((resolve) => setImmediate(resolve));
+        expect(unhandled).not.toHaveBeenCalled();
+
+        failing = false;
+        await cold.preloadSearchCorpora();
+        expect(categories()).toContain("name");
+      });
+    } finally {
+      process.off("unhandledRejection", unhandled);
+    }
   });
 });

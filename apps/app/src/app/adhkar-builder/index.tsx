@@ -34,6 +34,7 @@ import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { TASBEEH_ICON } from "@/lib/quick-actions";
 import { resolveArabicLineHeight } from "@/lib/reading-typography";
+import { requestFailureMessage } from "@/lib/request-error";
 import { arabicTextAlign, useIsRTL } from "@/lib/rtl";
 import { createCustomAdhkarSearch } from "@/lib/search";
 import { routeMetadata } from "@/lib/seo/route-metadata";
@@ -311,7 +312,11 @@ export default function AdhkarBuilderScreen() {
       if (isGuestUserMediaError(error)) {
         toast.warning(t("customAdhkar.attachments.signInRequired"));
       } else if (toUpload.length > 0) {
-        toast.error(t("customAdhkar.attachments.uploadFailed"));
+        toast.error(
+          requestFailureMessage(t, error, {
+            fallback: t("customAdhkar.attachments.uploadFailed"),
+          }),
+        );
       } else {
         toast.error(t("customAdhkar.saveFailed"));
       }

@@ -23,6 +23,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Pill } from "@/components/ui/pill";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { ResponsiveGrid } from "@/components/ui/responsive-grid";
+import { RetryCard } from "@/components/ui/retry-card";
 import { SearchField } from "@/components/ui/search-field";
 import { SectionHeader } from "@/components/ui/section-header";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -486,6 +487,10 @@ function useVerseDetection({
   const [pending, setPending] = useState(false);
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<VerseDetectionHit[]>([]);
+  // A failed lookup (e.g. an ayah chunk / edition that couldn't download) is a
+  // retry, never "no results".
+  const [failure, setFailure] = useState<{ error: unknown } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onResultsRef = useRef(onResults);
   onResultsRef.current = onResults;
@@ -511,7 +516,9 @@ function useVerseDetection({
 
   // Verse-detector pipeline: aliases, surah:ayah refs, substring, and fuzzy Fuse
   // over Arabic + translation + transliteration. Deferred off the interaction thread.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` re-runs the same lookup from the retry card
   useEffect(() => {
+    setFailure(null);
     if (debounced.length < minLength) {
       setResults([]);
       setSearching(false);
@@ -521,20 +528,37 @@ function useVerseDetection({
     let cancelled = false;
     const handle = runWhenIdle(() => {
       if (cancelled) return;
-      void detectQuranVerses(debounced, { lang, limit }).then((hits) => {
-        if (cancelled) return;
-        setResults(hits);
-        setSearching(false);
-        onResultsRef.current?.(hits);
-      });
+      detectQuranVerses(debounced, { lang, limit }).then(
+        (hits) => {
+          if (cancelled) return;
+          setResults(hits);
+          setSearching(false);
+          onResultsRef.current?.(hits);
+        },
+        (error: unknown) => {
+          if (cancelled) return;
+          setResults([]);
+          setSearching(false);
+          setFailure({ error });
+        },
+      );
     });
     return () => {
       cancelled = true;
       handle.cancel();
     };
-  }, [debounced, lang, limit, minLength]);
+  }, [debounced, lang, limit, minLength, attempt]);
 
-  return { debounced, setDebounced, busy: pending || searching, results };
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  return {
+    debounced,
+    setDebounced,
+    busy: pending || searching,
+    results,
+    error: failure?.error,
+    failed: failure != null,
+    retry,
+  };
 }
 
 /**
@@ -589,7 +613,7 @@ function SearchEntry() {
 
   const [lang, setLang] = useState<VerseDetectorLang>(defaultLang);
   const [query, setQuery] = useState("");
-  const { debounced, setDebounced, busy, results } = useVerseDetection({
+  const { debounced, setDebounced, busy, results, error, failed, retry } = useVerseDetection({
     query,
     lang,
     debounceMs: FIND_DEBOUNCE_MS,
@@ -673,7 +697,8 @@ function SearchEntry() {
   const placeholder =
     lang === "ar" ? t("quran.searchPlaceholderArabic") : t("quran.searchPlaceholder");
 
-  const showEmpty = !busy && debounced.length >= FIND_MIN_QUERY_LENGTH && results.length === 0;
+  const showEmpty =
+    !busy && !failed && debounced.length >= FIND_MIN_QUERY_LENGTH && results.length === 0;
   // TV has no microphone path — never offer dictation there.
   const voiceAvailable = stt.available && !tv;
 
@@ -751,7 +776,9 @@ function SearchEntry() {
             </ThemedText>
           )}
 
-          {showEmpty ? (
+          {failed && !busy ? (
+            <RetryCard error={error} onRetry={retry} />
+          ) : showEmpty ? (
             <FindAyahNoResults query={debounced} onExample={applyExample} />
           ) : !busy ? (
             // TV: single focus column. Tablet / desktop: two result columns.
@@ -796,7 +823,7 @@ function DetectorBody({ twoPane }: { twoPane: boolean }) {
   const [query, setQuery] = useState("");
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const wasListeningRef = useRef(false);
-  const { debounced, setDebounced, busy, results } = useVerseDetection({
+  const { debounced, setDebounced, busy, results, error, failed, retry } = useVerseDetection({
     query,
     lang,
     debounceMs: FIND_DEBOUNCE_MS,
@@ -824,7 +851,8 @@ function DetectorBody({ twoPane }: { twoPane: boolean }) {
     wasListeningRef.current = false;
   }, [stt.listening, query, setDebounced]);
 
-  const showEmpty = !busy && debounced.length >= FIND_MIN_QUERY_LENGTH && results.length === 0;
+  const showEmpty =
+    !busy && !failed && debounced.length >= FIND_MIN_QUERY_LENGTH && results.length === 0;
   const hasInput = query.trim().length > 0;
   const topHit = results[0];
   const otherHits = results.slice(1);
@@ -993,9 +1021,12 @@ function DetectorBody({ twoPane }: { twoPane: boolean }) {
     </Card>
   );
 
-  const emptyState = showEmpty ? (
-    <FindAyahNoResults query={debounced} onExample={applyExample} />
-  ) : null;
+  const emptyState =
+    failed && !busy ? (
+      <RetryCard error={error} onRetry={retry} />
+    ) : showEmpty ? (
+      <FindAyahNoResults query={debounced} onExample={applyExample} />
+    ) : null;
 
   const resultsCard =
     !busy && topHit ? (
@@ -1039,7 +1070,7 @@ function DetectorBody({ twoPane }: { twoPane: boolean }) {
             <View style={styles.resultsPane}>
               {emptyState}
               {resultsCard}
-              {!busy && !showEmpty && !topHit ? (
+              {!busy && !showEmpty && !failed && !topHit ? (
                 <EmptyState
                   icon={{
                     ios: "text.magnifyingglass",

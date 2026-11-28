@@ -8,10 +8,18 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { IconSize, Spacing } from "@/constants/theme";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { classifyRequestFailure, requestFailureMessage } from "@/lib/request-error";
 
 type RetryCardProps = {
-  /** "Couldn't load {object}. {cause}" — defaults to a generic (or offline) line. */
+  /** "Couldn't load {object}. {cause}" — defaults to a line matched to `error` / `offline`. */
   message?: string;
+  /**
+   * The failure itself. Picks the copy when no `message` is given: a lost
+   * connection reads "This feature needs an internet connection…" (wifi glyph),
+   * a Munib Tracker API 5xx reads "Something went wrong on the Munib Tracker
+   * server…", anything else gets the generic line.
+   */
+  error?: unknown;
   /** Defaults to "Try again". */
   retryLabel?: string;
   onRetry: () => void;
@@ -24,7 +32,7 @@ type RetryCardProps = {
 
 /**
  * A recoverable load failure: one calm sentence + a "Try again" button inside a
- * card. Replaces the copy-pasted offline/retry cards across Circles, Family,
+ * card, shown in the feature's body (never a full-screen takeover). Replaces the copy-pasted offline/retry cards across Circles, Family,
  * Kids and Partner screens. A failed load is never an empty state (F-10).
  *
  * The message is a polite live region so screen readers announce the failure
@@ -33,15 +41,24 @@ type RetryCardProps = {
  */
 export function RetryCard({
   message,
+  error,
   retryLabel,
   onRetry,
-  offline = false,
+  offline: offlineProp = false,
   showingSavedCopy = false,
   style,
 }: RetryCardProps) {
   const { t } = useTranslation();
   const { colors } = useThemeTokens();
-  const text = message ?? t(offline ? "uiFeedback.offline" : "uiFeedback.loadFailed");
+  const offline =
+    offlineProp || (error !== undefined && classifyRequestFailure(error) === "offline");
+  const text =
+    message ??
+    (offline
+      ? t("uiFeedback.needsInternet")
+      : error !== undefined
+        ? requestFailureMessage(t, error)
+        : t("uiFeedback.loadFailed"));
 
   return (
     <Card style={[styles.card, style]}>

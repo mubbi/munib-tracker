@@ -6,6 +6,7 @@ import { StyleSheet, View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { PressableScale } from "@/components/ui/pressable-scale";
+import { RetryCard } from "@/components/ui/retry-card";
 import { SkeletonPlaceholder } from "@/components/ui/skeleton";
 import { Radius, Spacing } from "@/constants/theme";
 import { useHadithTranslation } from "@/hooks/use-hadith-translation";
@@ -26,19 +27,32 @@ export function HadithExcerptCard({ hadithId, maxExcerpt = 220 }: HadithExcerptC
   const { colors } = useThemeTokens();
   const { translationLocale } = usePreferences();
   const [hadith, setHadith] = useState<HadithItem | null | undefined>(undefined);
+  // Remote collections come from the CDN — a failed fetch is a retry, not an endless skeleton.
+  const [loadError, setLoadError] = useState<{ error: unknown } | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   // Re-resolve when the meaning locale changes so excerpts match preferences.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: translationLocale intentionally triggers reload
+  // biome-ignore lint/correctness/useExhaustiveDependencies: translationLocale and attempt intentionally trigger reload
   useEffect(() => {
     let cancelled = false;
     setHadith(undefined);
-    void ensureHadithItem(hadithId).then((item) => {
-      if (!cancelled) setHadith(item ?? null);
-    });
+    setLoadError(null);
+    ensureHadithItem(hadithId).then(
+      (item) => {
+        if (!cancelled) setHadith(item ?? null);
+      },
+      (error: unknown) => {
+        if (!cancelled) setLoadError({ error });
+      },
+    );
     return () => {
       cancelled = true;
     };
-  }, [hadithId, translationLocale]);
+  }, [hadithId, translationLocale, attempt]);
+
+  if (loadError) {
+    return <RetryCard error={loadError.error} onRetry={() => setAttempt((n) => n + 1)} />;
+  }
 
   if (hadith === undefined) {
     return (

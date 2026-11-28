@@ -2,7 +2,7 @@ import { accentColorIds, accentColors } from "@munib-tracker/theme/accents";
 import { bestForeground } from "@munib-tracker/theme/color";
 import type { AccentColorId } from "@munib-tracker/theme/types";
 import { SymbolView } from "expo-symbols";
-import { type ComponentType, lazy, Suspense, useState } from "react";
+import { type ComponentType, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 
@@ -19,6 +19,7 @@ import { tvDp } from "@/constants/tv-density";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { normalizeHex, relativeLuminance } from "@/lib/color";
 import { isTV } from "@/lib/platform/is-tv";
+import { retryableLazy } from "@/lib/retryable-lazy";
 
 type InlineCustomColorPickerProps = {
   value: string;
@@ -36,7 +37,7 @@ const InlineCustomColorPicker: ComponentType<InlineCustomColorPickerProps> =
           InlineCustomColorPicker: ComponentType<InlineCustomColorPickerProps>;
         }
       ).InlineCustomColorPicker
-    : lazy(() =>
+    : retryableLazy(() =>
         import("@/components/ui/inline-custom-color-picker").then((m) => ({
           default: m.InlineCustomColorPicker,
         })),

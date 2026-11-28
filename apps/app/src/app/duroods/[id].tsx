@@ -16,6 +16,7 @@ import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { RetryCard } from "@/components/ui/retry-card";
 import { SkeletonPlaceholder } from "@/components/ui/skeleton";
 import { Stagger } from "@/components/ui/stagger";
 import { TvUndoButton } from "@/components/ui/tv-undo-button";
@@ -59,7 +60,7 @@ export default function DuroodDetailScreen() {
   const id = paramValue(params.id) ?? "";
   // The list's info button opens the reader on the source narrations.
   const openSource = paramValue(params.source) === "1";
-  const { items, ready } = useContentCorpus(DUROOD_CORPUS);
+  const { items, ready, failed, error: corpusError, retry } = useContentCorpus(DUROOD_CORPUS);
   const item = items.find((durood) => durood.id === id);
   useEnsureDuroodFavoritesLoaded();
   const isFavorite = useIsFavoriteDurood(item?.id ?? "");
@@ -86,6 +87,14 @@ export default function DuroodDetailScreen() {
 
   const backToList = () => goBackOrReplace(router, "/duroods");
 
+  // A failed corpus load is not "not found": say why and offer Try again.
+  if (!item && failed) {
+    return (
+      <ScreenLayout title={t("duroods.detailEyebrow")} onBack={backToList}>
+        <RetryCard error={corpusError} onRetry={retry} />
+      </ScreenLayout>
+    );
+  }
   if (!item && ready) {
     return (
       <ScreenLayout title={t("duroods.detailEyebrow")} onBack={backToList}>

@@ -1,6 +1,6 @@
 import type { WeatherEffectKind } from "@munib-tracker/shared/types";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   I18nManager,
@@ -42,12 +42,13 @@ import type { DualCalendarDates } from "@/lib/calendar-format";
 import { gradientBackground } from "@/lib/gradient";
 import { tTv } from "@/lib/i18n/t-tv";
 import { isTV } from "@/lib/platform/is-tv";
+import { retryableLazy } from "@/lib/retryable-lazy";
 import { useChevronForward } from "@/lib/rtl";
 import type { CelestialPosition, SkyPalette } from "@/lib/sky";
 
 import { heroMotionClasses } from "./prayer-times-hero-motion";
 
-const MoonPhaseSheet = lazy(() =>
+const MoonPhaseSheet = retryableLazy(() =>
   import("@/components/moon-phase-sheet").then((mod) => ({ default: mod.MoonPhaseSheet })),
 );
 

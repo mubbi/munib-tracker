@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ResponsiveGrid, useResponsiveColumns } from "@/components/ui/responsive-grid";
+import { RetryCard } from "@/components/ui/retry-card";
 import { SearchField } from "@/components/ui/search-field";
 import { TvFlatList } from "@/components/ui/tv-flat-list";
 import { TvUndoButton } from "@/components/ui/tv-undo-button";
@@ -75,7 +76,13 @@ export default function DuaCategoryScreen() {
   const topicParam = paramValue(params.topic);
   const topic = isDuaTopicId(topicParam) ? topicParam : null;
   const hue = useCategoryHue(duaCategoryGroup(categoryId).hue);
-  const { items: duaItems, ready: corpusReady } = useContentCorpus(DUA_CORPUS);
+  const {
+    items: duaItems,
+    ready: corpusReady,
+    failed: corpusFailed,
+    error: corpusError,
+    retry: retryCorpus,
+  } = useContentCorpus(DUA_CORPUS);
   const items = useMemo(
     () =>
       topic
@@ -162,14 +169,16 @@ export default function DuaCategoryScreen() {
     { name: categoryName, path: `/dua/${categoryId}` },
   ];
 
-  const empty =
-    searching && corpusReady ? (
-      <EmptyState
-        icon={{ ios: "magnifyingglass", android: "search", web: "search" }}
-        title={t("dua.noResults")}
-        description={t("search.noResultsDesc")}
-      />
-    ) : null;
+  // A failed corpus load is never an empty list: say why and offer Try again.
+  const empty = corpusFailed ? (
+    <RetryCard error={corpusError} onRetry={retryCorpus} />
+  ) : searching && corpusReady ? (
+    <EmptyState
+      icon={{ ios: "magnifyingglass", android: "search", web: "search" }}
+      title={t("dua.noResults")}
+      description={t("search.noResultsDesc")}
+    />
+  ) : null;
 
   const occasionChips =
     !searching && chips.length > 1 ? (

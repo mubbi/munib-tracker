@@ -1,7 +1,7 @@
 import { isRtlLocale } from "@munib-tracker/shared/i18n";
 import type { Ayah } from "@munib-tracker/shared/types";
 import { useQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { Suspense, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -15,6 +15,7 @@ import { useAyahSheetActions } from "@/components/quran/surah-reader/use-ayah-sh
 import { QuranWordStudyProviders } from "@/components/quran/word-by-word";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
+import { RetryCard } from "@/components/ui/retry-card";
 import { PAUSE_CIRCLE_ICON, PLAY_CIRCLE_ICON } from "@/constants/media-icons";
 import { Spacing } from "@/constants/theme";
 import { useShareContentCard } from "@/hooks/use-share-content-card";
@@ -29,6 +30,7 @@ import type { Passage } from "@/lib/quran-companion/types";
 import { getPageForAyah, juzForAyah } from "@/lib/quran-meta";
 import { resolveReadingFontSizes } from "@/lib/reading-typography";
 import { passageFromRef } from "@/lib/recite-along/passages";
+import { retryableLazy } from "@/lib/retryable-lazy";
 import { useReadingDisplay } from "@/lib/settings/reading-display";
 import { buildAyahSharePayload } from "@/lib/share";
 import { resolveQuranEditionId } from "@/lib/translation-locale";
@@ -46,7 +48,7 @@ const BUNDLED_EN_FALLBACK = "en-pickthall";
  * reads the bundled Qur'an text, which must stay out of the Adhkar screens'
  * first-load graph (docs/PROFILING.md).
  */
-const LazyQuranNotesSheetHost = lazy(() =>
+const LazyQuranNotesSheetHost = retryableLazy(() =>
   import("@/components/quran/quran-notes-sheet-host").then((m) => ({
     default: m.QuranNotesSheetHost,
   })),
@@ -108,7 +110,7 @@ export function QuranAyahRangeCards({
     [passages],
   );
 
-  const { data, isPending } = useQuery({
+  const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ["quran-ayah-cards-ranges", rangesKey, editionId],
     enabled: ranges.length > 0,
     staleTime: Number.POSITIVE_INFINITY,
@@ -166,6 +168,11 @@ export function QuranAyahRangeCards({
     },
     [currentAudioId, playFrom, toggleAudio, tracks],
   );
+
+  // A failed load (e.g. the translation edition couldn't download) is a retry, never a blank gap.
+  if (isError && !data?.length) {
+    return <RetryCard error={error} onRetry={() => void refetch()} />;
+  }
 
   if (isPending || !data?.length) {
     return null;

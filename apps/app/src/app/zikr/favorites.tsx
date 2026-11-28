@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { ContentState } from "@/components/ui/content-state";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FavoritesOrderRow } from "@/components/ui/favorites-order-row";
+import { RetryCard } from "@/components/ui/retry-card";
 import { TvUndoButton } from "@/components/ui/tv-undo-button";
 import { Spacing } from "@/constants/theme";
 import { useAdhkarClock } from "@/hooks/use-adhkar-clock";
@@ -31,7 +32,12 @@ export default function ZikrFavoritesScreen() {
   const clock = useAdhkarClock();
   const zikrCounts = useAdhkarDayCounts(clock.date).counts;
   const undoToast = useUndoToast();
-  const { ready: corpusReady } = useContentCorpus(ZIKR_CORPUS);
+  const {
+    ready: corpusReady,
+    failed: corpusFailed,
+    error: corpusError,
+    retry: retryCorpus,
+  } = useContentCorpus(ZIKR_CORPUS);
 
   const items = order.map((id) => getZikrById(id)).filter((item) => item != null);
 
@@ -71,6 +77,8 @@ export default function ZikrFavoritesScreen() {
           actionLabel={t("zikr.browseZikr")}
           onAction={() => router.replace("/zikr")}
         />
+      ) : corpusFailed ? (
+        <RetryCard error={corpusError} onRetry={retryCorpus} />
       ) : !corpusReady ? (
         <ContentState status="loading" skeleton="rows" loadingLabel={t("zikr.loadingAdhkar")} />
       ) : items.length === 0 ? (

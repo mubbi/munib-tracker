@@ -1152,7 +1152,13 @@
     "locationHighlight3Tv": "Peringatan paling sesuai pada telefon",
     "locationHighlight4Tv": "Tukar bandar bila-bila masa dalam Tetapan",
     "ctaBodyTv": "Mula sebagai tetamu, atau log masuk dengan mengimbas kod QR menggunakan telefon. Semuanya berfungsi di luar talian pada TV ini.",
-    "finishLater": "Selesaikan kemudian"
+    "finishLater": "Selesaikan kemudian",
+    "pending": {
+      "body": "Tambah lokasi dan peringatan anda untuk waktu solat yang tepat dan aplikasi yang disesuaikan untuk anda.",
+      "action": "Lengkapkan persediaan",
+      "barTitle": "Persediaan anda belum selesai",
+      "barBody": "Lengkapkannya untuk pengalaman yang lebih baik dan lebih peribadi."
+    }
   },
   "appearance": {
     "eyebrow": "Tetapan",
@@ -3164,7 +3170,9 @@
   },
   "errors": {
     "title": "Sesuatu tidak kena",
-    "body": "Aplikasi menghadapi masalah yang tidak dijangka. Data tersimpan anda selamat — anda boleh cuba lagi."
+    "body": "Aplikasi menghadapi masalah yang tidak dijangka. Data tersimpan anda selamat — anda boleh cuba lagi.",
+    "screenTitle": "Tidak dapat membuka ini",
+    "screenBody": "Bahagian aplikasi ini menghadapi masalah. Data tersimpan anda selamat — cuba lagi."
   },
   "notFound": {
     "title": "Halaman tidak dijumpai",
@@ -3411,7 +3419,12 @@
     "correctTotalConfirmTitle": "Kemas kini jumlah bacaan?",
     "correctTotalConfirmMsg": "Tetapkan jumlah khatam anda kepada {{count}} ayat?",
     "correctTotalConfirmMsgPages": "Tetapkan jumlah khatam anda kepada {{count}} halaman?",
-    "correctTotalConfirmAction": "Kemas kini jumlah"
+    "correctTotalConfirmAction": "Kemas kini jumlah",
+    "groupPromo": {
+      "title": "Membaca bersama orang lain?",
+      "body": "Mulakan khatam berkumpulan bersama keluarga, rakan atau jemaah masjid. Al-Quran dibahagikan kepada beberapa bahagian dan setiap orang membaca bahagiannya.",
+      "action": "Cuba khatam berkumpulan"
+    }
   },
   "hifz": {
     "short": "Hafazan",
@@ -10208,14 +10221,23 @@
       "create": "Cipta jemputan",
       "another": "Kod baharu",
       "share": "Kongsi pautan",
-      "shareMessage": "Sertai kumpulan saya di Munib Tracker dengan kod {{code}}: {{url}}",
       "expires": "Sah sehingga {{when}} · boleh digunakan sekali",
       "error": "Tidak dapat mencipta jemputan. Sila cuba lagi.",
       "codeA11y": "Kod jemputan {{code}}",
       "qrA11y": "Kod QR untuk pautan jemputan",
       "expiresShared": "Sah sehingga {{when}} · sesiapa dalam kumpulan anda boleh menggunakannya",
       "copyCode": "Salin kod",
-      "shareFailed": "Jemputan tidak dapat dikongsi atau disalin. Cuba lagi."
+      "shareFailed": "Jemputan tidak dapat dikongsi atau disalin. Cuba lagi.",
+      "shareIntro": {
+        "familyParent": "Assalamualaikum! Saya telah mewujudkan keluarga kita di {{appName}}, aplikasi Islam percuma untuk solat, al-Quran dan zikir. Sertai sebagai ibu atau bapa yang seorang lagi supaya kita dapat menjaga profil anak-anak dan solat mereka bersama-sama.",
+        "familyMember": "Assalamualaikum! Anda dijemput menyertai keluarga kita di {{appName}}, aplikasi Islam percuma untuk solat, al-Quran dan zikir. Anda menggunakan akaun sendiri, dan solat anda tidak pernah dikongsi melainkan anda memilihnya.",
+        "partner": "Assalamualaikum! Sudikah anda menjadi rakan akauntabiliti saya di {{appName}}, aplikasi Islam percuma untuk solat, al-Quran dan zikir? Kita saling memberi semangat: setiap seorang hanya melihat tanda \"selesai\" yang tenang apabila yang lain menamatkan matlamat hariannya.",
+        "khatm": "Assalamualaikum! Sertai khatam berkumpulan kami di {{appName}}, aplikasi Islam percuma untuk solat, al-Quran dan zikir. Pilih satu bahagian al-Quran untuk dibaca dan kita khatamkan bersama. Tiada akaun diperlukan.",
+        "khatmNamed": "Assalamualaikum! Sertai khatam berkumpulan kami \"{{title}}\" di {{appName}}, aplikasi Islam percuma untuk solat, al-Quran dan zikir. Pilih satu bahagian al-Quran untuk dibaca dan kita khatamkan bersama. Tiada akaun diperlukan."
+      },
+      "shareLink": "Ketik untuk menyertai (membuka aplikasi, atau berfungsi dalam pelayar): {{url}}",
+      "shareCode": "Atau buka {{appName}} → {{hub}} → {{join}} dan masukkan kod {{code}}.",
+      "shareValid": "Jemputan ini sah sehingga {{when}}."
     },
     "join": {
       "eyebrow": "Jemputan",
@@ -11755,7 +11777,9 @@
     "availableInAppBody": "Pasang Munib Tracker pada telefon atau tablet anda untuk menggunakan ini.",
     "numberBetween": "Masukkan nombor dari {{min}} hingga {{max}}",
     "numberAtMost": "Masukkan {{max}} atau kurang",
-    "numberAtLeast": "Masukkan {{min}} atau lebih"
+    "numberAtLeast": "Masukkan {{min}} atau lebih",
+    "needsInternet": "Ciri ini memerlukan sambungan internet. Sambung dan cuba lagi.",
+    "serverError": "Berlaku masalah pada pelayan Munib Tracker. Sila cuba lagi sebentar lagi."
   },
   "a11yProgress": {
     "todaySalah": "Solat hari ini",
@@ -11884,5 +11908,18 @@
     "moveLater": "Alih ke belakang",
     "handleLabel": "Susun semula {{item}}",
     "handleHint": "Seret untuk mengalih, atau tekan kekunci anak panah atas dan bawah"
+  },
+  "openInApp": {
+    "title": "Buka ini dalam aplikasi",
+    "body": "Ada Munib Tracker pada telefon ini? Pautan ini akan dibuka di sana. Jika tiada, muat turun dari kedai — aplikasi akan membuka pautan ini selepas dipasang. Atau teruskan di pelayar ini.",
+    "action": "Buka dalam aplikasi",
+    "continueHere": "Teruskan dalam pelayar"
+  },
+  "deferredInvite": {
+    "title": "Datang daripada jemputan?",
+    "body": "Jika anda memasang aplikasi daripada jemputan atau kod QR Munib Tracker, ketik «Tampal» untuk menyambung dari tempat terakhir. Papan keratan hanya dibaca apabila anda mengetik «Tampal».",
+    "paste": "Tampal pautan jemputan",
+    "notNow": "Bukan sekarang",
+    "notALink": "Itu bukan pautan jemputan Munib Tracker."
   }
 }

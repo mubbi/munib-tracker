@@ -8,6 +8,7 @@ import { MadhhabNote } from "@/components/fiqh/madhhab-note";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { IconWell } from "@/components/ui/icon-well";
+import { RetryCard } from "@/components/ui/retry-card";
 import { Sheet } from "@/components/ui/sheet";
 import { Radius, Spacing } from "@/constants/theme";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
@@ -43,17 +44,28 @@ function ReferenceCard({
   const [hadith, setHadith] = useState<HadithItem | null | undefined>(
     reference.type === "hadith" ? undefined : null,
   );
+  // Remote collections come from the CDN — a failed fetch is a retry, not an endless spinner.
+  const [loadError, setLoadError] = useState<{ error: unknown } | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: attempt intentionally triggers a reload
   useEffect(() => {
     if (reference.type !== "hadith") return;
     let cancelled = false;
-    void ensureHadithItem(reference.id).then((item) => {
-      if (!cancelled) setHadith(item ?? null);
-    });
+    setHadith(undefined);
+    setLoadError(null);
+    ensureHadithItem(reference.id).then(
+      (item) => {
+        if (!cancelled) setHadith(item ?? null);
+      },
+      (error: unknown) => {
+        if (!cancelled) setLoadError({ error });
+      },
+    );
     return () => {
       cancelled = true;
     };
-  }, [reference]);
+  }, [reference, attempt]);
 
   if (reference.type === "quran") {
     const label = t("quran.ayahRef", { surah: reference.surah, ayah: reference.ayah });
@@ -77,6 +89,10 @@ function ReferenceCard({
         />
       </View>
     );
+  }
+
+  if (loadError) {
+    return <RetryCard error={loadError.error} onRetry={() => setAttempt((n) => n + 1)} />;
   }
 
   if (hadith === undefined) {

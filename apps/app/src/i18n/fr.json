@@ -1152,7 +1152,13 @@
     "locationHighlight3Tv": "Les rappels fonctionnent mieux sur un téléphone",
     "locationHighlight4Tv": "Changez de ville à tout moment dans Paramètres",
     "ctaBodyTv": "Commencez en invité, ou connectez-vous en scannant un code QR avec votre téléphone. Tout fonctionne hors ligne sur cette TV.",
-    "finishLater": "Terminer plus tard"
+    "finishLater": "Terminer plus tard",
+    "pending": {
+      "body": "Ajoutez votre position et vos rappels pour des horaires de Salah précis et une application adaptée à vous.",
+      "action": "Terminer la configuration",
+      "barTitle": "Votre configuration est en attente",
+      "barBody": "Terminez-la pour une expérience meilleure et plus personnalisée."
+    }
   },
   "appearance": {
     "eyebrow": "Paramètres",
@@ -3164,7 +3170,9 @@
   },
   "errors": {
     "title": "Une erreur s'est produite",
-    "body": "L'application a rencontré un problème inattendu. Vos données enregistrées sont en sécurité — vous pouvez réessayer."
+    "body": "L'application a rencontré un problème inattendu. Vos données enregistrées sont en sécurité — vous pouvez réessayer.",
+    "screenTitle": "Impossible d’ouvrir cette page",
+    "screenBody": "Cette partie de l’application a rencontré un problème. Vos données enregistrées sont en sécurité — réessayez."
   },
   "notFound": {
     "title": "Page introuvable",
@@ -3411,7 +3419,12 @@
     "correctTotalConfirmTitle": "Mettre à jour le total lu ?",
     "correctTotalConfirmMsg": "Définir le total du khatm à {{count}} versets ?",
     "correctTotalConfirmMsgPages": "Définir le total du khatm à {{count}} pages ?",
-    "correctTotalConfirmAction": "Mettre à jour le total"
+    "correctTotalConfirmAction": "Mettre à jour le total",
+    "groupPromo": {
+      "title": "Vous lisez avec d'autres ?",
+      "body": "Lancez un khatm collectif avec votre famille, vos amis ou votre cercle de la masjid. Le Coran est réparti en parties et chacun lit la sienne.",
+      "action": "Essayer le khatm collectif"
+    }
   },
   "hifz": {
     "short": "Hifz",
@@ -10224,14 +10237,23 @@
       "create": "Créer une invitation",
       "another": "Nouveau code",
       "share": "Partager le lien",
-      "shareMessage": "Rejoignez mon cercle sur Munib Tracker avec le code {{code}} : {{url}}",
       "expires": "Valable jusqu'au {{when}} · utilisable une seule fois",
       "error": "Impossible de créer une invitation. Veuillez réessayer.",
       "codeA11y": "Code d'invitation {{code}}",
       "qrA11y": "QR code du lien d'invitation",
       "expiresShared": "Valable jusqu'au {{when}} · toute personne de votre groupe peut l'utiliser",
       "copyCode": "Copier le code",
-      "shareFailed": "Impossible de partager ou copier l'invitation. Réessayez."
+      "shareFailed": "Impossible de partager ou copier l'invitation. Réessayez.",
+      "shareIntro": {
+        "familyParent": "Assalamou alaykoum ! J'ai créé notre famille sur {{appName}}, une application islamique gratuite pour la Salah, le Coran et le Zikr. Rejoins-la en tant que second parent pour qu'on veille ensemble sur les profils des enfants et leur Salah.",
+        "familyMember": "Assalamou alaykoum ! Tu es invité(e) à rejoindre notre famille sur {{appName}}, une application islamique gratuite pour la Salah, le Coran et le Zikr. Tu utiliseras ton propre compte, et ta Salah n'est jamais partagée sans ton accord.",
+        "partner": "Assalamou alaykoum ! Veux-tu être mon partenaire de motivation sur {{appName}}, une application islamique gratuite pour la Salah, le Coran et le Zikr ? On s'encourage mutuellement : chacun ne voit qu'un discret « fait » quand l'autre termine son objectif du jour.",
+        "khatm": "Assalamou alaykoum ! Rejoins notre khatm collectif sur {{appName}}, une application islamique gratuite pour la Salah, le Coran et le Zikr. Choisis une partie du Coran à lire et nous terminerons le khatm ensemble. Aucun compte n'est nécessaire.",
+        "khatmNamed": "Assalamou alaykoum ! Rejoins notre khatm collectif « {{title}} » sur {{appName}}, une application islamique gratuite pour la Salah, le Coran et le Zikr. Choisis une partie du Coran à lire et nous terminerons le khatm ensemble. Aucun compte n'est nécessaire."
+      },
+      "shareLink": "Touche pour rejoindre (ouvre l'application, ou fonctionne dans le navigateur) : {{url}}",
+      "shareCode": "Ou ouvre {{appName}} → {{hub}} → {{join}} et saisis le code {{code}}.",
+      "shareValid": "Cette invitation est valable jusqu'au {{when}}."
     },
     "join": {
       "eyebrow": "Invitation",
@@ -11771,7 +11793,9 @@
     "availableInAppBody": "Installez Munib Tracker sur votre téléphone ou votre tablette pour l'utiliser.",
     "numberBetween": "Saisissez un nombre de {{min}} à {{max}}",
     "numberAtMost": "Saisissez {{max}} ou moins",
-    "numberAtLeast": "Saisissez {{min}} ou plus"
+    "numberAtLeast": "Saisissez {{min}} ou plus",
+    "needsInternet": "Cette fonctionnalité nécessite une connexion Internet. Connectez-vous et réessayez.",
+    "serverError": "Un problème est survenu sur le serveur Munib Tracker. Veuillez réessayer dans un instant."
   },
   "a11yProgress": {
     "todaySalah": "Salah du jour",
@@ -11900,5 +11924,18 @@
     "moveLater": "Déplacer après",
     "handleLabel": "Réorganiser {{item}}",
     "handleHint": "Faites glisser pour déplacer, ou utilisez les flèches haut et bas"
+  },
+  "openInApp": {
+    "title": "Ouvrir dans l'application",
+    "body": "Munib Tracker est installé sur ce téléphone ? Ce lien s'y ouvrira. Sinon, téléchargez-le sur le store — l'application reprendra ce lien après l'installation. Ou continuez ici dans le navigateur.",
+    "action": "Ouvrir dans l'application",
+    "continueHere": "Continuer dans le navigateur"
+  },
+  "deferredInvite": {
+    "title": "Vous venez d'une invitation ?",
+    "body": "Si vous avez installé l'application depuis une invitation ou un QR code Munib Tracker, touchez « Coller » pour reprendre là où vous en étiez. Le presse-papiers n'est lu que lorsque vous touchez « Coller ».",
+    "paste": "Coller le lien d'invitation",
+    "notNow": "Plus tard",
+    "notALink": "Ce n'est pas un lien d'invitation Munib Tracker."
   }
 }

@@ -10,7 +10,7 @@ describe("useContentCorpus", () => {
     const items = [{ id: "a" }];
     const corpus: ContentCorpus<{ id: string }> = { load: jest.fn(), peek: () => items };
     const { result } = await renderHook(() => useContentCorpus(corpus));
-    expect(result.current).toEqual({ items, ready: true });
+    expect(result.current).toMatchObject({ items, ready: true, failed: false });
     expect(corpus.load).not.toHaveBeenCalled();
   });
 
@@ -21,10 +21,10 @@ describe("useContentCorpus", () => {
       peek: () => undefined,
     };
     const { result } = await renderHook(() => useContentCorpus(corpus));
-    expect(result.current).toEqual({ items: [], ready: false });
+    expect(result.current).toMatchObject({ items: [], ready: false, failed: false });
 
     await act(async () => pending.resolve([{ id: "b" }]));
-    expect(result.current).toEqual({ items: [{ id: "b" }], ready: true });
+    expect(result.current).toMatchObject({ items: [{ id: "b" }], ready: true, failed: false });
     expect(corpus.load).toHaveBeenCalledTimes(1);
   });
 
@@ -37,7 +37,23 @@ describe("useContentCorpus", () => {
     const { result } = await renderHook(() => useContentCorpus(corpus));
     expect(result.current.ready).toBe(false);
 
-    await act(async () => pending.reject(new Error("chunk failed")));
-    expect(result.current).toEqual({ items: [], ready: true });
+    const failure = new Error("chunk failed");
+    await act(async () => pending.reject(failure));
+    expect(result.current).toMatchObject({ items: [], ready: true, failed: true, error: failure });
+  });
+
+  it("retries a failed load", async () => {
+    const load = jest
+      .fn<Promise<{ id: string }[]>, []>()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce([{ id: "c" }]);
+    const corpus: ContentCorpus<{ id: string }> = { load, peek: () => undefined };
+    const { result } = await renderHook(() => useContentCorpus(corpus));
+    await act(async () => {});
+    expect(result.current.failed).toBe(true);
+
+    await act(async () => result.current.retry());
+    expect(result.current).toMatchObject({ items: [{ id: "c" }], ready: true, failed: false });
+    expect(load).toHaveBeenCalledTimes(2);
   });
 });

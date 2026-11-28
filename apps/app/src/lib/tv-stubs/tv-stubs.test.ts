@@ -5,6 +5,7 @@
 import { Linking } from "react-native";
 
 import * as appleAuth from "./expo-apple-authentication";
+import clipboardDefault, * as clipboard from "./expo-clipboard";
 import * as documentPicker from "./expo-document-picker";
 import * as haptics from "./expo-haptics";
 import * as hinge from "./expo-hinge";
@@ -195,5 +196,17 @@ describe("web browser stub", () => {
     expect(await webBrowser.coolDownAsync()).toEqual({});
     expect(await webBrowser.mayInitWithUrlAsync()).toEqual({});
     expect(await webBrowser.getCustomTabsSupportingBrowsersAsync()).toEqual({});
+  });
+});
+
+describe("clipboard stub", () => {
+  it("has no paste button and an empty clipboard", async () => {
+    expect(clipboard.isPasteButtonAvailable).toBe(false);
+    expect(clipboard.ClipboardPasteButton()).toBeNull();
+    await expect(clipboard.hasUrlAsync()).resolves.toBe(false);
+    await expect(clipboard.hasStringAsync()).resolves.toBe(false);
+    await expect(clipboard.getStringAsync()).resolves.toBe("");
+    await expect(clipboard.setStringAsync()).resolves.toBe(false);
+    expect(clipboardDefault.getStringAsync).toBe(clipboard.getStringAsync);
   });
 });

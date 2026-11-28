@@ -178,3 +178,37 @@ describe("FindAyahNoResults (C-36)", () => {
     expect(onExample).toHaveBeenCalledWith("kursi");
   });
 });
+
+describe("Find an ayah — failed lookups", () => {
+  const { detectQuranVerses } = jest.requireMock("@/lib/quran-verse-detector") as {
+    detectQuranVerses: jest.Mock;
+  };
+
+  it.each([
+    ["search", "quran.searchPlaceholder"],
+    ["detector", "quran.detector.textPlaceholder"],
+  ] as const)(
+    "%s: shows a retry (never 'no results') and re-runs the lookup",
+    async (entry, key) => {
+      detectQuranVerses.mockReset();
+      detectQuranVerses
+        .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+        .mockResolvedValue([HIT]);
+      try {
+        await renderWithTheme(<FindAyahScreen entry={entry} />);
+        await fireEvent.changeText(screen.getByPlaceholderText(t(key)), "kursi");
+
+        expect(await screen.findByText(t("uiFeedback.needsInternet"))).toBeTruthy();
+        expect(screen.queryByText(t("quran.noResults"))).toBeNull();
+
+        await fireEvent.press(screen.getByText(t("common.tryAgain")));
+        await waitFor(() => expect(detectQuranVerses).toHaveBeenCalledTimes(2));
+        await waitFor(() => expect(screen.queryByText(t("uiFeedback.needsInternet"))).toBeNull());
+        expect(detectQuranVerses.mock.calls[1][0]).toBe("kursi");
+      } finally {
+        detectQuranVerses.mockReset();
+        detectQuranVerses.mockImplementation(async () => []);
+      }
+    },
+  );
+});

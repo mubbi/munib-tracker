@@ -42,7 +42,9 @@ describe("ContentState", () => {
   it("hides content when offline with nothing cached", async () => {
     await renderState({ status: "offline", onRetry: jest.fn() });
 
-    expect(screen.getByText("You're offline. Check your connection and try again.")).toBeTruthy();
+    expect(
+      screen.getByText("This feature needs an internet connection. Connect and try again."),
+    ).toBeTruthy();
     expect(screen.queryByText("Loaded duas")).toBeNull();
   });
 

@@ -1891,6 +1891,7 @@ function renderZikr(items, audioById) {
     "variants",
     "targetCount",
     "prayerTargets",
+    "prayerVirtues",
     "optional",
     "optionalPrayers",
     "prayers",
@@ -2196,8 +2197,22 @@ const PRAYER_TARGETS = {
   "after_prayer-an-nas": QULS_PRAYER_TARGETS,
 };
 
+/**
+ * The Quls' reason differs by salah: after Dhuhr, Asr and Isha only the
+ * after-every-salah command applies (once); after Fajr and Maghrib the
+ * morning/evening ×3 hadith applies as well. Showing the ×3 reason under Isha
+ * read as if the Quls were misfiled there.
+ */
 const QULS_VIRTUE =
-  "Recite al-Mu'awwidhat after every salah (Abu Dawud 1523). The Prophet ﷺ said that reciting Qul huwa Allahu ahad and the Mu'awwidhatayn three times in the morning and evening suffices against everything (Tirmidhi 3575) — so they are repeated three times after Fajr and Maghrib.";
+  "'Uqbah ibn 'Amir reported that the Prophet ﷺ told him to recite al-Mu'awwidhat after every salah (Abu Dawud 1523) — Qul huwa Allahu ahad is counted with al-Falaq and an-Nas. Recite each once.";
+const QULS_VIRTUE_X3 =
+  "'Uqbah ibn 'Amir reported that the Prophet ﷺ told him to recite al-Mu'awwidhat after every salah (Abu Dawud 1523). After Fajr and Maghrib they are recited three times: the Prophet ﷺ said that reciting Qul huwa Allahu ahad and the Mu'awwidhatayn three times in the evening and the morning suffices against everything (Tirmidhi 3575).";
+const QULS_PRAYER_VIRTUES = { fajr: QULS_VIRTUE_X3, maghrib: QULS_VIRTUE_X3 };
+const PRAYER_VIRTUES = {
+  "after_prayer-al-ikhlas": QULS_PRAYER_VIRTUES,
+  "after_prayer-al-falaq": QULS_PRAYER_VIRTUES,
+  "after_prayer-an-nas": QULS_PRAYER_VIRTUES,
+};
 
 /**
  * Virtue lines that were missing, were editorial commentary, or quoted a
@@ -2414,6 +2429,7 @@ function applyZikrCorrections(input) {
     if (optional === true) item.optional = true;
     else if (Array.isArray(optional)) item.optionalPrayers = optional;
     if (PRAYER_TARGETS[item.id]) item.prayerTargets = PRAYER_TARGETS[item.id];
+    if (PRAYER_VIRTUES[item.id]) item.prayerVirtues = PRAYER_VIRTUES[item.id];
   }
   for (const fix of REFERENCE_FIXES) {
     for (const id of fix.ids) {
@@ -2505,6 +2521,7 @@ async function buildZikrHadith(items) {
         hadithNumber: ref.hadithNumber,
         reference: ref.ref,
         ...(ref.grade ? { grade: ref.grade } : {}),
+        ...(ref.prayers ? { prayers: ref.prayers } : {}),
         arabic,
         english: sanitizeEnglishDisplay(english),
         ...(Object.keys(translations).length ? { translations } : {}),

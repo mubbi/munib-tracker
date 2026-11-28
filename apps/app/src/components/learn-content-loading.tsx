@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { ContentState } from "@/components/ui/content-state";
 import type { SkeletonPreset } from "@/components/ui/skeleton";
+import { classifyRequestFailure } from "@/lib/request-error";
 
 /**
  * When true, nested {@link Stagger} skips opacity-0 entrances so learn body
@@ -57,8 +58,17 @@ export function LearnContentGate({
 }) {
   const { t } = useTranslation();
   if (!ready && error) {
+    // A lost connection / server failure gets the needs-internet / server line;
+    // anything else keeps the lesson-specific copy.
     return (
-      <ContentState status="error" errorMessage={t("learnKit.loadFailed")} onRetry={onRetry} />
+      <ContentState
+        status="error"
+        error={error}
+        errorMessage={
+          classifyRequestFailure(error) === "unknown" ? t("learnKit.loadFailed") : undefined
+        }
+        onRetry={onRetry}
+      />
     );
   }
   if (!ready) return <LearnContentLoading skeleton={skeleton} />;

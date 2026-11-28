@@ -6,6 +6,7 @@
 // `{Math.floor(n)}.json` and pick the record whose `hadithnumber === n`.
 // `marker` = Arabic substring present in the `ara-*` text after normalisation (harakat/tatweel
 // stripped, أإآٱ→ا, ى→ي, ة→ه). `grade` = what the API reports (Al-Albani unless noted).
+// `prayers` (after-salah only) = the salah a narration is about; untagged = every salah.
 // Verified 2026-11-20 against both ara- and eng- editions.
 
 /** zikrId → source hadith(s), ordered most relevant first. Verified against fawazahmed0/hadith-api. */
@@ -173,6 +174,7 @@ export const ZIKR_HADITH_SOURCES = {
       ref: "Jami' at-Tirmidhi 3534",
       marker: "عشر مرات علي اثر المغرب",
       grade: "Hasan Sahih",
+      prayers: ["maghrib"],
     },
     {
       collection: "tirmidhi",
@@ -180,6 +182,7 @@ export const ZIKR_HADITH_SOURCES = {
       ref: "Jami' at-Tirmidhi 3474",
       marker: "في دبر صلاه الفجر وهو ثاني رجليه",
       grade: "Daif (Al-Albani); Hasan Sahih (Bashar Awad)",
+      prayers: ["fajr"],
     },
   ],
   "after_prayer-ajirni-min-an-nar": [
@@ -321,6 +324,8 @@ export const ZIKR_HADITH_SOURCES = {
       ref: "Jami' at-Tirmidhi 3575",
       marker: "والمعوذتين حين تمسي وتصبح ثلاث مرات",
       grade: "Hasan",
+      // Morning/evening ×3 → only the after-Fajr and after-Maghrib sets.
+      prayers: ["fajr", "maghrib"],
     },
   ],
   "after_prayer-al-falaq": [
@@ -337,6 +342,8 @@ export const ZIKR_HADITH_SOURCES = {
       ref: "Jami' at-Tirmidhi 3575",
       marker: "والمعوذتين حين تمسي وتصبح ثلاث مرات",
       grade: "Hasan",
+      // Morning/evening ×3 → only the after-Fajr and after-Maghrib sets.
+      prayers: ["fajr", "maghrib"],
     },
   ],
   "after_prayer-an-nas": [
@@ -353,6 +360,8 @@ export const ZIKR_HADITH_SOURCES = {
       ref: "Jami' at-Tirmidhi 3575",
       marker: "والمعوذتين حين تمسي وتصبح ثلاث مرات",
       grade: "Hasan",
+      // Morning/evening ×3 → only the after-Fajr and after-Maghrib sets.
+      prayers: ["fajr", "maghrib"],
     },
   ],
   "after_prayer-supplication-for-beneficial-knowledge-good-provi": [

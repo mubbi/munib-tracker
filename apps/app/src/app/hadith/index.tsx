@@ -91,9 +91,12 @@ export default function HadithHomeScreen() {
 
   useEffect(() => {
     let active = true;
-    void ensureDailyHadithPool().then(() => {
-      if (active) setToday(dailyHadith(getLocalDateString()));
-    });
+    // A failed chunk (offline web, cold cache) just leaves the optional "today" card out.
+    ensureDailyHadithPool()
+      .then(() => {
+        if (active) setToday(dailyHadith(getLocalDateString()));
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };

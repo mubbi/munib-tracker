@@ -1152,7 +1152,13 @@
     "locationHighlight3Tv": "Tunatarwa sun fi aiki a waya",
     "locationHighlight4Tv": "Canza birni a kowane lokaci a Saituna",
     "ctaBodyTv": "Fara a matsayin baƙo, ko shiga ta hanyar sikanin lambar QR da wayarka. Komai yana aiki ba tare da intanet ba a wannan TV.",
-    "finishLater": "Kammala daga baya"
+    "finishLater": "Kammala daga baya",
+    "pending": {
+      "body": "Ƙara wurinka da masu tunatarwa don samun ingantattun lokutan sallah da manhaja da ta dace da kai.",
+      "action": "Kammala saitawa",
+      "barTitle": "Saitinka yana jira",
+      "barBody": "Kammala shi don samun ƙwarewa mafi kyau da ta dace da kai."
+    }
   },
   "appearance": {
     "eyebrow": "Saituna",
@@ -3164,7 +3170,9 @@
   },
   "errors": {
     "title": "Wani abu bai yi daidai ba",
-    "body": "Manhajar ta fuskanci matsala da ba a zata ba. Bayanan da aka adana suna lafiya — za ka iya sake gwadawa."
+    "body": "Manhajar ta fuskanci matsala da ba a zata ba. Bayanan da aka adana suna lafiya — za ka iya sake gwadawa.",
+    "screenTitle": "Ba a iya buɗe wannan ba",
+    "screenBody": "Wannan ɓangaren manhajar ya sami matsala. Bayananka da aka adana suna lafiya — sake gwadawa."
   },
   "notFound": {
     "title": "Ba a samu shafin ba",
@@ -3411,7 +3419,12 @@
     "correctTotalConfirmTitle": "Sabunta jimlar da aka karanta?",
     "correctTotalConfirmMsg": "Saita jimillar saukarka zuwa ayoyi {{count}}?",
     "correctTotalConfirmMsgPages": "Saita jimillar saukarka zuwa shafuka {{count}}?",
-    "correctTotalConfirmAction": "Sabunta jimlar"
+    "correctTotalConfirmAction": "Sabunta jimlar",
+    "groupPromo": {
+      "title": "Kuna karatu tare da wasu?",
+      "body": "Fara saukar rukuni tare da iyali, abokai ko ƙungiyar masallaci. Ana raba Alƙur'ani zuwa sassa, kowa ya karanta nasa rabo.",
+      "action": "Gwada saukar rukuni"
+    }
   },
   "hifz": {
     "short": "Hadda",
@@ -10208,14 +10221,23 @@
       "create": "Ƙirƙiri gayyata",
       "another": "Sabuwar lamba",
       "share": "Raba hanyar haɗi",
-      "shareMessage": "Shiga da'irata a Munib Tracker da lamba {{code}}: {{url}}",
       "expires": "Tana aiki har {{when}} · ana iya amfani da ita sau ɗaya",
       "error": "Ba a iya ƙirƙirar gayyata ba. Da fatan a sake gwadawa.",
       "codeA11y": "Lambar gayyata {{code}}",
       "qrA11y": "Lambar QR don hanyar gayyata",
       "expiresShared": "Tana aiki har {{when}} · kowa a ƙungiyarka zai iya amfani da ita",
       "copyCode": "Kwafi lamba",
-      "shareFailed": "Ba a iya raba ko kwafar gayyatar ba. Sake gwadawa."
+      "shareFailed": "Ba a iya raba ko kwafar gayyatar ba. Sake gwadawa.",
+      "shareIntro": {
+        "familyParent": "Assalamu alaikum! Na kafa iyalinmu a {{appName}}, manhajar Musulunci kyauta don Sallah, Alƙur'ani da Zikiri. Shiga a matsayin ɗayan mahaifi ko mahaifiya don mu kula da bayanan yara da Sallarsu tare.",
+        "familyMember": "Assalamu alaikum! An gayyace ka/ki shiga iyalinmu a {{appName}}, manhajar Musulunci kyauta don Sallah, Alƙur'ani da Zikiri. Za ka/ki yi amfani da asusunka/ki, kuma ba a taɓa raba Sallarka/ki sai idan ka/kin zaɓa.",
+        "partner": "Assalamu alaikum! Za ka/ki zama abokin ƙarfafawata a {{appName}}, manhajar Musulunci kyauta don Sallah, Alƙur'ani da Zikiri? Za mu ƙarfafa juna: kowannenmu yana ganin \"an gama\" kawai idan ɗayan ya kammala burinsa na yau.",
+        "khatm": "Assalamu alaikum! Shiga saukar rukuninmu a {{appName}}, manhajar Musulunci kyauta don Sallah, Alƙur'ani da Zikiri. Zaɓi wani sashe na Alƙur'ani don karantawa, za mu kammala saukar tare. Ba a buƙatar asusu.",
+        "khatmNamed": "Assalamu alaikum! Shiga saukar rukuninmu \"{{title}}\" a {{appName}}, manhajar Musulunci kyauta don Sallah, Alƙur'ani da Zikiri. Zaɓi wani sashe na Alƙur'ani don karantawa, za mu kammala saukar tare. Ba a buƙatar asusu."
+      },
+      "shareLink": "Taɓa don shiga (yana buɗe manhajar, ko yana aiki a burauza): {{url}}",
+      "shareCode": "Ko buɗe {{appName}} → {{hub}} → {{join}} ka/ki shigar da lamba {{code}}.",
+      "shareValid": "Wannan gayyatar tana aiki har {{when}}."
     },
     "join": {
       "eyebrow": "Gayyata",
@@ -11755,7 +11777,9 @@
     "availableInAppBody": "Shigar da Munib Tracker a wayarka ko kwamfutar hannu don amfani da wannan.",
     "numberBetween": "Shigar da lamba daga {{min}} zuwa {{max}}",
     "numberAtMost": "Shigar da {{max}} ko ƙasa da haka",
-    "numberAtLeast": "Shigar da {{min}} ko fiye da haka"
+    "numberAtLeast": "Shigar da {{min}} ko fiye da haka",
+    "needsInternet": "Wannan fasalin yana buƙatar haɗin intanet. Haɗa ka sake gwadawa.",
+    "serverError": "An sami matsala a sabar Munib Tracker. Da fatan za a sake gwadawa nan ba da jimawa ba."
   },
   "a11yProgress": {
     "todaySalah": "Sallar yau",
@@ -11884,5 +11908,18 @@
     "moveLater": "Matsa baya",
     "handleLabel": "Sake tsara {{item}}",
     "handleHint": "Ja don matsarwa, ko danna maɓallan kibiya na sama da ƙasa"
+  },
+  "openInApp": {
+    "title": "Buɗe wannan a manhaja",
+    "body": "Kuna da Munib Tracker a wannan wayar? Wannan mahaɗin zai buɗe a can. Idan ba ku da shi, ku samo shi daga shago — manhajar za ta buɗe wannan mahaɗin bayan kun saka ta. Ko ku ci gaba a nan cikin burauza.",
+    "action": "Buɗe a manhaja",
+    "continueHere": "Ci gaba a burauza"
+  },
+  "deferredInvite": {
+    "title": "Kun zo ta gayyata?",
+    "body": "Idan kun saka manhajar ta gayyata ko lambar QR ta Munib Tracker, ku taɓa «Liƙa» don ci gaba daga inda kuka tsaya. Ana karanta allo kawai idan kun taɓa «Liƙa».",
+    "paste": "Liƙa mahaɗin gayyata",
+    "notNow": "Ba yanzu ba",
+    "notALink": "Wannan ba mahaɗin gayyata na Munib Tracker ba ne."
   }
 }

@@ -82,7 +82,7 @@ export default function KhatmGroupsScreen() {
           <CircleLoading label={t("khatmGroups.loading")} />
         ) : circles.isError ? (
           <CircleRetryCard
-            message={t("khatmGroups.loadError")}
+            error={circles.error}
             retryLabel={t("khatmGroups.retry")}
             onRetry={() => void circles.refetch()}
           />

@@ -65,6 +65,7 @@ import {
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { arabicReadingLayout, resolveReadingFontSizes } from "@/lib/reading-typography";
+import { classifyRequestFailure } from "@/lib/request-error";
 import { isRTL, useChevronBackward, useChevronForward } from "@/lib/rtl";
 import { runWhenIdle } from "@/lib/run-when-idle";
 import { createHadithSearch, type FuzzyIndex } from "@/lib/search";
@@ -122,13 +123,15 @@ export default function HadithCollectionScreen() {
     () => getBundledCollections().some((c) => c.id === collectionId),
     [collectionId],
   );
-  const [bundledFailed, setBundledFailed] = useState(false);
+  // Boxed so a falsy rejection reason still counts as a failure.
+  const [bundledFailure, setBundledFailure] = useState<{ error: unknown } | null>(null);
+  const bundledFailed = bundledFailure !== null;
   const [bundledAttempt, setBundledAttempt] = useState(0);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `bundledAttempt` re-runs the load on retry
   useEffect(() => {
     let cancelled = false;
-    setBundledFailed(false);
+    setBundledFailure(null);
     Promise.all([
       ensureBundledCollection(collectionId),
       ensureBundledCollectionData(collectionId),
@@ -138,8 +141,8 @@ export default function HadithCollectionScreen() {
         setBundled(collection);
         setBundledData(data);
       },
-      () => {
-        if (!cancelled) setBundledFailed(true);
+      (error: unknown) => {
+        if (!cancelled) setBundledFailure({ error });
       },
     );
     return () => {
@@ -599,7 +602,11 @@ export default function HadithCollectionScreen() {
     return (
       <ScreenLayout title={t("hadith.title")} onBack={() => goBackOrReplace(router, "/")}>
         {bundledFailed ? (
-          <ContentState status="error" onRetry={() => setBundledAttempt((n) => n + 1)} />
+          <ContentState
+            status="error"
+            error={bundledFailure?.error}
+            onRetry={() => setBundledAttempt((n) => n + 1)}
+          />
         ) : (
           <ContentState
             status="loading"
@@ -631,9 +638,12 @@ export default function HadithCollectionScreen() {
   }
 
   const isLoading = remote ? remoteQuery.isPending : !bundledData && !bundledFailed;
-  const failedOffline = remote && remoteQuery.isError && !remoteQuery.data;
+  const failedRemote = remote && remoteQuery.isError && !remoteQuery.data;
+  // Only a lost connection gets the "connect to download" card; a CDN / parse
+  // failure while online is a plain load error (retrying offline won't help).
+  const failedOffline = failedRemote && classifyRequestFailure(remoteQuery.error) === "offline";
   const failedBundled = !remote && bundledFailed && !bundledData;
-  const failed = failedOffline || failedBundled;
+  const failed = failedRemote || failedBundled;
 
   const goBackToBooks = () => {
     setSectionId(null);
@@ -786,11 +796,21 @@ export default function HadithCollectionScreen() {
       ) : failedOffline ? (
         <ContentState
           status="offline"
-          errorMessage={t("hadith.offlineDesc")}
+          errorMessage={`${t("uiFeedback.needsInternet")} ${t("hadith.offlineDesc")}`}
+          onRetry={() => void remoteQuery.refetch()}
+        />
+      ) : failedRemote ? (
+        <ContentState
+          status="error"
+          error={remoteQuery.error}
           onRetry={() => void remoteQuery.refetch()}
         />
       ) : failedBundled ? (
-        <ContentState status="error" onRetry={() => setBundledAttempt((n) => n + 1)} />
+        <ContentState
+          status="error"
+          error={bundledFailure?.error}
+          onRetry={() => setBundledAttempt((n) => n + 1)}
+        />
       ) : showSectionList && !listDetail ? (
         <View style={styles.contentStack}>
           {searchCard(t("hadith.bookCount", { count: sections.length }))}

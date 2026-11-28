@@ -168,9 +168,12 @@ export default function TrackerScreen() {
 
   useEffect(() => {
     let active = true;
-    void ensureZikrCorpus().then(() => {
-      if (active) setZikrReady(true);
-    });
+    // Optional glance row: a failed chunk (offline web, cold cache) just leaves it out.
+    ensureZikrCorpus()
+      .then(() => {
+        if (active) setZikrReady(true);
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };

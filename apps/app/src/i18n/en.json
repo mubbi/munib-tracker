@@ -1179,7 +1179,13 @@
     "locationHighlight3Tv": "Reminders work best on a phone",
     "locationHighlight4Tv": "Change city anytime in Settings",
     "ctaBodyTv": "Start as a guest, or sign in by scanning a QR code with your phone. Everything works offline on this TV.",
-    "finishLater": "Finish later"
+    "finishLater": "Finish later",
+    "pending": {
+      "body": "Add your location and reminders for accurate Salah times and an app personalized to you.",
+      "action": "Complete setup",
+      "barTitle": "Your setup is pending",
+      "barBody": "Complete it for a better, more personalized experience."
+    }
   },
   "appearance": {
     "eyebrow": "Settings",
@@ -3195,7 +3201,9 @@
   },
   "errors": {
     "title": "Something went wrong",
-    "body": "The app ran into an unexpected problem. Your saved data is safe — you can try again."
+    "body": "The app ran into an unexpected problem. Your saved data is safe — you can try again.",
+    "screenTitle": "Couldn't open this",
+    "screenBody": "This part of the app ran into a problem. Your saved data is safe — try again."
   },
   "notFound": {
     "title": "Page not found",
@@ -3442,6 +3450,11 @@
       "ahead": "Ahead",
       "onTrack": "On track",
       "behind": "Behind"
+    },
+    "groupPromo": {
+      "title": "Reading with others?",
+      "body": "Start a group khatm with family, friends or your masjid circle. The Qur'an is split into parts and everyone reads their share.",
+      "action": "Try group khatm"
     }
   },
   "hifz": {
@@ -10261,14 +10274,23 @@
       "create": "Create invite",
       "another": "New code",
       "share": "Share link",
-      "shareMessage": "Join my circle on Munib Tracker with code {{code}}: {{url}}",
       "expires": "Valid until {{when}} · can be used once",
       "error": "Couldn't create an invite. Please try again.",
       "codeA11y": "Invite code {{code}}",
       "qrA11y": "QR code for the invite link",
       "expiresShared": "Valid until {{when}} · anyone in your group can use it",
       "copyCode": "Copy code",
-      "shareFailed": "Couldn't share or copy the invite. Please try again."
+      "shareFailed": "Couldn't share or copy the invite. Please try again.",
+      "shareIntro": {
+        "familyParent": "Assalamu alaikum! I've set up our family on {{appName}}, a free Islamic app for Salah, Qur'an and Zikr. Join as the other parent so we can look after the children's profiles and their Salah together.",
+        "familyMember": "Assalamu alaikum! You're invited to join our family on {{appName}}, a free Islamic app for Salah, Qur'an and Zikr. You'll use your own account, and your own Salah is never shared unless you choose to.",
+        "partner": "Assalamu alaikum! Will you be my accountability partner on {{appName}}, a free Islamic app for Salah, Qur'an and Zikr? We'll keep each other going: each of us only sees a quiet \"done\" when the other finishes their daily goal.",
+        "khatm": "Assalamu alaikum! Join our group khatm on {{appName}}, a free Islamic app for Salah, Qur'an and Zikr. Pick a part of the Qur'an to read and we'll complete the khatm together. No account needed.",
+        "khatmNamed": "Assalamu alaikum! Join our group khatm \"{{title}}\" on {{appName}}, a free Islamic app for Salah, Qur'an and Zikr. Pick a part of the Qur'an to read and we'll complete the khatm together. No account needed."
+      },
+      "shareLink": "Tap to join (opens the app, or works in your browser): {{url}}",
+      "shareCode": "Or open {{appName}} → {{hub}} → {{join}} and enter the code {{code}}.",
+      "shareValid": "This invite is valid until {{when}}."
     },
     "join": {
       "eyebrow": "Invite",
@@ -11808,7 +11830,9 @@
     "availableInAppBody": "Install Munib Tracker on your phone or tablet to use this.",
     "numberBetween": "Enter a number from {{min}} to {{max}}",
     "numberAtMost": "Enter {{max}} or less",
-    "numberAtLeast": "Enter {{min}} or more"
+    "numberAtLeast": "Enter {{min}} or more",
+    "needsInternet": "This feature needs an internet connection. Connect and try again.",
+    "serverError": "Something went wrong on the Munib Tracker server. Please try again in a moment."
   },
   "a11yProgress": {
     "todaySalah": "Today's Salah",
@@ -11937,5 +11961,18 @@
     "moveLater": "Move later",
     "handleLabel": "Reorder {{item}}",
     "handleHint": "Drag to move, or press the up and down arrow keys"
+  },
+  "openInApp": {
+    "title": "Open this in the app",
+    "body": "Have Munib Tracker on this phone? This link opens there. If not, get it from the store — the app picks up this link after you install it. Or carry on here in the browser.",
+    "action": "Open in the app",
+    "continueHere": "Continue in the browser"
+  },
+  "deferredInvite": {
+    "title": "Came from an invite?",
+    "body": "If you installed the app from a Munib Tracker invite or QR code, tap Paste to pick up where you left off. Your clipboard is only read when you tap Paste.",
+    "paste": "Paste invite link",
+    "notNow": "Not now",
+    "notALink": "That isn't a Munib Tracker invite link."
   }
 }

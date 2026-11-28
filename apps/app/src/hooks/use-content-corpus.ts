@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import type { ContentCorpus } from "@/lib/content-loaders";
 
@@ -10,10 +10,16 @@ export type ContentCorpusState<T> = {
   items: T[];
   /**
    * True once the load settled — wait for this before treating a missing id as
-   * not found. A failed load settles with `[]` (the screen shows its empty /
-   * not-found state instead of loading forever); the next mount retries.
+   * not found. A failed load settles with `[]` (never loading forever); check
+   * `failed` before showing an empty / not-found state.
    */
   ready: boolean;
+  /** The load failed (e.g. an offline web chunk) — show `RetryCard` with `error`, not an empty state. */
+  failed: boolean;
+  /** The load failure, when `failed`. */
+  error: unknown;
+  /** Loads the corpus again after a failure. */
+  retry: () => void;
 };
 
 /**
@@ -27,15 +33,41 @@ export type ContentCorpusState<T> = {
  */
 export function useContentCorpus<T>(corpus: ContentCorpus<T>): ContentCorpusState<T> {
   const [items, setItems] = useState<T[] | undefined>(corpus.peek);
+  // Boxed so a falsy rejection reason still counts as a failure.
+  const [failure, setFailure] = useState<{ error: unknown } | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` re-runs the load from `retry`
   useEffect(() => {
     const warm = corpus.peek();
     if (warm) {
       setItems(warm);
+      setFailure(null);
       return;
     }
-    void corpus.load().then(setItems, () => setItems(EMPTY));
-  }, [corpus]);
+    void corpus.load().then(
+      (loaded) => {
+        setItems(loaded);
+        setFailure(null);
+      },
+      (error: unknown) => {
+        setItems(EMPTY);
+        setFailure({ error });
+      },
+    );
+  }, [corpus, attempt]);
 
-  return { items: items ?? EMPTY, ready: items !== undefined };
+  const retry = useCallback(() => {
+    setFailure(null);
+    setItems(undefined);
+    setAttempt((n) => n + 1);
+  }, []);
+
+  return {
+    items: items ?? EMPTY,
+    ready: items !== undefined,
+    failed: failure != null,
+    error: failure?.error,
+    retry,
+  };
 }
