@@ -700,7 +700,7 @@ export default function AdhkarSessionScreen() {
       {doneCard}
       {wide ? typography : null}
       {readingCard}
-      {item ? <ZikrHadithContext item={item} /> : null}
+      {item ? <ZikrHadithContext item={item} prayer={prayerId} /> : null}
       {wide ? null : typography}
     </>
   );

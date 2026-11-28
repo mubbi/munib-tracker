@@ -269,11 +269,16 @@ export const ZIKR_ITEMS: ZikrItem[] = [
       bn: "রহমান, রহীম আল্লাহর নামে। বলুন, তিনি আল্লাহ্, এক-অদ্বিতীয়। আল্লাহ্ হচ্ছেন ‘সামাদ’ (তিনি কারো মুখাপেক্ষী নন, সকলেই তাঁর মুখাপেক্ষী)। তিনি কাউকেও জন্ম দেন নি এবং তাঁকেও জন্ম দেয়া হয় নি। আর তাঁর সমতুল্য কেউই নেই।",
     },
     virtues:
-      "Recite al-Mu'awwidhat after every salah (Abu Dawud 1523). The Prophet ﷺ said that reciting Qul huwa Allahu ahad and the Mu'awwidhatayn three times in the morning and evening suffices against everything (Tirmidhi 3575) — so they are repeated three times after Fajr and Maghrib.",
+      "'Uqbah ibn 'Amir reported that the Prophet ﷺ told him to recite al-Mu'awwidhat after every salah (Abu Dawud 1523) — Qul huwa Allahu ahad is counted with al-Falaq and an-Nas. Recite each once.",
     reference:
       "HR. Abu Dawud No. 1523 and an-Nasa'i No. 1336. Al-Hafiz Abu Tahir said that the chain of this hadith is hasan",
     targetCount: 1,
     prayerTargets: { fajr: 3, maghrib: 3 },
+    prayerVirtues: {
+      fajr: "'Uqbah ibn 'Amir reported that the Prophet ﷺ told him to recite al-Mu'awwidhat after every salah (Abu Dawud 1523). After Fajr and Maghrib they are recited three times: the Prophet ﷺ said that reciting Qul huwa Allahu ahad and the Mu'awwidhatayn three times in the evening and the morning suffices against everything (Tirmidhi 3575).",
+      maghrib:
+        "'Uqbah ibn 'Amir reported that the Prophet ﷺ told him to recite al-Mu'awwidhat after every salah (Abu Dawud 1523). After Fajr and Maghrib they are recited three times: the Prophet ﷺ said that reciting Qul huwa Allahu ahad and the Mu'awwidhatayn three times in the evening and the morning suffices against everything (Tirmidhi 3575).",
+    },
   },
   {
     id: "after_prayer-al-falaq",
@@ -290,11 +295,16 @@ export const ZIKR_ITEMS: ZikrItem[] = [
       bn: "রহমান, রহীম আল্লাহর নামে। বলুন, আমি আশ্রয় প্রার্থনা করছি ঊষার রবের। তিনি যা সৃষ্টি করেছেন তার অনিষ্ট হতে। ‘আর অনিষ্ট হতে রাতের অন্ধকারের, যখন তা গভীর হয়। আর অনিষ্ট হতে সমস্ত নারীদের, যারা গিরায় ফুঁক দেয়। আর অনিষ্ট হতে হিংসুকের, যখন সে হিংসা করে।",
     },
     virtues:
-      "Recite al-Mu'awwidhat after every salah (Abu Dawud 1523). The Prophet ﷺ said that reciting Qul huwa Allahu ahad and the Mu'awwidhatayn three times in the morning and evening suffices against everything (Tirmidhi 3575) — so they are repeated three times after Fajr and Maghrib.",
+      "'Uqbah ibn 'Amir reported that the Prophet ﷺ told him to recite al-Mu'awwidhat after every salah (Abu Dawud 1523) — Qul huwa Allahu ahad is counted with al-Falaq and an-Nas. Recite each once.",
     reference:
       "HR. Abu Dawud No. 1523 and an-Nasa'i No. 1336. Al-Hafiz Abu Tahir said that the chain of this hadith is hasan",
     targetCount: 1,
     prayerTargets: { fajr: 3, maghrib: 3 },
+    prayerVirtues: {
+      fajr: "'Uqbah ibn 'Amir reported that the Prophet ﷺ told him to recite al-Mu'awwidhat after every salah (Abu Dawud 1523). After Fajr and Maghrib they are recited three times: the Prophet ﷺ said that reciting Qul huwa Allahu ahad and the Mu'awwidhatayn three times in the evening and the morning suffices against everything (Tirmidhi 3575).",
+      maghrib:
+        "'Uqbah ibn 'Amir reported that the Prophet ﷺ told him to recite al-Mu'awwidhat after every salah (Abu Dawud 1523). After Fajr and Maghrib they are recited three times: the Prophet ﷺ said that reciting Qul huwa Allahu ahad and the Mu'awwidhatayn three times in the evening and the morning suffices against everything (Tirmidhi 3575).",
+    },
   },
   {
     id: "morning-upon-entering-the-morning-by-asking-for-protecti",
@@ -667,11 +677,16 @@ export const ZIKR_ITEMS: ZikrItem[] = [
       bn: "রহমান, রহীম আল্লাহর নামে। বলুন, আমি আশ্রয় প্রার্থনা করছি মানুষের রবের, মানুষের অধিপতির, মানুষের ইলাহের কাছে, আত্মগোপনকারী কুমন্ত্রণাদাতার অনিষ্ট হতে; যে কুমন্ত্রণা দেয় মানুষের অন্তরে, জিনের মধ্য থেকে এবং মানুষের মধ্য থেকে।",
     },
     virtues:
-      "Recite al-Mu'awwidhat after every salah (Abu Dawud 1523). The Prophet ﷺ said that reciting Qul huwa Allahu ahad and the Mu'awwidhatayn three times in the morning and evening suffices against everything (Tirmidhi 3575) — so they are repeated three times after Fajr and Maghrib.",
+      "'Uqbah ibn 'Amir reported that the Prophet ﷺ told him to recite al-Mu'awwidhat after every salah (Abu Dawud 1523) — Qul huwa Allahu ahad is counted with al-Falaq and an-Nas. Recite each once.",
     reference:
       "HR. Abu Dawud No. 1523 and an-Nasa'i No. 1336. Al-Hafiz Abu Tahir said that the chain of this hadith is hasan",
     targetCount: 1,
     prayerTargets: { fajr: 3, maghrib: 3 },
+    prayerVirtues: {
+      fajr: "'Uqbah ibn 'Amir reported that the Prophet ﷺ told him to recite al-Mu'awwidhat after every salah (Abu Dawud 1523). After Fajr and Maghrib they are recited three times: the Prophet ﷺ said that reciting Qul huwa Allahu ahad and the Mu'awwidhatayn three times in the evening and the morning suffices against everything (Tirmidhi 3575).",
+      maghrib:
+        "'Uqbah ibn 'Amir reported that the Prophet ﷺ told him to recite al-Mu'awwidhat after every salah (Abu Dawud 1523). After Fajr and Maghrib they are recited three times: the Prophet ﷺ said that reciting Qul huwa Allahu ahad and the Mu'awwidhatayn three times in the evening and the morning suffices against everything (Tirmidhi 3575).",
+    },
   },
   {
     id: "after_prayer-tahlil-ten",

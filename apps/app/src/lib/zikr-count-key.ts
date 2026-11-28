@@ -28,6 +28,27 @@ export function zikrTarget(item: Partial<TargetFields>, prayer?: AfterSalahPraye
 }
 
 /**
+ * The "why we recite this" line for this salah: the per-salah reason when there
+ * is one (the Quls' ×3 after Fajr and Maghrib), else the general virtue.
+ */
+export function zikrVirtue(
+  item: Pick<ZikrItem, "virtues" | "prayerVirtues">,
+  prayer?: AfterSalahPrayer,
+): string | undefined {
+  const text = (prayer ? item.prayerVirtues?.[prayer] : undefined) ?? item.virtues;
+  return text?.trim() || undefined;
+}
+
+/** Source hadith that apply after this salah (untagged ones apply after every salah). */
+export function sourcesForPrayer<T extends { prayers?: AfterSalahPrayer[] }>(
+  sources: readonly T[],
+  prayer?: AfterSalahPrayer,
+): T[] {
+  if (!prayer) return [...sources];
+  return sources.filter((s) => !s.prayers?.length || s.prayers.includes(prayer));
+}
+
+/**
  * Supported only by weak narrations (for this salah): shown, but never required
  * for a set to count as done.
  */

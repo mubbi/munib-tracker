@@ -1,4 +1,5 @@
 import type {
+  AfterSalahPrayer,
   ZikrHadithContext as ZikrHadithContextData,
   ZikrItem,
 } from "@munib-tracker/shared/types";
@@ -19,6 +20,7 @@ import {
   translationReadingStyle,
 } from "@/lib/reading-typography";
 import { resolveHadithTranslation } from "@/lib/translation-locale";
+import { sourcesForPrayer, zikrVirtue } from "@/lib/zikr-count-key";
 import { usePreferences } from "@/stores/preferences-store";
 
 /** Lazily loaded source-hadith map (own chunk — only fetched when a reader opens it). */
@@ -48,9 +50,12 @@ function useZikrHadithContext(zikrId: string): ZikrHadithContextData | null | un
  */
 export function ZikrHadithContext({
   item,
+  prayer,
   showVirtue = true,
 }: {
   item: ZikrItem;
+  /** After-salah: the salah being read for — picks its reason and narrations. */
+  prayer?: AfterSalahPrayer;
   /** Off where the reading card above already shows the virtue line. */
   showVirtue?: boolean;
 }) {
@@ -67,8 +72,8 @@ export function ZikrHadithContext({
     setExpanded(false);
   }, [item.id]);
 
-  const sources = context?.sources ?? [];
-  const virtue = showVirtue ? item.virtues?.trim() : undefined;
+  const sources = sourcesForPrayer(context?.sources ?? [], prayer);
+  const virtue = showVirtue ? zikrVirtue(item, prayer) : undefined;
   const outside = context?.outsideSixBooks === true;
   if (!virtue && sources.length === 0 && !outside) return null;
 
