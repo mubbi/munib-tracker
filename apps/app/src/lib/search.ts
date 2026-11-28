@@ -442,9 +442,10 @@ export function createHadithSearch(items: HadithItem[]): FuzzyIndex<HadithItem> 
 
   return {
     search(query, limit) {
-      const exact = exactNumber(query);
+      const allExact = exactNumber(query);
+      const exact = limit ? allExact.slice(0, limit) : allExact;
       const tokens = tokenize(query).filter((token) => token.length >= MIN_TOKEN_LENGTH);
-      if (tokens.length === 0) return limit ? exact.slice(0, limit) : exact;
+      if (tokens.length === 0) return exact;
 
       const fast: HadithItem[] = [...exact];
       const exactIds = new Set(exact.map((item) => item.id));
