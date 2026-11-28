@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/mubbi/munib-tracker/compare/marketing-web-v1.3.0...marketing-web-v1.4.0) (2026-11-28)
+
+
+### Features
+
+* **marketing:** link article citations to the web app ([af2eaad](https://github.com/mubbi/munib-tracker/commit/af2eaad4f6eefc765f1ca3f8c373219838151af9))
+
 ## [1.3.0](https://github.com/mubbi/munib-tracker/compare/marketing-web-v1.2.0...marketing-web-v1.3.0) (2026-11-27)
 
 
