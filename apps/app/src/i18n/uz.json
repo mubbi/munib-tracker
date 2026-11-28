@@ -3170,7 +3170,9 @@
   },
   "errors": {
     "title": "Nimadir noto'g'ri ketdi",
-    "body": "Ilovada kutilmagan muammo yuz berdi. Ma'lumotlaringiz xavfsiz — qayta urinib ko'ring."
+    "body": "Ilovada kutilmagan muammo yuz berdi. Ma'lumotlaringiz xavfsiz — qayta urinib ko'ring.",
+    "screenTitle": "Ochib bo‘lmadi",
+    "screenBody": "Ilovaning bu qismida muammo yuz berdi. Saqlangan ma’lumotlaringiz xavfsiz — qayta urinib ko‘ring."
   },
   "notFound": {
     "title": "Sahifa topilmadi",
@@ -10219,14 +10221,23 @@
       "create": "Taklif yaratish",
       "another": "Yangi kod",
       "share": "Havolani ulashish",
-      "shareMessage": "Munib Tracker'dagi halqamga {{code}} kodi bilan qo'shiling: {{url}}",
       "expires": "{{when}} gacha amal qiladi · bir marta ishlatish mumkin",
       "error": "Taklif yaratib bo'lmadi. Iltimos, qayta urinib ko'ring.",
       "codeA11y": "Taklif kodi {{code}}",
       "qrA11y": "Taklif havolasining QR kodi",
       "expiresShared": "{{when}} gacha amal qiladi · guruhingizdagi istalgan kishi foydalana oladi",
       "copyCode": "Kodni nusxalash",
-      "shareFailed": "Taklifni ulashib yoki nusxalab bo'lmadi. Qayta urinib ko'ring."
+      "shareFailed": "Taklifni ulashib yoki nusxalab bo'lmadi. Qayta urinib ko'ring.",
+      "shareIntro": {
+        "familyParent": "Assalomu alaykum! Oilamizni {{appName}} ilovasida yaratdim — namoz, Qur'on va zikr uchun bepul islomiy ilova. Bolalarning profillari va namoziga birga g'amxo'rlik qilishimiz uchun ikkinchi ota-ona sifatida qo'shiling.",
+        "familyMember": "Assalomu alaykum! Sizni {{appName}} ilovasidagi oilamizga taklif qilaman — namoz, Qur'on va zikr uchun bepul islomiy ilova. O'z hisobingizdan foydalanasiz, o'z namozingiz esa siz xohlamasangiz hech qachon ulashilmaydi.",
+        "partner": "Assalomu alaykum! {{appName}} ilovasida mas'uliyat hamrohim bo'lasizmi? Namoz, Qur'on va zikr uchun bepul islomiy ilova. Bir-birimizni qo'llab-quvvatlaymiz: ikkinchisi kunlik maqsadini bajarganda har birimiz faqat sokin \"bajarildi\" belgisini ko'ramiz.",
+        "khatm": "Assalomu alaykum! {{appName}} ilovasidagi guruh xatmimizga qo'shiling — namoz, Qur'on va zikr uchun bepul islomiy ilova. O'qish uchun Qur'ondan bir qismni tanlang, xatmni birga tugatamiz. Hisob shart emas.",
+        "khatmNamed": "Assalomu alaykum! {{appName}} ilovasidagi \"{{title}}\" guruh xatmimizga qo'shiling — namoz, Qur'on va zikr uchun bepul islomiy ilova. O'qish uchun Qur'ondan bir qismni tanlang, xatmni birga tugatamiz. Hisob shart emas."
+      },
+      "shareLink": "Qo'shilish uchun bosing (ilovani ochadi yoki brauzerda ishlaydi): {{url}}",
+      "shareCode": "Yoki {{appName}} → {{hub}} → {{join}} ni ochib, {{code}} kodini kiriting.",
+      "shareValid": "Bu taklif {{when}} gacha amal qiladi."
     },
     "join": {
       "eyebrow": "Taklif",
@@ -11766,7 +11777,9 @@
     "availableInAppBody": "Bundan foydalanish uchun Munib Tracker'ni telefon yoki planshetingizga o'rnating.",
     "numberBetween": "{{min}} dan {{max}} gacha son kiriting",
     "numberAtMost": "{{max}} yoki undan kam kiriting",
-    "numberAtLeast": "{{min}} yoki undan ko'p kiriting"
+    "numberAtLeast": "{{min}} yoki undan ko'p kiriting",
+    "needsInternet": "Bu funksiya internet aloqasini talab qiladi. Ulaning va qayta urinib ko‘ring.",
+    "serverError": "Munib Tracker serverida xatolik yuz berdi. Iltimos, birozdan so‘ng qayta urinib ko‘ring."
   },
   "a11yProgress": {
     "todaySalah": "Bugungi namoz",

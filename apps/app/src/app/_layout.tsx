@@ -52,13 +52,21 @@ import { preferencesStore } from "@/stores/preferences-store";
 const MiniPlayer = lazy(() =>
   import("@/components/audio/mini-player").then((mod) => ({ default: mod.MiniPlayer })),
 );
+/**
+ * Background helpers mounted above every screen: a chunk that fails to load
+ * (offline web, cold cache) renders nothing instead of throwing into the root
+ * error boundary and replacing the whole app.
+ */
+const renderNothing = () => null;
 const ShareQrWarmup = lazy(() =>
-  import("@/components/share/share-qr-warmup").then((mod) => ({ default: mod.ShareQrWarmup })),
+  import("@/components/share/share-qr-warmup")
+    .then((mod) => ({ default: mod.ShareQrWarmup }))
+    .catch(() => ({ default: renderNothing })),
 );
 const WebReminderAdhanBridge = lazy(() =>
-  import("@/components/notifications/web-reminder-adhan-bridge").then((mod) => ({
-    default: mod.WebReminderAdhanBridge,
-  })),
+  import("@/components/notifications/web-reminder-adhan-bridge")
+    .then((mod) => ({ default: mod.WebReminderAdhanBridge }))
+    .catch(() => ({ default: renderNothing })),
 );
 
 /**
@@ -164,9 +172,13 @@ function RootLayout() {
         <AppApiProvider>
           <MunibThemeProvider>
             <WebLayoutDirectionBridge>
-              {/* Catches render, global JS, and unhandled promise errors; reports to Sentry. */}
+              {/*
+                Last resort for fatal render / global JS errors only. Unhandled promise
+                rejections (e.g. an API call failing offline) are still reported to Sentry
+                by its default handlers, but must never replace the whole app — features
+                show an inline RetryCard and screens have ScreenErrorBoundary.
+              */}
               <Sentry.GlobalErrorBoundary
-                includeUnhandledRejections
                 fallback={({ resetError }) => <ErrorFallback onReset={resetError} />}
               >
                 <AppProviders>

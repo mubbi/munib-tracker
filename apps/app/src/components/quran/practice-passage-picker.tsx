@@ -115,12 +115,18 @@ export function PracticePassagePicker({
             >
               <SurahNumberMedallion number={surah} highlighted />
               <View style={styles.flex}>
-                <ThemedText type="smallBold">{name}</ThemedText>
-                <ThemedText type="caption" style={{ color: colors.accentText }}>
+                <ThemedText type="smallBold" numberOfLines={1}>
+                  {name}
+                </ThemedText>
+                <ThemedText type="caption" numberOfLines={1} style={{ color: colors.accentText }}>
                   {t("quranCompanion.picker.changeSurah")}
                 </ThemedText>
               </View>
-              <SurahCalligraphyName number={surah} nameArabic={meta?.nameArabic ?? ""} />
+              <SurahCalligraphyName
+                number={surah}
+                nameArabic={meta?.nameArabic ?? ""}
+                style={styles.calligraphy}
+              />
             </PressableScale>
 
             <ThemedText type="smallBold">{t("quranCompanion.picker.fromAyah")}</ThemedText>
@@ -258,7 +264,11 @@ function PickerSurahRow({
           </ThemedText>
         </View>
       </View>
-      <SurahCalligraphyName number={s.number} nameArabic={s.nameArabic} />
+      <SurahCalligraphyName
+        number={s.number}
+        nameArabic={s.nameArabic}
+        style={styles.calligraphy}
+      />
     </PressableScale>
   );
 }
@@ -279,6 +289,8 @@ const styles = StyleSheet.create({
   facts: { flexDirection: "row", alignItems: "center", gap: Spacing.one, marginTop: Spacing.half },
   revelationDot: { width: 6, height: 6, borderRadius: 3 },
   flex: { flex: 1, minWidth: 0 },
+  /** Same cap as the surah list so the name column keeps its width. */
+  calligraphy: { flexShrink: 1, maxWidth: "45%" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.one },
   ayahCell: {
     minWidth: Control.minTouch,

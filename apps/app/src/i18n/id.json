@@ -3170,7 +3170,9 @@
   },
   "errors": {
     "title": "Terjadi kesalahan",
-    "body": "Aplikasi mengalami masalah yang tidak terduga. Data tersimpan Anda aman — silakan coba lagi."
+    "body": "Aplikasi mengalami masalah yang tidak terduga. Data tersimpan Anda aman — silakan coba lagi.",
+    "screenTitle": "Tidak dapat membuka ini",
+    "screenBody": "Bagian aplikasi ini mengalami masalah. Data tersimpan Anda aman — coba lagi."
   },
   "notFound": {
     "title": "Halaman tidak ditemukan",
@@ -10219,14 +10221,23 @@
       "create": "Buat undangan",
       "another": "Kode baru",
       "share": "Bagikan tautan",
-      "shareMessage": "Bergabunglah dengan lingkaran saya di Munib Tracker dengan kode {{code}}: {{url}}",
       "expires": "Berlaku hingga {{when}} · dapat digunakan sekali",
       "error": "Tidak dapat membuat undangan. Silakan coba lagi.",
       "codeA11y": "Kode undangan {{code}}",
       "qrA11y": "Kode QR untuk tautan undangan",
       "expiresShared": "Berlaku hingga {{when}} · siapa pun di grup Anda dapat menggunakannya",
       "copyCode": "Salin kode",
-      "shareFailed": "Undangan tidak bisa dibagikan atau disalin. Coba lagi."
+      "shareFailed": "Undangan tidak bisa dibagikan atau disalin. Coba lagi.",
+      "shareIntro": {
+        "familyParent": "Assalamu'alaikum! Aku sudah membuat keluarga kita di {{appName}}, aplikasi Islami gratis untuk salat, Al-Qur'an, dan zikir. Bergabunglah sebagai orang tua yang lain agar kita bisa bersama-sama menjaga profil anak-anak dan salat mereka.",
+        "familyMember": "Assalamu'alaikum! Kamu diundang bergabung dengan keluarga kita di {{appName}}, aplikasi Islami gratis untuk salat, Al-Qur'an, dan zikir. Kamu memakai akunmu sendiri, dan salatmu tidak pernah dibagikan kecuali kamu memilihnya.",
+        "partner": "Assalamu'alaikum! Maukah kamu jadi rekan saling mengingatkanku di {{appName}}, aplikasi Islami gratis untuk salat, Al-Qur'an, dan zikir? Kita saling menyemangati: masing-masing hanya melihat tanda \"selesai\" yang tenang saat yang lain menuntaskan target hariannya.",
+        "khatm": "Assalamu'alaikum! Ikut khatam bersama kami di {{appName}}, aplikasi Islami gratis untuk salat, Al-Qur'an, dan zikir. Pilih satu bagian Al-Qur'an untuk dibaca dan kita khatamkan bersama. Tidak perlu akun.",
+        "khatmNamed": "Assalamu'alaikum! Ikut khatam bersama kami \"{{title}}\" di {{appName}}, aplikasi Islami gratis untuk salat, Al-Qur'an, dan zikir. Pilih satu bagian Al-Qur'an untuk dibaca dan kita khatamkan bersama. Tidak perlu akun."
+      },
+      "shareLink": "Ketuk untuk bergabung (membuka aplikasi, atau bisa di browser): {{url}}",
+      "shareCode": "Atau buka {{appName}} → {{hub}} → {{join}} lalu masukkan kode {{code}}.",
+      "shareValid": "Undangan ini berlaku hingga {{when}}."
     },
     "join": {
       "eyebrow": "Undangan",
@@ -11766,7 +11777,9 @@
     "availableInAppBody": "Pasang Munib Tracker di ponsel atau tablet Anda untuk menggunakan ini.",
     "numberBetween": "Masukkan angka dari {{min}} sampai {{max}}",
     "numberAtMost": "Masukkan {{max}} atau kurang",
-    "numberAtLeast": "Masukkan {{min}} atau lebih"
+    "numberAtLeast": "Masukkan {{min}} atau lebih",
+    "needsInternet": "Fitur ini memerlukan koneksi internet. Sambungkan lalu coba lagi.",
+    "serverError": "Terjadi masalah pada server Munib Tracker. Silakan coba lagi sebentar lagi."
   },
   "a11yProgress": {
     "todaySalah": "Salat hari ini",

@@ -13,6 +13,7 @@ import { Seo } from "@/components/seo/seo";
 import { ThemedText } from "@/components/themed-text";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ResponsiveGrid, useResponsiveColumns } from "@/components/ui/responsive-grid";
+import { RetryCard } from "@/components/ui/retry-card";
 import { SavedNavCard } from "@/components/ui/saved-nav-card";
 import { SearchField } from "@/components/ui/search-field";
 import { SkeletonPlaceholder } from "@/components/ui/skeleton";
@@ -55,7 +56,7 @@ export default function DuroodsScreen() {
   const { showTransliteration, showTranslation } = useReadingDisplay();
 
   const [query, setQuery] = useState("");
-  const { items, ready } = useContentCorpus(DUROOD_CORPUS);
+  const { items, ready, failed, error: corpusError, retry } = useContentCorpus(DUROOD_CORPUS);
   const index = useMemo(() => createDuroodSearch(items), [items]);
   const searching = query.trim().length > 0;
   const sections = useMemo<DuroodSection[]>(() => {
@@ -141,7 +142,9 @@ export default function DuroodsScreen() {
           placeholder={t("duroods.searchPlaceholder")}
           style={columns > 1 ? styles.searchWide : undefined}
         />
-        {!ready ? (
+        {failed ? (
+          <RetryCard error={corpusError} onRetry={retry} />
+        ) : !ready ? (
           <SkeletonPlaceholder preset="card" count={3} accessibilityLabel={t("duroods.loading")} />
         ) : sections.length === 0 ? (
           <EmptyState

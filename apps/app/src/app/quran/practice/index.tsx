@@ -372,30 +372,34 @@ export default function PracticeHubScreen() {
       >
         {/* Same identity as the surah list: star medallion + Thuluth calligraphy name. */}
         <SurahNumberMedallion number={passage?.surah ?? start.surah} size={48} highlighted />
-        <View style={styles.flex}>
+        {/* The copy column owns the spare width; "Change" sits under it (not beside the
+            calligraphy) so the title never collapses to a sliver on a phone. */}
+        <View style={[styles.flex, styles.passageCopy]}>
           <ThemedText type="subtitle" numberOfLines={1}>
             {passageLabel}
           </ThemedText>
-          <ThemedText type="caption" themeColor="mutedForeground">
+          <ThemedText type="caption" themeColor="mutedForeground" numberOfLines={1}>
             {t("quranCompanion.hub.ayahCount", { count: ayahTotal })}
           </ThemedText>
+          <View style={[styles.changeLink, { backgroundColor: tokens.accentSoft }]}>
+            <SymbolView
+              name={{ ios: "pencil", android: "edit", web: "edit" }}
+              size={12}
+              tintColor={colors.accent}
+            />
+            <ThemedText type="smallBold" numberOfLines={1} style={{ color: colors.accentText }}>
+              {t("quranCompanion.hub.change")}
+            </ThemedText>
+          </View>
         </View>
         {surahMeta?.nameArabic ? (
-          <SurahCalligraphyName
-            number={passage?.surah ?? start.surah}
-            nameArabic={surahMeta.nameArabic}
-          />
+          <View style={styles.passageName}>
+            <SurahCalligraphyName
+              number={passage?.surah ?? start.surah}
+              nameArabic={surahMeta.nameArabic}
+            />
+          </View>
         ) : null}
-        <View style={[styles.changeLink, { backgroundColor: tokens.accentSoft }]}>
-          <SymbolView
-            name={{ ios: "pencil", android: "edit", web: "edit" }}
-            size={14}
-            tintColor={colors.accent}
-          />
-          <ThemedText type="smallBold" style={{ color: colors.accentText }}>
-            {t("quranCompanion.hub.change")}
-          </ThemedText>
-        </View>
       </PressableScale>
 
       <SectionLabel
@@ -668,13 +672,19 @@ const styles = StyleSheet.create({
     borderCurve: "continuous",
     borderWidth: BorderWidth.hairline,
   },
+  passageCopy: { gap: Spacing.half },
+  /** Same cap as the surah list's calligraphy column — the copy keeps the rest. */
+  passageName: { maxWidth: "40%", alignItems: "flex-end" },
   changeLink: {
     flexDirection: "row",
     alignItems: "center",
-    gap: Spacing.oneHalf,
-    paddingVertical: Spacing.oneHalf,
-    paddingHorizontal: Spacing.three,
+    alignSelf: "flex-start",
+    gap: Spacing.one,
+    marginTop: Spacing.one,
+    paddingVertical: Spacing.half,
+    paddingHorizontal: Spacing.two,
     borderRadius: Radius.pill,
+    maxWidth: "100%",
   },
   recentList: { gap: Spacing.two },
   recentIcon: {

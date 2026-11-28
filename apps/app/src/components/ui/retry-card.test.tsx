@@ -21,7 +21,7 @@ describe("RetryCard", () => {
     await renderWithTheme(<RetryCard onRetry={onRetry} offline showingSavedCopy />);
 
     expect(
-      screen.getByText("You're offline. Check your connection and try again.").props
+      screen.getByText("This feature needs an internet connection. Connect and try again.").props
         .accessibilityLiveRegion,
     ).toBe("polite");
     expect(screen.getByText("Showing saved copy")).toBeTruthy();
@@ -34,5 +34,25 @@ describe("RetryCard", () => {
 
     expect(screen.getByText("Couldn't load this. Try again.")).toBeTruthy();
     expect(screen.queryByText("Showing saved copy")).toBeNull();
+  });
+
+  it("matches the copy to the failure it is given", async () => {
+    const { rerender } = await renderWithTheme(
+      <RetryCard onRetry={jest.fn()} error={new TypeError("Network request failed")} />,
+    );
+    expect(
+      screen.getByText("This feature needs an internet connection. Connect and try again."),
+    ).toBeTruthy();
+
+    const serverError = Object.assign(new Error("HTTP 502"), { name: "ApiError", status: 502 });
+    await rerender(<RetryCard onRetry={jest.fn()} error={serverError} />);
+    expect(
+      screen.getByText(
+        "Something went wrong on the Munib Tracker server. Please try again in a moment.",
+      ),
+    ).toBeTruthy();
+
+    await rerender(<RetryCard onRetry={jest.fn()} error={new Error("bug")} message="Custom." />);
+    expect(screen.getByText("Custom.")).toBeTruthy();
   });
 });

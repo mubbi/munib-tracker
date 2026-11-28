@@ -73,7 +73,7 @@ export default function ChildProfileScreen() {
         children.isLoading ? (
           <CircleLoading />
         ) : children.isError ? (
-          <CircleRetryCard onRetry={() => void children.refetch()} />
+          <CircleRetryCard error={children.error} onRetry={() => void children.refetch()} />
         ) : (
           <EmptyState
             icon={{
@@ -111,7 +111,6 @@ export default function ChildProfileScreen() {
         message={t("family.child.deleteBody")}
         confirmLabel={t("family.child.delete")}
         destructive
-        errorMessage={t("circles.common.offline")}
         onConfirm={async () => {
           await remove.mutateAsync();
           setConfirmDelete(false);

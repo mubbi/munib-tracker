@@ -4,12 +4,19 @@ import { StyleSheet, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
+import { RetryCard } from "@/components/ui/retry-card";
 import { Spacing } from "@/constants/theme";
 import { recordReviewErrorMarker } from "@/features/reviews/lib/reviewEngagementBridge";
 import { useTheme } from "@/hooks/use-theme";
+import { classifyRequestFailure } from "@/lib/request-error";
+import { resetFailedLazyComponents } from "@/lib/retryable-lazy";
 import { captureAppException } from "@/lib/sentry";
 
-/** Themed, calm fallback shown when a subtree throws during render. */
+/**
+ * Full-screen fallback — only for the root boundary (a fatal crash with no
+ * screen chrome left to keep). Feature / screen failures use
+ * {@link InlineErrorFallback} so the user keeps the header and back button.
+ */
 export function ErrorFallback({ onReset }: { onReset: () => void }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
@@ -26,30 +33,55 @@ export function ErrorFallback({ onReset }: { onReset: () => void }) {
   );
 }
 
+/**
+ * Inline fallback for a failed part of a screen: a `RetryCard` in the body,
+ * matched to the cause — needs internet, Munib Tracker server trouble, or
+ * "This part of the app ran into a problem…".
+ */
+export function InlineErrorFallback({ error, onReset }: { error: unknown; onReset: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <RetryCard
+      error={error}
+      message={classifyRequestFailure(error) === "unknown" ? t("errors.screenBody") : undefined}
+      onRetry={onReset}
+    />
+  );
+}
+
 interface Props {
   children: ReactNode;
-  /** Optional custom fallback; receives a reset callback. */
-  fallback?: (reset: () => void) => ReactNode;
+  /** Optional custom fallback; receives a reset callback and the caught error. */
+  fallback?: (reset: () => void, error: unknown) => ReactNode;
+  /** Runs before the subtree re-mounts on retry (e.g. recreate a failed `lazy()`). */
+  onReset?: () => void;
 }
 
 interface State {
   hasError: boolean;
+  error: unknown;
 }
 
 /**
- * Catches render/lifecycle errors in its subtree and shows a recoverable
- * fallback instead of white-screening the whole app. React has no hook
- * equivalent, so this must stay a class component.
+ * Catches render/lifecycle errors in its subtree and shows a recoverable inline
+ * fallback (a retry card in place of the failed part) instead of white-screening
+ * the screen. Connectivity failures (e.g. a lazy chunk that could not download
+ * offline) are expected and stay out of Sentry. React has no hook equivalent,
+ * so this must stay a class component.
  */
 export class ErrorBoundary extends Component<Props, State> {
-  state: State = { hasError: false };
+  state: State = { hasError: false, error: undefined };
 
-  static getDerivedStateFromError(): State {
-    return { hasError: true };
+  static getDerivedStateFromError(error: unknown): State {
+    return { hasError: true, error };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     recordReviewErrorMarker();
+    if (__DEV__) {
+      console.error("ErrorBoundary caught an error:", error, info.componentStack);
+    }
+    if (classifyRequestFailure(error) === "offline") return;
     captureAppException(error, {
       contexts: {
         react: {
@@ -57,18 +89,22 @@ export class ErrorBoundary extends Component<Props, State> {
         },
       },
     });
-    if (__DEV__) {
-      console.error("ErrorBoundary caught an error:", error, info.componentStack);
-    }
   }
 
   private readonly reset = (): void => {
-    this.setState({ hasError: false });
+    resetFailedLazyComponents();
+    this.props.onReset?.();
+    this.setState({ hasError: false, error: undefined });
   };
 
   render(): ReactNode {
     if (this.state.hasError) {
-      return this.props.fallback?.(this.reset) ?? <ErrorFallback onReset={this.reset} />;
+      const { error } = this.state;
+      return (
+        this.props.fallback?.(this.reset, error) ?? (
+          <InlineErrorFallback error={error} onReset={this.reset} />
+        )
+      );
     }
     return this.props.children;
   }

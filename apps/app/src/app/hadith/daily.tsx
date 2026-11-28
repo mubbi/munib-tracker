@@ -1,7 +1,7 @@
 import type { HadithItem } from "@munib-tracker/shared/types";
 import { getLocalDateString } from "@munib-tracker/shared/utils";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { HadithIsnadChain } from "@/components/hadith/hadith-isnad-chain";
@@ -21,6 +21,7 @@ import { TvLayout } from "@/constants/tv-layout";
 import { HadithRepository } from "@/db";
 import type { HadithBookmark } from "@/db/repositories/hadith-repository";
 import { useFormatCalendarDate } from "@/hooks/use-calendar-format";
+import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useHadithTranslation } from "@/hooks/use-hadith-translation";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { useUndoToast } from "@/hooks/use-undo-toast";
@@ -199,17 +200,14 @@ export default function DailyHadithScreen() {
   const { formatIso } = useFormatCalendarDate();
   const today = getLocalDateString();
   const tv = isTV();
-  const [feed, setFeed] = useState<{ date: string; hadith: HadithItem }[] | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    void ensureDailyHadithPool().then(() => {
-      if (active) setFeed(recentDailyHadith(today, ARCHIVE_DAYS));
-    });
-    return () => {
-      active = false;
-    };
-  }, [today]);
+  // The pool is a lazy chunk: a cold load can fail offline (web) — offer Try again, not a skeleton.
+  const pool = useEnsureContent(ensureDailyHadithPool);
+  const poolVersion = pool.version;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when the pool finishes loading
+  const feed = useMemo<{ date: string; hadith: HadithItem }[] | null>(
+    () => (pool.ready ? recentDailyHadith(today, ARCHIVE_DAYS) : null),
+    [pool.ready, poolVersion, today],
+  );
 
   const formatDate = (iso: string) =>
     iso === today
@@ -228,7 +226,9 @@ export default function DailyHadithScreen() {
       onBack={() => goBackOrReplace(router, "/hadith")}
     >
       <Seo path="/hadith/daily" />
-      {feed == null ? (
+      {feed == null && pool.error ? (
+        <ContentState status="error" error={pool.error} onRetry={pool.retry} />
+      ) : feed == null ? (
         <ContentState status="loading" skeleton="card" skeletonCount={2} />
       ) : feed.length === 0 ? (
         <EmptyState

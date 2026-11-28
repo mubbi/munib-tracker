@@ -187,27 +187,37 @@ export async function preloadSearchCorpora(): Promise<void> {
   hadithFuse = null;
 }
 
+/**
+ * Sync getters kick off a corpus load and return `[]` meanwhile. On web the
+ * corpus is an async chunk, so an offline fetch can reject — swallow it (the
+ * cache stays empty, so the next search retries) rather than leaving an
+ * unhandled rejection.
+ */
+function warmCorpus(load: () => Promise<unknown>): void {
+  load().catch(() => {});
+}
+
 function loadDuaItems(): DuaItem[] {
   if (duaItemsCache) return duaItemsCache;
-  void ensureDuaItems();
+  warmCorpus(ensureDuaItems);
   return [];
 }
 
 function loadZikrItems(): ZikrItem[] {
   if (zikrItemsCache) return zikrItemsCache;
-  void ensureZikrItems();
+  warmCorpus(ensureZikrItems);
   return [];
 }
 
 function loadDuroodItems(): DurudItem[] {
   if (duroodItemsCache) return duroodItemsCache;
-  void ensureDuroodItems();
+  warmCorpus(ensureDuroodItems);
   return [];
 }
 
 function loadNames(): NameOfAllah[] {
   if (namesCache) return namesCache;
-  void ensureNames();
+  warmCorpus(ensureNames);
   return [];
 }
 function getNamePosition(): Map<string, number> {

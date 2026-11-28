@@ -10,6 +10,7 @@ import { BrowseTile } from "@/components/ui/browse-tile";
 import { EmptyState } from "@/components/ui/empty-state";
 import { NavRow } from "@/components/ui/nav-row";
 import { ResponsiveGrid } from "@/components/ui/responsive-grid";
+import { RetryCard } from "@/components/ui/retry-card";
 import { SearchField } from "@/components/ui/search-field";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
@@ -77,7 +78,13 @@ export default function ZikrHomeScreen() {
   // Progress follows the adhkar day (Fajr → Fajr), like the sessions that log it.
   const clock = useAdhkarClock();
   const zikrCounts = useAdhkarDayCounts(clock.date).counts;
-  const { items: zikrItems, ready: zikrReady } = useContentCorpus(ZIKR_CORPUS);
+  const {
+    items: zikrItems,
+    ready: zikrReady,
+    failed: zikrFailed,
+    error: zikrError,
+    retry: retryZikr,
+  } = useContentCorpus(ZIKR_CORPUS);
   const [query, setQuery] = useState("");
   const searching = query.trim().length > 0;
 
@@ -237,7 +244,9 @@ export default function ZikrHomeScreen() {
         />
 
         {searching ? (
-          !zikrReady ? null : results.length === 0 ? (
+          zikrFailed ? (
+            <RetryCard key="error" error={zikrError} onRetry={retryZikr} />
+          ) : !zikrReady ? null : results.length === 0 ? (
             <EmptyState
               key="empty"
               icon={{ ios: "magnifyingglass", android: "search", web: "search" }}

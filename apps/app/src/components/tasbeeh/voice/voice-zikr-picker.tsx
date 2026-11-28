@@ -60,9 +60,12 @@ export function VoiceZikrPicker({ selected, onSelect }: Props) {
 
   useEffect(() => {
     let alive = true;
-    void ensureZikrCorpus().then((items) => {
-      if (alive) setZikrItems(items);
-    });
+    // A failed chunk load (offline web) leaves the custom Tasbeeh list usable.
+    ensureZikrCorpus()
+      .then((items) => {
+        if (alive) setZikrItems(items);
+      })
+      .catch(() => {});
     return () => {
       alive = false;
     };

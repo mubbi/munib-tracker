@@ -25,9 +25,12 @@ export function useMuhasabahDay(
       if (alive) setLogs(rows);
     });
     if (!istighfar) {
-      void ensureZikrCorpus().then(() => {
-        if (alive) setIstighfar(getZikrById(SAYYID_AL_ISTIGHFAR_ZIKR_ID));
-      });
+      // A failed chunk load (offline web) just leaves the istighfar card out.
+      ensureZikrCorpus()
+        .then(() => {
+          if (alive) setIstighfar(getZikrById(SAYYID_AL_ISTIGHFAR_ZIKR_ID));
+        })
+        .catch(() => {});
     }
     return () => {
       alive = false;

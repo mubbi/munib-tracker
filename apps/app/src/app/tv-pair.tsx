@@ -15,6 +15,7 @@ import { Spacing } from "@/constants/theme";
 import { useLargeScreenLayout } from "@/hooks/use-large-screen-layout";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
+import { requestFailureMessage } from "@/lib/request-error";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -56,9 +57,10 @@ export default function TvPairScreen() {
     try {
       await claimTvPairing(session.accessToken, code);
       setStatus("done");
-    } catch {
+    } catch (claimError) {
       claimedRef.current = false;
-      setError(t("tv.qrClaimError"));
+      // Offline / server trouble says so; anything else keeps the "new code" advice.
+      setError(requestFailureMessage(t, claimError, { fallback: t("tv.qrClaimError") }));
       setStatus("error");
     }
   }, [code, session?.accessToken, isGuest, t]);

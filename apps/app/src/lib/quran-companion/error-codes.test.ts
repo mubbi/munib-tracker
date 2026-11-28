@@ -47,10 +47,13 @@ describe("PracticeError", () => {
 });
 
 describe("reportPracticeError", () => {
-  it.each(["download-cancelled", "mic-denied"] as const)("does not report %s", (code) => {
-    reportPracticeError(new Error("x"), code, "phase");
-    expect(mockCapture).not.toHaveBeenCalled();
-  });
+  it.each(["download-cancelled", "mic-denied", "no-connection"] as const)(
+    "does not report %s",
+    (code) => {
+      reportPracticeError(new Error("x"), code, "phase");
+      expect(mockCapture).not.toHaveBeenCalled();
+    },
+  );
 
   it("reports Errors with privacy-safe tags", () => {
     const error = new Error("boom");

@@ -25,6 +25,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { LabeledIconButton } from "@/components/ui/labeled-icon-button";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { ReadingProgressBar } from "@/components/ui/reading-progress-bar";
+import { RetryCard } from "@/components/ui/retry-card";
 import { SavedNavCard } from "@/components/ui/saved-nav-card";
 import { SearchField } from "@/components/ui/search-field";
 import { SkeletonPlaceholder } from "@/components/ui/skeleton";
@@ -133,7 +134,13 @@ export default function NamesOfAllahScreen() {
   const { share, isSharing, isGesturePending, SnapshotHost } = useShareContentCard();
 
   const [query, setQuery] = useState("");
-  const { items: allNames, ready: corpusReady } = useContentCorpus(NAMES_CORPUS);
+  const {
+    items: allNames,
+    ready: corpusReady,
+    failed: corpusFailed,
+    error: corpusError,
+    retry: retryCorpus,
+  } = useContentCorpus(NAMES_CORPUS);
   const index = useMemo(() => createNameSearch(allNames), [allNames]);
   const names = query.trim() ? index.search(query) : allNames;
   const numberById = useMemo(
@@ -384,7 +391,9 @@ export default function NamesOfAllahScreen() {
       // No fixed item layout (it drifts with large text); taller TV rows + clipping → blank viewport.
       removeClippedSubviews={!tv}
       ListEmptyComponent={
-        corpusReady ? (
+        corpusFailed ? (
+          <RetryCard error={corpusError} onRetry={retryCorpus} />
+        ) : corpusReady ? (
           <EmptyState
             icon={{ ios: "magnifyingglass", android: "search", web: "search" }}
             title={t("names.noResults")}

@@ -116,7 +116,13 @@ export function ContentReportProvider({ children }: { children: ReactNode }) {
           return;
         }
         if (isOfflineReportError(error)) {
-          await enqueueContentReport(payload, values.attachments);
+          try {
+            await enqueueContentReport(payload, values.attachments);
+          } catch {
+            // Couldn't keep it for later either — the sheet stays open with the user's text.
+            toast.error(t("contentReport.submitFailed"));
+            return;
+          }
           toast.success(t("contentReport.queuedOffline"));
           closeSheet();
           return;

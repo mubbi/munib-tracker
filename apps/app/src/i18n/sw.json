@@ -3170,7 +3170,9 @@
   },
   "errors": {
     "title": "Kuna tatizo limetokea",
-    "body": "Programu imekumbana na tatizo lisilotarajiwa. Data yako iliyohifadhiwa iko salama — unaweza kujaribu tena."
+    "body": "Programu imekumbana na tatizo lisilotarajiwa. Data yako iliyohifadhiwa iko salama — unaweza kujaribu tena.",
+    "screenTitle": "Imeshindwa kufungua",
+    "screenBody": "Sehemu hii ya programu imekumbwa na tatizo. Data yako iliyohifadhiwa iko salama — jaribu tena."
   },
   "notFound": {
     "title": "Ukurasa haujapatikana",
@@ -10219,14 +10221,23 @@
       "create": "Unda mwaliko",
       "another": "Msimbo mpya",
       "share": "Shiriki kiungo",
-      "shareMessage": "Jiunge na duara langu kwenye Munib Tracker kwa msimbo {{code}}: {{url}}",
       "expires": "Halali hadi {{when}} · unaweza kutumika mara moja",
       "error": "Imeshindwa kuunda mwaliko. Tafadhali jaribu tena.",
       "codeA11y": "Msimbo wa mwaliko {{code}}",
       "qrA11y": "Msimbo wa QR wa kiungo cha mwaliko",
       "expiresShared": "Halali hadi {{when}} · mtu yeyote katika kikundi chako anaweza kuutumia",
       "copyCode": "Nakili msimbo",
-      "shareFailed": "Imeshindikana kushiriki au kunakili mwaliko. Jaribu tena."
+      "shareFailed": "Imeshindikana kushiriki au kunakili mwaliko. Jaribu tena.",
+      "shareIntro": {
+        "familyParent": "Assalaam alaykum! Nimeunda familia yetu kwenye {{appName}}, programu ya Kiislamu ya bure kwa Swala, Qur'ani na Dhikri. Jiunge kama mzazi mwingine ili tuangalie pamoja wasifu wa watoto na Swala zao.",
+        "familyMember": "Assalaam alaykum! Umealikwa kujiunga na familia yetu kwenye {{appName}}, programu ya Kiislamu ya bure kwa Swala, Qur'ani na Dhikri. Utatumia akaunti yako mwenyewe, na Swala yako haishirikiwi kamwe usipochagua.",
+        "partner": "Assalaam alaykum! Je, utakuwa mshirika wangu wa kuwajibika kwenye {{appName}}, programu ya Kiislamu ya bure kwa Swala, Qur'ani na Dhikri? Tutatiana moyo: kila mmoja huona tu \"imekamilika\" tulivu mwingine anapomaliza lengo lake la siku.",
+        "khatm": "Assalaam alaykum! Jiunge na khitma yetu ya kikundi kwenye {{appName}}, programu ya Kiislamu ya bure kwa Swala, Qur'ani na Dhikri. Chagua sehemu ya Qur'ani ya kusoma na tutamaliza khitma pamoja. Hakuna akaunti inayohitajika.",
+        "khatmNamed": "Assalaam alaykum! Jiunge na khitma yetu ya kikundi \"{{title}}\" kwenye {{appName}}, programu ya Kiislamu ya bure kwa Swala, Qur'ani na Dhikri. Chagua sehemu ya Qur'ani ya kusoma na tutamaliza khitma pamoja. Hakuna akaunti inayohitajika."
+      },
+      "shareLink": "Gusa ili kujiunga (inafungua programu, au inafanya kazi kwenye kivinjari): {{url}}",
+      "shareCode": "Au fungua {{appName}} → {{hub}} → {{join}} kisha weka msimbo {{code}}.",
+      "shareValid": "Mwaliko huu ni halali hadi {{when}}."
     },
     "join": {
       "eyebrow": "Mwaliko",
@@ -11766,7 +11777,9 @@
     "availableInAppBody": "Sakinisha Munib Tracker kwenye simu au kompyuta kibao yako ili kutumia hiki.",
     "numberBetween": "Weka nambari kati ya {{min}} na {{max}}",
     "numberAtMost": "Weka {{max}} au chini ya hapo",
-    "numberAtLeast": "Weka {{min}} au zaidi"
+    "numberAtLeast": "Weka {{min}} au zaidi",
+    "needsInternet": "Kipengele hiki kinahitaji muunganisho wa intaneti. Unganisha kisha ujaribu tena.",
+    "serverError": "Hitilafu imetokea kwenye seva ya Munib Tracker. Tafadhali jaribu tena baada ya muda mfupi."
   },
   "a11yProgress": {
     "todaySalah": "Swala za leo",

@@ -108,7 +108,10 @@ export default function KidsScreen() {
         />
         {!child ? (
           actingAsParent && parentChildren.isError ? (
-            <CircleRetryCard onRetry={() => void parentChildren.refetch()} />
+            <CircleRetryCard
+              error={parentChildren.error}
+              onRetry={() => void parentChildren.refetch()}
+            />
           ) : (
             <CircleLoading
               label={

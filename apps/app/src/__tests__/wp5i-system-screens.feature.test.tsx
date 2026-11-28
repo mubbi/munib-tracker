@@ -245,6 +245,19 @@ describe("my reports (G-93)", () => {
     expect(screen.getAllByText(LONG_DESCRIPTION).length).toBeGreaterThan(1);
     expect(screen.getByText(/Resolved on/)).toBeTruthy();
   });
+
+  it("says a failed load needs internet when offline, with a retry", async () => {
+    setMockAuth({ session: { accessToken: "tok" }, isGuest: false, isAuthenticated: true });
+    mockListReports.mockRejectedValueOnce(new TypeError("Network request failed"));
+    await renderWithTheme(<MyReportsScreen />);
+    expect(await screen.findByText("Could not load your reports")).toBeTruthy();
+    expect(
+      screen.getByText("This feature needs an internet connection. Connect and try again."),
+    ).toBeTruthy();
+    mockListReports.mockResolvedValueOnce({ items: [], total: 0, page: 1, limit: 20 });
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("No reports yet")).toBeTruthy();
+  });
 });
 
 describe("voice shortcuts (G-94)", () => {

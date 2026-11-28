@@ -68,9 +68,10 @@ export default function ZakatScreen() {
   const [numberFormatPickerOpen, setNumberFormatPickerOpen] = useState(false);
 
   useEffect(() => {
-    void import("@munib-tracker/shared/content/zakat-guide").then(({ ZAKAT_GUIDE_SECTIONS }) =>
-      setGuideSections([...ZAKAT_GUIDE_SECTIONS]),
-    );
+    // Guide links are secondary to the calculator: a failed chunk just leaves them out.
+    import("@munib-tracker/shared/content/zakat-guide")
+      .then(({ ZAKAT_GUIDE_SECTIONS }) => setGuideSections([...ZAKAT_GUIDE_SECTIONS]))
+      .catch(() => {});
   }, []);
 
   const summaryClearance = Math.max(

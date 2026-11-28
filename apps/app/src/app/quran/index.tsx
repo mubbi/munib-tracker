@@ -441,6 +441,7 @@ function ContinueReadingCard({
             number={surah.number}
             nameArabic={surah.nameArabic}
             size={tv ? CONTINUE_NAME_SIZE_TV : CONTINUE_NAME_SIZE}
+            style={styles.continueArabic}
           />
         ) : null}
       </View>
@@ -972,6 +973,8 @@ const styles = StyleSheet.create({
     gap: Spacing.four,
   },
   continueCopy: { flex: 1, gap: Spacing.one, minWidth: 0 },
+  /** Cap the ornament so long names can't squeeze the copy to an ellipsis. */
+  continueArabic: { flexShrink: 1, maxWidth: "45%" },
   continueFooter: {
     marginTop: Spacing.three,
     paddingTop: Spacing.twoHalf,
@@ -1172,7 +1175,8 @@ const styles = StyleSheet.create({
     fontSize: TvLayout.titleFontSize,
   },
   detailArabic: {
-    flexShrink: 0,
+    flexShrink: 1,
+    maxWidth: "50%",
   },
   detailMeta: {
     flexDirection: "row",

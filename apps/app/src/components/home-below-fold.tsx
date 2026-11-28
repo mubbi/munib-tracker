@@ -3,7 +3,6 @@ import { useIsFocused, useRouter } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import {
   type ComponentType,
-  lazy,
   type ReactNode,
   Suspense,
   useCallback,
@@ -102,6 +101,7 @@ import {
 } from "@/lib/quick-actions";
 import { getRamadanInfo } from "@/lib/ramadan";
 import { RAWATIB_HOME_MODULE_ID } from "@/lib/rawatib";
+import { retryableLazy } from "@/lib/retryable-lazy";
 import { useArrowForward } from "@/lib/rtl";
 import { useSetting } from "@/lib/settings/use-setting";
 import { formatScheduleShare } from "@/lib/share";
@@ -130,7 +130,7 @@ const KnowledgeFlashCardLazy: ComponentType =
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       (require("@/components/knowledge-flash-card") as { KnowledgeFlashCard: ComponentType })
         .KnowledgeFlashCard
-    : lazy(() =>
+    : retryableLazy(() =>
         import("@/components/knowledge-flash-card").then((mod) => ({
           default: mod.KnowledgeFlashCard,
         })),

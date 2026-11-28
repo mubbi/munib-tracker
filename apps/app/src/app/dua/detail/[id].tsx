@@ -15,6 +15,7 @@ import { useDuaSaveToggle } from "@/components/dua/use-dua-save-toggle";
 import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
 import { EmptyState } from "@/components/ui/empty-state";
+import { RetryCard } from "@/components/ui/retry-card";
 import { SkeletonPlaceholder } from "@/components/ui/skeleton";
 import { Stagger } from "@/components/ui/stagger";
 import { TvScrollView } from "@/components/ui/tv-scroll-view";
@@ -55,7 +56,7 @@ export default function DuaDetailScreen() {
   // crowd the Arabic and fight D-pad focus (same pattern as hadith reader).
   const showSideFilters = isListDetail && !tv;
   const params = useLocalSearchParams<{ id: string }>();
-  const { items, ready } = useContentCorpus(DUA_CORPUS);
+  const { items, ready, failed, error: corpusError, retry } = useContentCorpus(DUA_CORPUS);
   const item = params.id ? items.find((dua) => dua.id === params.id) : undefined;
   useEnsureDuaFavoritesLoaded();
   const isFavorite = useIsFavoriteDua(item?.id ?? "");
@@ -80,6 +81,14 @@ export default function DuaDetailScreen() {
     [router],
   );
 
+  // A failed corpus load is not "not found": say why and offer Try again.
+  if (!item && failed) {
+    return (
+      <ScreenLayout title={t("dua.detailEyebrow")} onBack={() => goBackOrReplace(router, "/dua")}>
+        <RetryCard error={corpusError} onRetry={retry} />
+      </ScreenLayout>
+    );
+  }
   if (!item && ready) {
     return (
       <ScreenLayout title={t("dua.detailEyebrow")} onBack={() => goBackOrReplace(router, "/dua")}>

@@ -24,6 +24,7 @@ import { Seo } from "@/components/seo/seo";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { RetryCard } from "@/components/ui/retry-card";
 import { SkeletonPlaceholder } from "@/components/ui/skeleton";
 import { TvFlatList } from "@/components/ui/tv-flat-list";
 import { TvScrollView } from "@/components/ui/tv-scroll-view";
@@ -74,7 +75,13 @@ export default function DuroodFavoritesScreen() {
     [favoriteIds, restore, toggle, undoToast],
   );
   const visibility = useReadingDisplay();
-  const { items: duroodItems, ready: corpusReady } = useContentCorpus(DUROOD_CORPUS);
+  const {
+    items: duroodItems,
+    ready: corpusReady,
+    failed: corpusFailed,
+    error: corpusError,
+    retry: retryCorpus,
+  } = useContentCorpus(DUROOD_CORPUS);
   const listRef = useRef<FlatList<DuroodItem>>(null);
   const [toolbarVisible, setToolbarVisible] = useState(false);
   const headerCardHeightRef = useRef(0);
@@ -136,8 +143,11 @@ export default function DuroodFavoritesScreen() {
     [router, t, unsave],
   );
 
+  // Saved duroods whose corpus failed to load get Try again, never "nothing saved".
   const empty =
-    favoriteIds.length === 0 || (corpusReady && items.length === 0) ? (
+    corpusFailed && favoriteIds.length > 0 ? (
+      <RetryCard error={corpusError} onRetry={retryCorpus} />
+    ) : favoriteIds.length === 0 || (corpusReady && items.length === 0) ? (
       <EmptyState
         icon={{ ios: "bookmark", android: "bookmark_border", web: "bookmark_border" }}
         title={t("duroods.favEmptyTitle")}

@@ -103,9 +103,12 @@ function KhatmMotivationCard({ seed, onShuffle }: { seed: number; onShuffle: () 
 
   useEffect(() => {
     let cancelled = false;
-    void pickKhatmMotivation(seed, t).then((resolved) => {
-      if (!cancelled) setMotivation(resolved);
-    });
+    // A failed lazy load keeps the default quote already on screen.
+    pickKhatmMotivation(seed, t)
+      .then((resolved) => {
+        if (!cancelled) setMotivation(resolved);
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };

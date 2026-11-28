@@ -8,6 +8,7 @@ import { LearnSplitLayout, useLearnWideLayout } from "@/components/learn-guide/l
 import { LearnReadingChrome } from "@/components/reading-typography-context";
 import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
+import { ContentState } from "@/components/ui/content-state";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Stagger } from "@/components/ui/stagger";
 import { ZakatTopicContent } from "@/components/zakat/zakat-topic-content";
@@ -26,11 +27,17 @@ export default function ZakatTopicScreen() {
   const { t, i18n } = useTranslation();
   const { topic: topicId } = useLocalSearchParams<{ topic: string }>();
   const [sections, setSections] = useState<ZakatGuideSectionKey[] | null>(null);
+  // A cold chunk load can fail offline (web) — show Try again instead of a blank body.
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` re-runs the load on retry
   useEffect(() => {
-    void import("@munib-tracker/shared/content/zakat-guide").then(({ ZAKAT_GUIDE_SECTIONS }) =>
-      setSections([...ZAKAT_GUIDE_SECTIONS]),
+    setLoadError(null);
+    import("@munib-tracker/shared/content/zakat-guide").then(
+      ({ ZAKAT_GUIDE_SECTIONS }) => setSections([...ZAKAT_GUIDE_SECTIONS]),
+      (error: unknown) => setLoadError(error ?? new Error("zakat-guide chunk failed")),
     );
-  }, []);
+  }, [attempt]);
   const contentReady = sections !== null;
   // Desktop (≥1200): sibling zakat topics in a sticky aside.
   const { maxContentWidth } = useLearnWideLayout();
@@ -88,7 +95,9 @@ export default function ZakatTopicScreen() {
             : undefined
         }
       />
-      {!contentReady ? null : !valid ? (
+      {!contentReady && loadError ? (
+        <ContentState status="error" error={loadError} onRetry={() => setAttempt((n) => n + 1)} />
+      ) : !contentReady ? null : !valid ? (
         <EmptyState
           icon={{ ios: "questionmark.circle", android: "help", web: "help" }}
           title={t("zakat.notFound")}

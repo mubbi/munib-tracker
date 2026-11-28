@@ -3170,7 +3170,9 @@
   },
   "errors": {
     "title": "Diçka shkoi keq",
-    "body": "Aplikacioni hasi në një problem të papritur. Të dhënat tuaja të ruajtura janë të sigurta — mund të provoni përsëri."
+    "body": "Aplikacioni hasi në një problem të papritur. Të dhënat tuaja të ruajtura janë të sigurta — mund të provoni përsëri.",
+    "screenTitle": "Nuk u hap dot",
+    "screenBody": "Kjo pjesë e aplikacionit hasi një problem. Të dhënat tuaja të ruajtura janë të sigurta — provoni përsëri."
   },
   "notFound": {
     "title": "Faqja nuk u gjet",
@@ -10219,14 +10221,23 @@
       "create": "Krijoni ftesë",
       "another": "Kod i ri",
       "share": "Ndani lidhjen",
-      "shareMessage": "Bashkohuni në rrethin tim në Munib Tracker me kodin {{code}}: {{url}}",
       "expires": "E vlefshme deri më {{when}} · mund të përdoret një herë",
       "error": "Ftesa nuk u krijua dot. Ju lutemi provoni përsëri.",
       "codeA11y": "Kodi i ftesës {{code}}",
       "qrA11y": "Kodi QR për lidhjen e ftesës",
       "expiresShared": "E vlefshme deri më {{when}} · çdokush në grupin tuaj mund ta përdorë",
       "copyCode": "Kopjo kodin",
-      "shareFailed": "Ftesa nuk u nda dot ose nuk u kopjua. Provoni përsëri."
+      "shareFailed": "Ftesa nuk u nda dot ose nuk u kopjua. Provoni përsëri.",
+      "shareIntro": {
+        "familyParent": "Esselamu alejkum! E krijova familjen tonë në {{appName}}, një aplikacion islam falas për namazin, Kur'anin dhe dhikrin. Bashkohu si prindi tjetër që të kujdesemi së bashku për profilet e fëmijëve dhe namazin e tyre.",
+        "familyMember": "Esselamu alejkum! Je i/e ftuar të bashkohesh me familjen tonë në {{appName}}, një aplikacion islam falas për namazin, Kur'anin dhe dhikrin. Do të përdorësh llogarinë tënde dhe namazi yt nuk ndahet kurrë pa zgjedhjen tënde.",
+        "partner": "Esselamu alejkum! A do të jesh partneri im i përgjegjësisë në {{appName}}, një aplikacion islam falas për namazin, Kur'anin dhe dhikrin? Do të nxitim njëri-tjetrin: secili sheh vetëm një \"u krye\" të qetë kur tjetri përfundon qëllimin e ditës.",
+        "khatm": "Esselamu alejkum! Bashkohu me hatmen tonë në grup në {{appName}}, një aplikacion islam falas për namazin, Kur'anin dhe dhikrin. Zgjidh një pjesë të Kur'anit për ta lexuar dhe do ta përfundojmë hatmen së bashku. Nuk nevojitet llogari.",
+        "khatmNamed": "Esselamu alejkum! Bashkohu me hatmen tonë në grup \"{{title}}\" në {{appName}}, një aplikacion islam falas për namazin, Kur'anin dhe dhikrin. Zgjidh një pjesë të Kur'anit për ta lexuar dhe do ta përfundojmë hatmen së bashku. Nuk nevojitet llogari."
+      },
+      "shareLink": "Prek për t'u bashkuar (hap aplikacionin ose punon në shfletues): {{url}}",
+      "shareCode": "Ose hap {{appName}} → {{hub}} → {{join}} dhe fut kodin {{code}}.",
+      "shareValid": "Kjo ftesë është e vlefshme deri më {{when}}."
     },
     "join": {
       "eyebrow": "Ftesë",
@@ -11766,7 +11777,9 @@
     "availableInAppBody": "Instaloni Munib Tracker në telefon ose tablet për ta përdorur këtë.",
     "numberBetween": "Shkruani një numër nga {{min}} deri në {{max}}",
     "numberAtMost": "Shkruani {{max}} ose më pak",
-    "numberAtLeast": "Shkruani {{min}} ose më shumë"
+    "numberAtLeast": "Shkruani {{min}} ose më shumë",
+    "needsInternet": "Kjo veçori kërkon lidhje me internetin. Lidhuni dhe provoni përsëri.",
+    "serverError": "Diçka shkoi keq në serverin e Munib Tracker. Ju lutemi provoni përsëri pas pak."
   },
   "a11yProgress": {
     "todaySalah": "Namazi i sotëm",

@@ -110,3 +110,23 @@ describe("getBundledCollectionData", () => {
     expect(data?.sections.every((s) => s.count > 0)).toBe(true);
   });
 });
+
+describe("chunk load failure", () => {
+  it("does not memoise a failed collection load, so the next call retries", async () => {
+    let attempts = 0;
+    const stub = { collection: getBundledCollections()[1], chapters: [], items: [] };
+    await jest.isolateModulesAsync(async () => {
+      jest.doMock("@/assets/data/hadith/riyad-as-salihin.json", () => {
+        attempts += 1;
+        if (attempts === 1) throw new TypeError("Failed to fetch");
+        return stub;
+      });
+      // A cold copy: the setup-warmed instance already holds the real corpus.
+      const cold =
+        jest.requireActual<typeof import("@/lib/hadith-bundled")>("@/lib/hadith-bundled");
+      await expect(cold.ensureBundledCollection(RIYAD)).rejects.toThrow("Failed to fetch");
+      await expect(cold.ensureBundledCollection(RIYAD)).resolves.toEqual(stub);
+    });
+    expect(attempts).toBe(2);
+  });
+});

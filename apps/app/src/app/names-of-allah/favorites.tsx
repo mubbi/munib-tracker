@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { IconButton } from "@/components/ui/icon-button";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { ResponsiveGrid } from "@/components/ui/responsive-grid";
+import { RetryCard } from "@/components/ui/retry-card";
 import { SkeletonPlaceholder } from "@/components/ui/skeleton";
 import { TvUndoButton } from "@/components/ui/tv-undo-button";
 import { Radius, Spacing } from "@/constants/theme";
@@ -70,7 +71,13 @@ export default function NameFavoritesScreen() {
         },
       },
     });
-  const { items: names, ready: corpusReady } = useContentCorpus(NAMES_CORPUS);
+  const {
+    items: names,
+    ready: corpusReady,
+    failed: corpusFailed,
+    error: corpusError,
+    retry: retryCorpus,
+  } = useContentCorpus(NAMES_CORPUS);
   const byId = useMemo(() => new Map(names.map((name) => [name.id, name])), [names]);
   const numberById = useMemo(
     () => new Map(names.map((name, index) => [name.id, index + 1])),
@@ -98,6 +105,8 @@ export default function NameFavoritesScreen() {
           actionLabel={t("names.title")}
           onAction={() => router.replace("/names-of-allah")}
         />
+      ) : corpusFailed ? (
+        <RetryCard error={corpusError} onRetry={retryCorpus} />
       ) : !corpusReady ? (
         <SkeletonPlaceholder preset="rows" accessibilityLabel={t("names.loading")} />
       ) : items.length === 0 ? (

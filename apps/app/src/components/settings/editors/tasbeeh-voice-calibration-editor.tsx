@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
@@ -7,12 +7,13 @@ import { Button } from "@/components/ui/button";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { BorderWidth, Radius, Spacing } from "@/constants/theme";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { retryableLazy } from "@/lib/retryable-lazy";
 import { PHRASE_KEYS, type PhraseKey } from "@/lib/tasbeeh-voice/phrases";
 import { useEnsureTasbeehVoiceCalibrationLoaded } from "@/stores/tasbeeh-voice-calibration-store";
 
 // The panel pulls in microphone capture (expo-audio) and the on-device model
 // runner: load it only when calibration starts, never with the editors barrel.
-const VoiceCalibrationPanel = lazy(() =>
+const VoiceCalibrationPanel = retryableLazy(() =>
   import("@/components/tasbeeh/voice/voice-calibration-panel").then((m) => ({
     default: m.VoiceCalibrationPanel,
   })),

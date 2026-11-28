@@ -45,6 +45,8 @@ export function useAppVersionBackgroundSync(
         .then((meta) => {
           if (meta) onMetaRef.current(meta);
         })
+        // Background check: offline / server down just waits for the next run.
+        .catch(() => {})
         .finally(() => {
           inFlightRef.current = false;
         });

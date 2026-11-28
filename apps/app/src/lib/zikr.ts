@@ -26,6 +26,15 @@ function getZikrItemsSync(): ZikrItem[] {
   return zikrItemsCache ?? [];
 }
 
+/**
+ * Start the corpus load from a sync getter. On web it is an async chunk, so an
+ * offline fetch can reject — swallow it (the cache stays empty and the next
+ * call retries) instead of leaving an unhandled rejection.
+ */
+function warmZikrItems(): void {
+  if (!zikrItemsCache) ensureZikrItems().catch(() => {});
+}
+
 /** Warm the zikr corpus (tracker / zikr screens). */
 export async function ensureZikrCorpus(): Promise<ZikrItem[]> {
   return ensureZikrItems();
@@ -39,14 +48,14 @@ export const ZIKR_CORPUS: ContentCorpus<ZikrItem> = {
 
 export function zikrByCategory(categoryId: ZikrCategoryId): ZikrItem[] {
   // Kick off async load when empty (web/native after navigation); Jest warms via setup.
-  if (!zikrItemsCache) void ensureZikrItems();
+  warmZikrItems();
   return getZikrItemsSync().filter((item) => item.categoryId === categoryId);
 }
 
 /** Returns a loaded zikr item, or undefined while the corpus is warming. */
 export function getZikrById(id: string | undefined): ZikrItem | undefined {
   if (!id) return undefined;
-  if (!zikrItemsCache) void ensureZikrItems();
+  warmZikrItems();
   const items = getZikrItemsSync();
   // Seasonal counters (Dhul-Hijjah takbir/tahlil/tahmid) reuse a bundled item's text.
   return items.find((item) => item.id === id) ?? deriveSeasonalZikr(id, items);
@@ -58,7 +67,7 @@ export function zikrCategories(): Array<{
   icon: SymbolName;
   count: number;
 }> {
-  if (!zikrItemsCache) void ensureZikrItems();
+  warmZikrItems();
   return ZIKR_CATEGORY_IDS.map((id) => ({
     id,
     label: ZIKR_CATEGORY_LABELS[id],

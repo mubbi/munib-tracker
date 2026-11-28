@@ -22,21 +22,26 @@ export function CircleLoading({ label, count = 3 }: { label?: string; count?: nu
 
 /**
  * "Couldn't load — Try again" card (a failed read is never a blank screen):
- * the shared `RetryCard` with the generic circles copy as defaults.
+ * the shared `RetryCard` with the generic circles copy as defaults. Pass the
+ * query's `error` so a lost connection / Munib Tracker server failure gets its
+ * own line (an explicit `message` still wins).
  */
 export function CircleRetryCard({
   message,
+  error,
   retryLabel,
   onRetry,
 }: {
   message?: string;
+  error?: unknown;
   retryLabel?: string;
   onRetry: () => void;
 }) {
   const { t } = useTranslation();
   return (
     <RetryCard
-      message={message ?? t("circles.common.offline")}
+      message={message ?? (error === undefined ? t("circles.common.offline") : undefined)}
+      error={error}
       retryLabel={retryLabel ?? t("circles.common.retry")}
       onRetry={onRetry}
     />

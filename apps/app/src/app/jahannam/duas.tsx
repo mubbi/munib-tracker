@@ -96,11 +96,22 @@ export default function JahannamDuasScreen() {
   } = useEnsureContent(ensureJahannamContent, isJahannamContentReady);
   const entries = getJahannamDuas();
   const refugeDua = getJahannamRefugeDua();
-  // Settles even if the catalog fails (missing entries skip their rows below).
-  const { items: duaItems, ready: duasCatalogReady } = useContentCorpus(DUA_CORPUS);
+  // A failed catalog load gets Try again (not a page of silently skipped duas).
+  const {
+    items: duaItems,
+    ready: duasCatalogReady,
+    failed: duasFailed,
+    error: duasError,
+    retry: retryDuas,
+  } = useContentCorpus(DUA_CORPUS);
   const byId = new Map(duaItems.map((item) => [item.id, item]));
   useEnsureDuaFavoritesLoaded();
-  const ready = contentReady && duasCatalogReady;
+  const ready = contentReady && duasCatalogReady && !duasFailed;
+  const loadError = contentError ?? (duasFailed ? (duasError ?? true) : null);
+  const retryLoad = () => {
+    if (contentError) retryContent();
+    if (duasFailed) retryDuas();
+  };
   const wide = useLearnHubLayout();
   // Wide web / tablets: dua blocks sit two per row.
   const columns = learnColumnsFor(wide.contentWidth, { minCell: 420, gap: Spacing.four, max: 2 });
@@ -120,7 +131,7 @@ export default function JahannamDuasScreen() {
       maxContentWidth={wide.maxContentWidth}
     >
       <Seo path="/jahannam/duas" />
-      <LearnContentGate ready={ready} error={contentError} onRetry={retryContent}>
+      <LearnContentGate ready={ready} error={loadError} onRetry={retryLoad}>
         <Stagger>
           <LearnReadingChrome surface="jahannam">
             <JannahCallout tone="info">{t("jahannam.duasLead")}</JannahCallout>

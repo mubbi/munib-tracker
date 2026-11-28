@@ -2,9 +2,10 @@ import { OBLIGATORY_PRAYER_SET } from "@munib-tracker/shared/constants";
 import type { ObligatoryPrayer } from "@munib-tracker/shared/types";
 import { useFocusEffect, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { Suspense, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { ErrorBoundary, InlineErrorFallback } from "@/components/error-boundary";
 import { PrayerTimesHero } from "@/components/prayer-times-hero";
 import { Seo } from "@/components/seo/seo";
 import { ThemedText } from "@/components/themed-text";
@@ -24,6 +25,7 @@ import { useMarkColdStartReady } from "@/lib/boot/cold-start";
 import { useIqamahCountdown } from "@/lib/masjid/use-iqamah-countdown";
 import { isTV } from "@/lib/platform/is-tv";
 import { PRAYER_SLOT_ORDER } from "@/lib/prayer-times";
+import { retryableLazy } from "@/lib/retryable-lazy";
 import { horizontalSafeAreaPadding } from "@/lib/rtl";
 import { HOME_FAQ } from "@/lib/seo/faq-content";
 import { routeMetadata } from "@/lib/seo/route-metadata";
@@ -43,7 +45,8 @@ const HOME_DASHBOARD_BREAKPOINT = 1024;
 const HOME_DASHBOARD_MAX_WIDTH = 1120;
 const HOME_DASHBOARD_MAX_WIDTH_XL = 1320;
 
-const HomeBelowFoldLazy = lazy(() =>
+/** Retryable: if the chunk fails to download (web, offline), "Try again" re-fetches it. */
+const HomeBelowFoldLazy = retryableLazy(() =>
   import("@/components/home-below-fold").then((mod) => ({ default: mod.HomeBelowFold })),
 );
 
@@ -65,6 +68,26 @@ function HomeBelowFoldFallback({ dashboard = false }: { dashboard?: boolean }) {
   return (
     <View style={dashboard ? styles.belowFoldFallbackDashboard : styles.belowFoldFallback}>
       <SkeletonPlaceholder preset="card" accessibilityLabel={t("common.loadingRoute")} />
+    </View>
+  );
+}
+
+/**
+ * The below-fold chunk failed (e.g. offline on web): an inline retry card where
+ * the cards would be — the hero, header and tab bar stay usable.
+ */
+function HomeBelowFoldError({
+  error,
+  onRetry,
+  dashboard = false,
+}: {
+  error: unknown;
+  onRetry: () => void;
+  dashboard?: boolean;
+}) {
+  return (
+    <View style={dashboard ? styles.belowFoldFallbackDashboard : styles.belowFoldFallback}>
+      <InlineErrorFallback error={error} onReset={onRetry} />
     </View>
   );
 }
@@ -235,22 +258,35 @@ export default function HomeScreen() {
             {dashboard ? (
               // Dashboard: the hero renders inside the below-fold grid (beside the
               // schedule aside); the fallback paints it first so LCP is unchanged.
-              <Suspense
-                fallback={
+              <ErrorBoundary
+                fallback={(reset, error) => (
                   <>
                     {heroElement}
-                    <HomeBelowFoldFallback dashboard />
+                    <HomeBelowFoldError error={error} onRetry={reset} dashboard />
                   </>
-                }
+                )}
               >
-                <BelowFold {...belowFoldProps} hero={heroElement} />
-              </Suspense>
+                <Suspense
+                  fallback={
+                    <>
+                      {heroElement}
+                      <HomeBelowFoldFallback dashboard />
+                    </>
+                  }
+                >
+                  <BelowFold {...belowFoldProps} hero={heroElement} />
+                </Suspense>
+              </ErrorBoundary>
             ) : (
               <>
                 {heroElement}
-                <Suspense fallback={<HomeBelowFoldFallback />}>
-                  <BelowFold {...belowFoldProps} />
-                </Suspense>
+                <ErrorBoundary
+                  fallback={(reset, error) => <HomeBelowFoldError error={error} onRetry={reset} />}
+                >
+                  <Suspense fallback={<HomeBelowFoldFallback />}>
+                    <BelowFold {...belowFoldProps} />
+                  </Suspense>
+                </ErrorBoundary>
               </>
             )}
           </View>

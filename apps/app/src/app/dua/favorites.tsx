@@ -6,6 +6,7 @@ import { Seo } from "@/components/seo/seo";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FavoritesOrderRow } from "@/components/ui/favorites-order-row";
+import { RetryCard } from "@/components/ui/retry-card";
 import { SkeletonPlaceholder } from "@/components/ui/skeleton";
 import { TvUndoButton } from "@/components/ui/tv-undo-button";
 import { Spacing } from "@/constants/theme";
@@ -33,7 +34,13 @@ export default function DuaFavoritesScreen() {
   const order = useFavoriteDuaIds();
   const { setOrder, toggle, restore } = useDuaFavoritesActions();
   const undoToast = useUndoToast();
-  const { items: duaItems, ready: corpusReady } = useContentCorpus(DUA_CORPUS);
+  const {
+    items: duaItems,
+    ready: corpusReady,
+    failed: corpusFailed,
+    error: corpusError,
+    retry: retryCorpus,
+  } = useContentCorpus(DUA_CORPUS);
 
   const items = order
     .map((id) => duaItems.find((item) => item.id === id))
@@ -68,6 +75,8 @@ export default function DuaFavoritesScreen() {
           actionLabel={t("dua.title")}
           onAction={() => router.replace("/dua")}
         />
+      ) : corpusFailed ? (
+        <RetryCard error={corpusError} onRetry={retryCorpus} />
       ) : !corpusReady ? (
         <SkeletonPlaceholder preset="rows" accessibilityLabel={t("dua.loading")} />
       ) : items.length === 0 ? (

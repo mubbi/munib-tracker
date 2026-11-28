@@ -11,6 +11,7 @@ import { BrowseTile } from "@/components/ui/browse-tile";
 import { EmptyState } from "@/components/ui/empty-state";
 import { NavRow } from "@/components/ui/nav-row";
 import { ResponsiveGrid } from "@/components/ui/responsive-grid";
+import { RetryCard } from "@/components/ui/retry-card";
 import { SearchField } from "@/components/ui/search-field";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
@@ -60,7 +61,13 @@ export default function DuaHomeScreen() {
   const favoriteCount = useFavoriteDuaIds().length;
   const recentIds = useRecentDuaIds();
   const [query, setQuery] = useState("");
-  const { items: duaItems, ready: corpusReady } = useContentCorpus(DUA_CORPUS);
+  const {
+    items: duaItems,
+    ready: corpusReady,
+    failed: corpusFailed,
+    error: corpusError,
+    retry: retryCorpus,
+  } = useContentCorpus(DUA_CORPUS);
   const searching = query.trim().length > 0;
 
   const searchIndex = useMemo(() => createDuaSearch(duaItems), [duaItems]);
@@ -222,7 +229,9 @@ export default function DuaHomeScreen() {
         />
 
         {searching ? (
-          !corpusReady ? null : results.length === 0 ? (
+          corpusFailed ? (
+            <RetryCard key="error" error={corpusError} onRetry={retryCorpus} />
+          ) : !corpusReady ? null : results.length === 0 ? (
             <EmptyState
               key="empty"
               icon={{ ios: "magnifyingglass", android: "search", web: "search" }}

@@ -55,6 +55,10 @@ export function SurahCalligraphyName({
       aria-hidden
       selectable={false}
       numberOfLines={1}
+      // Long names (e.g. Al-Mumtahanah) shrink to fit a capped column instead of
+      // ellipsizing the calligraphy (native; web keeps the single-line clip).
+      adjustsFontSizeToFit
+      minimumFontScale={0.6}
       style={[
         styles.glyph,
         {

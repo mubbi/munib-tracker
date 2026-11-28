@@ -43,6 +43,27 @@ describe("HadithExcerptCard", () => {
     expect(screen.queryByText("View full hadith")).toBeNull();
   });
 
+  it("shows the needs-internet retry card when the collection fetch fails, then retries", async () => {
+    mockEnsureHadith.mockRejectedValueOnce(new TypeError("Network request failed"));
+    await renderWithTheme(<HadithExcerptCard hadithId={hadith.id} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(
+      screen.getByText("This feature needs an internet connection. Connect and try again."),
+    ).toBeTruthy();
+
+    mockEnsureHadith.mockResolvedValue(hadith);
+    await fireEvent.press(screen.getByText("Try again"));
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText(hadith.english)).toBeTruthy();
+    expect(mockEnsureHadith).toHaveBeenCalledTimes(2);
+  });
+
   it("shows Arabic, narrator, translation and reference", async () => {
     await renderCard();
     expect(screen.getByText(hadith.arabic)).toBeTruthy();

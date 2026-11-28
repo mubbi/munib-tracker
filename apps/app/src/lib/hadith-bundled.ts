@@ -62,6 +62,15 @@ function applyNawawiSharh(
 }
 
 /**
+ * On web each collection is an async chunk; one that failed to download (e.g.
+ * offline) must not stay memoised as a rejection for the rest of the session.
+ * Callers still receive the rejection from the returned promise.
+ */
+function forgetOnFailure(load: Promise<unknown>, forget: () => void): void {
+  load.catch(forget);
+}
+
+/**
  * Dynamic `import()` — Metro emits a separate async chunk. Do not use
  * `require()` here; it still embeds the JSON in the parent module graph on web.
  * Sharh sidecar is a second async chunk so the main Nawawi matn stays lean.
@@ -70,26 +79,38 @@ function applyNawawiSharh(
  */
 function loadNawawiAsync(): Promise<BundledHadithCollection> {
   if (nawawiCache) return Promise.resolve(nawawiCache);
-  nawawiLoad ??= Promise.all([
-    import("@/assets/data/hadith/nawawi40.json"),
-    Promise.resolve(import("@/assets/data/hadith/nawawi40-sharh.json")).catch(() => null),
-  ]).then(([matnMod, sharhMod]) => {
-    const matn = (matnMod.default ?? matnMod) as BundledHadithCollection;
-    const sharh = sharhMod ? ((sharhMod.default ?? sharhMod) as NawawiSharhSidecar) : undefined;
-    nawawiCache = applyNawawiSharh(matn, sharh);
-    return nawawiCache;
-  });
+  if (!nawawiLoad) {
+    const load = Promise.all([
+      import("@/assets/data/hadith/nawawi40.json"),
+      Promise.resolve(import("@/assets/data/hadith/nawawi40-sharh.json")).catch(() => null),
+    ]).then(([matnMod, sharhMod]) => {
+      const matn = (matnMod.default ?? matnMod) as BundledHadithCollection;
+      const sharh = sharhMod ? ((sharhMod.default ?? sharhMod) as NawawiSharhSidecar) : undefined;
+      nawawiCache = applyNawawiSharh(matn, sharh);
+      return nawawiCache;
+    });
+    nawawiLoad = load;
+    forgetOnFailure(load, () => {
+      if (nawawiLoad === load) nawawiLoad = undefined;
+    });
+  }
   return nawawiLoad;
 }
 
 function loadRiyadAsync(): Promise<BundledHadithCollection> {
   if (riyadCache) return Promise.resolve(riyadCache);
-  riyadLoad ??= Promise.resolve(import("@/assets/data/hadith/riyad-as-salihin.json")).then(
-    (mod) => {
-      riyadCache = (mod.default ?? mod) as BundledHadithCollection;
-      return riyadCache;
-    },
-  );
+  if (!riyadLoad) {
+    const load = Promise.resolve(import("@/assets/data/hadith/riyad-as-salihin.json")).then(
+      (mod) => {
+        riyadCache = (mod.default ?? mod) as BundledHadithCollection;
+        return riyadCache;
+      },
+    );
+    riyadLoad = load;
+    forgetOnFailure(load, () => {
+      if (riyadLoad === load) riyadLoad = undefined;
+    });
+  }
   return riyadLoad;
 }
 

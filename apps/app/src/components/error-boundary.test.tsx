@@ -20,6 +20,10 @@ function Flaky() {
   return <Text>Recovered</Text>;
 }
 
+function Offline(): never {
+  throw new TypeError("Network request failed");
+}
+
 beforeEach(() => {
   shouldThrow = true;
   jest.clearAllMocks();
@@ -65,6 +69,54 @@ describe("ErrorBoundary", () => {
 
     await fireEvent.press(screen.getByRole("button"));
 
+    expect(screen.getByText("Recovered")).toBeTruthy();
+  });
+
+  it("fails inline (not full screen) with the screen copy", async () => {
+    await renderWithTheme(
+      <ErrorBoundary>
+        <Flaky />
+      </ErrorBoundary>,
+    );
+
+    expect(
+      screen.getByText(
+        "This part of the app ran into a problem. Your saved data is safe — try again.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText("Something went wrong")).toBeNull();
+  });
+
+  it("explains a lost connection and keeps it out of Sentry", async () => {
+    await renderWithTheme(
+      <ErrorBoundary>
+        <Offline />
+      </ErrorBoundary>,
+    );
+
+    expect(
+      screen.getByText("This feature needs an internet connection. Connect and try again."),
+    ).toBeTruthy();
+    expect(captureAppException).not.toHaveBeenCalled();
+  });
+
+  it("runs onReset before retrying and hands the error to a custom fallback", async () => {
+    const onReset = jest.fn();
+    await renderWithTheme(
+      <ErrorBoundary
+        onReset={onReset}
+        fallback={(reset, error) => (
+          <Text onPress={reset}>{`Failed: ${(error as Error).message}`}</Text>
+        )}
+      >
+        <Flaky />
+      </ErrorBoundary>,
+    );
+    shouldThrow = false;
+
+    await fireEvent.press(screen.getByText("Failed: boom"));
+
+    expect(onReset).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Recovered")).toBeTruthy();
   });
 

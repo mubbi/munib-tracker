@@ -128,6 +128,22 @@ describe("ConfirmDialog async confirm", () => {
     await act(async () => {});
 
     expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.getByText("That didn't work. Try again.")).toBeTruthy();
+  });
+
+  it("says the action needs internet when the request never reached a server", async () => {
+    await renderDialog({
+      errorMessage: "Couldn't leave. Try again",
+      onConfirm: () => Promise.reject(new TypeError("Network request failed")),
+    });
+
+    await fireEvent.press(button("Confirm"));
+    await act(async () => {});
+
+    expect(
+      screen.getByText("This feature needs an internet connection. Connect and try again."),
+    ).toBeTruthy();
+    expect(screen.queryByText("Couldn't leave. Try again")).toBeNull();
   });
 
   it("blocks scrim dismissal while busy", async () => {

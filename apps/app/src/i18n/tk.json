@@ -3170,7 +3170,9 @@
   },
   "errors": {
     "title": "Bir näsazlyk ýüze çykdy",
-    "body": "Programma garaşylmadyk bir mesele bilen ýüzbe-ýüz geldi. Ýazgy edilen maglumatlaryňyz howpsuz — täzeden synanyp bilersiňiz."
+    "body": "Programma garaşylmadyk bir mesele bilen ýüzbe-ýüz geldi. Ýazgy edilen maglumatlaryňyz howpsuz — täzeden synanyp bilersiňiz.",
+    "screenTitle": "Açyp bolmady",
+    "screenBody": "Programmanyň bu böleginde näsazlyk ýüze çykdy. Ýatda saklanan maglumatlaryňyz howpsuz — täzeden synanyşyň."
   },
   "notFound": {
     "title": "Sahypa tapylmady",
@@ -10219,14 +10221,23 @@
       "create": "Çakylyk dörediň",
       "another": "Täze kod",
       "share": "Salgyny paýlaşyň",
-      "shareMessage": "Munib Tracker-de toparyma {{code}} kody bilen goşul: {{url}}",
       "expires": "{{when}} çenli güýçli · bir gezek ulanyp bolýar",
       "error": "Çakylyk döredip bolmady. Täzeden synanyşyň.",
       "codeA11y": "Çakylyk kody {{code}}",
       "qrA11y": "Çakylyk salgysy üçin QR kod",
       "expiresShared": "{{when}} çenli güýçli · toparyňyzdaky islendik adam ulanyp biler",
       "copyCode": "Kody göçür",
-      "shareFailed": "Çakylygy paýlaşyp ýa-da göçürip bolmady. Gaýtadan synanyşyň."
+      "shareFailed": "Çakylygy paýlaşyp ýa-da göçürip bolmady. Gaýtadan synanyşyň.",
+      "shareIntro": {
+        "familyParent": "Essalawmaleýkum! Maşgalamyzy {{appName}} programmasynda döretdim — namaz, Kuran we zikir üçin mugt yslam programmasy. Çagalaryň profillerine we namazlaryna bilelikde seretmek üçin beýleki ene-ata hökmünde goşul.",
+        "familyMember": "Essalawmaleýkum! Seni {{appName}} programmasyndaky maşgalamyza çagyrýaryn — namaz, Kuran we zikir üçin mugt yslam programmasy. Öz hasabyňy ulanarsyň, öz namazyň bolsa sen islemeseň hiç haçan paýlaşylmaýar.",
+        "partner": "Essalawmaleýkum! {{appName}} programmasynda meniň jogapkärçilik ýoldaşym bolarsyňmy? Namaz, Kuran we zikir üçin mugt yslam programmasy. Biri-birimizi höweslendireris: beýlekisi gündelik maksadyny tamamlanda her birimiz diňe asuda \"tamamlandy\" belgisini görýäris.",
+        "khatm": "Essalawmaleýkum! {{appName}} programmasyndaky topar hatymymyza goşul — namaz, Kuran we zikir üçin mugt yslam programmasy. Okamak üçin Kuranyň bir bölegini saýla, hatymy bilelikde tamamlarys. Hasap gerek däl.",
+        "khatmNamed": "Essalawmaleýkum! {{appName}} programmasyndaky \"{{title}}\" topar hatymymyza goşul — namaz, Kuran we zikir üçin mugt yslam programmasy. Okamak üçin Kuranyň bir bölegini saýla, hatymy bilelikde tamamlarys. Hasap gerek däl."
+      },
+      "shareLink": "Goşulmak üçin bas (programmany açýar ýa-da brauzerde işleýär): {{url}}",
+      "shareCode": "Ýa-da {{appName}} aç → {{hub}} → {{join}} we {{code}} koduny giriz.",
+      "shareValid": "Bu çakylyk {{when}} çenli güýçli."
     },
     "join": {
       "eyebrow": "Çakylyk",
@@ -11766,7 +11777,9 @@
     "availableInAppBody": "Muny ulanmak üçin Munib Tracker-i telefonyňyza ýa-da planşetiňize guruň.",
     "numberBetween": "{{min}} bilen {{max}} aralygynda san giriziň",
     "numberAtMost": "{{max}} ýa-da az giriziň",
-    "numberAtLeast": "{{min}} ýa-da köp giriziň"
+    "numberAtLeast": "{{min}} ýa-da köp giriziň",
+    "needsInternet": "Bu funksiýa internet birikmesini talap edýär. Birigiň we täzeden synanyşyň.",
+    "serverError": "Munib Tracker serwerinde näsazlyk ýüze çykdy. Biraz salymdan täzeden synanyşyň."
   },
   "a11yProgress": {
     "todaySalah": "Şu günki namaz",

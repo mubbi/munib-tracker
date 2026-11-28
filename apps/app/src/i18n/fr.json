@@ -3170,7 +3170,9 @@
   },
   "errors": {
     "title": "Une erreur s'est produite",
-    "body": "L'application a rencontré un problème inattendu. Vos données enregistrées sont en sécurité — vous pouvez réessayer."
+    "body": "L'application a rencontré un problème inattendu. Vos données enregistrées sont en sécurité — vous pouvez réessayer.",
+    "screenTitle": "Impossible d’ouvrir cette page",
+    "screenBody": "Cette partie de l’application a rencontré un problème. Vos données enregistrées sont en sécurité — réessayez."
   },
   "notFound": {
     "title": "Page introuvable",
@@ -10235,14 +10237,23 @@
       "create": "Créer une invitation",
       "another": "Nouveau code",
       "share": "Partager le lien",
-      "shareMessage": "Rejoignez mon cercle sur Munib Tracker avec le code {{code}} : {{url}}",
       "expires": "Valable jusqu'au {{when}} · utilisable une seule fois",
       "error": "Impossible de créer une invitation. Veuillez réessayer.",
       "codeA11y": "Code d'invitation {{code}}",
       "qrA11y": "QR code du lien d'invitation",
       "expiresShared": "Valable jusqu'au {{when}} · toute personne de votre groupe peut l'utiliser",
       "copyCode": "Copier le code",
-      "shareFailed": "Impossible de partager ou copier l'invitation. Réessayez."
+      "shareFailed": "Impossible de partager ou copier l'invitation. Réessayez.",
+      "shareIntro": {
+        "familyParent": "Assalamou alaykoum ! J'ai créé notre famille sur {{appName}}, une application islamique gratuite pour la Salah, le Coran et le Zikr. Rejoins-la en tant que second parent pour qu'on veille ensemble sur les profils des enfants et leur Salah.",
+        "familyMember": "Assalamou alaykoum ! Tu es invité(e) à rejoindre notre famille sur {{appName}}, une application islamique gratuite pour la Salah, le Coran et le Zikr. Tu utiliseras ton propre compte, et ta Salah n'est jamais partagée sans ton accord.",
+        "partner": "Assalamou alaykoum ! Veux-tu être mon partenaire de motivation sur {{appName}}, une application islamique gratuite pour la Salah, le Coran et le Zikr ? On s'encourage mutuellement : chacun ne voit qu'un discret « fait » quand l'autre termine son objectif du jour.",
+        "khatm": "Assalamou alaykoum ! Rejoins notre khatm collectif sur {{appName}}, une application islamique gratuite pour la Salah, le Coran et le Zikr. Choisis une partie du Coran à lire et nous terminerons le khatm ensemble. Aucun compte n'est nécessaire.",
+        "khatmNamed": "Assalamou alaykoum ! Rejoins notre khatm collectif « {{title}} » sur {{appName}}, une application islamique gratuite pour la Salah, le Coran et le Zikr. Choisis une partie du Coran à lire et nous terminerons le khatm ensemble. Aucun compte n'est nécessaire."
+      },
+      "shareLink": "Touche pour rejoindre (ouvre l'application, ou fonctionne dans le navigateur) : {{url}}",
+      "shareCode": "Ou ouvre {{appName}} → {{hub}} → {{join}} et saisis le code {{code}}.",
+      "shareValid": "Cette invitation est valable jusqu'au {{when}}."
     },
     "join": {
       "eyebrow": "Invitation",
@@ -11782,7 +11793,9 @@
     "availableInAppBody": "Installez Munib Tracker sur votre téléphone ou votre tablette pour l'utiliser.",
     "numberBetween": "Saisissez un nombre de {{min}} à {{max}}",
     "numberAtMost": "Saisissez {{max}} ou moins",
-    "numberAtLeast": "Saisissez {{min}} ou plus"
+    "numberAtLeast": "Saisissez {{min}} ou plus",
+    "needsInternet": "Cette fonctionnalité nécessite une connexion Internet. Connectez-vous et réessayez.",
+    "serverError": "Un problème est survenu sur le serveur Munib Tracker. Veuillez réessayer dans un instant."
   },
   "a11yProgress": {
     "todaySalah": "Salah du jour",

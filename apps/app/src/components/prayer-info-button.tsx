@@ -1,5 +1,5 @@
 import { SymbolView } from "expo-symbols";
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 
@@ -11,8 +11,9 @@ import { TvLayout } from "@/constants/tv-layout";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { isTV } from "@/lib/platform/is-tv";
 import type { PrayerInfoId } from "@/lib/prayer-info";
+import { retryableLazy } from "@/lib/retryable-lazy";
 
-const PrayerInfoSheet = lazy(() =>
+const PrayerInfoSheet = retryableLazy(() =>
   import("@/components/prayer-info-sheet").then((mod) => ({ default: mod.PrayerInfoSheet })),
 );
 
