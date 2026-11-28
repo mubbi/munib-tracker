@@ -19,6 +19,13 @@ const CHEVRON_SIZE = 14;
 const FAVORITE_SIZE = 18;
 const FAVORITE_HIT = 44;
 const ROW_GAP = Spacing.twoHalf;
+const ROW_PADDING_V = Spacing.twoHalf;
+/**
+ * Phone / web: the meta line (status pills) shares its height with the action
+ * buttons overlaid at its end. A little shorter than the 44pt hit box, which
+ * bleeds evenly into the row's bottom padding.
+ */
+const META_MIN_HEIGHT = 36;
 
 type ZikrRowProps = {
   item: ZikrItem;
@@ -80,8 +87,10 @@ export const ZikrRow = memo(function ZikrRow({
 
   const handleInfo = useCallback(() => onInfo?.(item.id), [item.id, onInfo]);
   const handlePlay = useCallback(() => onPlay?.(item.id), [item.id, onPlay]);
-  // Phone / web: trailing controls overlay the row (one 44pt slot each, end-most first:
-  // info, favorite, play) — siblings of the row's pressable, never nested in it.
+  // Phone / web: the actions overlay the end of the meta line under the text (one
+  // 44pt slot each, end-most first: info, favorite, play) — siblings of the row's
+  // pressable, never nested in it. Keeping them off the title line leaves the
+  // title and transliteration the full row width on narrow phones.
   const slotCount = (onInfo ? 1 : 0) + (onToggleFavorite ? 1 : 0) + (onPlay ? 1 : 0);
   const trailing = tv ? 0 : slotCount;
   const slotStyle = (slot: number) =>
@@ -129,8 +138,8 @@ export const ZikrRow = memo(function ZikrRow({
       >
         {index != null ? <ListIndexBadge index={index} completed={completed} /> : null}
 
-        <View style={styles.body}>
-          <ThemedText type="small" numberOfLines={2}>
+        <View style={[styles.body, trailing > 0 ? styles.bodyWithActions : null]}>
+          <ThemedText type="small" numberOfLines={3}>
             {item.title}
           </ThemedText>
           {item.transliteration ? (
@@ -139,9 +148,25 @@ export const ZikrRow = memo(function ZikrRow({
             </ThemedText>
           ) : null}
 
-          {(!completed && (progressLabel || target || optional)) || categoryLabel ? (
-            <View style={styles.badges}>
-              {completed ? null : progressLabel ? (
+          {completed || progressLabel || target || optional || categoryLabel || trailing > 0 ? (
+            <View
+              style={[
+                styles.badges,
+                trailing > 0
+                  ? { minHeight: META_MIN_HEIGHT, paddingEnd: trailing * FAVORITE_HIT }
+                  : null,
+              ]}
+            >
+              {completed ? (
+                <Pill
+                  compact
+                  label={progressLabel ?? t("zikr.done")}
+                  color={tokens.status.success.color}
+                  background={tokens.status.success.soft}
+                  icon={{ ios: "checkmark", android: "check", web: "check" }}
+                  style={styles.badge}
+                />
+              ) : progressLabel ? (
                 <Pill
                   compact
                   label={progressLabel}
@@ -181,19 +206,6 @@ export const ZikrRow = memo(function ZikrRow({
             </View>
           ) : null}
         </View>
-
-        {/* "Done" sits at the trailing edge, where the eye lands when scanning a set. */}
-        {completed ? (
-          <Pill
-            compact
-            label={progressLabel ?? t("zikr.done")}
-            color={tokens.status.success.color}
-            background={tokens.status.success.soft}
-            icon={{ ios: "checkmark", android: "check", web: "check" }}
-          />
-        ) : null}
-
-        {trailing > 0 ? <View style={{ width: trailing * FAVORITE_HIT }} /> : null}
 
         <SymbolView name={chevronForward} size={CHEVRON_SIZE} tintColor={colors.mutedForeground} />
       </PressableScale>
@@ -269,7 +281,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: ROW_GAP,
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.twoHalf,
+    paddingVertical: ROW_PADDING_V,
     borderRadius: Radius.md,
     borderCurve: "continuous",
     borderWidth: BorderWidth.thin,
@@ -288,6 +300,14 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: Spacing.half,
   },
+  /**
+   * Pin the meta line to the row's bottom so the overlaid actions line up with it
+   * even when a grid cell stretches the row taller than its content.
+   */
+  bodyWithActions: {
+    alignSelf: "stretch",
+    justifyContent: "space-between",
+  },
   badges: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -300,9 +320,8 @@ const styles = StyleSheet.create({
   },
   trailingButton: {
     position: "absolute",
-    // Center over the row: PressableScale keeps the glyph on an inner view that
-    // does not stretch when top/bottom are set, so pin to mid-height instead.
-    top: "50%",
-    marginTop: -(FAVORITE_HIT / 2),
+    // Centred on the meta line (the row's last line): its bottom edge sits on
+    // the row's bottom padding, so the 44pt box overhangs it by half the slack.
+    bottom: ROW_PADDING_V - (FAVORITE_HIT - META_MIN_HEIGHT) / 2,
   },
 });
