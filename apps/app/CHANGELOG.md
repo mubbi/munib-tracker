@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.6.0](https://github.com/mubbi/munib-tracker/compare/app-v1.5.0...app-v1.6.0) (2026-11-28)
+
+
+### Features
+
+* **app:** explain request failures and make failed loads retryable ([2ecfbce](https://github.com/mubbi/munib-tracker/commit/2ecfbcec224898b6b6f9f55afab1061abd22e371))
+* **app:** open shared links in the app first and defer onboarding ([e061b4f](https://github.com/mubbi/munib-tracker/commit/e061b4f59d18b16a6dba6c71ef7f7ac64ed6a819))
+
+
+### Bug Fixes
+
+* **app:** cap exact hadith-number matches by the search limit ([949c290](https://github.com/mubbi/munib-tracker/commit/949c290ce0b463faaa0e37d450922f8a94c911cb))
+* **app:** give zikr list titles the full row width ([d0d14cd](https://github.com/mubbi/munib-tracker/commit/d0d14cd5df3a0a3765fd44928cddb0e8c1038006))
+* **app:** show the after-salah "why" text and hadith for the current salah ([bd8b188](https://github.com/mubbi/munib-tracker/commit/bd8b188ca3c203b5778678fc24053382625d9523))
+
 ## [1.5.0](https://github.com/mubbi/munib-tracker/compare/app-v1.4.0...app-v1.5.0) (2026-11-27)
 
 
