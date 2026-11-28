@@ -1,10 +1,25 @@
+import { renderHook } from "@testing-library/react-native";
+
 import {
+  deferredOnboardingStore,
   defersOnboarding,
+  isOnboardingExemptBot,
   isOnboardingPath,
   isSetupNoticePath,
   normalizeAppPath,
+  resetDeferredOnboarding,
   resolveOnboardingAccess,
+  useOnboardingAccess,
+  useOnboardingPending,
 } from "@/lib/onboarding/deferred-onboarding";
+import { installBrowser } from "@/test-support/browser";
+import { resetExpoRouterMock, setMockPathname } from "@/test-support/mocks/expo-router";
+import { usePlatformSwitch } from "@/test-support/platform";
+import { resetPreferences, setPreferences } from "@/test-support/preferences";
+
+jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
+
+const GOOGLEBOT_UA = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
 
 describe("normalizeAppPath", () => {
   it.each([
@@ -107,5 +122,75 @@ describe("resolveOnboardingAccess", () => {
       deferred: false,
       pending: false,
     });
+  });
+});
+
+describe("normalizeAppPath edge cases", () => {
+  it("treats a missing pathname as Home", () => {
+    expect(normalizeAppPath(null)).toBe("/");
+    expect(normalizeAppPath(undefined)).toBe("/");
+    expect(defersOnboarding(undefined)).toBe(false);
+  });
+});
+
+describe("isOnboardingExemptBot", () => {
+  const onPlatform = usePlatformSwitch();
+  let restoreBrowser: () => void = () => {};
+  afterEach(() => restoreBrowser());
+
+  it("exempts crawlers on web only", () => {
+    restoreBrowser = installBrowser({ userAgent: GOOGLEBOT_UA });
+    onPlatform({ OS: "ios" });
+    expect(isOnboardingExemptBot()).toBe(false);
+    onPlatform({ OS: "web" });
+    expect(isOnboardingExemptBot()).toBe(true);
+  });
+});
+
+describe("onboarding hooks", () => {
+  afterEach(async () => {
+    resetExpoRouterMock();
+    resetDeferredOnboarding();
+    await resetPreferences();
+  });
+
+  it("records the deferral when a first-time user opens a deep link", async () => {
+    await setPreferences({ hasCompletedOnboarding: false });
+    setMockPathname("/circle/join/AB12");
+    const { result } = await renderHook(() => useOnboardingAccess());
+    expect(result.current).toEqual({ showApp: true, deferred: true, pending: true });
+    expect(deferredOnboardingStore.getState().deferred).toBe(true);
+  });
+
+  it("keeps the app open on Home for the rest of the session", async () => {
+    await setPreferences({ hasCompletedOnboarding: false });
+    deferredOnboardingStore.setState({ deferred: true });
+    setMockPathname("/");
+    const { result } = await renderHook(() => useOnboardingAccess());
+    expect(result.current.showApp).toBe(true);
+  });
+
+  it("does not record anything on Home or for onboarded users", async () => {
+    await setPreferences({ hasCompletedOnboarding: false });
+    setMockPathname("/");
+    const home = await renderHook(() => useOnboardingAccess());
+    expect(home.result.current.showApp).toBe(false);
+    expect(deferredOnboardingStore.getState().deferred).toBe(false);
+
+    await setPreferences({ hasCompletedOnboarding: true });
+    setMockPathname("/quran/2");
+    const done = await renderHook(() => useOnboardingAccess());
+    expect(done.result.current).toEqual({ showApp: true, deferred: false, pending: false });
+    expect(deferredOnboardingStore.getState().deferred).toBe(false);
+  });
+
+  it("useOnboardingPending follows the onboarding flag", async () => {
+    await setPreferences({ hasCompletedOnboarding: false });
+    const pending = await renderHook(() => useOnboardingPending());
+    expect(pending.result.current).toBe(true);
+
+    await setPreferences({ hasCompletedOnboarding: true });
+    const done = await renderHook(() => useOnboardingPending());
+    expect(done.result.current).toBe(false);
   });
 });

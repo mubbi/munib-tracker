@@ -130,3 +130,132 @@ describe("chunk load failure", () => {
     expect(attempts).toBe(2);
   });
 });
+
+describe("Nawawi chunk load", () => {
+  type Module = typeof import("@/lib/hadith-bundled");
+  const matn = (items: BundledHadithCollection["items"]): BundledHadithCollection => ({
+    collection: getBundledCollections()[0],
+    chapters: [],
+    items,
+  });
+
+  async function coldLoad(
+    matnFactory: () => BundledHadithCollection,
+    sharhFactory: () => Record<string, { sharhArabic?: string }>,
+    run: (cold: Module) => Promise<void>,
+  ): Promise<void> {
+    await jest.isolateModulesAsync(async () => {
+      jest.doMock("@/assets/data/hadith/nawawi40.json", matnFactory);
+      jest.doMock("@/assets/data/hadith/nawawi40-sharh.json", sharhFactory);
+      await run(jest.requireActual<Module>("@/lib/hadith-bundled"));
+    });
+  }
+
+  it("merges the Arabic sharh sidecar without overwriting existing sharh", async () => {
+    const bundled = matn([
+      buildHadithItem({ id: "nawawi40:1", number: "1" }),
+      buildHadithItem({ id: "nawawi40:2", number: "2", sharhArabic: "existing" }),
+      buildHadithItem({ id: "nawawi40:3", number: "3" }),
+      buildHadithItem({ id: "nawawi40:4", number: "4" }),
+    ]);
+    await coldLoad(
+      () => bundled,
+      () => ({
+        "nawawi40:1": { sharhArabic: "  شرح  " },
+        "nawawi40:2": { sharhArabic: "sidecar" },
+        "nawawi40:3": { sharhArabic: "   " },
+      }),
+      async (cold) => {
+        const loaded = await cold.ensureBundledCollection(NAWAWI);
+        expect(loaded?.items.map((item) => item.sharhArabic)).toEqual([
+          "شرح",
+          "existing",
+          undefined,
+          undefined,
+        ]);
+        // Cached: the sync accessor and a second call return the same object.
+        expect(cold.getBundledCollection(NAWAWI)).toBe(loaded);
+        await expect(cold.ensureBundledCollection(NAWAWI)).resolves.toBe(loaded);
+      },
+    );
+  });
+
+  it("keeps the matn as-is when the sidecar is empty or fails to load", async () => {
+    const bundled = matn([buildHadithItem({ id: "nawawi40:1", number: "1" })]);
+    await coldLoad(
+      () => bundled,
+      () => ({}),
+      async (cold) => {
+        await expect(cold.ensureBundledCollection(NAWAWI)).resolves.toEqual(bundled);
+      },
+    );
+    await coldLoad(
+      () => bundled,
+      () => {
+        throw new TypeError("Failed to fetch");
+      },
+      async (cold) => {
+        await expect(cold.ensureBundledCollection(NAWAWI)).resolves.toEqual(bundled);
+      },
+    );
+  });
+
+  it("does not memoise a failed matn load, so the next call retries", async () => {
+    let attempts = 0;
+    const bundled = matn([]);
+    await coldLoad(
+      () => {
+        attempts += 1;
+        if (attempts === 1) throw new TypeError("Failed to fetch");
+        return bundled;
+      },
+      () => ({}),
+      async (cold) => {
+        await expect(cold.ensureBundledCollection(NAWAWI)).rejects.toThrow("Failed to fetch");
+        await expect(cold.ensureBundledCollection(NAWAWI)).resolves.toEqual(bundled);
+      },
+    );
+    expect(attempts).toBe(2);
+  });
+});
+
+describe("chunk load sharing", () => {
+  type Module = typeof import("@/lib/hadith-bundled");
+
+  it("shares one in-flight load per collection and accepts ES-module chunks", async () => {
+    let nawawiLoads = 0;
+    let riyadLoads = 0;
+    const nawawi = { collection: getBundledCollections()[0], chapters: [], items: [] };
+    const riyad = { collection: getBundledCollections()[1], chapters: [], items: [] };
+    await jest.isolateModulesAsync(async () => {
+      // `__esModule` without `default`: the loaders must fall back to the module itself.
+      jest.doMock("@/assets/data/hadith/nawawi40.json", () => {
+        nawawiLoads += 1;
+        return { __esModule: true, ...nawawi };
+      });
+      jest.doMock("@/assets/data/hadith/nawawi40-sharh.json", () => ({
+        __esModule: true,
+        "nawawi40:1": { sharhArabic: "شرح" },
+      }));
+      jest.doMock("@/assets/data/hadith/riyad-as-salihin.json", () => {
+        riyadLoads += 1;
+        return { __esModule: true, ...riyad };
+      });
+      const cold = jest.requireActual<Module>("@/lib/hadith-bundled");
+      const [a, b] = await Promise.all([
+        cold.ensureBundledCollection(NAWAWI),
+        cold.ensureBundledCollection(NAWAWI),
+      ]);
+      expect(a).toBe(b);
+      expect(a?.collection.id).toBe(NAWAWI);
+      const [c, d] = await Promise.all([
+        cold.ensureBundledCollection(RIYAD),
+        cold.ensureBundledCollection(RIYAD),
+      ]);
+      expect(c).toBe(d);
+      expect(c?.collection.id).toBe(RIYAD);
+    });
+    expect(nawawiLoads).toBe(1);
+    expect(riyadLoads).toBe(1);
+  });
+});

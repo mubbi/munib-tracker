@@ -39,6 +39,37 @@ describe("request-error", () => {
     expect(classifyRequestFailure(undefined)).toBe("unknown");
   });
 
+  it("reads the message from strings and error-like objects", () => {
+    expect(isNetworkFailure("Network request failed")).toBe(true);
+    expect(isNetworkFailure({ message: "Failed to fetch" })).toBe(true);
+    expect(isNetworkFailure({ message: 42 })).toBe(false);
+    expect(isNetworkFailure(42)).toBe(false);
+    expect(isNetworkFailure(null)).toBe(false);
+  });
+
+  it("treats a lazy chunk that could not download as offline", () => {
+    const error = Object.assign(new Error("Loading module ./quran.js failed"), {
+      name: "AsyncRequireError",
+    });
+    expect(classifyRequestFailure(error)).toBe("offline");
+  });
+
+  it("uses the API status over the message: 0 means no response", () => {
+    expect(isNetworkFailure(apiError(0))).toBe(true);
+    expect(isNetworkFailure(apiError(503))).toBe(false);
+    expect(isServerFailure(apiError(0))).toBe(false);
+  });
+
+  it("falls back to the message when an ApiError carries no numeric status", () => {
+    const noStatus = Object.assign(new Error("Failed to fetch"), {
+      name: "ApiError",
+      status: "n/a",
+    });
+    expect(isServerFailure(noStatus)).toBe(false);
+    expect(isNetworkFailure(noStatus)).toBe(true);
+    expect(isServerFailure(new Error("plain"))).toBe(false);
+  });
+
   it("prefers a known-offline device over the error", () => {
     expect(classifyRequestFailure(apiError(500), false)).toBe("offline");
   });

@@ -38,6 +38,7 @@ describe("restorableSharePath", () => {
 
   it("rejects anything that isn't a share link", () => {
     expect(restorableSharePath("")).toBeNull();
+    expect(restorableSharePath(null)).toBeNull();
     expect(restorableSharePath("hello world")).toBeNull();
     expect(restorableSharePath(`${APP_HTTPS_ORIGIN}/settings/backup`)).toBeNull();
     expect(restorableSharePath("https://evil.example/circle/join/ABCDEFGH23")).toBeNull();
@@ -73,6 +74,19 @@ describe("checkDeferredInvite", () => {
     await expect(
       checkDeferredInvite({ ...value, alreadyChecked: async () => true }),
     ).resolves.toBeNull();
+  });
+
+  it("Android: stays quiet after an organic install or a failing referrer", async () => {
+    const organic = deps({
+      installReferrer: async () => "utm_source=google-play&utm_medium=organic",
+    });
+    await expect(checkDeferredInvite(organic.value)).resolves.toBeNull();
+    const failing = deps({
+      installReferrer: async () => {
+        throw new Error("referrer service unavailable");
+      },
+    });
+    await expect(checkDeferredInvite(failing.value)).resolves.toBeNull();
   });
 
   it("iOS: asks to paste when the clipboard holds something — without reading it", async () => {
