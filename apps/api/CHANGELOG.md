@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.5.0](https://github.com/mubbi/munib-tracker/compare/api-v1.4.0...api-v1.5.0) (2026-11-30)
+
+
+### Features
+
+* **api:** cookie sessions for web guests and hardening follow-ups ([9f96b2c](https://github.com/mubbi/munib-tracker/commit/9f96b2cf98346b1b8bdf7b52185a4b129e956824))
+* **api:** harden auth, sync, push registration and deploys ([fe15367](https://github.com/mubbi/munib-tracker/commit/fe1536718d76beda14a0c53a6844c20cd5c1e352))
+* circle management and ownership transfer ([177d73c](https://github.com/mubbi/munib-tracker/commit/177d73cae9aacf334568bf9061eeb33b336e9a66))
+
+
+### Bug Fixes
+
+* resolve CodeQL alerts on the develop → main PR ([2e7422b](https://github.com/mubbi/munib-tracker/commit/2e7422b2bf0e8cfe56c4e039ee83a0a5350f1fa0))
+
 ## [1.4.0](https://github.com/mubbi/munib-tracker/compare/api-v1.3.0...api-v1.4.0) (2026-11-27)
 
 
