@@ -41,11 +41,22 @@ export interface QazaCalculatorResult {
   byPrayer: Record<QazaPrayer, number>;
 }
 
-export type QazaCalculatorIssueCode =
-  | "needCurrentAge"
-  | "pubertyAfterAge"
-  | "yearsPrayedExceed"
-  | "exemptExceedsYear";
+/**
+ * Every issue the calculator validator can report; the app shows each as
+ * `qazaCalc.validation.<code>` (a catalog test keeps the two in step).
+ * - `invalidNumber`: the field holds `NaN` / `Infinity` / a non-number.
+ * - `negativeNumber`: the field holds a number below 0.
+ */
+export const QAZA_CALCULATOR_ISSUE_CODES = [
+  "invalidNumber",
+  "negativeNumber",
+  "needCurrentAge",
+  "pubertyAfterAge",
+  "yearsPrayedExceed",
+  "exemptExceedsYear",
+] as const;
+
+export type QazaCalculatorIssueCode = (typeof QAZA_CALCULATOR_ISSUE_CODES)[number];
 
 export type QazaCalculatorField = "currentAge" | "pubertyAge" | "yearsPrayed" | "exemptDays";
 
@@ -76,7 +87,28 @@ export function validateQazaCalculatorInput(input: QazaCalculatorInput): QazaCal
   const daysPerYear = qazaCalculatorDaysPerYear(input.useLunarYear !== false);
   const issues: QazaCalculatorIssue[] = [];
 
-  if (!Number.isFinite(input.currentAge) || input.currentAge <= 0) {
+  // Not-a-number / negative entries first: every rule below assumes real,
+  // non-negative numbers (NaN compares false and would slip through silently).
+  const numberIssue = (
+    value: number | undefined,
+    field: QazaCalculatorField,
+  ): QazaCalculatorIssue | null => {
+    if (value === undefined) return null;
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      return { code: "invalidNumber", field };
+    }
+    if (value < 0) return { code: "negativeNumber", field };
+    return null;
+  };
+  const numberIssues = [
+    numberIssue(input.currentAge, "currentAge"),
+    numberIssue(input.pubertyAge, "pubertyAge"),
+    numberIssue(input.yearsPrayedConsistently, "yearsPrayed"),
+    numberIssue(input.annualExemptDays, "exemptDays"),
+  ].filter((issue): issue is QazaCalculatorIssue => issue !== null);
+  if (numberIssues.length > 0) return numberIssues;
+
+  if (input.currentAge <= 0) {
     issues.push({ code: "needCurrentAge", field: "currentAge" });
     return issues;
   }

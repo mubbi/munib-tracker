@@ -13,9 +13,12 @@
  *   promise API and `Resolver` instances) for non-loopback names — a lookup is
  *   itself egress (DNS exfiltration) even when no socket follows.
  * - `dgram` (UDP) `send` / `connect` to non-loopback addresses.
- *
- * Not covered: `child_process` (a spawned `curl`) and `worker_threads` workers,
- * which start a fresh realm without these patches.
+ * - `child_process` launches of network tools (`curl`, `wget`, `ssh`, `git
+ *   fetch`, `npm install`, `npx` …), also inside a shell command line. Other
+ *   launches (`node script.mjs`, Biome, `git ls-files`) still run — unguarded,
+ *   so this closes the common escape, not every one (`process-egress.ts`).
+ * - `worker_threads.Worker`: refused unless the test allows its script with
+ *   `allowTestWorkerScript()` — a worker is a fresh realm without these patches.
  *
  * Only loopback hosts are allowed (supertest / in-process Nest servers in the
  * API e2e suite listen on an ephemeral localhost port; SQLite is in-memory).
@@ -31,10 +34,15 @@
  * refused when `CI` is set, so a stray variable in a workflow can never switch
  * the guard off silently.
  */
+import child_process from "node:child_process";
 import dgram from "node:dgram";
 import dns from "node:dns";
+import { syncBuiltinESMExports } from "node:module";
 import net from "node:net";
+import worker_threads from "node:worker_threads";
 import { afterEach } from "vitest";
+
+import { networkCommandInScript, networkCommandOfLaunch } from "./process-egress";
 
 export class NetworkBlockedError extends Error {
   constructor(targets: string, attempted = false, cause?: Error) {
@@ -48,6 +56,7 @@ export class NetworkBlockedError extends Error {
 }
 
 const GUARD = Symbol.for("munib-tracker.no-network");
+const WORKER_ALLOWLIST = Symbol.for("munib-tracker.no-network.worker-allowlist");
 
 /**
  * Loopback is allowed for in-process test servers (supertest), but not for a
@@ -171,6 +180,121 @@ function install(state: GuardState) {
 
   installDnsGuard(block);
   installDgramGuard(block);
+  installChildProcessGuard(block);
+  installWorkerGuard(block);
+  // ESM named imports of builtins (`import { lookup } from "node:dns"`) are
+  // snapshots of the CommonJS exports — refresh them so they see the patches.
+  syncBuiltinESMExports();
+}
+
+type Launch = { file: string; args: readonly string[]; shell: boolean };
+
+function launchOf(file: unknown, rest: readonly unknown[]): Launch {
+  const args = Array.isArray(rest[0]) ? (rest[0] as unknown[]).map(String) : [];
+  const options = (Array.isArray(rest[0]) ? rest[1] : rest[0]) as { shell?: unknown } | undefined;
+  return {
+    file: String(file),
+    args,
+    shell: !!(options && typeof options === "object" && options.shell),
+  };
+}
+
+/**
+ * Refuses `child_process` launches of network tools (`curl`, `wget`, `ssh`,
+ * `git fetch`, `npm install`, `npx`, `Invoke-WebRequest` …), directly or inside
+ * a shell command line. Everything else — `node script.mjs`, `git ls-files`,
+ * Biome, esbuild, the runner's own workers — still runs (see `process-egress.ts`).
+ */
+function installChildProcessGuard(block: Block): void {
+  const cp = child_process as unknown as Patchable;
+  if (cp[GUARD]) return;
+  const describe = (name: string, command: string, args: readonly string[]) =>
+    `child_process.${name} ${[command, ...args].join(" ").slice(0, 120)}`;
+  // `spawn` / `spawnSync` / `execFile` / `execFileSync`: (file, args?, options?).
+  for (const name of ["spawn", "spawnSync", "execFile", "execFileSync"] as const) {
+    const real = cp[name] as (...a: unknown[]) => unknown;
+    cp[name] = function guardedLaunch(this: unknown, file: unknown, ...rest: unknown[]) {
+      const launch = launchOf(file, rest);
+      if (networkCommandOfLaunch(launch.file, launch.args, launch.shell)) {
+        throw block(describe(name, launch.file, launch.args));
+      }
+      return real.call(this, file, ...rest);
+    };
+  }
+  // `exec` / `execSync`: a shell command line.
+  for (const name of ["exec", "execSync"] as const) {
+    const real = cp[name] as (...a: unknown[]) => unknown;
+    cp[name] = function guardedExec(this: unknown, command: unknown, ...rest: unknown[]) {
+      if (networkCommandInScript(String(command))) throw block(describe(name, String(command), []));
+      return real.call(this, command, ...rest);
+    };
+  }
+  cp[GUARD] = true;
+}
+
+type WorkerScriptPattern = string | RegExp;
+/**
+ * Kept on the `worker_threads` module object (one per process), so the patched
+ * constructor and every copy of this module (setup file vs a test's import)
+ * read the same allowlist.
+ */
+function sharedWorkerAllowlist(): Set<WorkerScriptPattern> {
+  const host = worker_threads as unknown as { [WORKER_ALLOWLIST]?: Set<WorkerScriptPattern> };
+  let allowlist = host[WORKER_ALLOWLIST];
+  if (!allowlist) {
+    allowlist = new Set();
+    host[WORKER_ALLOWLIST] = allowlist;
+  }
+  return allowlist;
+}
+const allowedWorkerScripts = sharedWorkerAllowlist();
+
+/**
+ * Lets a test start `worker_threads` workers whose script matches `pattern`
+ * (a substring of the path / URL, or a RegExp). A worker is a fresh realm
+ * without this guard, so only allow scripts that never touch the network.
+ * Returns a function that removes the entry again (call it in `afterEach`).
+ */
+export function allowTestWorkerScript(pattern: WorkerScriptPattern): () => void {
+  allowedWorkerScripts.add(pattern);
+  return () => {
+    allowedWorkerScripts.delete(pattern);
+  };
+}
+
+function workerScriptLabel(script: unknown, options: unknown): string {
+  if ((options as { eval?: unknown } | undefined)?.eval) return "<eval>";
+  return script instanceof URL ? script.href : String(script);
+}
+
+function isAllowedWorkerScript(label: string): boolean {
+  for (const pattern of allowedWorkerScripts) {
+    if (typeof pattern === "string" ? label.includes(pattern) : pattern.test(label)) return true;
+  }
+  return false;
+}
+
+/**
+ * `new Worker(…)` starts a realm without these patches, so workers are refused
+ * unless their script was allowed with {@link allowTestWorkerScript}. (No code
+ * under test starts one today; the runners' own workers are created outside
+ * the test realm and are unaffected.)
+ */
+function installWorkerGuard(block: Block): void {
+  const wt = worker_threads as unknown as Patchable;
+  if (wt[GUARD]) return;
+  const RealWorker = worker_threads.Worker;
+  class GuardedWorker extends RealWorker {
+    constructor(script: string | URL, options?: worker_threads.WorkerOptions) {
+      const label = workerScriptLabel(script, options);
+      if (!isAllowedWorkerScript(label)) {
+        throw block(`worker_threads.Worker ${label} (allow it with allowTestWorkerScript)`);
+      }
+      super(script, options);
+    }
+  }
+  wt.Worker = GuardedWorker;
+  wt[GUARD] = true;
 }
 
 const DNS_RESOLVE_METHODS = [

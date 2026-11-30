@@ -1,3 +1,5 @@
+import { isValidExpoPushToken } from "@munib-tracker/shared/push-validators";
+
 import { PUSH_REQUEST_TIMEOUT_MS } from "./constants.js";
 import type { SurfaceSender, SurfaceSendResult } from "./types.js";
 
@@ -29,9 +31,8 @@ export type ExpoHttpOptions = {
   timeoutMs?: number;
 };
 
-export function isValidExpoPushToken(token: string): boolean {
-  return /^(ExponentPushToken|ExpoPushToken)\[[A-Za-z0-9_-]+\]$/.test(token.trim());
-}
+/** Expo token format check — the shared rule (`@munib-tracker/shared/push-validators`). */
+export { isValidExpoPushToken };
 
 function resolveHttp(options: ExpoHttpOptions | undefined): {
   fetchImpl: typeof fetch;

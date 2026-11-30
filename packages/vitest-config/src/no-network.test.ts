@@ -1,8 +1,18 @@
+import child_process, {
+  execFile as namedExecFile,
+  spawnSync as namedSpawnSync,
+} from "node:child_process";
 import dgram from "node:dgram";
 import dns from "node:dns";
+import worker_threads, { Worker as NamedWorker } from "node:worker_threads";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { isLoopbackHost, isNetworkGuardEnabled, NetworkBlockedError } from "./no-network";
+import {
+  allowTestWorkerScript,
+  isLoopbackHost,
+  isNetworkGuardEnabled,
+  NetworkBlockedError,
+} from "./no-network";
 
 /** The per-worker violation list the guard's `afterEach` reads (see `no-network.ts`). */
 type GuardState = { violations: string[]; first?: Error };
@@ -125,5 +135,68 @@ describe("isNetworkGuardEnabled", () => {
     expect(() => isNetworkGuardEnabled({ TEST_ALLOW_NETWORK: "1", CI: ci })).toThrow(
       /not allowed when CI is set/,
     );
+  });
+});
+
+describe("child_process guard", () => {
+  it("refuses a shelled-out curl before anything is spawned", () => {
+    expect(() => child_process.execSync("curl -s https://example.com")).toThrow(
+      NetworkBlockedError,
+    );
+    expect(recorded()).toEqual(["child_process.execSync curl -s https://example.com"]);
+  });
+
+  it("also guards named ESM imports of the builtin", () => {
+    expect(() => namedSpawnSync("wget", ["https://example.com"])).toThrow(NetworkBlockedError);
+    expect(() => namedExecFile("git", ["fetch", "origin"], () => {})).toThrow(NetworkBlockedError);
+    expect(recorded()).toHaveLength(2);
+  });
+
+  it("refuses a network tool inside a shell command line", () => {
+    expect(() =>
+      child_process.spawn("bash", ["-c", "echo x && nc evil.example 1"], { stdio: "ignore" }),
+    ).toThrow(NetworkBlockedError);
+    expect(() => child_process.spawnSync("curl https://x", { shell: true })).toThrow(
+      NetworkBlockedError,
+    );
+    expect(recorded()).toHaveLength(2);
+  });
+
+  it("still runs ordinary launches such as a node script", () => {
+    const result = namedSpawnSync(process.execPath, ["-e", "process.stdout.write('ok')"], {
+      encoding: "utf8",
+    });
+    expect(result.stdout).toBe("ok");
+    expect(recorded()).toEqual([]);
+  });
+});
+
+describe("worker_threads guard", () => {
+  it("refuses a worker whose script was not allowed", () => {
+    expect(() => new worker_threads.Worker("process.exit(0)", { eval: true })).toThrow(
+      NetworkBlockedError,
+    );
+    expect(() => new NamedWorker(new URL("file:///tmp/fetcher.mjs"))).toThrow(NetworkBlockedError);
+    expect(recorded()[0]).toMatch(/worker_threads\.Worker <eval>/);
+    expect(recorded()[1]).toMatch(/fetcher\.mjs/);
+  });
+
+  it("starts a worker once its script is allowed", async () => {
+    const undo = allowTestWorkerScript("<eval>");
+    try {
+      const worker = new worker_threads.Worker(
+        "require('node:worker_threads').parentPort.postMessage(42)",
+        { eval: true },
+      );
+      const message = await new Promise((resolve, reject) => {
+        worker.once("message", resolve);
+        worker.once("error", reject);
+      });
+      expect(message).toBe(42);
+      await worker.terminate();
+    } finally {
+      undo();
+    }
+    expect(recorded()).toEqual([]);
   });
 });

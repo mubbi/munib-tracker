@@ -50,8 +50,9 @@ describe("isValidWebPushSubscription (PKG-1: push-service allowlist)", () => {
     expect(isValidWebPushSubscription(null)).toBe(false);
   });
 
-  it("keeps the host list identical to the surface-push-delivery copy", () => {
-    // Mirror of `packages/surface-push-delivery/src/web-push.ts` until it imports this one.
+  it("pins the push-service host allowlist (the single source of truth)", () => {
+    // `@munib-tracker/surface-push-delivery` re-exports this list (identity
+    // checked in its `shared-validators.test.ts`); changing it changes every sender.
     expect(WEB_PUSH_SERVICE_HOSTS).toEqual([
       "fcm.googleapis.com",
       "android.googleapis.com",
@@ -65,7 +66,7 @@ describe("isValidWebPushSubscription (PKG-1: push-service allowlist)", () => {
   });
 });
 
-describe("isValidExpoPushToken (aligned with surface-push-delivery)", () => {
+describe("isValidExpoPushToken (also used by surface-push-delivery)", () => {
   it.each([
     ["ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]", true],
     ["ExpoPushToken[abc_DEF-123]", true],
@@ -229,5 +230,15 @@ describe("validateBroadcastLink (PKG-7: internal-screen allowlist)", () => {
       /allowlisted domain/,
     );
     expect(() => validateBroadcastLink("none")).not.toThrow();
+  });
+});
+
+describe("push validators module", () => {
+  it("is what admin-broadcasts re-exports (one implementation)", async () => {
+    const validators = await import("./push-validators");
+    expect(WEB_PUSH_SERVICE_HOSTS).toBe(validators.WEB_PUSH_SERVICE_HOSTS);
+    expect(isAllowedWebPushEndpoint).toBe(validators.isAllowedWebPushEndpoint);
+    expect(isValidExpoPushToken).toBe(validators.isValidExpoPushToken);
+    expect(isValidWebPushSubscription).toBe(validators.isValidWebPushSubscription);
   });
 });

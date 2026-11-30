@@ -231,6 +231,24 @@ describe.concurrent("matchQazaPlanPreset", () => {
     expect(matchQazaPlanPreset({ fajr: 3, dhuhr: 5 }, counters)).toBe("custom");
     expect(matchQazaPlanPreset({}, counters)).toBe("custom");
   });
+
+  it("is custom for a uniform pace that is not a preset", () => {
+    const counters = [
+      { prayerId: "fajr" as const, remaining: 10 },
+      { prayerId: "dhuhr" as const, remaining: 5 },
+    ];
+    expect(matchQazaPlanPreset({ fajr: 4, dhuhr: 4 }, counters)).toBe("custom");
+  });
+
+  it("ignores cleared prayers and is custom once nothing is owed", () => {
+    const counters = [
+      { prayerId: "fajr" as const, remaining: 0 },
+      { prayerId: "dhuhr" as const, remaining: 7 },
+    ];
+    expect(matchQazaPlanPreset({ fajr: 1, dhuhr: 10 }, counters)).toBe("intensive");
+    expect(matchQazaPlanPreset({ fajr: 1 }, [{ prayerId: "fajr", remaining: 0 }])).toBe("custom");
+    expect(matchQazaPlanPreset({ fajr: 1 }, [])).toBe("custom");
+  });
 });
 
 describe("non-finite and negative inputs (PKG-10)", () => {
@@ -277,5 +295,57 @@ describe("non-finite and negative inputs (PKG-10)", () => {
     ];
     expect(suggestDailyQazaTargets(counters, Number.NaN)).toEqual({});
     expect(suggestDailyQazaTargets(counters, 10)).toEqual({ fajr: 3 });
+  });
+});
+
+describe("validateQazaCalculatorInput — non-finite and negative entries", () => {
+  const base = { currentAge: 40, pubertyAge: 15, yearsPrayedConsistently: 5, annualExemptDays: 0 };
+
+  it.each([
+    ["currentAge", { currentAge: Number.NaN }, "currentAge"],
+    ["pubertyAge", { pubertyAge: Number.NaN }, "pubertyAge"],
+    [
+      "yearsPrayedConsistently",
+      { yearsPrayedConsistently: Number.POSITIVE_INFINITY },
+      "yearsPrayed",
+    ],
+    ["annualExemptDays", { annualExemptDays: Number.NaN }, "exemptDays"],
+  ])("flags a non-finite %s as invalidNumber", (_label, patch, field) => {
+    expect(validateQazaCalculatorInput({ ...base, ...patch })).toEqual([
+      { code: "invalidNumber", field },
+    ]);
+  });
+
+  it.each([
+    ["currentAge", { currentAge: -1 }, "currentAge"],
+    ["pubertyAge", { pubertyAge: -5 }, "pubertyAge"],
+    ["yearsPrayedConsistently", { yearsPrayedConsistently: -10 }, "yearsPrayed"],
+    ["annualExemptDays", { annualExemptDays: -3 }, "exemptDays"],
+  ])("flags a negative %s as negativeNumber", (_label, patch, field) => {
+    expect(validateQazaCalculatorInput({ ...base, ...patch })).toEqual([
+      { code: "negativeNumber", field },
+    ]);
+  });
+
+  it("reports every bad field at once and skips the range rules", () => {
+    expect(
+      validateQazaCalculatorInput({
+        currentAge: Number.NaN,
+        pubertyAge: -1,
+        yearsPrayedConsistently: 0,
+      }),
+    ).toEqual([
+      { code: "invalidNumber", field: "currentAge" },
+      { code: "negativeNumber", field: "pubertyAge" },
+    ]);
+  });
+
+  it("keeps needCurrentAge for a typed 0 and an omitted exempt-days field valid", () => {
+    expect(validateQazaCalculatorInput({ ...base, currentAge: 0 })).toEqual([
+      { code: "needCurrentAge", field: "currentAge" },
+    ]);
+    expect(
+      validateQazaCalculatorInput({ currentAge: 40, pubertyAge: 15, yearsPrayedConsistently: 0 }),
+    ).toEqual([]);
   });
 });

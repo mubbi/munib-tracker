@@ -17,6 +17,8 @@
     "./constants/user-media": "./src/constants/user-media.ts",
     "./constants/user-media-mime": "./src/constants/user-media-mime.ts",
     "./admin-broadcasts": "./src/admin-broadcasts.ts",
+    "./admin-broadcast-schema": "./src/admin-broadcast-schema.ts",
+    "./push-validators": "./src/push-validators.ts",
     "./validators": "./src/validators/index.ts",
     "./validators/hijri-adjustment": "./src/validators/hijri-adjustment.ts",
     "./validators/fiqh-preferences": "./src/validators/fiqh-preferences.ts",
@@ -49,6 +51,9 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "transit": "echo transit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@munib-tracker/typescript-config": "workspace:*",

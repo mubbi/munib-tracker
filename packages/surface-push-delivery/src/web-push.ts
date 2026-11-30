@@ -1,6 +1,19 @@
+import {
+  isAllowedWebPushEndpoint,
+  isValidWebPushSubscription as isValidSharedWebPushSubscription,
+  WEB_PUSH_SERVICE_HOSTS,
+} from "@munib-tracker/shared/push-validators";
 import { sendNotification, setVapidDetails } from "web-push";
 
 import { PUSH_REQUEST_TIMEOUT_MS } from "./constants.js";
+
+/**
+ * The push-service host allowlist and endpoint check live in
+ * `@munib-tracker/shared/push-validators` (one source of truth for the API,
+ * the admin console and these senders); re-exported for existing importers.
+ */
+export { isAllowedWebPushEndpoint, WEB_PUSH_SERVICE_HOSTS };
+
 import type { SurfaceSender, SurfaceSendOptions, SurfaceSendResult } from "./types.js";
 
 export type WebPushSubscription = {
@@ -63,45 +76,12 @@ function hasWebPushShape(value: unknown): value is WebPushSubscription {
   );
 }
 
-/** Well-formed subscription whose endpoint is on a known push service (see allowlist). */
-export function isValidWebPushSubscription(value: unknown): value is WebPushSubscription {
-  return hasWebPushShape(value) && isAllowedWebPushEndpoint(value.endpoint);
-}
-
 /**
- * Push services a browser `PushSubscription.endpoint` can legitimately point at
- * (Chrome / Edge-on-Android / Opera / Samsung → FCM, Firefox → Mozilla autopush,
- * Safari → Apple, Edge on Windows → WNS). Senders POST to the stored endpoint,
- * so an arbitrary `https://` URL would let any client that can register a
- * subscription make the server request hosts of its choosing (SSRF into
- * internal / metadata services). Exact hosts, or a `.suffix` for subdomains.
+ * Well-formed subscription whose endpoint is on a known push service. The rule
+ * is the shared one; this only narrows to this package's subscription type.
  */
-export const WEB_PUSH_SERVICE_HOSTS: readonly string[] = [
-  "fcm.googleapis.com",
-  "android.googleapis.com",
-  "updates.push.services.mozilla.com",
-  ".push.services.mozilla.com",
-  "web.push.apple.com",
-  ".push.apple.com",
-  ".notify.windows.com",
-];
-
-/** True for an `https:` endpoint on a known push service (default port, no credentials). */
-export function isAllowedWebPushEndpoint(endpoint: unknown): boolean {
-  if (typeof endpoint !== "string" || endpoint.length > 2048) return false;
-  let url: URL;
-  try {
-    url = new URL(endpoint);
-  } catch {
-    return false;
-  }
-  if (url.protocol !== "https:" || url.port !== "" || url.username || url.password) return false;
-  const host = url.hostname.toLowerCase();
-  return WEB_PUSH_SERVICE_HOSTS.some((allowed) =>
-    allowed.startsWith(".")
-      ? host.endsWith(allowed) && host.length > allowed.length
-      : host === allowed,
-  );
+export function isValidWebPushSubscription(value: unknown): value is WebPushSubscription {
+  return isValidSharedWebPushSubscription(value);
 }
 
 export function createWebPushSender(config: WebPushSenderConfig): SurfaceSender {
