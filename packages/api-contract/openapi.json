@@ -35,9 +35,19 @@
     },
     "/api/v1/auth/tv/pairing": {
       "post": {
-        "description": "The TV displays a QR / short code. The phone opens the claim URL, signs in, and posts the code.",
+        "description": "The TV displays a QR / short code. The phone opens the claim URL, signs in, and posts the code. `pollSecret: true` is required: it returns the TV-only poll credential. A request without it is refused with 410 unless the server runs with AUTH_TV_LEGACY_PAIRING=true.",
         "operationId": "AuthController_createTvPairing",
         "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TvPairingCreateBodyDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "",
@@ -48,6 +58,9 @@
                 }
               }
             }
+          },
+          "410": {
+            "description": "Code-only pairing is disabled; send `pollSecret: true`"
           }
         },
         "summary": "Create a TV companion pairing code",
@@ -56,8 +69,43 @@
         ]
       }
     },
+    "/api/v1/auth/tv/pairing/poll": {
+      "post": {
+        "description": "For pairings created with `pollSecret: true`. A wrong or missing secret answers `expired` and does not consume the pairing.",
+        "operationId": "AuthController_pollTvPairingWithSecret",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TvPairingPollBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TvPairingStatusResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Poll TV companion pairing status with the poll secret (TV client)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/tv/pairing/{code}": {
       "get": {
+        "deprecated": true,
+        "description": "Disabled by default: always answers `expired`. With AUTH_TV_LEGACY_PAIRING=true it serves pairings created without a poll secret; secret-protected pairings answer `expired` here either way.",
         "operationId": "AuthController_pollTvPairing",
         "parameters": [
           {
@@ -82,7 +130,7 @@
             }
           }
         },
-        "summary": "Poll TV companion pairing status (TV client)",
+        "summary": "Poll TV companion pairing status by code only (legacy TV builds)",
         "tags": [
           "auth"
         ]
@@ -90,7 +138,7 @@
     },
     "/api/v1/auth/tv/pairing/claim": {
       "post": {
-        "description": "Requires a linked (non-guest) account. Issues a fresh session for the TV to poll.",
+        "description": "Requires a linked (non-guest) account. Issues a fresh session for the TV to poll. A pairing created without a poll secret is refused (400) unless AUTH_TV_LEGACY_PAIRING=true.",
         "operationId": "AuthController_claimTvPairing",
         "parameters": [],
         "requestBody": {
@@ -356,6 +404,16 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthSessionResponseDto"
+                }
+              }
+            }
+          },
           "201": {
             "description": "",
             "content": {
@@ -499,6 +557,27 @@
         ]
       }
     },
+    "/api/v1/auth/logout-all": {
+      "post": {
+        "description": "Revokes every session of the current account (other devices, browsers and paired TVs included).",
+        "operationId": "AuthController_logoutAll",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "All sessions revoked"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sign out everywhere",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/reset-app-data": {
       "post": {
         "description": "Clears synced app data and user media while preserving the account, OAuth identity, push tokens, and sessions. Body confirmation must be the literal \"RESET\".",
@@ -563,15 +642,36 @@
     },
     "/api/v1/sync/pull": {
       "get": {
+        "description": "Send the previous pull's `serverTime` as `since`. With `limit` the result is paged: repeat with `cursor=nextCursor` until no `nextCursor` is returned.",
         "operationId": "SyncController_pull",
         "parameters": [
           {
             "name": "since",
             "required": false,
             "in": "query",
-            "description": "ISO timestamp — return changes updated after this moment",
+            "description": "The `serverTime` of the caller's last completed pull: returns every record the server has written since then (whatever the record's own `updatedAt`). Omit for a full pull.",
             "schema": {
               "example": "2026-01-01T00:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size. Sending `limit` (or `cursor`) turns on paging: the response may carry `nextCursor`, and the caller must skip a `data_reset` marker it has already applied. Without it the whole change set comes back in one response.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "`nextCursor` of the previous page (opaque). `since` is ignored when it is set.",
+            "schema": {
               "type": "string"
             }
           }
@@ -593,7 +693,7 @@
             "bearer": []
           }
         ],
-        "summary": "Pull cloud changes since a timestamp",
+        "summary": "Pull the changes the server has written since the last pull",
         "tags": [
           "sync"
         ]
@@ -2046,6 +2146,144 @@
           }
         ],
         "summary": "Remove an adult member (managers)",
+        "tags": [
+          "circles"
+        ]
+      }
+    },
+    "/api/v1/circles/{circleId}/ownership-transfer": {
+      "post": {
+        "operationId": "CirclesController_offerOwnership",
+        "parameters": [
+          {
+            "name": "circleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOwnershipTransferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CircleDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Offer ownership to an adult member (owner; replaces a pending offer; expires after 7 days)",
+        "tags": [
+          "circles"
+        ]
+      },
+      "delete": {
+        "operationId": "CirclesController_cancelOwnershipTransfer",
+        "parameters": [
+          {
+            "name": "circleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel the pending ownership offer (owner)",
+        "tags": [
+          "circles"
+        ]
+      }
+    },
+    "/api/v1/circles/{circleId}/ownership-transfer/accept": {
+      "post": {
+        "operationId": "CirclesController_acceptOwnershipTransfer",
+        "parameters": [
+          {
+            "name": "circleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CircleDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept the ownership offer (offered member only); the previous owner keeps the highest non-owner role",
+        "tags": [
+          "circles"
+        ]
+      }
+    },
+    "/api/v1/circles/{circleId}/ownership-transfer/decline": {
+      "post": {
+        "operationId": "CirclesController_declineOwnershipTransfer",
+        "parameters": [
+          {
+            "name": "circleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Decline the ownership offer (offered member only)",
         "tags": [
           "circles"
         ]
@@ -3894,11 +4132,15 @@
     },
     "/api/v1/health": {
       "get": {
+        "description": "200 `{ status: \"ok\" }` when the API can reach its database, 503 `{ status: \"degraded\" }` when it cannot. Status only - no detail.",
         "operationId": "HealthController_getHealth",
         "parameters": [],
         "responses": {
           "200": {
             "description": "API is healthy"
+          },
+          "503": {
+            "description": "The database is unreachable"
           }
         },
         "summary": "Liveness and readiness probe",
@@ -3977,6 +4219,15 @@
           "userId"
         ]
       },
+      "TvPairingCreateBodyDto": {
+        "type": "object",
+        "properties": {
+          "pollSecret": {
+            "type": "boolean",
+            "description": "Must be true. Returns a `pollSecret`; the pairing can only be collected through POST /auth/tv/pairing/poll with that secret, so the code shown on screen is not a credential. Requests without it (older TV builds) get 410 unless the server enables AUTH_TV_LEGACY_PAIRING."
+          }
+        }
+      },
       "TvPairingCreateResponseDto": {
         "type": "object",
         "properties": {
@@ -3998,6 +4249,10 @@
             "type": "string",
             "description": "HTTPS deep link for the phone to open and claim this pairing",
             "example": "https://my.munibtracker.app/tv-pair?code=ABCD1234"
+          },
+          "pollSecret": {
+            "type": "string",
+            "description": "High-entropy poll credential, returned only when the request asked for one. The TV keeps it in memory and must never display it or put it in the QR."
           }
         },
         "required": [
@@ -4005,6 +4260,24 @@
           "displayCode",
           "expiresAt",
           "claimUrl"
+        ]
+      },
+      "TvPairingPollBodyDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Pairing code from POST /auth/tv/pairing",
+            "example": "ABCD1234"
+          },
+          "pollSecret": {
+            "type": "string",
+            "description": "The `pollSecret` returned when the pairing was created"
+          }
+        },
+        "required": [
+          "code",
+          "pollSecret"
         ]
       },
       "TvPairingStatusResponseDto": {
@@ -4129,6 +4402,10 @@
           "displayName": {
             "type": "string",
             "description": "Given + family name from Apple (first authorization only)"
+          },
+          "nonce": {
+            "type": "string",
+            "description": "Raw OIDC nonce. The client gives the provider its hex SHA-256 and sends the raw value here; an id_token that carries a nonce is only accepted with the matching value."
           }
         },
         "required": [
@@ -4169,6 +4446,10 @@
           "returnUrl": {
             "type": "string",
             "description": "Web origin URL to redirect after Apple form_post callback"
+          },
+          "state": {
+            "type": "string",
+            "description": "OAuth `state` of the authorization request. When sent, the form_post callback must echo it."
           }
         },
         "required": [
@@ -4203,6 +4484,10 @@
           "displayName": {
             "type": "string",
             "description": "Display name from Apple native credential (first sign-in)"
+          },
+          "nonce": {
+            "type": "string",
+            "description": "Raw OIDC nonce. The client gives the provider its hex SHA-256 and sends the raw value here; an id_token that carries a nonce is only accepted with the matching value."
           }
         }
       },
@@ -4246,6 +4531,10 @@
           },
           "displayName": {
             "type": "string"
+          },
+          "nonce": {
+            "type": "string",
+            "description": "Raw OIDC nonce. The client gives the provider its hex SHA-256 and sends the raw value here; an id_token that carries a nonce is only accepted with the matching value."
           }
         },
         "required": [
@@ -4347,6 +4636,7 @@
               "quran_prefs",
               "hadith_prefs",
               "quran_reading_progress",
+              "qaza_ops",
               "qaza_schedule",
               "qaza_daily_progress",
               "qaza_daily_plans",
@@ -4366,7 +4656,8 @@
               "vault_wasiyyah",
               "vault_relatives",
               "vault_excused",
-              "vault_khushu"
+              "vault_khushu",
+              "vault_fastingdebt"
             ]
           },
           "id": {
@@ -4401,7 +4692,12 @@
             }
           },
           "serverTime": {
-            "type": "string"
+            "type": "string",
+            "description": "Store this once the pull (every page of it) is applied and send it as the next `since`."
+          },
+          "nextCursor": {
+            "type": "string",
+            "description": "Paged pulls only: more records remain, request the next page with this cursor."
           }
         },
         "required": [
@@ -4897,6 +5193,13 @@
             "type": "string",
             "description": "Client OS / runtime",
             "example": "ios"
+          },
+          "timeZone": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64,
+            "example": "Asia/Karachi",
+            "description": "Device IANA time zone (Intl resolvedOptions().timeZone). Invalid or unknown values are stored as null."
           }
         },
         "required": [
@@ -4931,6 +5234,11 @@
           "clientPlatform": {
             "type": "object",
             "nullable": true
+          },
+          "timeZone": {
+            "type": "string",
+            "nullable": true,
+            "example": "Asia/Karachi"
           },
           "updatedAt": {
             "type": "string"
@@ -5701,11 +6009,13 @@
             "type": "string"
           },
           "birthYear": {
-            "type": "number"
+            "type": "number",
+            "description": "Parents and the child's own session only"
           },
           "avatar": {
             "type": "object",
-            "nullable": true
+            "nullable": true,
+            "description": "Parents and the child's own session only (null for other members)"
           },
           "ageBand": {
             "type": "string",
@@ -5713,18 +6023,16 @@
               "learning",
               "gentle",
               "graduate"
-            ]
+            ],
+            "description": "Parents and the child's own session only"
           },
           "consentPending": {
             "type": "boolean",
-            "description": "D34: transferred from a parent who deleted their account — a parent must re-confirm consent (POST …/children/:childId/consent); the parent view is hidden until then"
+            "description": "D34: transferred from a parent who deleted their account — a parent must re-confirm consent (POST …/children/:childId/consent); the parent view is hidden until then. Parents and the child's own session only"
           }
         },
         "required": [
-          "nickname",
-          "birthYear",
-          "ageBand",
-          "consentPending"
+          "nickname"
         ]
       },
       "CircleMemberDto": {
@@ -5791,6 +6099,29 @@
           "shareFardStatus"
         ]
       },
+      "PendingOwnershipTransferDto": {
+        "type": "object",
+        "properties": {
+          "toMemberId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Opaque per-circle member id of the member offered ownership"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "toMemberId",
+          "createdAt",
+          "expiresAt"
+        ]
+      },
       "CircleDetailDto": {
         "type": "object",
         "properties": {
@@ -5840,6 +6171,14 @@
             "items": {
               "$ref": "#/components/schemas/CircleMemberDto"
             }
+          },
+          "pendingOwnershipTransfer": {
+            "description": "Present only for the owner and the member offered ownership, while an unexpired offer is pending",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PendingOwnershipTransferDto"
+              }
+            ]
           }
         },
         "required": [
@@ -5960,6 +6299,19 @@
         },
         "required": [
           "role"
+        ]
+      },
+      "CreateOwnershipTransferDto": {
+        "type": "object",
+        "properties": {
+          "memberId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Opaque per-circle member id (`CircleMemberDto.memberId`) of an adult member"
+          }
+        },
+        "required": [
+          "memberId"
         ]
       },
       "CreateInviteDto": {

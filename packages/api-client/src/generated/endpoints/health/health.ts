@@ -135,6 +135,7 @@ export function useRootControllerGetRoot<TData = Awaited<ReturnType<typeof rootC
 
 
 /**
+ * 200 `{ status: "ok" }` when the API can reach its database, 503 `{ status: "degraded" }` when it cannot. Status only - no detail.
  * @summary Liveness and readiness probe
  */
 export const healthControllerGetHealth = (
@@ -159,7 +160,7 @@ export const getHealthControllerGetHealthQueryKey = () => {
     }
 
 
-export const getHealthControllerGetHealthQueryOptions = <TData = Awaited<ReturnType<typeof healthControllerGetHealth>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthControllerGetHealth>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getHealthControllerGetHealthQueryOptions = <TData = Awaited<ReturnType<typeof healthControllerGetHealth>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthControllerGetHealth>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -178,11 +179,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type HealthControllerGetHealthQueryResult = NonNullable<Awaited<ReturnType<typeof healthControllerGetHealth>>>
-export type HealthControllerGetHealthQueryError = unknown
+export type HealthControllerGetHealthQueryError = void
 
 
-/** @summary Liveness and readiness probe */
-export function useHealthControllerGetHealth<TData = Awaited<ReturnType<typeof healthControllerGetHealth>>, TError = unknown>(
+/**
+ * 200 `{ status: "ok" }` when the API can reach its database, 503 `{ status: "degraded" }` when it cannot. Status only - no detail.
+ * @summary Liveness and readiness probe
+ */
+export function useHealthControllerGetHealth<TData = Awaited<ReturnType<typeof healthControllerGetHealth>>, TError = void>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthControllerGetHealth>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof healthControllerGetHealth>>,
@@ -192,8 +196,11 @@ export function useHealthControllerGetHealth<TData = Awaited<ReturnType<typeof h
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Liveness and readiness probe */
-export function useHealthControllerGetHealth<TData = Awaited<ReturnType<typeof healthControllerGetHealth>>, TError = unknown>(
+/**
+ * 200 `{ status: "ok" }` when the API can reach its database, 503 `{ status: "degraded" }` when it cannot. Status only - no detail.
+ * @summary Liveness and readiness probe
+ */
+export function useHealthControllerGetHealth<TData = Awaited<ReturnType<typeof healthControllerGetHealth>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthControllerGetHealth>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof healthControllerGetHealth>>,
@@ -203,13 +210,19 @@ export function useHealthControllerGetHealth<TData = Awaited<ReturnType<typeof h
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Liveness and readiness probe */
-export function useHealthControllerGetHealth<TData = Awaited<ReturnType<typeof healthControllerGetHealth>>, TError = unknown>(
+/**
+ * 200 `{ status: "ok" }` when the API can reach its database, 503 `{ status: "degraded" }` when it cannot. Status only - no detail.
+ * @summary Liveness and readiness probe
+ */
+export function useHealthControllerGetHealth<TData = Awaited<ReturnType<typeof healthControllerGetHealth>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthControllerGetHealth>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Liveness and readiness probe */
-export function useHealthControllerGetHealth<TData = Awaited<ReturnType<typeof healthControllerGetHealth>>, TError = unknown>(
+/**
+ * 200 `{ status: "ok" }` when the API can reach its database, 503 `{ status: "degraded" }` when it cannot. Status only - no detail.
+ * @summary Liveness and readiness probe
+ */
+export function useHealthControllerGetHealth<TData = Awaited<ReturnType<typeof healthControllerGetHealth>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthControllerGetHealth>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {

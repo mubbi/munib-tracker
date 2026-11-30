@@ -10,10 +10,15 @@ import type { ChildSummaryDtoAvatar } from './childSummaryDtoAvatar';
 
 export interface ChildSummaryDto {
   nickname: string;
-  birthYear: number;
-  /** @nullable */
+  /** Parents and the child's own session only */
+  birthYear?: number;
+  /**
+     * Parents and the child's own session only (null for other members)
+     * @nullable
+     */
   avatar?: ChildSummaryDtoAvatar;
-  ageBand: ChildSummaryDtoAgeBand;
-  /** D34: transferred from a parent who deleted their account — a parent must re-confirm consent (POST …/children/:childId/consent); the parent view is hidden until then */
-  consentPending: boolean;
+  /** Parents and the child's own session only */
+  ageBand?: ChildSummaryDtoAgeBand;
+  /** D34: transferred from a parent who deleted their account — a parent must re-confirm consent (POST …/children/:childId/consent); the parent view is hidden until then. Parents and the child's own session only */
+  consentPending?: boolean;
 }

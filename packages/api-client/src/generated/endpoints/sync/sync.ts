@@ -54,7 +54,8 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * @summary Pull cloud changes since a timestamp
+ * Send the previous pull's `serverTime` as `since`. With `limit` the result is paged: repeat with `cursor=nextCursor` until no `nextCursor` is returned.
+ * @summary Pull the changes the server has written since the last pull
  */
 export const syncControllerPull = (
     params?: SyncControllerPullParams,
@@ -101,7 +102,10 @@ export type SyncControllerPullQueryResult = NonNullable<Awaited<ReturnType<typeo
 export type SyncControllerPullQueryError = unknown
 
 
-/** @summary Pull cloud changes since a timestamp */
+/**
+ * Send the previous pull's `serverTime` as `since`. With `limit` the result is paged: repeat with `cursor=nextCursor` until no `nextCursor` is returned.
+ * @summary Pull the changes the server has written since the last pull
+ */
 export function useSyncControllerPull<TData = Awaited<ReturnType<typeof syncControllerPull>>, TError = unknown>(
  params: undefined |  SyncControllerPullParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof syncControllerPull>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -112,7 +116,10 @@ export function useSyncControllerPull<TData = Awaited<ReturnType<typeof syncCont
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Pull cloud changes since a timestamp */
+/**
+ * Send the previous pull's `serverTime` as `since`. With `limit` the result is paged: repeat with `cursor=nextCursor` until no `nextCursor` is returned.
+ * @summary Pull the changes the server has written since the last pull
+ */
 export function useSyncControllerPull<TData = Awaited<ReturnType<typeof syncControllerPull>>, TError = unknown>(
  params?: SyncControllerPullParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof syncControllerPull>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -123,12 +130,18 @@ export function useSyncControllerPull<TData = Awaited<ReturnType<typeof syncCont
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Pull cloud changes since a timestamp */
+/**
+ * Send the previous pull's `serverTime` as `since`. With `limit` the result is paged: repeat with `cursor=nextCursor` until no `nextCursor` is returned.
+ * @summary Pull the changes the server has written since the last pull
+ */
 export function useSyncControllerPull<TData = Awaited<ReturnType<typeof syncControllerPull>>, TError = unknown>(
  params?: SyncControllerPullParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof syncControllerPull>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Pull cloud changes since a timestamp */
+/**
+ * Send the previous pull's `serverTime` as `since`. With `limit` the result is paged: repeat with `cursor=nextCursor` until no `nextCursor` is returned.
+ * @summary Pull the changes the server has written since the last pull
+ */
 export function useSyncControllerPull<TData = Awaited<ReturnType<typeof syncControllerPull>>, TError = unknown>(
  params?: SyncControllerPullParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof syncControllerPull>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient

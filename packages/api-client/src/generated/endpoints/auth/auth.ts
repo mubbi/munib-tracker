@@ -39,7 +39,9 @@ import type {
   RefreshTokenDto,
   ResetAppDataDto,
   TvPairingClaimBodyDto,
+  TvPairingCreateBodyDto,
   TvPairingCreateResponseDto,
+  TvPairingPollBodyDto,
   TvPairingStatusResponseDto,
   WebAuthSessionResponseDto
 } from '../../models';
@@ -132,17 +134,19 @@ export const useAuthControllerCreateGuestSession = <TError = unknown,
       return useMutation(getAuthControllerCreateGuestSessionMutationOptions(options), queryClient);
     }
     /**
- * The TV displays a QR / short code. The phone opens the claim URL, signs in, and posts the code.
+ * The TV displays a QR / short code. The phone opens the claim URL, signs in, and posts the code. `pollSecret: true` is required: it returns the TV-only poll credential. A request without it is refused with 410 unless the server runs with AUTH_TV_LEGACY_PAIRING=true.
  * @summary Create a TV companion pairing code
  */
 export const authControllerCreateTvPairing = (
-
+    tvPairingCreateBodyDto?: TvPairingCreateBodyDto,
  options?: SecondParameter<typeof apiFetch>,signal?: AbortSignal
 ) => {
 
 
       return apiFetch<TvPairingCreateResponseDto>(
-      {url: `/api/v1/auth/tv/pairing`, method: 'POST', signal
+      {url: `/api/v1/auth/tv/pairing`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: tvPairingCreateBodyDto, signal
     },
       options);
     }
@@ -152,9 +156,9 @@ export const authControllerCreateTvPairing = (
 
 export const getAuthControllerCreateTvPairingMutationKey = () => ['authControllerCreateTvPairing'] as const;
 
-export const getAuthControllerCreateTvPairingMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerCreateTvPairing>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof authControllerCreateTvPairing>>, TError,void, TContext> => {
+export const getAuthControllerCreateTvPairingMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerCreateTvPairing>>, TError,AuthControllerCreateTvPairingMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authControllerCreateTvPairing>>, TError,AuthControllerCreateTvPairingMutationVariables, TContext> => {
 
 const mutationKey = getAuthControllerCreateTvPairingMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -166,10 +170,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerCreateTvPairing>>, void> = () => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerCreateTvPairing>>, AuthControllerCreateTvPairingMutationVariables> = (props) => {
+          const {data} = props ?? {};
 
-
-          return  authControllerCreateTvPairing(requestOptions)
+          return  authControllerCreateTvPairing(data,requestOptions)
         }
 
 
@@ -180,26 +184,97 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type AuthControllerCreateTvPairingMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerCreateTvPairing>>>
-
-    export type AuthControllerCreateTvPairingMutationError = unknown
-
+    export type AuthControllerCreateTvPairingMutationBody = TvPairingCreateBodyDto | undefined
+    export type AuthControllerCreateTvPairingMutationError = void
+    export type AuthControllerCreateTvPairingMutationVariables = {data?: TvPairingCreateBodyDto}
 
     /**
- * The TV displays a QR / short code. The phone opens the claim URL, signs in, and posts the code.
+ * The TV displays a QR / short code. The phone opens the claim URL, signs in, and posts the code. `pollSecret: true` is required: it returns the TV-only poll credential. A request without it is refused with 410 unless the server runs with AUTH_TV_LEGACY_PAIRING=true.
  * @summary Create a TV companion pairing code
  */
-export const useAuthControllerCreateTvPairing = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerCreateTvPairing>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+export const useAuthControllerCreateTvPairing = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerCreateTvPairing>>, TError,AuthControllerCreateTvPairingMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authControllerCreateTvPairing>>,
         TError,
-        void,
+        AuthControllerCreateTvPairingMutationVariables,
         TContext
       > => {
       return useMutation(getAuthControllerCreateTvPairingMutationOptions(options), queryClient);
     }
     /**
- * @summary Poll TV companion pairing status (TV client)
+ * For pairings created with `pollSecret: true`. A wrong or missing secret answers `expired` and does not consume the pairing.
+ * @summary Poll TV companion pairing status with the poll secret (TV client)
+ */
+export const authControllerPollTvPairingWithSecret = (
+    tvPairingPollBodyDto: TvPairingPollBodyDto,
+ options?: SecondParameter<typeof apiFetch>,signal?: AbortSignal
+) => {
+
+
+      return apiFetch<TvPairingStatusResponseDto>(
+      {url: `/api/v1/auth/tv/pairing/poll`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: tvPairingPollBodyDto, signal
+    },
+      options);
+    }
+
+
+
+
+export const getAuthControllerPollTvPairingWithSecretMutationKey = () => ['authControllerPollTvPairingWithSecret'] as const;
+
+export const getAuthControllerPollTvPairingWithSecretMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerPollTvPairingWithSecret>>, TError,AuthControllerPollTvPairingWithSecretMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authControllerPollTvPairingWithSecret>>, TError,AuthControllerPollTvPairingWithSecretMutationVariables, TContext> => {
+
+const mutationKey = getAuthControllerPollTvPairingWithSecretMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerPollTvPairingWithSecret>>, AuthControllerPollTvPairingWithSecretMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  authControllerPollTvPairingWithSecret(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthControllerPollTvPairingWithSecretMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerPollTvPairingWithSecret>>>
+    export type AuthControllerPollTvPairingWithSecretMutationBody = TvPairingPollBodyDto
+    export type AuthControllerPollTvPairingWithSecretMutationError = unknown
+    export type AuthControllerPollTvPairingWithSecretMutationVariables = {data: TvPairingPollBodyDto}
+
+    /**
+ * For pairings created with `pollSecret: true`. A wrong or missing secret answers `expired` and does not consume the pairing.
+ * @summary Poll TV companion pairing status with the poll secret (TV client)
+ */
+export const useAuthControllerPollTvPairingWithSecret = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerPollTvPairingWithSecret>>, TError,AuthControllerPollTvPairingWithSecretMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authControllerPollTvPairingWithSecret>>,
+        TError,
+        AuthControllerPollTvPairingWithSecretMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAuthControllerPollTvPairingWithSecretMutationOptions(options), queryClient);
+    }
+    /**
+ * Disabled by default: always answers `expired`. With AUTH_TV_LEGACY_PAIRING=true it serves pairings created without a poll secret; secret-protected pairings answer `expired` here either way.
+ * @deprecated
+ * @summary Poll TV companion pairing status by code only (legacy TV builds)
  */
 export const authControllerPollTvPairing = (
     code: string,
@@ -245,7 +320,11 @@ export type AuthControllerPollTvPairingQueryResult = NonNullable<Awaited<ReturnT
 export type AuthControllerPollTvPairingQueryError = unknown
 
 
-/** @summary Poll TV companion pairing status (TV client) */
+/**
+ * Disabled by default: always answers `expired`. With AUTH_TV_LEGACY_PAIRING=true it serves pairings created without a poll secret; secret-protected pairings answer `expired` here either way.
+ * @deprecated
+ * @summary Poll TV companion pairing status by code only (legacy TV builds)
+ */
 export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError = unknown>(
  code: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -256,7 +335,11 @@ export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Poll TV companion pairing status (TV client) */
+/**
+ * Disabled by default: always answers `expired`. With AUTH_TV_LEGACY_PAIRING=true it serves pairings created without a poll secret; secret-protected pairings answer `expired` here either way.
+ * @deprecated
+ * @summary Poll TV companion pairing status by code only (legacy TV builds)
+ */
 export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError = unknown>(
  code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -267,12 +350,20 @@ export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Poll TV companion pairing status (TV client) */
+/**
+ * Disabled by default: always answers `expired`. With AUTH_TV_LEGACY_PAIRING=true it serves pairings created without a poll secret; secret-protected pairings answer `expired` here either way.
+ * @deprecated
+ * @summary Poll TV companion pairing status by code only (legacy TV builds)
+ */
 export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError = unknown>(
  code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Poll TV companion pairing status (TV client) */
+/**
+ * Disabled by default: always answers `expired`. With AUTH_TV_LEGACY_PAIRING=true it serves pairings created without a poll secret; secret-protected pairings answer `expired` here either way.
+ * @deprecated
+ * @summary Poll TV companion pairing status by code only (legacy TV builds)
+ */
 export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError = unknown>(
  code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
@@ -291,7 +382,7 @@ export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof
 
 
 /**
- * Requires a linked (non-guest) account. Issues a fresh session for the TV to poll.
+ * Requires a linked (non-guest) account. Issues a fresh session for the TV to poll. A pairing created without a poll secret is refused (400) unless AUTH_TV_LEGACY_PAIRING=true.
  * @summary Claim a TV pairing from a signed-in phone
  */
 export const authControllerClaimTvPairing = (
@@ -346,7 +437,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthControllerClaimTvPairingMutationVariables = {data: TvPairingClaimBodyDto}
 
     /**
- * Requires a linked (non-guest) account. Issues a fresh session for the TV to poll.
+ * Requires a linked (non-guest) account. Issues a fresh session for the TV to poll. A pairing created without a poll secret is refused (400) unless AUTH_TV_LEGACY_PAIRING=true.
  * @summary Claim a TV pairing from a signed-in phone
  */
 export const useAuthControllerClaimTvPairing = <TError = unknown,
@@ -757,7 +848,7 @@ export const authControllerCompleteOAuth = (
 ) => {
 
 
-      return apiFetch<AuthSessionResponseDto>(
+      return apiFetch<WebAuthSessionResponseDto | AuthSessionResponseDto>(
       {url: `/api/v1/auth/oauth/${provider}`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: oAuthCallbackDto, signal
@@ -1097,6 +1188,73 @@ export const useAuthControllerLogout = <TError = unknown,
         TContext
       > => {
       return useMutation(getAuthControllerLogoutMutationOptions(options), queryClient);
+    }
+    /**
+ * Revokes every session of the current account (other devices, browsers and paired TVs included).
+ * @summary Sign out everywhere
+ */
+export const authControllerLogoutAll = (
+
+ options?: SecondParameter<typeof apiFetch>,signal?: AbortSignal
+) => {
+
+
+      return apiFetch<void>(
+      {url: `/api/v1/auth/logout-all`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getAuthControllerLogoutAllMutationKey = () => ['authControllerLogoutAll'] as const;
+
+export const getAuthControllerLogoutAllMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerLogoutAll>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authControllerLogoutAll>>, TError,void, TContext> => {
+
+const mutationKey = getAuthControllerLogoutAllMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerLogoutAll>>, void> = () => {
+
+
+          return  authControllerLogoutAll(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthControllerLogoutAllMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerLogoutAll>>>
+
+    export type AuthControllerLogoutAllMutationError = unknown
+
+
+    /**
+ * Revokes every session of the current account (other devices, browsers and paired TVs included).
+ * @summary Sign out everywhere
+ */
+export const useAuthControllerLogoutAll = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerLogoutAll>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authControllerLogoutAll>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getAuthControllerLogoutAllMutationOptions(options), queryClient);
     }
     /**
  * Clears synced app data and user media while preserving the account, OAuth identity, push tokens, and sessions. Body confirmation must be the literal "RESET".

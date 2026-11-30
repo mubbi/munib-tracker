@@ -15,4 +15,6 @@ export interface TvPairingCreateResponseDto {
   expiresAt: number;
   /** HTTPS deep link for the phone to open and claim this pairing */
   claimUrl: string;
+  /** High-entropy poll credential, returned only when the request asked for one. The TV keeps it in memory and must never display it or put it in the QR. */
+  pollSecret?: string;
 }

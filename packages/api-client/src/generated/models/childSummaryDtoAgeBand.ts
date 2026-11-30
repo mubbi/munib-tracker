@@ -6,6 +6,9 @@
  * OpenAPI spec version: 1.0
  */
 
+/**
+ * Parents and the child's own session only
+ */
 export type ChildSummaryDtoAgeBand = typeof ChildSummaryDtoAgeBand[keyof typeof ChildSummaryDtoAgeBand];
 
 
