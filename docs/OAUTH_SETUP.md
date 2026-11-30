@@ -206,17 +206,48 @@ CORS_ORIGINS=https://my.munibtracker.app,https://munibtracker.app,http://localho
 
 ## Auth API routes (Google / Apple)
 
-| Method | Path                         | Client                                          |
-| ------ | ---------------------------- | ----------------------------------------------- |
-| `POST` | `/auth/google`               | Native — `{ accessToken }`                      |
-| `POST` | `/auth/google/oauth`         | Web — `{ code, redirectUri, codeVerifier }`     |
-| `POST` | `/auth/apple`                | iOS native — `{ identityToken, displayName? }`  |
-| `POST` | `/auth/apple/oauth`          | Android — `{ code, redirectUri, codeVerifier }` |
-| `POST` | `/auth/apple/oauth/session`  | Web — store PKCE cookie before Apple authorize  |
-| `POST` | `/auth/apple/oauth/callback` | Apple `form_post` → set cookies → 302           |
-| `POST` | `/auth/oauth/facebook`       | Facebook PKCE (unchanged)                       |
+| Method | Path                         | Client                                                              |
+| ------ | ---------------------------- | ------------------------------------------------------------------- |
+| `POST` | `/auth/google`               | Native — `{ accessToken }`                                          |
+| `POST` | `/auth/google/oauth`         | Web — `{ code, redirectUri, codeVerifier }`                         |
+| `POST` | `/auth/apple`                | iOS native — `{ identityToken, displayName?, nonce? }`              |
+| `POST` | `/auth/apple/oauth`          | Android — `{ code, redirectUri, codeVerifier }`                     |
+| `POST` | `/auth/apple/oauth/session`  | Web — store PKCE cookie (+ optional `state`) before Apple authorize |
+| `POST` | `/auth/apple/oauth/callback` | Apple `form_post` → set cookies → 302                               |
+| `POST` | `/auth/oauth/facebook`       | Facebook PKCE — `{ code, redirectUri, codeVerifier }`               |
 
-Web responses omit tokens from the JSON body (cookies only + `{ user }`). Native responses return the full `AuthSessionResponseDto`.
+Web responses omit tokens from the JSON body (cookies only + `{ user }`) on every route above, including `/auth/oauth/:provider` and `/auth/link`. Native responses return the full `AuthSessionResponseDto`.
+
+### Hardening rules (2026-11-30)
+
+All of these are optional-then-enforced, so app builds already in the stores keep working.
+
+- **Redirect-URI allowlist everywhere.** `/auth/oauth/:provider` and `/auth/link` now check `redirectUri` against `OAUTH_REDIRECT_URI_ALLOWLIST` too (only when a `redirectUri` is sent). The native apps' Facebook redirect `munib-tracker:/oauth2redirect` is accepted on those two routes without being listed; every other value — including the web origin Facebook returns to — must be on the allowlist.
+- **OIDC nonce (Apple native).** The iOS app generates a random nonce, gives Apple its hex SHA-256 (`expo-apple-authentication` `nonce`) and posts the raw value as `nonce`. An Apple id_token that carries a `nonce` claim is accepted **only** with the matching raw value, so a captured identity token cannot be replayed. Tokens without the claim (older builds) are still accepted. Google id_tokens (`/auth/oauth/google` `idToken`, unused by current clients) are checked when the client supplies `nonce`. Google native sign-in posts an access token and the code flows are PKCE-bound server-side exchanges, so no nonce is sent there.
+- **Apple `form_post` state.** The web client sends the authorize request's `state` to `/auth/apple/oauth/session`; it is sealed into the `mt_apple_oauth` cookie and the callback rejects a `form_post` whose `state` differs.
+- **Cookie sessions need an allowed origin.** A `POST`/`PUT`/`PATCH`/`DELETE` that carries `mt_access_token` / `mt_refresh_token` and no `Authorization: Bearer` token must come from the API's own origin or an origin in `CORS_ORIGINS` (checked via `Origin`, then `Sec-Fetch-Site`); otherwise `403`. The Apple callback is exempt. Every web origin that uses the cookie session must therefore be in `CORS_ORIGINS` (it already had to be, for credentialed CORS).
+- **Generic OAuth errors.** Responses no longer include provider error text, env var names or client ids (`Invalid Google token`, `OAuth exchange failed`, `Apple sign-in failed`, `Sign-in is not available right now`). The detail is in the API log under `OAuthProviderService`, `AuthOAuthService` and `OAuthRedirectAllowlist` — look there when the troubleshooting table below says to check a client id or the allowlist.
+- **Field bounds.** `displayName` ≤ 120 (the column length), `code` ≤ 4096, tokens ≤ 8192, `codeVerifier` ≤ 256, `redirectUri` / `returnUrl` ≤ 2048.
+
+### Sessions
+
+- `POST /auth/refresh` rotates the refresh token. Presenting a token the session has already rotated away from **revokes that session** (reuse means two parties hold it). A retry within 60 seconds of the rotation — a refresh whose response was lost — receives the same rotated token again instead. New refresh tokens look like `<session id>.<secret>.<mac>`; clients must keep treating them as opaque.
+- `POST /auth/logout-all` (bearer or cookie) revokes every session of the account, paired TVs included.
+- There is **no absolute session lifetime**: a session lives as long as it is refreshed within `JWT_REFRESH_TTL_DAYS`. Product decision, left open.
+
+### TV pairing
+
+`POST /auth/tv/pairing` requires `{ "pollSecret": true }` and returns a `pollSecret` next to the code. The TV keeps it in memory, never displays it, and polls `POST /auth/tv/pairing/poll` with `{ code, pollSecret }`. The on-screen code is only what the phone confirms; it cannot collect the session.
+
+The legacy code-only flow is **disabled** (owner decision, 2026-11-30). TV builds that predate poll secrets cannot sign in by QR until they update:
+
+| Legacy request                                                               | Response                      | What an old TV build shows                                               |
+| ---------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------ |
+| `POST /auth/tv/pairing` without `pollSecret`                                 | `410 Gone`                    | "Couldn't start TV sign-in…" with a **Try again** button (no auto-retry) |
+| `GET /auth/tv/pairing/:code`                                                 | `200 { "status": "expired" }` | "This code expired. Generate a new one."                                 |
+| `POST /auth/tv/pairing/claim` (phone) for a pairing created without a secret | `400`                         | The phone's confirm screen shows the request error; no session is minted |
+
+Escape hatch: `AUTH_TV_LEGACY_PAIRING=true` on the API re-enables code-only create / poll / claim (only the literal `true`; default off). Production logs a `[SECURITY]` boot warning while it is on. Secret-protected pairings stay hidden from the code-only poll either way.
 
 Auth bodies are validated with `@LenientBody()` (`apps/api/src/common/lenient-body.decorator.ts`): declared fields are checked, unknown fields that older app builds still send are stripped rather than rejected with 400. A provider profile without an account id is rejected with 401.
 

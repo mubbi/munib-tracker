@@ -74,3 +74,31 @@ The quick pass that first compared the canonical `quran_ctc_tokens` segmentation
 
 - Microphone use reuses Qur'an practice's permission path; the explainer copy says everything stays on the device. Data safety still says audio is "not collected". FastConformer (NVIDIA, CC-BY-4.0) and the D18 mirror are already credited for Qur'an practice / hands-free tasbeeh.
 - TV: hidden (`isPracticeAvailable()`); web: available because FastConformer is `webHosted` (D18).
+
+## Live feedback and outcomes (D77, 2026-11-30)
+
+- **Streaming pattern (official):** the pinned FastConformer export is an offline CTC model. `@tilawa/core` 0.4.0's own
+  FastConformer tracker (`dist/tracker.js` `RecitationTracker.feed`) streams it by re-transcribing the whole growing
+  utterance every `TRACKING_TRIGGER_SECONDS` (0.5 s) of new audio; `pipeline.ts` does the same with at most one run in
+  flight (slow devices update less often, work never queues). The runner is the README's documented FastConformer
+  `SessionRunner` (`audio_signal` float32 [1, N] + `length` int64 [1] → `log_probs`); audio passed to `run` is
+  borrowed and never mutated (README: "`audio` on `SessionRunner.run` is borrowed, not owned").
+- **ORT:** unchanged and per the docs — native `onnxruntime-react-native` session from the model file path with the
+  options its `SessionUtils.cpp` parses (CPU EP, `graphOptimizationLevel: "all"`, `intraOpNumThreads: 2`); web
+  `onnxruntime-web` wasm EP, `env.wasm.wasmPaths` + `numThreads = 1` set before the session is created (no COOP/COEP).
+  One shared, serialised lease per model (`lib/speech/session-cache.ts`), so live runs, the final run and practice's
+  Tilawa engine never run concurrently on one session.
+- **Cursor, not judgement:** the greedy CTC transcript (`transcript.ts`) is matched to the ayah's words with Tilawa's
+  `wordsMatch` rule (≤ 2 letters exact, else Levenshtein ratio ≥ 0.7) as a monotone LCS. It only decides how far the
+  reader is. Each finished word's state comes from the forced alignment + GOP over the words reached, with the pinned
+  calibration (`live.ts` `liveProgress`); the word being read stays open until its last piece is 240 ms behind.
+- **Silence floor:** Tilawa's `SILENCE_RMS_THRESHOLD` (0.005 RMS) per 80 ms frame. Auto-finish: every word finished
+  - 1.2 s of silence (Tilawa's `UTTERANCE_FINAL_SILENCE_SECONDS`).
+- **Outcomes (`assessTake`):** no voiced audio and no heard word → "no recitation heard"; the whole-take fit below
+  `fitMin` → "none of this ayah's words were heard" (every word shown unheard, nothing saved); more than
+  `maxFlaggedShare` flagged → marks shown under "Most words were hard to hear" (previously suppressed); the reader's
+  found words end before the ayah does and the audio after the last one is quiet → only the words read are judged,
+  the rest show "Not yet" and count as not reached in the summary.
+- **Practice:** `hooks/use-practice-pronunciation.ts` keeps each one-ayah practice take in memory (≤ 40 s) and runs
+  the same `assessTake` once the take ends, only when the installed practice listener is the pinned FastConformer
+  (shared session, nothing extra downloaded). Shown on the ayah result card; never stored or synced.

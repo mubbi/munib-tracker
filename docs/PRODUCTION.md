@@ -65,12 +65,12 @@ Link the **same repo** to **four projects** with root directories `apps/marketin
 
 Git auto-deploy is off (`git.deploymentEnabled: false`) — deploy with the Vercel CLI or dashboard Promote.
 
-| Project   | Root                 | Build                                                             | Output                                                                           |
-| --------- | -------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Marketing | `apps/marketing-web` | `turbo run build --filter=marketing-web`                          | Next.js `.next` (Vercel default)                                                 |
-| API       | `apps/api`           | `pnpm --filter api migration:run` then `turbo build --filter=api` | Serverless handler `api/index.js` → `dist/vercel-handler.js` (rewrites → `/api`) |
-| Web app   | `apps/app`           | `turbo run build:web --filter=app`                                | `apps/app/dist`                                                                  |
-| Admin     | `apps/admin`         | `turbo run build --filter=@munib-tracker/admin`                   | Next.js `.next` (`X-Robots-Tag: noindex`)                                        |
+| Project   | Root                 | Build                                                                                                | Output                                                                           |
+| --------- | -------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Marketing | `apps/marketing-web` | `turbo run build --filter=marketing-web`                                                             | Next.js `.next` (Vercel default)                                                 |
+| API       | `apps/api`           | `node apps/api/scripts/run-migrations.mjs` (guarded `migration:run`) then `turbo build --filter=api` | Serverless handler `api/index.js` → `dist/vercel-handler.js` (rewrites → `/api`) |
+| Web app   | `apps/app`           | `turbo run build:web --filter=app`                                                                   | `apps/app/dist`                                                                  |
+| Admin     | `apps/admin`         | `turbo run build --filter=@munib-tracker/admin`                                                      | Next.js `.next` (`X-Robots-Tag: noindex`)                                        |
 
 ### Super-admin console
 
@@ -117,8 +117,8 @@ In each Vercel project settings, confirm **Root Directory** matches the table ab
   `vercel.json` rewrites all paths to `/api`.
 - `vercel.json` sets `"framework": null` so Vercel does **not** use NestJS zero-config (that builder leaves `@munib-tracker/shared` as `.ts` requires Node cannot load). `rspack.config.js` allowlists `@munib-tracker/*` so those sources are inlined into `dist/vercel-handler.js`. `"outputDirectory": "."` — API is functions-only (no static `public/` site).
 - Runtime is pinned to **Node 22.x** (`engines` in `apps/api/package.json`) — avoid Node 24 on Vercel (native optional deps like `dtrace-provider` from the monorepo lockfile fail to compile). Local development and CI use Node 24 (`.nvmrc`, `engines` in the root `package.json`); NestJS 12 supports both. `dtrace-provider` is listed under `allowBuilds: false` in `pnpm-workspace.yaml` (its install script never runs), so moving the API to Node 24 is worth re-testing on a preview deployment.
-- Package manager: **pnpm 12.21** (`packageManager` in the root `package.json`; Vercel resolves it through Corepack).
-- Build runs TypeORM migrations (`migration:run`) before `nest build`.
+- Package manager: **pnpm 12.23** (`packageManager` in the root `package.json`; Vercel resolves it through Corepack).
+- Build runs `apps/api/scripts/run-migrations.mjs` (a guarded `migration:run`) before `nest build`. **Preview guard (DEPLOY-1):** on Vercel, migrations run only when `VERCEL_ENV=production`, so a preview build can never migrate a production database that shares `DATABASE_URL`. Outside Vercel (local, CI) they always run. Set `RUN_MIGRATIONS=1` to force them in a preview that has its own database, or `RUN_MIGRATIONS=0` to skip them in any environment. Decision logic is unit-tested in `apps/api/src/database/run-migrations-guard.spec.ts`.
 - Set production Postgres as **`DATABASE_URL`** on the API project (same Supabase Session pooler URI as admin — name it `DATABASE_URL`, not `POSTGRES_URL`). Build-time migrations need this available to **Production** builds. Optional `DATABASE_MIGRATE_URL` if runtime uses the transaction pooler (`:6543`); otherwise migrate auto-upgrades `:6543` → `:5432`. Discrete `DATABASE_HOST` / `USER` / … remain a local fallback only.
 - **Supabase Postgres:** prefer the **Session** pooler (port `5432`) for Nest/TypeORM and admin. TLS is auto-enabled for Supabase hosts; admin/marketing use `@munib-tracker/db` which strips invalid `supa*` query params and pins the bundled Supabase CA when needed. Migration `HardenSupabaseRls` enables forced RLS on all app tables and revokes Data API grants from `anon` / `authenticated` / `service_role` — Nest and admin keep working because they connect as the privileged DB role (`BYPASSRLS`). Do **not** put the Supabase publishable (`anon`) key in any Munib app; optionally turn off unused Data API exposure in the Supabase dashboard.
 - OAuth: set `GOOGLE_OAUTH_*`, `APPLE_*`, and `OAUTH_REDIRECT_URI_ALLOWLIST` as in [OAUTH_SETUP.md](./OAUTH_SETUP.md) before enabling social sign-in.
@@ -134,7 +134,7 @@ In each Vercel project settings, confirm **Root Directory** matches the table ab
 - Rate limits (content reports, app feedback, auth) and short-lived caches (app
   version meta): set `REDIS_URL` (and optional `REDIS_KEY_PREFIX`) for durable
   limits across instances; otherwise in-memory fallback. Monitor via
-  `GET /api/v1/health` → `redis` (`configured`, `connected`, …).
+  `REDIS_URL` presence and the `[SECURITY]` boot warning (`GET /api/v1/health` returns only `{ "status": "ok" }`, by design).
   **Redis Cloud** (`*.db.redis.io`): paste the console URI as-is. If TLS is
   **off** in the console, use `redis://…`; if TLS is **on**, use `rediss://…`.
   Optional `REDIS_TLS=true|false` overrides the scheme. Ensure the database CIDR
@@ -204,7 +204,6 @@ Production client env (baked at build time):
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `NEXT_PUBLIC_SITE_URL`             | `https://munibtracker.app`                                                                                                                                                             |
 | `NEXT_PUBLIC_PRODUCT_APP_URL`      | `https://my.munibtracker.app`                                                                                                                                                          |
-| `NEXT_PUBLIC_API_URL`              | `https://api.munibtracker.app/api/v1` (if the site calls the API)                                                                                                                      |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID`    | `G-XXXXXXXX` (optional GA4; empty disables). First-party cookie banner + Consent Mode v2 gates analytics storage                                                                       |
 | `NEXT_PUBLIC_APPLE_PROVIDER_TOKEN` | Optional. App Store Connect provider token (`pt`): App Analytics → Sources → Campaigns → generate any link and copy its `pt=` value. Adds `pt`/`ct` campaign tokens to App Store links |
 
@@ -249,6 +248,12 @@ register them**, and registration is not retroactive.
 3. Check it works: **Admin → DebugView**, or Reports → Realtime, while clicking around the site.
 
 Event reference: [`apps/marketing-web/AGENTS.md`](../apps/marketing-web/AGENTS.md#analytics--consent).
+
+## HSTS and preload
+
+The three browser-facing web hosts (marketing `apps/marketing-web/next.config.ts`, admin `apps/admin/lib/security-headers.ts`, Expo web `apps/app/vercel.json`) send `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`. The API is not an HTML host and is unchanged.
+
+The header alone does **not** get the domain preloaded. The owner must submit the apex domain at <https://hstspreload.org> (it checks the header on the apex and every subdomain). Removal from the preload list is slow (months, tied to browser release cycles), so every current and future subdomain must stay HTTPS-only before submitting.
 
 ## Verify after deploy
 
