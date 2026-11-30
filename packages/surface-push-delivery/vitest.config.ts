@@ -1,4 +1,4 @@
-import { ciReporting, NO_NETWORK_SETUP } from "@munib-tracker/vitest-config/ci";
+import { COVERAGE_REPORTERS, ciReporting, NO_NETWORK_SETUP } from "@munib-tracker/vitest-config/ci";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -7,5 +7,10 @@ export default defineConfig({
     setupFiles: [NO_NETWORK_SETUP],
     environment: "node",
     include: ["src/**/*.test.ts"],
+    coverage: {
+      provider: "v8",
+      reporter: COVERAGE_REPORTERS,
+      reportsDirectory: "./coverage",
+    },
   },
 });

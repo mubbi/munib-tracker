@@ -63,5 +63,12 @@ module.exports = {
     "!src/lib/content-overlay-loaders.ts",
   ],
   coverageDirectory: "coverage",
-  coverageReporters: ["text", "html", "clover"],
+  // Mirrors COVERAGE_REPORTERS in packages/vitest-config/src/ci.ts: lcov only
+  // (repo-relative paths) for Codecov + the CI summary; no clover, which
+  // Codecov mis-scores as partial lines.
+  coverageReporters: [
+    "text",
+    "html",
+    ["lcovonly", { projectRoot: path.resolve(__dirname, "../..") }],
+  ],
 };

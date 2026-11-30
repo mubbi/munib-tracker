@@ -21,7 +21,8 @@
  * per-step results, a per-package test table built from each workspace's
  * `coverage/test-results.json` (Vitest json reporter via
  * `@munib-tracker/vitest-config/ci`, Jest `--json`), failed tests, and
- * coverage totals read from each `coverage/clover.xml`. Per-package exit codes
+ * coverage totals read from each `coverage/lcov.info` (the files Codecov ingests,
+ * scored the way Codecov scores them). Per-package exit codes
  * and cache hits come from turbo's `--summarize` run file, so a package whose
  * runner crashed (worker timeout, unhandled error) is not shown as green.
  */
@@ -286,25 +287,83 @@ const EMPTY_TEST_SUMMARY = {
   ok: false,
 };
 
-/** Project-level totals from an istanbul `clover.xml`. */
-function readCloverTotals(file) {
-  let xml;
+/** Same path as `COVERAGE_LCOV_FILE` in packages/vitest-config/src/ci.ts. */
+const LCOV_FILE = "coverage/lcov.info";
+
+/**
+ * Raw counts from an lcov report — the same file Codecov ingests.
+ *
+ * `lines`/`branches`/`functions` are the istanbul totals (LH/LF, BRH/BRF,
+ * FNH/FNF). `hits`/`misses`/`partials` re-score every line the way Codecov
+ * does, so the summary's "Codecov" column matches the dashboard: a line with
+ * branches is a hit only when all of them ran, a miss when none did, otherwise
+ * partial — and Codecov's coverage is hits / (hits + misses + partials).
+ */
+function readLcovCounts(file) {
+  let text;
   try {
-    xml = readFileSync(file, "utf8");
+    text = readFileSync(file, "utf8");
   } catch {
     return null;
   }
-  const metrics = /<project\b[^>]*>\s*<metrics\b([^>]*)\/?>/.exec(xml)?.[1];
-  if (!metrics) return null;
-  const attr = (key) => Number(new RegExp(`\\b${key}="(\\d+)"`).exec(metrics)?.[1] ?? Number.NaN);
-  const pct = (covered, total) =>
-    Number.isFinite(covered) && total > 0 ? (covered / total) * 100 : null;
-  return {
-    statements: pct(attr("coveredstatements"), attr("statements")),
-    branches: pct(attr("coveredconditionals"), attr("conditionals")),
-    functions: pct(attr("coveredmethods"), attr("methods")),
+  const counts = {
+    lines: [0, 0],
+    branches: [0, 0],
+    functions: [0, 0],
+    hits: 0,
+    misses: 0,
+    partials: 0,
   };
+  /** @type {Map<number, { hits: number; branches: number; covered: number }>} */
+  let fileLines = new Map();
+  const lineAt = (num) => {
+    let line = fileLines.get(num);
+    if (!line) {
+      line = { hits: 0, branches: 0, covered: 0 };
+      fileLines.set(num, line);
+    }
+    return line;
+  };
+  const add = (key, [covered, total]) => {
+    counts[key][0] += Number(covered) || 0;
+    counts[key][1] += Number(total) || 0;
+  };
+  /** Per-file totals: LH/LF, BRH/BRF, FNH/FNF come as found/hit pairs. */
+  const pending = {};
+
+  for (const raw of text.split(/\r?\n/)) {
+    const [tag, value = ""] = raw.split(/:(.*)/s);
+    if (tag === "DA") {
+      const [num, hits] = value.split(",");
+      lineAt(Number(num)).hits += Number(hits) || 0;
+    } else if (tag === "BRDA") {
+      const [num, , , taken] = value.split(",");
+      const line = lineAt(Number(num));
+      line.branches += 1;
+      if (taken !== "-" && Number(taken) > 0) line.covered += 1;
+    } else if (["LF", "LH", "BRF", "BRH", "FNF", "FNH"].includes(tag)) {
+      pending[tag] = Number(value) || 0;
+    } else if (tag === "end_of_record") {
+      add("lines", [pending.LH, pending.LF]);
+      add("branches", [pending.BRH, pending.BRF]);
+      add("functions", [pending.FNH, pending.FNF]);
+      for (const line of fileLines.values()) {
+        if (line.branches > 0) {
+          if (line.covered === line.branches) counts.hits += 1;
+          else if (line.covered === 0) counts.misses += 1;
+          else counts.partials += 1;
+        } else if (line.hits > 0) counts.hits += 1;
+        else counts.misses += 1;
+      }
+      fileLines = new Map();
+      for (const key of Object.keys(pending)) delete pending[key];
+    }
+  }
+  return counts;
 }
+
+const ratio = ([covered, total]) => (total > 0 ? (covered / total) * 100 : null);
+const codecovRatio = ({ hits, misses, partials }) => ratio([hits, hits + misses + partials]);
 
 function escapeMarkdown(text) {
   return String(text)
@@ -413,23 +472,38 @@ function renderTestsSection() {
 
 function renderCoverageSection() {
   const rows = [];
+  const total = {
+    lines: [0, 0],
+    branches: [0, 0],
+    functions: [0, 0],
+    hits: 0,
+    misses: 0,
+    partials: 0,
+  };
   for (const ws of listTestWorkspaces()) {
     // Only packages turbo ran (or restored from cache) in this job.
     if (testTaskResults && !testTaskResults.has(ws.relDir)) continue;
-    const totals = readCloverTotals(path.join(ws.dir, "coverage", "clover.xml"));
-    if (!totals) continue;
+    const counts = readLcovCounts(path.join(ws.dir, LCOV_FILE));
+    if (!counts) continue;
+    for (const key of ["lines", "branches", "functions"]) {
+      total[key][0] += counts[key][0];
+      total[key][1] += counts[key][1];
+    }
+    for (const key of ["hits", "misses", "partials"]) total[key] += counts[key];
     rows.push(
-      `| \`${ws.name}\` | ${formatPercent(totals.statements)} | ${formatPercent(totals.branches)} | ${formatPercent(totals.functions)} |`,
+      `| \`${ws.name}\` | ${formatPercent(codecovRatio(counts))} | ${formatPercent(ratio(counts.lines))} | ${formatPercent(ratio(counts.branches))} | ${formatPercent(ratio(counts.functions))} |`,
     );
   }
   if (rows.length === 0) return null;
   return [
-    "<details><summary><b>📊 Coverage by package</b> (per-file detail on Codecov)</summary>",
+    `<details><summary><b>📊 Coverage ${formatPercent(codecovRatio(total))}</b> (Codecov score; per-file detail on Codecov)</summary>`,
     "",
-    "| Package | Statements | Branches | Functions |",
-    "| --- | ---: | ---: | ---: |",
+    "| Package | Codecov | Lines | Branches | Functions |",
+    "| --- | ---: | ---: | ---: | ---: |",
     ...rows,
+    `| **Total** | **${formatPercent(codecovRatio(total))}** | **${formatPercent(ratio(total.lines))}** | **${formatPercent(ratio(total.branches))}** | **${formatPercent(ratio(total.functions))}** |`,
     "",
+    "> **Codecov** = hits ÷ (hits + misses + partials), where a line with an untaken branch is partial — the number Codecov shows. **Lines** counts any executed line as covered.",
     "</details>",
   ].join("\n");
 }

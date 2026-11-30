@@ -1,4 +1,4 @@
-import { ciReporting, NO_NETWORK_SETUP } from "@munib-tracker/vitest-config/ci";
+import { COVERAGE_REPORTERS, ciReporting, NO_NETWORK_SETUP } from "@munib-tracker/vitest-config/ci";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
@@ -11,7 +11,7 @@ export const baseConfig = defineConfig({
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
     coverage: {
       provider: "v8",
-      reporter: ["text", "html", "clover"],
+      reporter: COVERAGE_REPORTERS,
       reportsDirectory: "./coverage",
       // Shared test helpers/fixtures are not product code.
       exclude: ["**/test-support/**"],
@@ -30,7 +30,7 @@ export const reactConfig = defineConfig({
     exclude: ["node_modules", ".next", "dist"],
     coverage: {
       provider: "v8",
-      reporter: ["text", "html", "clover"],
+      reporter: COVERAGE_REPORTERS,
       reportsDirectory: "./coverage",
       // Shared test helpers/fixtures are not product code.
       exclude: ["**/test-support/**"],

@@ -1,4 +1,28 @@
+import path from "node:path";
 import type { TestUserConfig } from "vitest/config";
+
+/** Repo root (this file lives at `packages/vitest-config/src/`). */
+const REPO_ROOT = path.resolve(import.meta.dirname, "../../..");
+
+/** Where each workspace writes its lcov report — the one file Codecov ingests. */
+export const COVERAGE_LCOV_FILE = "coverage/lcov.info";
+
+/**
+ * Coverage reporters for every Vitest workspace (`coverage.reporter`); Jest in
+ * `apps/app/jest.config.js` mirrors it.
+ *
+ * - lcov is the only machine-readable report, uploaded to Codecov and read by
+ *   `scripts/check.mjs` for the job summary. Paths are written relative to the
+ *   repo root (`apps/api/src/…`) so Codecov never has to guess which workspace
+ *   a `src/index.ts` belongs to.
+ * - No clover: istanbul's clover writer puts *covered / uncovered branch
+ *   counts* in `truecount` / `falsecount`, while Codecov reads them as "times
+ *   true / times false", so every fully covered branch line (`falsecount="0"`)
+ *   became a partial and Codecov showed ~75% for ~90%+ real coverage.
+ * - No istanbul `json` either: a second report per file would be merged on top.
+ */
+export const COVERAGE_REPORTERS: NonNullable<NonNullable<TestUserConfig["coverage"]>["reporter"]> =
+  ["text", "html", ["lcovonly", { projectRoot: REPO_ROOT }]];
 
 /**
  * Where each workspace writes its machine-readable test results in GitHub
