@@ -107,7 +107,7 @@ patchedDependencies:
   expo-audio@58.0.12: patches/expo-audio@58.0.12.patch
 
 minimumReleaseAgeExclude:
-  - "@quran-lab/tajweedformer@4.0.2"
+  - "@quran-lab/tajweedformer@4.0.3"
   - "@expo/cli@58.1.22"
   - "@expo/config-plugins@58.0.14"
   - "@expo/config@58.0.13"

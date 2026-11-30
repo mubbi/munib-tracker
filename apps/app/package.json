@@ -130,7 +130,7 @@
     "@munib-tracker/shared": "workspace:*",
     "@munib-tracker/theme": "workspace:*",
     "@noble/hashes": "2.4.0",
-    "@quran-lab/tajweedformer": "4.0.2",
+    "@quran-lab/tajweedformer": "4.0.3",
     "@react-native-async-storage/async-storage": "3.1.1",
     "@scure/bip39": "2.4.0",
     "@sentry/react-native": "^8.36.0",
