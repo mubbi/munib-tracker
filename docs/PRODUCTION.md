@@ -134,7 +134,7 @@ In each Vercel project settings, confirm **Root Directory** matches the table ab
 - Rate limits (content reports, app feedback, auth) and short-lived caches (app
   version meta): set `REDIS_URL` (and optional `REDIS_KEY_PREFIX`) for durable
   limits across instances; otherwise in-memory fallback. Monitor via
-  `REDIS_URL` presence and the `[SECURITY]` boot warning (`GET /api/v1/health` returns only `{ "status": "ok" }`, by design).
+  `REDIS_URL` presence and the `[SECURITY]` boot warning (`GET /api/v1/health` returns only `{ "status": "ok" }`, by design, or `503 { "status": "degraded" }` when the database is unreachable).
   **Redis Cloud** (`*.db.redis.io`): paste the console URI as-is. If TLS is
   **off** in the console, use `redis://…`; if TLS is **on**, use `rediss://…`.
   Optional `REDIS_TLS=true|false` overrides the scheme. Ensure the database CIDR
@@ -254,6 +254,98 @@ Event reference: [`apps/marketing-web/AGENTS.md`](../apps/marketing-web/AGENTS.m
 The three browser-facing web hosts (marketing `apps/marketing-web/next.config.ts`, admin `apps/admin/lib/security-headers.ts`, Expo web `apps/app/vercel.json`) send `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`. The API is not an HTML host and is unchanged.
 
 The header alone does **not** get the domain preloaded. The owner must submit the apex domain at <https://hstspreload.org> (it checks the header on the apex and every subdomain). Removal from the preload list is slow (months, tied to browser release cycles), so every current and future subdomain must stay HTTPS-only before submitting.
+
+## Release runbook (2026-11-30 hardening)
+
+Applies to the first deploy of the hardening release (sync server cursor, auth hardening, push
+reliability, per-user local-time broadcasts, circle ownership transfer). Old app builds keep working
+against the new API; the new app expects the new API.
+
+### Deploy order
+
+1. **Rehearse the migrations on a copy of production first** (tests run on in-memory SQLite, so the
+   sync trigger, `timestamptz` column, concurrent index build and row-lock paths have never run on
+   PostgreSQL). Time `1720000020000` and check disk headroom.
+2. **Deploy the API before any new app build.** A new client tolerates an old API (it falls back to an
+   unpaged pull), but an old API ignores the new fields.
+3. Migrations run in the API build, production only (see the preview guard under
+   [API on Vercel](#api-on-vercel)); confirm `DATABASE_URL` is scoped per Vercel environment.
+4. Run `pnpm generate:api` and a clean `pnpm install` after integrating, so the OpenAPI client and the
+   lockfile `overrides:` header match the workspace.
+
+### Migrations
+
+All in [`apps/api/src/database/migrations/`](../apps/api/src/database/migrations/).
+
+| Migration                                | What it does                                                                                                                                                                                                                                      | Reversible                                                                                            | Locking and backfill                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `1720000016000-AuthHardening`            | Nullable `users.deviceIdHash`; `auth_sessions.previousRefreshToken`, `rotatedAt`, `rotatedTokenSealed`; backfills the hash with `sha256` (PostgreSQL 11+)                                                                                         | Columns can be dropped; guests created after deploy get a fresh account on rollback                   | Additive, nullable                                                                                                                                                                                                                                                                                              |
+| `1720000017000-PushJobReliability`       | `nextAttemptAt` and Expo ticket columns; partial indexes; `IDX_auth_sessions_userId`; de-duplicates `push_tokens` per token (keeps the latest); unique index on `md5(token)`; hashes device ids in `push_tokens` and `surface_push_registrations` | **No.** Deleted duplicates and hashed ids cannot be restored. Back up both push tables before running | `SHARE ROW EXCLUSIVE` on `push_tokens` during the de-dupe (writes blocked, reads allowed). Index builds are not concurrent                                                                                                                                                                                      |
+| `1720000020000-SyncServerCursor`         | `sync_records."serverUpdatedAt"` (`timestamptz(3)`), the stamping trigger, backfill from `updatedAt` (assumed UTC), a validated `NOT NULL` check and the `("userId","serverUpdatedAt","id")` index                                                | Column, trigger and index can be dropped                                                              | **Commits the wrapping transaction mid-batch** and reopens one at the end, so earlier migrations in the same batch commit at that point. Backfill in ranges of 5,000; needs about twice the `sync_records` table size until autovacuum. Index built concurrently; `lock_timeout = 5s`; every step is idempotent |
+| `1720000021000-PushTokenTimeZone`        | Nullable `push_tokens."timeZone"` (device IANA zone) and a btree index                                                                                                                                                                            | Yes                                                                                                   | Additive; no backfill                                                                                                                                                                                                                                                                                           |
+| `1720000022000-AdminBroadcastDeliveries` | `admin_broadcast_deliveries` (one row per broadcast and user; the per-user local-time claim), forced RLS                                                                                                                                          | Yes (drop table)                                                                                      | New table only                                                                                                                                                                                                                                                                                                  |
+| `1720000023000-CircleOwnershipTransfers` | `circle_ownership_transfers`: an owner's offer to one adult member and its answer (one `pending` per circle via a partial unique index; forced RLS; see [`CIRCLES.md`](./CIRCLES.md))                                                             | Yes (drop table)                                                                                      | New table only                                                                                                                                                                                                                                                                                                  |
+
+`packages/db` mirrors every column and index above. Design background: server cursor and paging in
+[`DATA_INVENTORY.md`](./DATA_INVENTORY.md#3-cloud-sync), Qaza op log in D78
+([`DECISIONS.md`](./DECISIONS.md)), per-batch broadcast claims and local-time delivery in
+[`ADMIN_BROADCASTS.md`](./ADMIN_BROADCASTS.md).
+
+### Environment variables
+
+All optional unless stated.
+
+| Variable                            | Project           | Notes                                                                                                                                                                                |
+| ----------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_POOL_MAX`                 | API               | 1–50 connections per instance; default 3 on Vercel, 10 elsewhere                                                                                                                     |
+| `DATABASE_POOL_IDLE_TIMEOUT_MS`     | API               | Default 10000                                                                                                                                                                        |
+| `DATABASE_CONNECT_TIMEOUT_MS`       | API               | Default 15000 (fail fast on an unreachable database)                                                                                                                                 |
+| `DATABASE_STATEMENT_TIMEOUT_MS`     | API               | Default 15000; sent as a startup option. **A connection pooler may reject startup options.** If connections fail, set it to `0` and use `ALTER ROLE … SET statement_timeout` instead |
+| `RUN_MIGRATIONS`                    | API build         | `1` forces migrations in a preview with its own database; `0` skips them anywhere (see [API on Vercel](#api-on-vercel))                                                              |
+| `AUTH_TV_LEGACY_PAIRING`            | API               | Default off. `true` re-enables code-only TV pairing for old TV builds (production logs a `[SECURITY]` warning while it is on)                                                        |
+| `TRUST_PROXY_HOPS`                  | API               | Only for non-Vercel hosting; see [API on Vercel](#api-on-vercel)                                                                                                                     |
+| `ADMIN_BROADCAST_CONFIRM_THRESHOLD` | Admin             | Default 1000 recipients; above it the sender must type the audience size                                                                                                             |
+| `EXPO_PUBLIC_API_URL`               | Expo web / native | **Now required** for release builds (`apps/app/scripts/ensure-build-env.js` fails without it; the API client no longer falls back to localhost in production)                        |
+
+### Breaking changes
+
+- **Old Apple TV / Android TV builds can no longer sign in by QR** once the API deploys. They show
+  "Couldn't start TV sign-in…" because new pairings need a poll secret. Ship TV builds from the new
+  app, or set `AUTH_TV_LEGACY_PAIRING=true` on the API as a stop-gap (it re-opens a phishable
+  code-only path; turn it off once TV builds have updated).
+- `GET /health` returns `503 { "status": "degraded" }` when the database is down (it used to answer
+  `ok` regardless). Point uptime monitors and load balancers accordingly.
+- A scheduled broadcast with no date no longer counts as ready.
+- Old app builds: sync is correct for future writes from the server change alone, but rows an old
+  build already missed stay missed until it updates; removals inside merged lists and Qaza operations
+  propagate only between updated devices; users on old builds with no push time zone receive "user
+  local time" broadcasts at the UTC time.
+
+### Takes effect only at the next build or deploy
+
+- Native changes (App Lock gating, `enqueuedAt`, launcher shortcut activity, `FLAG_SECURE`): next
+  native prebuild, **after** the device QA in
+  [`NATIVE_SURFACES.md`](./NATIVE_SURFACES.md#untested-native-changes--device-qa-before-release).
+- TV permission removals (`SYSTEM_ALERT_WINDOW`, legacy storage): next TV prebuild
+  (`pnpm prebuild:app:tv`).
+- Web CSP (report-only) and HSTS headers: next web deploy of each host.
+
+### Owner infrastructure actions
+
+- **HSTS preload:** submit the apex domain at <https://hstspreload.org> (see
+  [HSTS and preload](#hsts-and-preload)). Removal takes months.
+- **Vercel environment scoping:** confirm `DATABASE_URL` is scoped per environment on all four
+  projects (the build-time guard only protects the API build).
+- **`REDIS_URL` in production:** without it rate limits and TV pairing are per instance and the API logs
+  a `[SECURITY]` warning at boot. Set it and confirm the warning is gone.
+- **Statement timeout vs the pooler:** see `DATABASE_STATEMENT_TIMEOUT_MS` above.
+- **Least-privilege role for marketing:** the site uses the shared `DATABASE_URL` but needs only
+  `INSERT` and `SELECT` on `contact_messages`; create a dedicated role and connection string.
+- **Secret scan of git history:** run `gitleaks detect --log-opts="--all"` once (the audit only checked
+  tracked files and deleted file names).
+- **Dependabot security updates:** `.github/dependabot.yml` exists; enable the repository setting too.
+- **Node 22 on Vercel vs Node 24 in CI:** the API runs Node 22 on Vercel while CI tests Node 24; add a
+  Node 22 smoke step to the existing CI job.
 
 ## Verify after deploy
 

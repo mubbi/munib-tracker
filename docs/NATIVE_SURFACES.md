@@ -54,7 +54,7 @@ resolves the Salah running at the tap, a named mark's day must be the issue day 
 (`MARK_COMMAND_MAX_DAYS_BACK`), and "not started" is checked at the tap. A stamp that is missing
 (older native build, items queued before an update), not a number, in the future or older than
 `ENQUEUED_AT_MAX_AGE_MS` (= the 7-day auto-qaza look-back) is ignored and the command is judged at
-drain time, exactly as before. Status: [`engineering-audit/NATIVE_CHANGES_UNTESTED.md`](./engineering-audit/NATIVE_CHANGES_UNTESTED.md).
+drain time, exactly as before. Status: [Untested native changes](#untested-native-changes--device-qa-before-release).
 
 ### App Lock and native surfaces (MOB-SEC-9 / MOB-SEC-15) — untested on device
 
@@ -165,6 +165,10 @@ opens the app needs its intent in both the app and the widget extension.
 - **Tasbeeh glance (NF-1.18):** reads the most recently updated custom tasbeeh counter (`useTasbeehUpdatedToday`) if it was touched today; blank state opens `/tasbeeh/free`. No target set → shows the raw count with no progress bar.
 - **Jumu'ah (NF-1.18):** on Fridays shows `fridayChecklistStore` progress (`completed/total`) for the local day; other days show a countdown in days to the next Jumu'ah, matching the Ramadan widget's dual-mode pattern.
 - **Privacy:** location strings use `.privacySensitive()` on iOS (header summaries + next/qibla location lines).
+- **Estimated times (D79, untested on device):** polar-region estimates keep their "≈" on every
+  surface, add the "Estimated" caption where there is room, and are spoken as "20:34 (estimated)";
+  countdowns toward them are marked "≈". The per-surface table and the device checks are in
+  [Untested native changes § 6](#6-estimated-polar-times-on-native-surfaces-d79).
 - **Theme:** accent from the app. When Appearance is **System**, Android emits true light+dark RemoteViews trees and iOS adapts chrome via `@Environment(\.colorScheme)`. Forced light/dark uses the snapshot theme for both slots.
 - **Picker copy (all 24 locales):** iOS `Localizable.xcstrings` is generated from `widgets.gallery.*` by `scripts/generate-widget-xcstrings.mjs` (`widget-xcstrings.test.ts` fails when stale); Android `widget_gallery_strings.xml` via `plugins/withAndroidWidgetGallery.cjs` (Sorani → `b+ckb`, Indonesian → `in` + `id`).
 - **Previews:** unique PNGs under `assets/images/widget-previews/`; Android 12–14 a **per-widget** `previewLayout` (own label, sample value, description, system corner radius) and Android 15 `setWidgetPreview` (rate-limited, every widget); iOS placeholder + `#Preview`.
@@ -535,13 +539,449 @@ restore). It edits the manifest, so it needs a clean prebuild.
 | Prayer-time notification        | Mark prayed + Snooze (10 min) on fard prayer-time reminders only                                                                                                                                                                                                                                                                                                                                                     |
 | Icon shortcuts                  | Long-press opens route from killed state                                                                                                                                                                                                                                                                                                                                                                             |
 | Siri mark                       | Background mark without UI; excused day dialog; pin lock defer; with App Lock on: no mark, "locked" answer                                                                                                                                                                                                                                                                                                           |
-| App Lock (untested natives)     | Checklist in [`engineering-audit/NATIVE_CHANGES_UNTESTED.md`](./engineering-audit/NATIVE_CHANGES_UNTESTED.md): Android FLAG_SECURE, `enqueuedAt`, App Lock gating of Siri / widgets / Live Activity / ongoing notification                                                                                                                                                                                           |
+| App Lock (untested natives)     | Checklist in [Untested native changes](#untested-native-changes--device-qa-before-release): Android FLAG_SECURE, `enqueuedAt`, App Lock gating of Siri / widgets / Live Activity / ongoing notification                                                                                                                                                                                                              |
 | Assistant mark                  | Background enqueue on Android                                                                                                                                                                                                                                                                                                                                                                                        |
 | Apple Watch                     | Schedule from snapshot; row tap marks on phone; face complications show next/progress                                                                                                                                                                                                                                                                                                                                |
 | Watch Tasbeeh                   | Tap, Digital Crown and Double Tap (watchOS 11) count; haptics on count / phrase / target / reset; count survives leaving the screen; after-Salah sequence; no phone interaction                                                                                                                                                                                                                                      |
 | Watch face edit                 | Next Salah / Schedule / Progress / Salah streak / Qaza / Suhoor & Iftar appear in complication picker for circular, corner, inline, rectangular                                                                                                                                                                                                                                                                      |
 | Wear tiles                      | Next Salah / Today tiles show the snapshot, flip to the next Salah at each Adhan offline; Mark chip only for a begun, unlogged Salah; mark with the phone off arrives after reconnect                                                                                                                                                                                                                                |
 | Wear tasbeeh                    | Tile counts locally and cycles the target; full counter counts by tap and rotary bezel / crown with haptics; after-Salah sequence advances by itself; works with no phone                                                                                                                                                                                                                                            |
+
+## Untested native changes — device QA before release
+
+**Status: UNTESTED on device.** The Swift and Kotlin behind App Lock gating, `enqueuedAt` stamping,
+the one-tap `/mark-current` replacements and the D79 "Estimated" rendering (section 6) was written on Windows with no Xcode, Gradle build, emulator
+or prebuild (owner-approved, 2026-11-30). None of it has been compiled. The JS side is covered by Jest
+and `tsc`, and `modules/munib-external-commands/native-contract.test.js` reads the Swift and Kotlin
+sources to check cross-language contracts (shared keys, every mark path gated, `FLAG_SECURE` on the UI
+thread). It cannot catch a compile error or a runtime fault. Each native edit carries an "UNTESTED ON
+DEVICE" comment.
+
+Before the next native release, on a Mac and an Android toolchain:
+
+1. `pnpm cleanbuild:app:ios` and `pnpm cleanbuild:app:android`; build the app and every extension
+   (widgets, App Intents, Watch, Watch widgets) and the `:wear` module.
+2. Work through the checklists below on real devices or simulators.
+3. `pnpm prebuild:app:tv` (and build tvOS + Leanback) to confirm TV is unaffected. The TV permission
+   removals (`SYSTEM_ALERT_WINDOW`, legacy storage) take effect only at this prebuild: confirm them in
+   the built Leanback manifest.
+4. Remove the "UNTESTED ON DEVICE" comments in the touched native files and delete this section.
+
+### 1. Android `FLAG_SECURE` while App Lock is on
+
+`setSecureWindow` (Kotlin `AsyncFunction` on `Queues.MAIN` in `MunibExternalCommandsModule.kt`) adds
+`FLAG_SECURE` to the current activity window when App Lock is on (enabled and a PIN stored). Recents
+shows a blank thumbnail; screenshots and recording are blocked. It is cleared when App Lock turns
+off and re-applied on every foreground, because an activity recreated in the background starts with a
+fresh window. No-op on iOS, web and TV. JS: `nativeSetSecureWindow` (`lib/external-commands/native-bridge.ts`),
+`features/pin-lock/lib/app-lock-native.ts`, `components/app-lock-native-sync.tsx`. The JS privacy cover
+is unchanged. Decided: every screenshot is blocked while App Lock is on (sharing a Qur'an page, bug
+reports, Assistant screen context and casting all see black).
+
+**Android phone** (API 26, 30, 34, 36; at least one Samsung):
+
+1. Build installs and launches; logcat shows no `NoSuchMethodError` or module-registration errors for
+   `MunibExternalCommands`.
+2. App Lock off: recents shows the app; screenshots work.
+3. Turn App Lock on (Settings › App lock › set a PIN) without restarting: recents thumbnail blank;
+   screenshot blocked with the system message; screen recording black.
+4. Kill the app, cold start with App Lock on: blocked again, before and after the PIN.
+5. Turn App Lock off: screenshots work again at once.
+6. With App Lock on, open a React Native `Modal` (bottom sheet, confirm dialog) and screenshot. Record
+   whether the dialog window is captured (see risks).
+7. With App Lock on, rotate, switch dark/light, change font size, split-screen; screenshot after each.
+8. "Don't keep activities" on: background, return, screenshot.
+9. Reset app data, and sign out with App Lock on: App Lock turns off, screenshots work.
+
+iPhone: nothing changes (the JS privacy cover still hides the app-switcher snapshot). TV: `EXPO_TV=1`
+prebuild unaffected (the module is in `TV_EXCLUDED_PACKAGES`).
+
+**Risks**
+
+- Not compiled. `appContext.currentActivity?.window` and `.runOnQueue(Queues.MAIN)` follow the patterns
+  in `munib-tv-home` and `munib-nearby` but are unbuilt against this expo-modules-core.
+- `FLAG_SECURE` covers the activity window only. React Native modals and dialogs are separate
+  windows, so their contents may appear in screenshots; the privacy cover does not sit above an open
+  native modal either (and flashes behind system alerts on iOS).
+- If a configuration change recreates the activity without an `AppState` change, the flag is lost
+  until the next background → foreground (Expo's `configChanges` usually prevents recreation).
+- If no activity is attached yet when the PIN state hydrates, the first call returns false; the flag
+  applies at the next foreground.
+
+### 2. `enqueuedAt` on external commands
+
+Both native queues stamp every command with `enqueuedAt` (epoch ms) unless it already has one:
+`ExternalCommandQueue.swift` (`stampedWithEnqueuedAt`, also compiled into the Watch targets via
+`targets/_shared` and the module's symlink) and the Kotlin `ExternalCommandQueue.append`
+(`KEY_ENQUEUED_AT`). Covered enqueue sites: Siri / App Intents, widget buttons, the iOS 18 Mark
+control, the Live Activity intent, the Watch bridge (stamped when the phone receives the message),
+Android `ExternalCommandReceiver` (widget click task, Wear listener), the ongoing notification, and JS
+`enqueueCommand` (notification action, `/mark-current`). `commandIssuedAt()` in
+`handle-external-command.ts` returns the stamp when it is a finite number, not in the future and at
+most `ENQUEUED_AT_MAX_AGE_MS` (7 days = `AUTO_QAZA_MAX_LOOKBACK_MS`) old; otherwise `now`. Backward
+compatible both ways: an unstamped command behaves exactly as before, and the extra JSON key is
+ignored by older readers.
+
+**iPhone** (iOS 17 and 18+):
+
+1. Siri "Mark my Salah in Munib Tracker" with the app killed; open the app: the current Salah is
+   marked. Confirm via a temporary `console.log` in `nativeDrainCommands` (or Safari Web Inspector)
+   that drained items carry `enqueuedAt` near the Siri time.
+2. Widget Mark button and Schedule row button, app killed: same check.
+3. Live Activity Mark Salah (app suspended and killed): same check.
+4. iOS 18 Control Center Mark Salah: same check.
+5. Late Isha: Isha reminder → **Mark prayed** at about 23:50 (background action); do not open the app
+   until after Fajr the next day (or set the clock forward 2 days). Isha for the reminder's day is
+   completed; with auto-qaza on, its Qaza +1 is undone.
+6. Widget "mark current" at 23:55, open the app at 06:30: Isha is marked, not Fajr.
+7. Upgrade path: queue a mark on the previous build, install this one, open: the mark applies.
+
+**Apple Watch:** mark with the phone app killed (the phone marks on launch); mark with the phone
+unreachable and reconnect hours later (the mark lands on the snapshot's day if that is the delivery
+day or the day before).
+
+**Android phone:**
+
+1. Home-screen widget Mark (Next Salah, Progress, Schedule), app killed: applies on open. Check
+   `adb shell run-as app.munibtracker cat shared_prefs/munib_external_commands.xml` for
+   `"enqueuedAt":<ms>`.
+2. Ongoing notification in-place Mark (App Lock off) and the reminder "Mark prayed" action: same check.
+3. Late Isha and "mark current at 23:55 drained 06:30" as on iPhone.
+
+**Wear OS:** mark from the watch with the phone disconnected, reconnect later: applies to the
+watch's date (stamp = phone receive time). **TV:** unaffected.
+
+**Risks**
+
+- Not compiled: the Swift `object["enqueuedAt"] == nil` / `NSNumber(value: Int64(...))` lines and the
+  Kotlin `payload.put(KEY_ENQUEUED_AT, System.currentTimeMillis())`. The Swift file also builds into
+  the Watch targets.
+- Watch and Wear stamps record phone receive time, not the wrist tap (explicit `mark-prayer`s, D71;
+  only the bounded day window uses the stamp).
+- If iOS delivers a background notification action to JS only at the next launch, the stamp is
+  launch time; the reminder's `prayerDate` must then be today or yesterday.
+- `coalesceMarkCurrentCommands` collapses every `mark-current-obligatory` in one drain, including two
+  taps in different Salah windows hours apart (predates the change; now detectable). Follow-up:
+  coalesce only taps within about a minute.
+- The stamp is read in the device's time zone at drain; a tap made in another zone can land on a
+  neighbouring day.
+- The instant "done" feedback (`peekAll` / `peekCommands`) still ignores the stamp.
+- Builds without the native stamp reject a mark tapped two or more days before it is drained.
+
+### 3. App Lock for Siri, App Intents, widgets, Live Activity and the ongoing notification
+
+The design, per-surface behaviour and JS mirror are in "App Lock and native surfaces" above. Why no
+`authenticationPolicy`: it is a static, build-time property of the intent type (intents target iOS
+16.4 / 17.0), so it cannot follow the in-app setting, and a background intent cannot open the app.
+
+**iPhone** (iOS 17 and 18+, Face ID device with a passcode):
+
+1. App Lock off: every surface behaves as before (Siri, widget and row buttons, Live Activity
+   in-place Mark and flip to after-Salah, the Control).
+2. Turn App Lock on: within a few seconds the home and lock-screen widgets reload with no Mark
+   buttons (Next Salah, Progress, Schedule rows). Tapping a widget opens the app at the PIN screen.
+3. Siri on a locked iPhone: "Mark my Salah in Munib Tracker" and "Mark Asr in Munib Tracker" answer
+   "Munib Tracker is locked. Open the app to mark your Salah."; after unlocking and opening the app,
+   nothing was marked.
+4. Shortcuts app: run "Mark my Salah": same answer, no mark.
+5. Live Activity started after App Lock was turned on: in the mark window, Mark Salah opens the app
+   (device unlock, PIN, then `/mark-current` marks the current Salah once).
+6. Live Activity started before App Lock was turned on: tap Mark Salah: nothing is marked and it does
+   not flip. Record whether it re-renders as a link after its next update.
+7. iOS 18 Control Center / Lock Screen / Action button "Mark Salah" with App Lock on: nothing is
+   marked (no feedback expected). Record the UX.
+8. Turn App Lock off: Mark buttons return and Siri marks again.
+9. Fresh install, App Lock never set: flag written as 0, behaviour unchanged.
+10. Upgrade with App Lock already on: until the app has run once on the new build the flag is absent
+    and surfaces behave as before. Open the app once, then repeat 2–7.
+
+**Apple Watch:** see "Watch and Wear" below. **TV:** confirm the `EXPO_TV=1` prebuild and build on
+Apple TV and Android TV; App Lock is not offered and `syncAppLockToNative` returns early.
+
+**Android phone:**
+
+1. App Lock off: the ongoing notification / Live Update "Mark Salah" marks in place.
+2. App Lock on, then wait for the next ongoing-notification update (snapshot sync or boundary alarm)
+   or toggle Live Activity off and on: in the mark window the action opens the app (device unlock on a
+   secure lock screen, PIN, then `/mark-current` marks once).
+3. A notification posted before App Lock was turned on: tap Mark: nothing is marked and the
+   notification is re-posted with the deep-link action.
+
+**Risks**
+
+- Not compiled: the `if showMark, let markLabel, !ExternalCommandQueue.isAppLockEnabled(), #available(iOS 17.0, *)`
+  result-builder condition, the `if state.canMarkInPlace, !…` view condition, and the two-path
+  `some IntentResult & ProvidesDialog` returns (they follow existing shapes in the same files).
+- The flag exists only once JS has written it (after the app has run once on the new build). If the
+  write fails (Expo Go, an `ExtensionStorage` error) iOS keeps the last value: old behaviour if never
+  written, "locked" if it was on.
+- Stale renders: a Live Activity or iOS 18 Mark control rendered before App Lock was turned on keeps
+  its in-place button until its next update; a tap does nothing with no feedback. Same for an Android
+  ongoing notification until it is re-posted.
+- Read-only Siri answers (Next Salah, Salah time, today's progress, Qibla) still answer while locked;
+  lock-screen widgets still show progress.
+- The Siri "locked" answer is English only, like the existing Siri mark dialogs.
+
+### 4. One-tap marks from the app's own `/mark-current` callers
+
+`/mark-current` always shows a confirm screen because anything can open that URL. Three of the app's
+own callers used to open it; each now writes the private command queue directly, only where nothing
+outside the app can reach the path. With App Lock on every one still opens `/mark-current` (PIN, then
+the confirm tap).
+
+| Caller                                          | Result                                   | Why                                                                                                                                                                                                                          |
+| ----------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Android static launcher shortcut "Mark Salah"   | **One tap** (source `launcher_shortcut`) | Targets the non-exported `MarkCurrentShortcutActivity` (explicit intent, private action, no filter, no URL). Shortcut intents start as the publishing package, so the launcher can start it; other apps and web pages cannot |
+| Android App Actions / Assistant "mark my Salah" | **Still confirms**                       | Assistant can only start exported, browsable components, which any app or page can also start, so a no-confirm path would be forgeable                                                                                       |
+| Focus lock "I've prayed": iOS shield action     | **One tap** (source `focus_lock`)        | The shield action extension has the App Group entitlement and compiles `targets/_shared/ExternalCommandQueue.swift`; it queues the mark and its notification opens `/tracker`                                                |
+| Focus lock "I've prayed": Android overlay       | **One tap** (source `focus_lock`)        | Runs in the app process; sends the package-scoped `MARK_CURRENT` broadcast to the non-exported `ExternalCommandReceiver`, then opens `munib-tracker://tracker`                                                               |
+
+Key files: `modules/munib-external-commands/android/.../MarkCurrentShortcutActivity.kt` (new),
+`plugins/withExternalCommands.cjs` (declares it, `exported="false"`, `excludeFromRecents`, `noHistory`;
+shortcut XML targets it), `modules/munib-focus-lock/android/.../FocusLockOverlay.kt`,
+`targets/munib-tracker-focus-action/ShieldActionExtension.swift`, and the `launcher_shortcut` /
+`focus_lock` values of `ExternalCommandSource`.
+
+**Android phone** (Pixel launcher and at least Samsung One UI; API 26, 30, 34, 36):
+
+1. Clean prebuild. In `android/app/src/main/AndroidManifest.xml`, `MarkCurrentShortcutActivity` is
+   present with `exported="false"` and no intent filter; `res/xml/shortcuts.xml` targets it.
+2. App Lock off, app killed: long-press the icon → "Mark Salah". No confirm screen; the app opens on
+   the tracker, the current Salah is marked once and an Undo toast shows. Repeat backgrounded and
+   foregrounded.
+3. Pin the shortcut to the home screen and tap it: same result.
+4. If the launcher refuses to start it (error toast, "App isn't installed"), the non-exported-target
+   assumption is wrong on that launcher. Fallback: point `shortcuts.xml` back at `MainActivity` +
+   `munib-tracker://mark-current` (confirm screen). Record which launchers fail.
+5. Forgeability: `adb shell am start -n app.munibtracker/expo.modules.munibexternalcommands.MarkCurrentShortcutActivity`
+   must fail with a permission / not-exported error.
+6. App Lock on: the shortcut opens the PIN screen, then the `/mark-current` confirm; nothing is marked
+   before Confirm.
+7. Switch to a seasonal icon (launcher alias) and repeat 2; the shortcut moves with the
+   `android.app.shortcuts` meta-data.
+8. "Hey Google, mark my Salah in Munib Tracker" opens the confirm screen (expected).
+9. Focus lock overlay, App Lock off: in a window, open a blocked app → "I've prayed": the app opens on
+   the tracker, the Salah is marked, the window ends (overlay and focus notification gone). App Lock
+   on: PIN, then confirm.
+
+**iPhone** (Family Controls build):
+
+1. App Lock off, strict mode: shield → "I've prayed": the blocked app closes and the confirm
+   notification arrives; tapping it opens the tracker (not the confirm screen) with the Salah marked;
+   the shield clears once the app has drained the mark.
+2. Gentle mode: the shield lifts at once; the mark applies the next time the app runs (check that a
+   running-but-suspended app picks it up on foreground).
+3. With the confirm notification turned off (Reminders › Salah & adhan): the mark still queues and
+   applies when the app is next opened.
+4. App Lock on: the notification opens the PIN screen, then the confirm screen; the shield queued
+   nothing.
+5. The extension's memory and time limits are not hit (the queue write is a small UserDefaults write).
+
+**Apple Watch / Wear / TV:** not affected; confirm the TV prebuild contains neither the activity (the
+plugin is phone-only) nor the focus targets.
+
+**Risks**
+
+- Not compiled: the new activity, and the shield action's use of `ExternalCommandQueue`. The latter
+  depends on apple-targets linking `targets/_shared` into the shield-action target (inferred from
+  `with-xcode-changes.js` calling `configureTargetWithGlobalSharedAssets` for every target and the
+  Watch target already using `_shared` types). If it is not linked, the extension fails to compile.
+- OEM launchers that resolve the shortcut intent themselves may not start a non-exported activity
+  (step 4 has the fallback). `Theme.Translucent.NoTitleBar` should not flash, but some OEMs may show a
+  brief transition.
+- The Android overlay broadcast is asynchronous: the app can open and drain before the receiver has
+  queued the mark. The queue write broadcasts `COMMANDS_QUEUED`, which triggers a second drain in a
+  running app, so the mark should land within about a second. If `munib-external-commands` were ever
+  missing from a build the broadcast is dropped silently (the tracker still opens).
+- The iOS shield notification still reads "Tap to confirm your Salah…". Opening the app now applies
+  the already-queued mark, so it stays roughly true; new copy needs 24 locales.
+
+### 5. Gate everything while App Lock is on, watches included
+
+**Rule:** with App Lock on, no surface may mark a Salah until the user has passed the app's PIN. With
+App Lock off nothing changes.
+
+**5a. Salah reminder "Mark prayed" (iOS and Android).** `registerPrayerNowCategory()` in
+`src/notifications/scheduler.ts`; `setReminderMarkActionOpensApp(on)` re-registers the `prayer_now`
+category whenever App Lock changes (no-op when unchanged; kept across locale re-registration). While
+on, Mark uses `{ opensAppToForeground: true, isAuthenticationRequired: true }`
+(`isAuthenticationRequired` is iOS-only in expo-notifications 58.1.10; on Android
+`opensAppToForeground` makes the action an activity PendingIntent). In `notification-provider.tsx`,
+while `isAppLockOnNow()` is true the Mark response opens `/mark-current` instead of
+`markFromNotification`. Snooze is unchanged. Verify:
+
+1. iPhone: App Lock on, a reminder fires on the Lock Screen → "Mark prayed" asks for Face ID /
+   passcode, opens the app at the PIN screen, then the confirm screen; nothing is marked before
+   Confirm. App Lock off: the background mark works as before. Snooze unaffected.
+2. iPhone: a reminder delivered before App Lock was turned on, then tap Mark. Record whether iOS uses
+   the re-registered category (expected yes: categories are looked up at action time).
+3. Android: as iPhone; on a secure lock screen the device unlock comes first.
+4. Android: a reminder posted before App Lock was turned on keeps its broadcast action; tapping it runs
+   JS → `isAppLockOnNow()` → opens `/mark-current`. Confirm nothing is marked before PIN and Confirm.
+
+Risks: before the PIN state has loaded (cold start straight from the action) `isAppLockOnNow()` reads
+false and the mark is queued; the drain backstop (5d) then holds it until the PIN is entered and applies
+it without the confirm screen. With `opensAppToForeground: false` and the app killed, expo-notifications
+does not deliver the response at all (upstream; unchanged with App Lock off).
+
+**5b. Android home-screen and lock-screen widget Mark.** `AsyncFunction("isAppLockEnabled")` (Kotlin) and
+`nativeIsAppLockEnabled()`. The headless renderers (`renderNextPrayerWidget`,
+`renderPrayerScheduleWidget`, `renderPrayerProgressWidget`) read the flag and pass
+`widgetMarkControl(...)`: off = the in-app mark broadcast; on = an `OPEN_URI`
+`munib-tracker://mark-current` click. Defence in depth: `handleWidgetMarkClick` ignores a
+broadcast-style tap while locked (no fake tick, redraws every widget) and `ExternalCommandReceiver`
+refuses every mark while the flag is set. Verify (Pixel + Samsung):
+
+1. App Lock off: Mark marks in the background as before.
+2. App Lock on: within about 2 s (snapshot sync debounce) every widget's Mark opens the app at the PIN,
+   then the confirm screen.
+3. Tap a widget drawn before the switch, if one can be caught: no mark, widgets redraw.
+4. Wear marks are refused (5c).
+5. Lock-screen widgets (Android 15+ hub / tablets): compact strip / inline surfaces have no Mark; a
+   full card behaves as in step 2.
+
+Risks: the flag write and the widget refresh are separate; if the refresh runs first, widgets keep the
+old Mark until the next redraw (the receiver still refuses). The receiver refusal also drops
+focus-lock overlay marks, which is fine because the overlay only broadcasts with App Lock off.
+
+**5c. Apple Watch and Wear OS.** The snapshot carries `WidgetSnapshot.appLocked` (from
+`useWidgetSnapshotSync`, same "on" rule) and `strings.appLocked` (`widgets.watch.appLocked`, 24
+locales); a change re-syncs and re-pushes (WatchConnectivity application context, Wear DataItem).
+Apple Watch: optional `appLocked` fields (older snapshots still decode); `WatchPrayerModel.mark(_:)`
+refuses; the Now page replaces Mark with a hint; Today rows are disabled with a hint. Wear OS:
+`WearSnapshot.appLocked` / `appLockedMessage`, `DayState.appLocked`; `isMarkable` false, no Mark chip on
+tiles or app; rows not clickable and `mark()` refuses; tiles show the message as footer. The phone is
+authoritative: iOS `WatchBridge.enqueueFromWatchMessage` drops watch commands while the App Group flag
+is set, Android `ExternalCommandReceiver` refuses (the Wear listener already deleted the DataItem), and
+JS `isRefusedWhileAppLocked` drops `watch` / `wear` marks in the drain (old native builds and items
+queued before the update). Verify:
+
+1. Apple Watch: App Lock on (phone): the Now page shows "Open Munib Tracker on your phone to mark"
+   instead of Mark; Today rows cannot be marked. App Lock off: Mark returns.
+2. Apple Watch stale flag: phone in airplane mode, turn App Lock on, mark on the watch (old snapshot),
+   reconnect. The phone drops it; the optimistic tick clears after the 120 s echo grace.
+3. Complications unchanged (no marking).
+4. Wear OS: the same on the app, the Next Salah tile and the Today tile (no Mark chip, footer message);
+   a stale-snapshot mark is refused by the phone; the message is translated (check ar / ur).
+5. App Lock off: Mark returns on both watches after the next snapshot push.
+
+Risks: the watch learns the flag only when a snapshot arrives; until then it offers Mark and the phone
+refuses silently ("Sent to your phone", tick disappears later, no explicit "refused" message). A Wear
+mark queued offline before App Lock was turned on is refused on arrival; refused marks are lost by
+design (the user marks in the app). Not compiled: the Swift `if markable != nil, model.appLocked, …`
+view branch, the Kotlin `DayState` default parameter, the tile `when` branches.
+
+**5d. JS drain backstop (all paths, old native builds too).** `useExternalCommandProcessor` /
+`shouldHoldExternalCommands` hold the native queue until the PIN state has loaded and, with App Lock on,
+while the PIN gate is up (`deferActionsUntilPinUnlock`) or the app is not in the foreground. Held
+commands stay in the durable native queue (a kill loses nothing) and apply once the hold lifts, judged
+as of their `enqueuedAt`. Foreground sets state and the drain effect runs after the render in which the
+PIN provider's lock decision for the same event has landed. A command the handler defers is re-enqueued
+natively (stamp kept). `open-route` commands are held too. With App Lock off the only difference is
+that the first drain waits for the PIN state (milliseconds). Verify (both phones, App Lock on, timeout
+"Immediately", then "After 1 minute"):
+
+1. Widget / Siri / notification mark with the app in the background → bring it forward → PIN screen →
+   nothing marked yet → enter the PIN → the mark applies once (toast + Undo) for the right Salah.
+2. Same, but kill the app before entering the PIN, relaunch, enter the PIN: the mark still applies.
+3. Timeout "After 1 minute": leave for 10 s and return: no PIN, queued marks apply at once.
+
+Risks: the same-event ordering relies on React batching both AppState listeners' state updates into one
+render; a future React / RN change could let a foreground drain run one render before the lock. On iOS
+`AppState.currentState` can be `inactive` at a cold launch: with App Lock on the drain then waits for the
+first `active` event (nothing is lost).
+
+### 6. "Estimated" polar times on native surfaces (D79)
+
+**The rule (all surfaces):** the "≈" stays on every estimated time string (JS builds it, so old
+native builds keep showing it). Where there is room for one more line, the surface adds the
+localized caption `strings.estimated` ("Estimated", from `polar.estimated`) once, never instead of
+the "≈". Every spoken label (VoiceOver, TalkBack, Siri) says the time as `strings.timeEstimated`
+("20:34 (estimated)", `{{time}}` filled natively, "≈" removed). A countdown toward an estimated
+time is marked "≈" too: in the JS-built text (`countdownLabel`, `lockScreenDetail`, Ramadan
+countdown, Live Activity `remainingLabel`) and, for native live timers, by a leading "≈". The "≈"
+is never redundant: a caption reads "Estimated" once for a card, while the "≈" says which times it
+applies to.
+
+**Snapshot (JS, tested):**
+
+- Optional flags: `schedule.rows[].estimated` (and `tomorrowRows`), plus `nextPrayer.estimated` /
+  `currentEstimated` / `followingEstimated` and `ramadan.suhoorEstimated` / `iftarEstimated` /
+  `targetEstimated`.
+- `strings.estimated` and `strings.timeEstimated`, reusing the existing `polar.*` keys in all 24
+  locales, so no catalog change was needed.
+- The resolvers carry the flags when the next Salah rolls over: JS `resolveSnapshotAt` (Android)
+  and Swift `WidgetTimeResolver`. Snapshot accessibility labels use the spoken form.
+- Helpers: `src/lib/appSurfaces/widgets/estimated-time.ts` (JS), `WidgetEstimate` /
+  `EstimatedAccessibilityLabel` (Swift), `WearSnapshot.spokenTime` / `estimatedCaption` (Kotlin).
+- Older native builds ignore the new fields.
+
+| Surface                          | Shows (estimated)                                                                                                        | Spoken                                                         |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| iOS Next Salah widget            | "≈" time; caption under it (not small); "≈" before the live timer; following time "≈"                                    | snapshot `accessibilityLabel`; lock-screen families use it too |
+| iOS Schedule widget              | "≈" rows; one "≈ Estimated" legend (not small)                                                                           | each row "(estimated)"; lock-screen line spoken                |
+| iOS Suhoor & Iftar widget        | "≈" times; "≈" before the timer; legend (not small)                                                                      | snapshot label                                                 |
+| iOS 18 controls                  | no time shown (unchanged)                                                                                                | —                                                              |
+| Siri "next Salah" / "Salah time" | —                                                                                                                        | "20:34 (estimated)"                                            |
+| Live Activity                    | lock screen meta line and expanded island "at ≈20:34 · Estimated"; "≈ Remaining" over the timer; compact island "≈20:34" | compact clock reads the "· Estimated" line                     |
+| Apple Watch app                  | "≈" time; caption under the ring; "≈" before the countdown                                                               | Now / Today rows "(estimated)"                                 |
+| Watch complications              | "≈" only (no room)                                                                                                       | spoken label on Next Salah, Schedule, Suhoor & Iftar           |
+| Android widgets (JS)             | "≈" times + marked countdown; caption (Next Salah, not small), "≈ Estimated" legend (Schedule, Suhoor & Iftar)           | snapshot labels                                                |
+| Android ongoing notification     | content text "at ≈20:34 · Estimated"; sub-text "≈ Remaining"                                                             | the same text                                                  |
+| Wear app                         | "≈" time + caption; countdown "≈ in 2 h"                                                                                 | time and rows "(estimated)"                                    |
+| Wear tiles / complication        | "≈" only (no room)                                                                                                       | tile and complication descriptions "(estimated)"               |
+
+**Verify** with a polar location (Tromsø, 69.65° N, any date 20 May – 22 July, evening, default
+polar method) and a normal location (Makkah or London) as the control. At the control nothing
+changes: no "≈", no caption, labels as before.
+
+1. **iPhone:**
+   - Next Salah widget: small shows "≈" and no caption; medium shows the caption and the "≈" timer.
+   - Schedule widget: small / medium / large, check the legend appears on medium and large only.
+   - Suhoor & Iftar widget.
+   - Lock-screen families, with VoiceOver: each says "estimated".
+   - Siri "When is the next Salah in Munib Tracker": the answer says "estimated".
+   - Live Activity: lock screen, expanded and compact Dynamic Island, VoiceOver on compact.
+   - Check that no text truncates badly in Arabic or Urdu.
+2. **Apple Watch:** Now page (caption, "≈" countdown, VoiceOver), Today rows (VoiceOver), and the
+   Next Salah, Schedule and Suhoor & Iftar complications in every family (VoiceOver).
+3. **Android phone:**
+   - Next Salah, Schedule and Suhoor & Iftar widgets at 2×2, 4×2 and 4×4, plus the lock-screen
+     strip.
+   - TalkBack on the widgets.
+   - Ongoing notification / Live Update: content text and sub-text.
+4. **Wear OS:** app hero, rows (TalkBack), Next Salah and Today tiles (TalkBack) and the Next Salah
+   complication (TalkBack).
+5. **Roll-over:** let an Adhan pass with the app closed. The next estimated time keeps its caption
+   and spoken form, and a non-estimated next time loses them.
+6. **TV:** unaffected (none of these surfaces exist there).
+
+**Risks:**
+
+- **Not compiled:**
+  - Swift: the `HStack` around the live timer (layout in small families); the `@ViewBuilder`
+    `ViewModifier`; the conditional `accessibilityText`.
+  - Kotlin: the `when` branch with an assignment in the Wear complication.
+- **Compact Dynamic Island / minimal / Watch Smart Stack:** the live timer itself isn't marked
+  (no room; a prefix next to `Text(timerInterval:)` risks the layout collapse noted in
+  `PrayerLiveActivity.swift`).
+- **Watch complication timers:** not marked either (spoken labels do say "estimated").
+- **Live Activity accessibility:** VoiceOver may still pronounce "≈" ("almost equal to") on the
+  lock screen before reading "Estimated".
+- **Live Activity strings:** the caption lengthens `prayerTimeLabel`. Within the 3,500-byte cap
+  (`state.test.ts`), but the meta line may truncate with a long location.
+
+### Other native changes not yet built
+
+- **Apple sign-in nonce on iOS:** sign in with Apple on a device against the new API (the iOS native
+  module now sends a nonce).
+- **TV pairing:** pair a TV on a new build; an old TV build now fails by design (see
+  [`PRODUCTION.md`](./PRODUCTION.md#release-runbook-2026-11-30-hardening)).
+- **Native share sheet and large backups:** export and import a multi-megabyte passphrase-protected
+  backup on each platform (native share sheet for "Share as text", web scrypt speed, clipboard).
+- **Visual and interaction QA (Jest only so far):** kids-link confirm, mark-current confirm, Manage
+  circle (incl. ownership transfer), backup passphrase, device-handoff notice, App Lock disclosure
+  step; iOS, Android and web, including RTL locales.
 
 ## Related
 
