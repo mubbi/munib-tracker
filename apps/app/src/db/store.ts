@@ -2,6 +2,9 @@ import { utf8ByteLength as sharedUtf8ByteLength } from "@munib-tracker/shared/ut
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { captureAppException } from "@/lib/sentry";
+import { noteSyncedStorageWrite } from "@/lib/sync/tracking-changes";
+
+import { isPromptSyncKey } from "./keys";
 
 /**
  * Offline-first persistence built on AsyncStorage. AsyncStorage is already a
@@ -96,8 +99,51 @@ export async function readJSON<T>(key: string, fallback: T): Promise<T> {
   }
 }
 
-export async function writeJSON<T>(key: string, value: T): Promise<void> {
-  await AsyncStorage.setItem(key, JSON.stringify(value));
+/** Options of {@link writeJSON}. */
+export interface WriteOptions {
+  /**
+   * The write is cloud sync storing merged remote data, not a local edit: it
+   * raises no sync signal, is not counted by {@link localWriteCount} and is not
+   * passed through a {@link setWriteRebase} function.
+   */
+  fromSync?: boolean;
+}
+
+/** Local (non-sync) writes per key this session, see {@link localWriteCount}. */
+const localWrites = new Map<string, number>();
+const writeRebases = new Map<string, (value: unknown) => unknown>();
+
+/**
+ * How many local writes `key` has received this session. Cloud sync reads it
+ * before and after a merge: a change means a writer slipped in between its read
+ * and its write, and the merge is redone on the newer value.
+ */
+export function localWriteCount(key: string): number {
+  return localWrites.get(key) ?? 0;
+}
+
+/**
+ * While cloud sync has put merged remote data on disk that a store has not
+ * reloaded yet, the store's next whole-value write would erase it. `rebase`
+ * (set by sync, cleared once the store reloads) maps what such a writer is
+ * about to store onto what should be stored: its own change applied on top of
+ * the merged value. It must be synchronous, so the read of "what is on disk"
+ * and the write cannot be separated by another writer.
+ */
+export function setWriteRebase(key: string, rebase: ((value: unknown) => unknown) | null): void {
+  if (rebase) writeRebases.set(key, rebase);
+  else writeRebases.delete(key);
+}
+
+export async function writeJSON<T>(key: string, value: T, options?: WriteOptions): Promise<void> {
+  if (options?.fromSync) {
+    await AsyncStorage.setItem(key, JSON.stringify(value));
+    return;
+  }
+  localWrites.set(key, localWriteCount(key) + 1);
+  const rebase = writeRebases.get(key);
+  await AsyncStorage.setItem(key, JSON.stringify(rebase ? rebase(value) : value));
+  noteWrite(key);
 }
 
 /**
@@ -111,12 +157,21 @@ export async function writeJSONIfSafe<T>(key: string, value: T): Promise<boolean
     return false;
   }
   await AsyncStorage.setItem(key, raw);
+  noteWrite(key);
   return true;
+}
+
+/** Tells cloud sync a synced key changed locally (debounced push, see `PROMPT_SYNC_KEYS`). */
+function noteWrite(key: string): void {
+  if (isPromptSyncKey(key)) noteSyncedStorageWrite(key);
 }
 
 export async function removeKey(key: string): Promise<void> {
   unreadableKeys.delete(key);
+  localWrites.set(key, localWriteCount(key) + 1);
+  writeRebases.delete(key);
   await AsyncStorage.removeItem(key);
+  noteWrite(key);
 }
 
 /** Shard id for a value stored under `${baseKey}/${encodeURIComponent(id)}`. */

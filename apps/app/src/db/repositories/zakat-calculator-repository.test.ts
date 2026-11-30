@@ -113,4 +113,119 @@ describe("ZakatCalculatorRepository", () => {
     });
     expect(await ZakatCalculatorRepository.get()).toBeNull();
   });
+
+  async function stored(raw: Record<string, unknown>) {
+    await AsyncStorage.setItem(DB_KEYS.zakatCalculator, JSON.stringify(raw));
+    return ZakatCalculatorRepository.get();
+  }
+
+  it("repairs malformed fields instead of trusting them", async () => {
+    const draft = await stored({
+      currencyCode: " usd ",
+      numberFormat: "bogus",
+      values: { cash: "100", bad: 5, nested: { x: 1 } },
+      nisabManual: "yes",
+      pricesManual: 1,
+      goldUnit: "stone",
+      goldKarat: "18",
+      silverUnit: "oz",
+      silverPurity: 750,
+      irrigation: "irrigated",
+    });
+    expect(draft).toMatchObject({
+      currencyCode: "USD",
+      numberFormat: "comma_dot",
+      values: { cash: "100" },
+      nisabManual: false,
+      pricesManual: false,
+      goldUnit: "g",
+      goldKarat: 18,
+      silverUnit: "oz",
+      silverPurity: 999,
+      irrigation: "irrigated",
+      nisab: "",
+    });
+    expect(typeof draft?.updatedAt).toBe("string");
+  });
+
+  it.each([
+    [925, 925],
+    ["900", 900],
+    [800, 800],
+  ])("keeps silver purity %p", async (raw, expected) => {
+    const draft = await stored({ currencyCode: "USD", silverPurity: raw });
+    expect(draft?.silverPurity).toBe(expected);
+  });
+
+  it("drops values that are not an object", async () => {
+    const draft = await stored({ currencyCode: "USD", values: ["1", "2"] });
+    expect(draft?.values).toEqual({});
+  });
+
+  it("falls back to the legacy currency when the stored draft has an unknown currency", async () => {
+    await AsyncStorage.setItem(DB_KEYS.zakatCurrency, " gbp ");
+    const draft = await stored({ currencyCode: "ZZZ" });
+    expect(draft?.currencyCode).toBe("GBP");
+  });
+
+  it("returns null without a usable draft or legacy currency", async () => {
+    expect(await ZakatCalculatorRepository.get()).toBeNull();
+    await AsyncStorage.setItem(DB_KEYS.zakatCurrency, "ZZZ");
+    expect(await ZakatCalculatorRepository.get()).toBeNull();
+    await AsyncStorage.setItem(DB_KEYS.zakatCalculator, JSON.stringify("not a draft"));
+    expect(await ZakatCalculatorRepository.get()).toBeNull();
+  });
+
+  it("ignores a failing legacy read", async () => {
+    // The draft read finds nothing; the legacy currency read then fails.
+    jest
+      .spyOn(AsyncStorage, "getItem")
+      .mockResolvedValueOnce(null)
+      .mockRejectedValueOnce(new Error("storage unavailable"));
+    expect(await ZakatCalculatorRepository.get()).toBeNull();
+  });
+
+  it("keeps working when the draft cannot be written", async () => {
+    await AsyncStorage.setItem(DB_KEYS.zakatCurrency, "SAR");
+    jest.spyOn(AsyncStorage, "setItem").mockRejectedValueOnce(new Error("quota"));
+    await expect(
+      ZakatCalculatorRepository.set({
+        currencyCode: "USD",
+        numberFormat: "comma_dot",
+        values: {},
+        nisab: "",
+        nisabManual: false,
+        goldWeight: "",
+        goldUnit: "g",
+        goldKarat: 24,
+        goldPrice: "",
+        silverWeight: "",
+        silverUnit: "g",
+        silverPurity: 999,
+        silverPrice: "",
+        nisabGoldPrice: "",
+        nisabSilverPrice: "",
+        pricesManual: false,
+        sheepCount: "",
+        cattleCount: "",
+        camelCount: "",
+        sheepValue: "",
+        cattleValue: "",
+        camelValue: "",
+        harvestValue: "",
+        irrigation: "natural",
+      }),
+    ).resolves.toBeUndefined();
+    // Nothing was written, so the legacy currency is still the source.
+    expect((await ZakatCalculatorRepository.get())?.currencyCode).toBe("SAR");
+  });
+
+  it("clears the draft and the legacy currency", async () => {
+    await AsyncStorage.setItem(DB_KEYS.zakatCurrency, "SAR");
+    await stored({ currencyCode: "USD" });
+    await ZakatCalculatorRepository.clear();
+    expect(await AsyncStorage.getItem(DB_KEYS.zakatCalculator)).toBeNull();
+    expect(await AsyncStorage.getItem(DB_KEYS.zakatCurrency)).toBeNull();
+    expect(await ZakatCalculatorRepository.get()).toBeNull();
+  });
 });

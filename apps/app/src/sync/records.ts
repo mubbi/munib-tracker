@@ -128,7 +128,10 @@ export function buildSyncRecords(snapshot: LocalSnapshot): SyncRecordDto[] {
     records.push({
       entity: "qaza_entries",
       id: counter.prayerId,
-      data: { ...counter },
+      // D78: the numbers are derived from the op log (`qaza_ops`, which is what
+      // merges). They are still sent for builds without the log; `ops: 1` tells
+      // a current build to ignore them.
+      data: { ...counter, ops: 1 },
       updatedAt: counter.updatedAt ?? snapshot.nowIso,
     });
   }
@@ -136,7 +139,7 @@ export function buildSyncRecords(snapshot: LocalSnapshot): SyncRecordDto[] {
     records.push({
       entity: "qaza_entries",
       id: "roza",
-      data: { ...snapshot.roza },
+      data: { ...snapshot.roza, ops: 1 },
       updatedAt: snapshot.roza.updatedAt ?? snapshot.nowIso,
     });
   }

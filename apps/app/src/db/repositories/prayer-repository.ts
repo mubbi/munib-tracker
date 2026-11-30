@@ -56,7 +56,7 @@ export const PrayerRepository = {
     prayerId: PrayerId,
     date: string,
     status: PrayerStatus,
-    patch?: { notes?: string; qazaDebtAdded?: boolean },
+    patch?: { notes?: string; qazaDebtAdded?: boolean; autoQaza?: boolean },
   ): Promise<PrayerLog> {
     let result!: PrayerLog;
     await collection.mutate((map) => {
@@ -67,6 +67,8 @@ export const PrayerRepository = {
         notes: patch?.notes ?? existing?.notes,
         qazaDebtAdded:
           patch?.qazaDebtAdded !== undefined ? patch.qazaDebtAdded : existing?.qazaDebtAdded,
+        // Only the auto-qaza pass sets it; any other status write clears it.
+        autoQaza: patch?.autoQaza === true ? true : undefined,
       });
       map[key] = log;
       result = log;

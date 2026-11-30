@@ -1,4 +1,8 @@
-import type { SyncPushResponseDto, SyncRecordDto } from "@munib-tracker/api-client";
+import type {
+  SyncPullResponseDto,
+  SyncPushResponseDto,
+  SyncRecordDto,
+} from "@munib-tracker/api-client";
 import type {
   PrayerId,
   PrayerLog,
@@ -30,6 +34,7 @@ import {
   filterRemotePreferencesPatch,
   hasPendingPreferenceChanges,
 } from "@/lib/sync/preferences-cloud-sync";
+import { withStorageChangesSuppressed } from "@/lib/sync/tracking-changes";
 import { updateVaultSyncState } from "@/lib/vault/sync-state";
 import { wipeLocalDeviceData } from "@/lib/wipe-local-data";
 import {
@@ -62,6 +67,139 @@ async function blobSync() {
   return import("./blob-sync");
 }
 
+/**
+ * Version of the pull cursor stored in {@link SyncMetadata}. Before version 2
+ * the server compared `since` with each record's `updatedAt` (the editing
+ * device's clock), so a record pushed after this device's last pull but edited
+ * before it was never delivered. The server now compares `since` with its own
+ * write time; metadata from an older version gets one full pull so whatever
+ * this device already missed arrives. See {@link runSync}.
+ */
+export const SYNC_PULL_VERSION = 2;
+
+/**
+ * Records per push request and an upper bound on its JSON size. The API takes
+ * at most 500 records and a 2 MB body per push; 600,000 characters stays under
+ * 2 MB even if every character needs three UTF-8 bytes. One record larger than
+ * that is sent on its own.
+ */
+export const SYNC_PUSH_CHUNK_RECORDS = 400;
+export const SYNC_PUSH_CHUNK_CHARS = 600_000;
+
+/** Records per pull page, and a stop for a server that never ends the pull. */
+export const SYNC_PULL_PAGE_SIZE = 500;
+const SYNC_PULL_MAX_PAGES = 5_000;
+
+/**
+ * Waits before repeating a request the server answered with 429 (its per-user
+ * sync rate limit), when it names no `Retry-After`. After the last one the sync
+ * fails and the next trigger tries again.
+ */
+export const SYNC_RATE_LIMIT_DELAYS_MS: readonly number[] = [2_000, 5_000, 15_000];
+/** A `Retry-After` longer than this is not waited for inside one sync. */
+export const SYNC_RETRY_AFTER_MAX_MS = 60_000;
+
+let sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Jest-only: replace the back-off wait. */
+export function __setSyncSleepForTests(fn: ((ms: number) => Promise<void>) | null): void {
+  sleep = fn ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+}
+
+function httpStatus(error: unknown): number | undefined {
+  const status = (error as { status?: unknown } | null)?.status;
+  return typeof status === "number" ? status : undefined;
+}
+
+/** Runs `request`, repeating it after a pause while the server answers 429. */
+async function withRateLimitBackoff<T>(request: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await request();
+    } catch (error) {
+      if (httpStatus(error) !== 429 || attempt >= SYNC_RATE_LIMIT_DELAYS_MS.length) throw error;
+      const retryAfter = (error as { retryAfterMs?: unknown }).retryAfterMs;
+      const wait =
+        typeof retryAfter === "number" && retryAfter >= 0
+          ? retryAfter
+          : (SYNC_RATE_LIMIT_DELAYS_MS[attempt] ?? 0);
+      if (wait > SYNC_RETRY_AFTER_MAX_MS) throw error;
+      await sleep(wait);
+    }
+  }
+}
+
+const VAULT_STORAGE_KEYS: readonly string[] = [
+  DB_KEYS.vaultKeyring,
+  DB_KEYS.vaultMuhasabah,
+  DB_KEYS.vaultDebts,
+  DB_KEYS.vaultWasiyyah,
+  DB_KEYS.vaultRelatives,
+  DB_KEYS.vaultExcused,
+  DB_KEYS.vaultKhushu,
+  DB_KEYS.vaultFastingDebt,
+];
+
+/** Written by `reconcilePrivateMirrors`: the vault mirrors and their plaintext sources. */
+const PRIVATE_MIRROR_KEYS: readonly string[] = [
+  ...VAULT_STORAGE_KEYS,
+  DB_KEYS.khushuJournal,
+  DB_KEYS.prayerLogs,
+  // Fasting-day claims from another device, and the duplicates they void.
+  DB_KEYS.fastingDayClaims,
+  DB_KEYS.qazaOps,
+  DB_KEYS.qazaRoza,
+];
+
+/** Written when the tracker store is refreshed from disk. */
+const TRACKER_KEYS: readonly string[] = [
+  DB_KEYS.prayerLogs,
+  DB_KEYS.zikrProgress,
+  DB_KEYS.qazaCounters,
+  DB_KEYS.qazaRoza,
+  DB_KEYS.qazaSchedule,
+  DB_KEYS.qazaDailyProgress,
+  DB_KEYS.qazaDailyPlans,
+];
+
+/** Storage keys the typed apply paths write, per sync entity. */
+const TYPED_ENTITY_KEYS: Readonly<Record<string, readonly string[]>> = {
+  prayer_logs: [DB_KEYS.prayerLogs],
+  zikr_progress: [DB_KEYS.zikrProgress],
+  qaza_entries: [DB_KEYS.qazaCounters, DB_KEYS.qazaRoza],
+  dua_favorites: [DB_KEYS.duaFavorites, DB_KEYS.duaFavoritesUpdatedAt],
+  durood_favorites: [DB_KEYS.duroodFavorites, DB_KEYS.duroodFavoritesUpdatedAt],
+  name_favorites: [DB_KEYS.nameFavorites, DB_KEYS.nameFavoritesUpdatedAt],
+  quran_bookmarks: [DB_KEYS.quranBookmarks, DB_KEYS.quranBookmarksUpdatedAt],
+  quran_last_read: [DB_KEYS.quranLastRead],
+  hadith_bookmarks: [DB_KEYS.hadithBookmarks, DB_KEYS.hadithBookmarksUpdatedAt],
+  custom_tasbeeh: [DB_KEYS.customTasbeeh, DB_KEYS.customTasbeehUpdatedAt],
+  // Applying these refreshes the tracker store (the op log also rewrites the counters).
+  qaza_ops: TRACKER_KEYS,
+  qaza_schedule: TRACKER_KEYS,
+  qaza_daily_progress: TRACKER_KEYS,
+  qaza_daily_plans: TRACKER_KEYS,
+};
+
+/**
+ * The storage keys applying `records` writes, i.e. the only keys whose write
+ * signals may be ignored meanwhile (MOB-Q-20): a local edit of any other key
+ * during the apply is still pushed promptly. Blob entities are not listed:
+ * `blob-sync` marks its own writes (`fromSync`), so even an edit of the very
+ * blob being merged keeps its signal. `undefined` (everything) for a reset
+ * marker, which wipes the device.
+ */
+function keysWrittenByApply(records: SyncRecordDto[]): string[] | undefined {
+  const keys = new Set<string>();
+  for (const record of records) {
+    const entity = record.entity as string;
+    if (entity === "data_reset") return undefined;
+    if (entity.startsWith("vault_")) for (const key of VAULT_STORAGE_KEYS) keys.add(key);
+    for (const key of TYPED_ENTITY_KEYS[entity] ?? []) keys.add(key);
+  }
+  return [...keys];
+}
+
 export interface SyncMetadata {
   /**
    * The account these cursors belong to. Cursors are per account: reusing them
@@ -77,6 +215,14 @@ export interface SyncMetadata {
   privacyCleanup?: 1;
   /** Server clock at our last successful pull — the `since` cursor for the next pull. */
   lastSyncedAt?: string;
+  /** {@link SYNC_PULL_VERSION} that `lastSyncedAt` was written under. */
+  pullVersion?: number;
+  /**
+   * `updatedAt` of the newest server reset marker (`data_reset`) this device
+   * has handled. The server sends recent records again on every pull (its
+   * overlap margin), the marker included, and a reset must wipe only once.
+   */
+  lastResetAt?: string;
   /** Local clock at our last successful push — the watermark for delta pushes. */
   lastPushedAt?: string;
   /** Local clock when the last sync outcome below was recorded (NF-2.19). */
@@ -133,12 +279,23 @@ export async function readSyncMetadata(): Promise<SyncMetadata> {
  * through a repository method that enforces last-write-wins on `updatedAt` and
  * preserves the server timestamp, so a newer offline edit is never clobbered and
  * applied records don't get re-stamped (which would cause sync ping-pong).
+ *
+ * That makes applying idempotent: the same record can arrive any number of
+ * times (the server re-sends recent ones, and a full pull re-sends all of
+ * them) without changing the outcome. The exception is the reset marker, which
+ * wipes the device: a marker at or before `handledResetAt` was handled already
+ * and only filters out what it superseded.
+ *
+ * Returns the `updatedAt` of the newest reset marker in `records`, if any.
  */
-async function applyRemoteRecords(records: SyncRecordDto[]): Promise<void> {
+async function applyRemoteRecords(
+  records: SyncRecordDto[],
+  handledResetAt?: string,
+): Promise<string | undefined> {
   const resetMarker = records
     .filter((record) => (record.entity as string) === "data_reset")
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-  if (resetMarker) {
+  if (resetMarker && !(handledResetAt && resetMarker.updatedAt <= handledResetAt)) {
     await wipeLocalDeviceData();
   }
   const applicableRecords = resetMarker
@@ -165,8 +322,15 @@ async function applyRemoteRecords(records: SyncRecordDto[]): Promise<void> {
         if (record.deletedAt) {
           const prayerId = data.prayerId as PrayerId | undefined;
           const date = data.date as string | undefined;
-          // Applying a server-originated deletion — don't echo a tombstone back.
-          if (prayerId && date) await PrayerRepository.remove(prayerId, date, { tombstone: false });
+          if (prayerId && date) {
+            // Last-write-wins like every other apply: a log written after the
+            // deletion (a re-sent tombstone, or one that arrives late) is kept.
+            const local = await PrayerRepository.getLog(prayerId, date);
+            if (!local || local.updatedAt <= record.updatedAt) {
+              // Applying a server-originated deletion — don't echo a tombstone back.
+              await PrayerRepository.remove(prayerId, date, { tombstone: false });
+            }
+          }
         } else {
           await PrayerRepository.applyRemoteLog(data as unknown as PrayerLog);
         }
@@ -178,6 +342,10 @@ async function applyRemoteRecords(records: SyncRecordDto[]): Promise<void> {
         break;
       }
       case "qaza_entries": {
+        // D78: a current build derives these numbers from the op log, which
+        // syncs as `qaza_ops`. Only a build without the log sends numbers that
+        // have to be taken as they are (as a set at their `updatedAt`).
+        if (data.ops === 1) break;
         if (record.id === "roza") {
           await QazaRepository.applyRemoteRoza({
             remaining: Number(data.remaining ?? 0),
@@ -266,6 +434,94 @@ async function applyRemoteRecords(records: SyncRecordDto[]): Promise<void> {
     }
   }
   await reloadBlobStores(reloadBlobEntities);
+  return resetMarker?.updatedAt;
+}
+
+/** Splits `records` into push requests the API accepts (count and body size). */
+export function chunkPushRecords(records: SyncRecordDto[]): SyncRecordDto[][] {
+  const chunks: SyncRecordDto[][] = [];
+  let current: SyncRecordDto[] = [];
+  let chars = 0;
+  for (const record of records) {
+    const size = JSON.stringify(record).length;
+    if (
+      current.length > 0 &&
+      (current.length >= SYNC_PUSH_CHUNK_RECORDS || chars + size > SYNC_PUSH_CHUNK_CHARS)
+    ) {
+      chunks.push(current);
+      current = [];
+      chars = 0;
+    }
+    current.push(record);
+    chars += size;
+  }
+  if (current.length > 0) chunks.push(current);
+  return chunks;
+}
+
+/**
+ * Pushes `records` in chunks, one request at a time. If a chunk fails the sync
+ * fails and the push watermark stays where it was, so the next sync sends
+ * everything again; chunks the server already took are no-ops there (equal
+ * `updatedAt`).
+ */
+async function pushRecords(
+  session: StoredSession,
+  records: SyncRecordDto[],
+): Promise<SyncPushResponseDto> {
+  const result: SyncPushResponseDto = { accepted: 0, conflicts: [], serverTime: "" };
+  let accessToken = session.accessToken;
+  for (const [index, chunk] of chunkPushRecords(records).entries()) {
+    // An earlier chunk may have refreshed an expired token (apiFetch's 401 handler).
+    if (index > 0) accessToken = (await SessionStore.get())?.accessToken ?? accessToken;
+    const token = accessToken;
+    const response = await withRateLimitBackoff(() => syncPush(token, chunk));
+    result.accepted += response.accepted;
+    result.conflicts.push(...response.conflicts);
+    result.serverTime = response.serverTime;
+  }
+  return result;
+}
+
+/**
+ * Pulls every page of the changes since `since`. The pages are applied together
+ * afterwards: a reset marker and the records it supersedes can be on different
+ * pages. `serverTime` is the same on every page and becomes the next cursor
+ * only once the whole pull has been applied.
+ */
+async function pullRecords(
+  accessToken: string,
+  since: string | undefined,
+  legacySince: string | undefined,
+): Promise<SyncPullResponseDto & { paged: boolean }> {
+  const changes: SyncRecordDto[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < SYNC_PULL_MAX_PAGES; page += 1) {
+    let response: SyncPullResponseDto;
+    try {
+      const position = cursor;
+      response = await withRateLimitBackoff(() =>
+        syncPull(
+          accessToken,
+          // The cursor carries the position; `since` only starts the pull.
+          position ? undefined : since,
+          position
+            ? { limit: SYNC_PULL_PAGE_SIZE, cursor: position }
+            : { limit: SYNC_PULL_PAGE_SIZE },
+        ),
+      );
+    } catch (error) {
+      // An API from before paging rejects the unknown `limit` parameter (400).
+      // Ask once the way older builds do, with the cursor they would send.
+      if (page > 0 || httpStatus(error) !== 400) throw error;
+      const whole = await withRateLimitBackoff(() => syncPull(accessToken, legacySince));
+      return { changes: whole.changes, serverTime: whole.serverTime, paged: false };
+    }
+    changes.push(...response.changes);
+    if (!response.nextCursor) return { changes, serverTime: response.serverTime, paged: true };
+    cursor = response.nextCursor;
+  }
+  throw new Error("Cloud sync pull did not finish");
 }
 
 /**
@@ -282,6 +538,14 @@ function isPrivacyCleanupRecord(record: SyncRecordDto): boolean {
 /**
  * Push local changes then pull remote changes (last-write-wins on `updatedAt`).
  * Guest accounts never sync — the server returns 403 for them anyway.
+ *
+ * The pull cursor (`lastSyncedAt`) is the server's clock, never this device's
+ * and never a record's `updatedAt`: the server returns everything it has
+ * written since that moment. Metadata written before {@link SYNC_PULL_VERSION}
+ * gets one full pull instead (the cursor is ignored once). That is safe because
+ * applying is idempotent (see {@link applyRemoteRecords}); local-only edits are
+ * pushed first and anything newer on the device wins. A reset marker from
+ * before the old cursor was already handled then, so it does not wipe again.
  */
 export async function runSync(session: StoredSession): Promise<SyncResult> {
   if (session.accountType === "guest") return { status: "skipped", reason: "guest" };
@@ -293,7 +557,11 @@ export async function runSync(session: StoredSession): Promise<SyncResult> {
   const nowIso = new Date().toISOString();
   // D46: local edits of the excused period / khushu journal → their vault docs
   // (no-op while vault sync is off), so the blob push below carries them.
-  await reconcilePrivateMirrors(nowIso);
+  // Writes made by sync itself are pushed by this pass (or came from the server),
+  // so they must not schedule another sync — see `withStorageChangesSuppressed`.
+  // Only the keys it writes are muted: an unrelated local edit made meanwhile
+  // keeps its signal and is pushed promptly (MOB-Q-20).
+  await withStorageChangesSuppressed(() => reconcilePrivateMirrors(nowIso), PRIVATE_MIRROR_KEYS);
 
   const [
     prayerLogs,
@@ -371,28 +639,50 @@ export async function runSync(session: StoredSession): Promise<SyncResult> {
   // Pull-only syncs are common on foreground. Do not POST an empty change set.
   const pushResult: SyncPushResponseDto =
     records.length > 0
-      ? await syncPush(session.accessToken, records)
+      ? await pushRecords(session, records)
       : { accepted: 0, conflicts: [], serverTime: nowIso };
   // The server resolved these in favour of another device — take its version.
-  if (pushResult.conflicts.length) await applyRemoteRecords(pushResult.conflicts);
+  if (pushResult.conflicts.length) {
+    await withStorageChangesSuppressed(
+      () => applyRemoteRecords(pushResult.conflicts),
+      keysWrittenByApply(pushResult.conflicts),
+    );
+  }
 
   // Pull before clearing tombstones / advancing watermarks. If pull fails after a
   // successful push, deletions must remain queued so the next sync re-pushes them.
   // A push may have refreshed an expired native token through apiFetch's 401
   // handler. Read the persisted session so pull does not retry with the old JWT.
   const currentSession = await SessionStore.get();
-  const pullResult = await syncPull(
+  const cursorIsCurrent = meta.pullVersion === SYNC_PULL_VERSION;
+  const pullResult = await pullRecords(
     currentSession?.accessToken ?? session.accessToken,
+    cursorIsCurrent ? meta.lastSyncedAt : undefined,
     meta.lastSyncedAt,
   );
-  if (pullResult.changes.length) await applyRemoteRecords(pullResult.changes);
-  // D46: vault docs merged from other devices → the local excused period / journal.
-  await reconcilePrivateMirrors(nowIso);
+  // Before version 2 the reset marker was delivered by its own (server) time,
+  // so one at or before the old cursor has been handled on this device.
+  const handledResetAt = meta.lastResetAt ?? (cursorIsCurrent ? undefined : meta.lastSyncedAt);
+  const appliedKeys = keysWrittenByApply(pullResult.changes);
+  const pulledResetAt = await withStorageChangesSuppressed(
+    async () => {
+      const resetAt = pullResult.changes.length
+        ? await applyRemoteRecords(pullResult.changes, handledResetAt)
+        : undefined;
+      // D46: vault docs merged from other devices → the local excused period / journal.
+      await reconcilePrivateMirrors(nowIso);
+      return resetAt;
+    },
+    appliedKeys && [...appliedKeys, ...PRIVATE_MIRROR_KEYS],
+  );
 
   // Deletions we pushed were accepted (or superseded by a conflict applied above).
   // Any tombstone created during this sync is not in `tombstones` and is preserved.
   if (tombstones.length) {
-    await TombstoneRepository.clear(tombstones.map((t) => ({ entity: t.entity, id: t.id })));
+    await withStorageChangesSuppressed(
+      () => TombstoneRepository.clear(tombstones.map((t) => ({ entity: t.entity, id: t.id }))),
+      [DB_KEYS.tombstones],
+    );
   }
 
   // Record the merge outcome so the sync-status UI can surface auto-resolved
@@ -402,6 +692,13 @@ export async function runSync(session: StoredSession): Promise<SyncResult> {
     accountId: session.userId,
     privacyCleanup: 1,
     lastSyncedAt: pullResult.serverTime,
+    // An API from before the server change cursor answered (unpaged fallback):
+    // the one-time full pull is still owed once it is updated.
+    pullVersion: pullResult.paged ? SYNC_PULL_VERSION : meta.pullVersion,
+    lastResetAt:
+      pulledResetAt && !(meta.lastResetAt && meta.lastResetAt >= pulledResetAt)
+        ? pulledResetAt
+        : meta.lastResetAt,
     // Preserve the watermark when no push occurred so a concurrent local write
     // cannot be skipped by an empty foreground sync.
     lastPushedAt: records.length > 0 ? nowIso : meta.lastPushedAt,
@@ -415,14 +712,18 @@ export async function runSync(session: StoredSession): Promise<SyncResult> {
   // Refresh in-memory stores so the UI reflects merged data. The dua-favorites
   // and custom-tasbeeh apply helpers self-update when loaded; the Qur'an store
   // reads bookmarks/last-read from the repository, so reload it if it is live.
-  await Promise.all([
-    trackerStore.getState().refresh(),
-    preferencesStore.getState().refreshFromDb(),
-    quranStore.getState().isReady ? quranStore.getState().load() : Promise.resolve(),
-    customTasbeehStore.getState().isReady
-      ? customTasbeehStore.getState().load()
-      : Promise.resolve(),
-  ]);
+  await withStorageChangesSuppressed(
+    () =>
+      Promise.all([
+        trackerStore.getState().refresh(),
+        preferencesStore.getState().refreshFromDb(),
+        quranStore.getState().isReady ? quranStore.getState().load() : Promise.resolve(),
+        customTasbeehStore.getState().isReady
+          ? customTasbeehStore.getState().load()
+          : Promise.resolve(),
+      ]),
+    TRACKER_KEYS,
+  );
 
   clearPreferencesDirty();
 

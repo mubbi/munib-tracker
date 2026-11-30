@@ -24,6 +24,10 @@ import {
   hasPendingPreferenceChanges,
   markPreferencesDirty,
 } from "@/lib/sync/preferences-cloud-sync";
+import {
+  __resetTrackingChangesForTests,
+  hasUnsyncedTrackingChanges,
+} from "@/lib/sync/tracking-changes";
 import { wipeLocalDeviceData } from "@/lib/wipe-local-data";
 import { customTasbeehStore, readCustomTasbeehBlob } from "@/stores/custom-tasbeeh-store";
 import { applyRemoteDuaFavorites, readDuaFavoritesBlob } from "@/stores/dua-favorites-store";
@@ -31,7 +35,19 @@ import { readDuroodFavoritesBlob } from "@/stores/durood-favorites-store";
 import { readNameFavoritesBlob } from "@/stores/name-favorites-store";
 import { quranStore } from "@/stores/quran-store";
 
-import { __setBlobSyncModuleForTests, readSyncMetadata, runSync } from "./sync-engine";
+import {
+  __setBlobSyncModuleForTests,
+  __setSyncSleepForTests,
+  chunkPushRecords,
+  readSyncMetadata,
+  runSync,
+  SYNC_PULL_PAGE_SIZE,
+  SYNC_PULL_VERSION,
+  SYNC_PUSH_CHUNK_CHARS,
+  SYNC_PUSH_CHUNK_RECORDS,
+  SYNC_RATE_LIMIT_DELAYS_MS,
+  SYNC_RETRY_AFTER_MAX_MS,
+} from "./sync-engine";
 
 // jest.mock is hoisted above the imports by babel-jest, so the endpoints module
 // is mocked before sync-engine (and this file) import it.
@@ -705,7 +721,7 @@ describe("runSync session and store refresh", () => {
   it("pulls with the token persisted by a refresh during push", async () => {
     jest.spyOn(SessionStore, "get").mockResolvedValueOnce({ ...user, accessToken: "rotated" });
     await runSync(user);
-    expect(mockPull).toHaveBeenCalledWith("rotated", undefined);
+    expect(mockPull).toHaveBeenCalledWith("rotated", undefined, { limit: SYNC_PULL_PAGE_SIZE });
   });
 
   it("reloads the Qur'an and tasbeeh stores when they are live", async () => {
@@ -741,6 +757,8 @@ describe("runSync — sync cursors are per account", () => {
     await writeJSON(DB_KEYS.syncMetadata, {
       ...(accountId ? { accountId } : {}),
       privacyCleanup: 1,
+      // A cursor of the current pull version (an older one gets a full pull once).
+      pullVersion: SYNC_PULL_VERSION,
       lastSyncedAt: OLD_CURSOR,
       lastPushedAt: "2999-01-01T00:00:00.000Z",
     });
@@ -766,7 +784,7 @@ describe("runSync — sync cursors are per account", () => {
     await runSync(user);
 
     // Full pull (no `since`) and the old row is offered to the new account.
-    expect(mockPull).toHaveBeenCalledWith("access", undefined);
+    expect(mockPull).toHaveBeenCalledWith("access", undefined, { limit: SYNC_PULL_PAGE_SIZE });
     const pushed = mockPush.mock.calls[0]?.[1] as SyncRecordDto[];
     expect(pushed.some((r) => r.entity === "prayer_logs")).toBe(true);
     expect(await readJSON(DB_KEYS.blobSyncHold, null)).toBeNull();
@@ -785,7 +803,7 @@ describe("runSync — sync cursors are per account", () => {
 
     await runSync(user);
 
-    expect(mockPull).toHaveBeenCalledWith("access", OLD_CURSOR);
+    expect(mockPull).toHaveBeenCalledWith("access", OLD_CURSOR, { limit: SYNC_PULL_PAGE_SIZE });
     expect(mockPush).not.toHaveBeenCalled();
   });
 
@@ -794,7 +812,7 @@ describe("runSync — sync cursors are per account", () => {
 
     await runSync(user);
 
-    expect(mockPull).toHaveBeenCalledWith("access", OLD_CURSOR);
+    expect(mockPull).toHaveBeenCalledWith("access", OLD_CURSOR, { limit: SYNC_PULL_PAGE_SIZE });
     await expect(readSyncMetadata()).resolves.toMatchObject({ accountId: user.userId });
   });
 });
@@ -936,5 +954,709 @@ describe("runSync — D46 private fields never leave the device in plaintext", (
       excusedReason: "hayd",
       notes: "edited elsewhere",
     });
+  });
+});
+
+describe("runSync — pull cursor", () => {
+  const OLD_CURSOR = "2026-07-01T00:00:00.000Z";
+  const PAGE = { limit: SYNC_PULL_PAGE_SIZE };
+
+  const prayerLog = (date: string, updatedAt: string, status = "completed") =>
+    ({
+      entity: "prayer_logs",
+      id: `fajr::${date}`,
+      data: { id: `r-${date}`, prayerId: "fajr", date, status, updatedAt, source: "sync" },
+      updatedAt,
+    }) as SyncRecordDto;
+  const resetMarker = (updatedAt: string) =>
+    ({
+      entity: "data_reset",
+      id: "data_reset",
+      data: { resetAt: updatedAt },
+      updatedAt,
+    }) as unknown as SyncRecordDto;
+
+  /** Metadata as a build from before the server change cursor left it. */
+  async function seedLegacyCursor() {
+    await writeJSON(DB_KEYS.syncMetadata, {
+      accountId: user.userId,
+      privacyCleanup: 1,
+      lastSyncedAt: OLD_CURSOR,
+      lastPushedAt: "2999-01-01T00:00:00.000Z",
+    });
+  }
+
+  async function seedCurrentCursor(extra: Record<string, unknown> = {}) {
+    await writeJSON(DB_KEYS.syncMetadata, {
+      accountId: user.userId,
+      privacyCleanup: 1,
+      pullVersion: SYNC_PULL_VERSION,
+      lastSyncedAt: OLD_CURSOR,
+      lastPushedAt: "2999-01-01T00:00:00.000Z",
+      ...extra,
+    });
+  }
+
+  it("sends the server time of the last pull as `since`, never a local clock", async () => {
+    mockPull.mockResolvedValue(pullResult({ serverTime: "2026-07-04T10:00:00.000Z" }));
+    await runSync(user);
+    expect(mockPull).toHaveBeenLastCalledWith("access", undefined, PAGE);
+
+    mockPull.mockResolvedValue(pullResult({ serverTime: "2026-07-04T11:00:00.000Z" }));
+    await runSync(user);
+
+    expect(mockPull).toHaveBeenLastCalledWith("access", "2026-07-04T10:00:00.000Z", PAGE);
+    await expect(readSyncMetadata()).resolves.toMatchObject({
+      lastSyncedAt: "2026-07-04T11:00:00.000Z",
+      pullVersion: SYNC_PULL_VERSION,
+    });
+  });
+
+  it("does one full pull for a cursor written before the server change cursor", async () => {
+    await seedLegacyCursor();
+    // A log edited offline before OLD_CURSOR and pushed after it: the old
+    // `updatedAt > since` filter never delivered it to this device.
+    mockPull.mockResolvedValue(
+      pullResult({
+        changes: [prayerLog("2026-06-20", "2026-06-20T05:10:00.000Z")],
+        serverTime: "2026-07-05T00:00:00.000Z",
+      }),
+    );
+
+    await runSync(user);
+
+    expect(mockPull).toHaveBeenCalledTimes(1);
+    expect(mockPull).toHaveBeenCalledWith("access", undefined, PAGE);
+    await expect(PrayerRepository.getLog("fajr", "2026-06-20")).resolves.toMatchObject({
+      status: "completed",
+    });
+
+    // Once: the next sync is a normal delta pull from the new cursor.
+    mockPull.mockResolvedValue(pullResult({ serverTime: "2026-07-05T01:00:00.000Z" }));
+    await runSync(user);
+    expect(mockPull).toHaveBeenLastCalledWith("access", "2026-07-05T00:00:00.000Z", PAGE);
+  });
+
+  it("keeps the old cursor when the one-time full pull fails, and retries it", async () => {
+    await seedLegacyCursor();
+    mockPull.mockRejectedValueOnce(new Error("network down"));
+
+    await expect(runSync(user)).rejects.toThrow("network down");
+    await expect(readSyncMetadata()).resolves.toMatchObject({ lastSyncedAt: OLD_CURSOR });
+    await expect(readSyncMetadata()).resolves.not.toHaveProperty("pullVersion");
+
+    await runSync(user);
+    expect(mockPull).toHaveBeenLastCalledWith("access", undefined, PAGE);
+  });
+
+  it("re-applying a full pull changes nothing (the merge is idempotent)", async () => {
+    await PrayerRepository.upsertLog({
+      id: "local-newer",
+      prayerId: "fajr",
+      date: "2026-06-21",
+      status: "completed",
+      updatedAt: "2026-06-25T00:00:00.000Z",
+      source: "manual",
+    });
+    await writeJSON(DB_KEYS.fasting, { "2026-03-01": "fasted" });
+    const changes: SyncRecordDto[] = [
+      prayerLog("2026-06-20", "2026-06-20T05:10:00.000Z"),
+      // Older than the local log of that day: local wins.
+      prayerLog("2026-06-21", "2026-06-21T05:00:00.000Z", "missed"),
+      // A deletion older than the local log of that day: local wins too.
+      {
+        entity: "prayer_logs",
+        id: "fajr::2026-06-21",
+        data: { prayerId: "fajr", date: "2026-06-21" },
+        updatedAt: "2026-06-22T00:00:00.000Z",
+        deletedAt: "2026-06-22T00:00:00.000Z",
+      },
+      {
+        entity: "qaza_entries",
+        id: "asr",
+        data: { remaining: 3, completed: 1 },
+        updatedAt: "2026-06-20T00:00:00.000Z",
+      },
+      {
+        entity: "fasting",
+        id: "fasting",
+        data: { value: { "2026-03-02": "missed" } },
+        updatedAt: "2026-06-20T00:00:00.000Z",
+      },
+      {
+        entity: "dua_favorites",
+        id: "dua_favorites",
+        data: { order: ["d1"] },
+        updatedAt: "2026-06-20T00:00:00.000Z",
+      },
+    ];
+    mockPull.mockResolvedValue(pullResult({ changes }));
+
+    async function snapshot() {
+      return {
+        logs: (await PrayerRepository.getAll()).sort((a, b) => a.date.localeCompare(b.date)),
+        qaza: await QazaRepository.getCounter("asr"),
+        fasting: await readJSON(DB_KEYS.fasting, null),
+        duaFavorites: await readDuaFavoritesBlob(),
+        tombstones: await TombstoneRepository.getAll(),
+      };
+    }
+
+    await runSync(user);
+    const first = await snapshot();
+    // A second full pull of the same records (the one-time re-pull of a device
+    // that already had them all).
+    await writeJSON(DB_KEYS.syncMetadata, {
+      ...(await readSyncMetadata()),
+      pullVersion: undefined,
+    });
+    await runSync(user);
+
+    expect(mockPull).toHaveBeenLastCalledWith("access", undefined, PAGE);
+    expect(await snapshot()).toEqual(first);
+    expect(first.logs.map((log) => [log.date, log.status])).toEqual([
+      ["2026-06-20", "completed"],
+      ["2026-06-21", "completed"],
+    ]);
+    expect(first.fasting).toEqual({ "2026-03-01": "fasted", "2026-03-02": "missed" });
+    // Applying remote records never queues deletions to push back.
+    expect(first.tombstones).toEqual([]);
+  });
+
+  it("keeps a local log written after a pulled deletion of it", async () => {
+    await PrayerRepository.upsertLog({
+      id: "relogged",
+      prayerId: "asr",
+      date: "2026-07-03",
+      status: "completed",
+      updatedAt: "2026-07-03T12:00:00.000Z",
+      source: "manual",
+    });
+    mockPull.mockResolvedValue(
+      pullResult({
+        changes: [
+          {
+            entity: "prayer_logs",
+            id: "asr::2026-07-03",
+            data: { prayerId: "asr", date: "2026-07-03" },
+            updatedAt: "2026-07-03T11:00:00.000Z",
+            deletedAt: "2026-07-03T11:00:00.000Z",
+          },
+        ],
+      }),
+    );
+
+    await runSync(user);
+
+    await expect(PrayerRepository.getLog("asr", "2026-07-03")).resolves.toMatchObject({
+      id: "relogged",
+    });
+  });
+
+  describe("reset marker", () => {
+    it("does not wipe again for a reset from before the old cursor during the full pull", async () => {
+      await seedLegacyCursor();
+      await PrayerRepository.upsertLog({
+        id: "mine",
+        prayerId: "isha",
+        date: "2026-07-02",
+        status: "completed",
+        updatedAt: "2026-07-02T19:00:00.000Z",
+        source: "manual",
+      });
+      mockPull.mockResolvedValue(
+        pullResult({
+          changes: [
+            // Reset on 2026-06-15, before OLD_CURSOR: this device handled it then.
+            resetMarker("2026-06-15T00:00:00.000Z"),
+            // Superseded by that reset: must stay dead.
+            prayerLog("2026-06-10", "2026-06-10T05:00:00.000Z"),
+            // Written after the reset: applies.
+            prayerLog("2026-06-20", "2026-06-20T05:00:00.000Z"),
+          ],
+        }),
+      );
+
+      await runSync(user);
+
+      expect(mockWipeLocalDeviceData).not.toHaveBeenCalled();
+      await expect(PrayerRepository.getLog("isha", "2026-07-02")).resolves.toBeDefined();
+      await expect(PrayerRepository.getLog("fajr", "2026-06-10")).resolves.toBeUndefined();
+      await expect(PrayerRepository.getLog("fajr", "2026-06-20")).resolves.toBeDefined();
+      await expect(readSyncMetadata()).resolves.toMatchObject({
+        lastResetAt: "2026-06-15T00:00:00.000Z",
+      });
+    });
+
+    it("still wipes for a reset newer than the old cursor during the full pull", async () => {
+      await seedLegacyCursor();
+      mockPull.mockResolvedValue(
+        pullResult({ changes: [resetMarker("2026-07-02T00:00:00.000Z")] }),
+      );
+
+      await runSync(user);
+
+      expect(mockWipeLocalDeviceData).toHaveBeenCalledTimes(1);
+      await expect(readSyncMetadata()).resolves.toMatchObject({
+        lastResetAt: "2026-07-02T00:00:00.000Z",
+      });
+    });
+
+    it("wipes once when the server sends the same marker again (overlap)", async () => {
+      await seedCurrentCursor();
+      const marker = resetMarker("2026-07-03T00:00:00.000Z");
+      mockPull.mockResolvedValue(pullResult({ changes: [marker] }));
+
+      await runSync(user);
+      expect(mockWipeLocalDeviceData).toHaveBeenCalledTimes(1);
+
+      // The next pull is inside the server's overlap: the marker comes again,
+      // along with a tombstone it superseded and a record written after it.
+      await PrayerRepository.upsertLog({
+        id: "after-reset",
+        prayerId: "fajr",
+        date: "2026-07-04",
+        status: "completed",
+        updatedAt: "2026-07-04T05:00:00.000Z",
+        source: "manual",
+      });
+      mockPull.mockResolvedValue(
+        pullResult({
+          changes: [
+            marker,
+            {
+              entity: "fasting",
+              id: "fasting",
+              data: {},
+              updatedAt: marker.updatedAt,
+              deletedAt: marker.updatedAt,
+            },
+          ],
+        }),
+      );
+      await writeJSON(DB_KEYS.fasting, { "2026-07-04": "fasted" });
+
+      await runSync(user);
+
+      expect(mockWipeLocalDeviceData).toHaveBeenCalledTimes(1);
+      await expect(PrayerRepository.getLog("fajr", "2026-07-04")).resolves.toBeDefined();
+      await expect(readJSON(DB_KEYS.fasting, null)).resolves.toEqual({ "2026-07-04": "fasted" });
+    });
+
+    it("wipes again for a newer reset", async () => {
+      await seedCurrentCursor({ lastResetAt: "2026-07-03T00:00:00.000Z" });
+      mockPull.mockResolvedValue(
+        pullResult({ changes: [resetMarker("2026-07-05T00:00:00.000Z")] }),
+      );
+
+      await runSync(user);
+
+      expect(mockWipeLocalDeviceData).toHaveBeenCalledTimes(1);
+      await expect(readSyncMetadata()).resolves.toMatchObject({
+        lastResetAt: "2026-07-05T00:00:00.000Z",
+      });
+    });
+  });
+
+  describe("paging", () => {
+    it("pulls every page, then stores the pull's server time", async () => {
+      await seedCurrentCursor();
+      mockPull
+        .mockResolvedValueOnce(
+          pullResult({
+            changes: [prayerLog("2026-07-01", "2026-07-01T05:00:00.000Z")],
+            serverTime: "2026-07-06T00:00:00.000Z",
+            nextCursor: "c1",
+          }),
+        )
+        .mockResolvedValueOnce(
+          pullResult({
+            changes: [prayerLog("2026-07-02", "2026-07-02T05:00:00.000Z")],
+            serverTime: "2026-07-06T00:00:00.000Z",
+            nextCursor: "c2",
+          }),
+        )
+        .mockResolvedValueOnce(
+          pullResult({
+            changes: [prayerLog("2026-07-03", "2026-07-03T05:00:00.000Z")],
+            serverTime: "2026-07-06T00:00:00.000Z",
+          }),
+        );
+
+      const result = await runSync(user);
+
+      expect(mockPull.mock.calls).toEqual([
+        ["access", OLD_CURSOR, PAGE],
+        ["access", undefined, { ...PAGE, cursor: "c1" }],
+        ["access", undefined, { ...PAGE, cursor: "c2" }],
+      ]);
+      expect(result).toMatchObject({ status: "ok", pulled: 3 });
+      expect(await PrayerRepository.getAll()).toHaveLength(3);
+      await expect(readSyncMetadata()).resolves.toMatchObject({
+        lastSyncedAt: "2026-07-06T00:00:00.000Z",
+        lastPulled: 3,
+      });
+    });
+
+    it("applies a reset marker across pages: records it supersedes on an earlier page are dropped", async () => {
+      await seedCurrentCursor();
+      mockPull
+        .mockResolvedValueOnce(
+          pullResult({
+            changes: [
+              prayerLog("2026-07-01", "2026-07-01T05:00:00.000Z"),
+              prayerLog("2026-07-05", "2026-07-05T05:00:00.000Z"),
+            ],
+            nextCursor: "c1",
+          }),
+        )
+        .mockResolvedValueOnce(pullResult({ changes: [resetMarker("2026-07-04T00:00:00.000Z")] }));
+
+      await runSync(user);
+
+      expect(mockWipeLocalDeviceData).toHaveBeenCalledTimes(1);
+      const logs = await PrayerRepository.getAll();
+      expect(logs.map((log) => log.date)).toEqual(["2026-07-05"]);
+    });
+
+    it("does not advance the cursor or apply anything when a later page fails", async () => {
+      await seedCurrentCursor();
+      mockPull
+        .mockResolvedValueOnce(
+          pullResult({
+            changes: [prayerLog("2026-07-01", "2026-07-01T05:00:00.000Z")],
+            serverTime: "2026-07-06T00:00:00.000Z",
+            nextCursor: "c1",
+          }),
+        )
+        .mockRejectedValueOnce(new Error("network down"));
+
+      await expect(runSync(user)).rejects.toThrow("network down");
+
+      await expect(readSyncMetadata()).resolves.toMatchObject({ lastSyncedAt: OLD_CURSOR });
+      expect(await PrayerRepository.getAll()).toHaveLength(0);
+    });
+  });
+});
+
+describe("runSync — chunked push", () => {
+  async function seedLogs(count: number) {
+    for (let index = 0; index < count; index += 1) {
+      const day = new Date(Date.UTC(2020, 0, 1 + index)).toISOString().slice(0, 10);
+      await PrayerRepository.upsertLog({
+        id: `p${index}`,
+        prayerId: "fajr",
+        date: day,
+        status: "completed",
+        updatedAt: "2026-07-03T05:00:00.000Z",
+        source: "manual",
+      });
+    }
+  }
+
+  it("splits a large first push into requests the API accepts and adds the results up", async () => {
+    await seedLogs(SYNC_PUSH_CHUNK_RECORDS * 2 + 50);
+    const conflict = {
+      entity: "qaza_entries",
+      id: "fajr",
+      data: { prayerId: "fajr", remaining: 1, completed: 0 },
+      updatedAt: new Date(Date.now() + 60_000).toISOString(),
+    } as SyncRecordDto;
+    mockPush.mockImplementation(async (_token, records) =>
+      pushResult({
+        accepted: records.length,
+        conflicts: mockPush.mock.calls.length === 2 ? [conflict] : [],
+      }),
+    );
+
+    const result = await runSync(user);
+
+    const sizes = mockPush.mock.calls.map((call) => (call[1] as SyncRecordDto[]).length);
+    expect(sizes).toEqual([SYNC_PUSH_CHUNK_RECORDS, SYNC_PUSH_CHUNK_RECORDS, 50]);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(500);
+    const ids = mockPush.mock.calls.flatMap((call) =>
+      (call[1] as SyncRecordDto[]).map((r) => r.id),
+    );
+    expect(new Set(ids).size).toBe(SYNC_PUSH_CHUNK_RECORDS * 2 + 50);
+    expect(result).toMatchObject({
+      status: "ok",
+      pushed: SYNC_PUSH_CHUNK_RECORDS * 2 + 50,
+      conflicts: 1,
+    });
+    // The conflict from the middle chunk was applied.
+    expect((await QazaRepository.getCounter("fajr")).remaining).toBe(1);
+  });
+
+  it("keeps the push watermark when a later chunk fails, so everything is sent again", async () => {
+    await seedLogs(SYNC_PUSH_CHUNK_RECORDS + 1);
+    mockPush
+      .mockResolvedValueOnce(pushResult({ accepted: SYNC_PUSH_CHUNK_RECORDS }))
+      .mockRejectedValueOnce(new Error("429"));
+
+    await expect(runSync(user)).rejects.toThrow("429");
+    expect(mockPull).not.toHaveBeenCalled();
+    await expect(readSyncMetadata()).resolves.not.toHaveProperty("lastPushedAt");
+
+    mockPush.mockReset();
+    mockPush.mockResolvedValue(pushResult());
+    await runSync(user);
+    const resent = mockPush.mock.calls.flatMap((call) => call[1] as SyncRecordDto[]);
+    expect(resent).toHaveLength(SYNC_PUSH_CHUNK_RECORDS + 1);
+  });
+
+  it("uses the token persisted by a refresh for the chunks after the first", async () => {
+    await seedLogs(SYNC_PUSH_CHUNK_RECORDS + 1);
+    const get = jest
+      .spyOn(SessionStore, "get")
+      .mockResolvedValue({ ...user, accessToken: "rotated" });
+
+    await runSync(user);
+    get.mockRestore();
+
+    expect(mockPush.mock.calls.map((call) => call[0])).toEqual(["access", "rotated"]);
+  });
+
+  describe("chunkPushRecords", () => {
+    const record = (id: string, size: number) =>
+      ({
+        entity: "fasting",
+        id,
+        data: { value: "x".repeat(size) },
+        updatedAt: "2026-07-03T05:00:00.000Z",
+      }) as SyncRecordDto;
+
+    it("returns no chunk for no records", () => {
+      expect(chunkPushRecords([])).toEqual([]);
+    });
+
+    it("keeps request order and never exceeds the record count", () => {
+      const records = Array.from({ length: SYNC_PUSH_CHUNK_RECORDS + 3 }, (_, i) =>
+        record(`r${i}`, 1),
+      );
+      const chunks = chunkPushRecords(records);
+      expect(chunks.map((chunk) => chunk.length)).toEqual([SYNC_PUSH_CHUNK_RECORDS, 3]);
+      expect(chunks.flat()).toEqual(records);
+    });
+
+    it("cuts a chunk before it outgrows the request body", () => {
+      const big = Math.floor(SYNC_PUSH_CHUNK_CHARS / 2);
+      const chunks = chunkPushRecords([record("a", big), record("b", big), record("c", 10)]);
+      expect(chunks.map((chunk) => chunk.map((r) => r.id))).toEqual([["a"], ["b", "c"]]);
+      for (const chunk of chunks) {
+        expect(JSON.stringify(chunk).length).toBeLessThanOrEqual(SYNC_PUSH_CHUNK_CHARS + 2);
+      }
+    });
+
+    it("sends a record larger than the budget on its own", () => {
+      const chunks = chunkPushRecords([
+        record("small", 10),
+        record("huge", SYNC_PUSH_CHUNK_CHARS + 1),
+        record("tail", 10),
+      ]);
+      expect(chunks.map((chunk) => chunk.map((r) => r.id))).toEqual([
+        ["small"],
+        ["huge"],
+        ["tail"],
+      ]);
+    });
+  });
+});
+
+describe("runSync — server rate limit (429)", () => {
+  const tooMany = (retryAfterMs?: number) =>
+    Object.assign(new Error("Too many sync requests"), { status: 429, retryAfterMs });
+  let waits: number[];
+
+  beforeEach(() => {
+    waits = [];
+    __setSyncSleepForTests(async (ms) => {
+      waits.push(ms);
+    });
+  });
+
+  afterEach(() => __setSyncSleepForTests(null));
+
+  it("waits and repeats a pull the server rate-limited", async () => {
+    mockPull
+      .mockRejectedValueOnce(tooMany())
+      .mockRejectedValueOnce(tooMany())
+      .mockResolvedValueOnce(pullResult({ serverTime: "2026-07-06T00:00:00.000Z" }));
+
+    const result = await runSync(user);
+
+    expect(result.status).toBe("ok");
+    expect(mockPull).toHaveBeenCalledTimes(3);
+    expect(waits).toEqual(SYNC_RATE_LIMIT_DELAYS_MS.slice(0, 2));
+    await expect(readSyncMetadata()).resolves.toMatchObject({
+      lastSyncedAt: "2026-07-06T00:00:00.000Z",
+    });
+  });
+
+  it("waits as long as the server's Retry-After says", async () => {
+    mockPull.mockRejectedValueOnce(tooMany(7_000)).mockResolvedValueOnce(pullResult());
+
+    await runSync(user);
+
+    expect(waits).toEqual([7_000]);
+  });
+
+  it("repeats a rate-limited push chunk instead of sending the whole delta again", async () => {
+    await QazaRepository.setCounter("fajr", 1, 0);
+    mockPush
+      .mockRejectedValueOnce(tooMany(1_000))
+      .mockResolvedValueOnce(pushResult({ accepted: 1 }));
+
+    const result = await runSync(user);
+
+    expect(result).toMatchObject({ status: "ok", pushed: 1 });
+    expect(mockPush).toHaveBeenCalledTimes(2);
+    expect(mockPush.mock.calls[1]?.[1]).toEqual(mockPush.mock.calls[0]?.[1]);
+    expect(waits).toEqual([1_000]);
+  });
+
+  it("gives up after the last wait and leaves the cursor alone", async () => {
+    mockPull.mockRejectedValue(tooMany());
+
+    await expect(runSync(user)).rejects.toMatchObject({ status: 429 });
+
+    expect(mockPull).toHaveBeenCalledTimes(SYNC_RATE_LIMIT_DELAYS_MS.length + 1);
+    expect(waits).toEqual([...SYNC_RATE_LIMIT_DELAYS_MS]);
+    await expect(readSyncMetadata()).resolves.not.toHaveProperty("lastSyncedAt");
+  });
+
+  it("does not sit out a Retry-After longer than a sync should take", async () => {
+    mockPull.mockRejectedValue(tooMany(SYNC_RETRY_AFTER_MAX_MS + 1));
+
+    await expect(runSync(user)).rejects.toMatchObject({ status: 429 });
+
+    expect(mockPull).toHaveBeenCalledTimes(1);
+    expect(waits).toEqual([]);
+  });
+
+  it("does not repeat other failures", async () => {
+    mockPull.mockRejectedValue(Object.assign(new Error("boom"), { status: 500 }));
+    await expect(runSync(user)).rejects.toThrow("boom");
+    expect(mockPull).toHaveBeenCalledTimes(1);
+    expect(waits).toEqual([]);
+  });
+});
+
+describe("runSync — an API from before paged pulls", () => {
+  const OLD_CURSOR = "2026-07-01T00:00:00.000Z";
+  const unknownLimit = () =>
+    Object.assign(new Error("property limit should not exist"), { status: 400 });
+
+  it("falls back to one unpaged pull with the cursor an older build would send", async () => {
+    await writeJSON(DB_KEYS.syncMetadata, {
+      accountId: user.userId,
+      privacyCleanup: 1,
+      lastSyncedAt: OLD_CURSOR,
+      lastPushedAt: "2999-01-01T00:00:00.000Z",
+    });
+    mockPull.mockRejectedValueOnce(unknownLimit()).mockResolvedValueOnce(
+      pullResult({
+        changes: [
+          {
+            entity: "qaza_entries",
+            id: "asr",
+            data: { remaining: 3, completed: 1 },
+            updatedAt: "2026-07-02T00:00:00.000Z",
+          },
+        ],
+        serverTime: "2026-07-06T00:00:00.000Z",
+      }),
+    );
+
+    const result = await runSync(user);
+
+    expect(result).toMatchObject({ status: "ok", pulled: 1 });
+    expect(mockPull.mock.calls).toEqual([
+      ["access", undefined, { limit: SYNC_PULL_PAGE_SIZE }],
+      ["access", OLD_CURSOR],
+    ]);
+    expect((await QazaRepository.getCounter("asr")).remaining).toBe(3);
+    // The cursor moves on, but the one-time full pull is still owed to the updated API.
+    const meta = await readSyncMetadata();
+    expect(meta.lastSyncedAt).toBe("2026-07-06T00:00:00.000Z");
+    expect(meta.pullVersion).toBeUndefined();
+
+    mockPull.mockResolvedValue(pullResult({ serverTime: "2026-07-07T00:00:00.000Z" }));
+    await runSync(user);
+    expect(mockPull).toHaveBeenLastCalledWith("access", undefined, { limit: SYNC_PULL_PAGE_SIZE });
+    await expect(readSyncMetadata()).resolves.toMatchObject({ pullVersion: SYNC_PULL_VERSION });
+  });
+
+  it("falls back only once: a second 400 is the sync's error", async () => {
+    mockPull.mockRejectedValue(unknownLimit());
+    await expect(runSync(user)).rejects.toMatchObject({ status: 400 });
+    expect(mockPull).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not fall back in the middle of a paged pull", async () => {
+    mockPull
+      .mockResolvedValueOnce(pullResult({ nextCursor: "c1" }))
+      .mockRejectedValueOnce(unknownLimit());
+    await expect(runSync(user)).rejects.toMatchObject({ status: 400 });
+    expect(mockPull).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("runSync — sync's own writes vs local edits (MOB-Q-20)", () => {
+  const pulledLog: SyncRecordDto = {
+    entity: "prayer_logs",
+    id: "dhuhr::2026-07-03",
+    data: {
+      id: "x",
+      prayerId: "dhuhr",
+      date: "2026-07-03",
+      status: "completed",
+      updatedAt: "2026-07-03T13:00:00.000Z",
+      source: "sync",
+    },
+    updatedAt: "2026-07-03T13:00:00.000Z",
+  };
+
+  beforeEach(() => __resetTrackingChangesForTests());
+  afterEach(() => jest.restoreAllMocks());
+
+  it("applying pulled records does not ask for another sync", async () => {
+    mockPull.mockResolvedValue(
+      pullResult({
+        changes: [
+          pulledLog,
+          {
+            entity: "fasting",
+            id: "fasting",
+            data: { value: { "2026-03-10": "fasted" } },
+            updatedAt: "2026-07-04T00:00:00.000Z",
+          },
+          {
+            entity: "dua_favorites",
+            id: "dua_favorites",
+            data: { order: ["d1"] },
+            updatedAt: "2026-07-04T00:00:00.000Z",
+          },
+        ],
+      }),
+    );
+
+    await runSync(user);
+
+    expect(await PrayerRepository.getLog("dhuhr", "2026-07-03")).toBeDefined();
+    expect(hasUnsyncedTrackingChanges()).toBe(false);
+  });
+
+  it("an unrelated edit made while pulled records are applied still asks for a push", async () => {
+    mockPull.mockResolvedValue(pullResult({ changes: [pulledLog] }));
+    const applyRemoteLog = PrayerRepository.applyRemoteLog.bind(PrayerRepository);
+    jest.spyOn(PrayerRepository, "applyRemoteLog").mockImplementation(async (log) => {
+      // The user marks a fasting day while the Salah log is being applied.
+      await writeJSON(DB_KEYS.fasting, { "2026-03-11": "fasted" });
+      await applyRemoteLog(log);
+    });
+
+    await runSync(user);
+
+    expect(hasUnsyncedTrackingChanges()).toBe(true);
   });
 });

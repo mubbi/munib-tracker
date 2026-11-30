@@ -136,7 +136,7 @@ describe("schedule and plans", () => {
 });
 
 describe("roza", () => {
-  it("setRoza rounds counts and stamps a time unless one is supplied", async () => {
+  it("setRoza rounds counts and always stamps the time of the set (D78)", async () => {
     const local = await QazaRepository.setRoza({ remaining: 2.6, completed: -1 });
     expect(local).toMatchObject({ remaining: 3, completed: 0, updatedAt: expect.any(String) });
     const remote = await QazaRepository.setRoza({
@@ -144,7 +144,11 @@ describe("roza", () => {
       completed: 1,
       updatedAt: "2026-01-01T00:00:00.000Z",
     });
-    expect(remote.updatedAt).toBe("2026-01-01T00:00:00.000Z");
+    // A set is an operation made now. A timestamp the caller passes back (the
+    // undo of an edit re-sends the old record) must not make it lose to the edit.
+    expect(remote).toMatchObject({ remaining: 1, completed: 1 });
+    expect(remote.updatedAt).not.toBe("2026-01-01T00:00:00.000Z");
+    expect((remote.updatedAt ?? "") > (local.updatedAt ?? "")).toBe(true);
   });
 
   it("performRoza moves at most the remaining days", async () => {

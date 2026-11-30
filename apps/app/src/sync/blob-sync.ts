@@ -10,7 +10,8 @@ import {
 import { coarsenCoordinate, coarsenLocation } from "@munib-tracker/shared/validators/private-sync";
 
 import { DB_KEYS } from "@/db/keys";
-import { readJSON, withKeyLock, writeJSON } from "@/db/store";
+import { QazaRepository } from "@/db/repositories/qaza-repository";
+import { localWriteCount, readJSON, setWriteRebase, withKeyLock, writeJSON } from "@/db/store";
 import { mergeDhulHijjah } from "@/lib/dhul-hijjah";
 import { DEFAULT_LOCATION, type StoredLocation } from "@/lib/location";
 import { DEFAULT_CALCULATION_METHOD, DEFAULT_MADHAB } from "@/lib/prayer-times";
@@ -63,6 +64,18 @@ import {
   readBlobHold,
   setBlobHold,
 } from "@/sync/blob-hold";
+import {
+  fingerprint,
+  type ItemDepth,
+  type ItemState,
+  mergeItems,
+  parseItemMeta,
+  rebaseValue,
+  refreshItemState,
+  stableStringify,
+  toItemMeta,
+} from "@/sync/blob-items";
+import { isEmptyQazaOpLog, mergeQazaOpLogs } from "@/sync/qaza-ops";
 
 /**
  * Generic cloud sync for the many small "blob" userData entities that carry no
@@ -179,6 +192,7 @@ function isPristineLocation(value: unknown): boolean {
     (loc.method ?? DEFAULT_CALCULATION_METHOD) === DEFAULT_CALCULATION_METHOD &&
     (loc.madhab ?? DEFAULT_MADHAB) === DEFAULT_MADHAB &&
     loc.highLatitudeRule == null &&
+    loc.polarMethod == null &&
     !hasAdjustments
   );
 }
@@ -307,6 +321,15 @@ export const BLOB_ENTITIES: BlobEntity[] = [
   { entity: "quran_prefs", storageKey: DB_KEYS.quranPrefs, reload: reloadIfReady(quranStore) },
   { entity: "hadith_prefs", storageKey: DB_KEYS.hadithPrefs, reload: reloadIfReady(hadithStore) },
   { entity: "quran_reading_progress", storageKey: DB_KEYS.quranReadingProgress, reload: noop },
+  // D78: operation log of the Qaza + fasting-debt counters. Merged as a union of
+  // operations; the counters are then re-derived from it on this device.
+  {
+    entity: "qaza_ops",
+    storageKey: DB_KEYS.qazaOps,
+    reload: () => QazaRepository.syncCountersFromLog().then(refreshTracker),
+    merge: mergeQazaOpLogs,
+    isPristine: isEmptyQazaOpLog,
+  },
   { entity: "qaza_schedule", storageKey: DB_KEYS.qazaSchedule, reload: refreshTracker },
   { entity: "qaza_daily_progress", storageKey: DB_KEYS.qazaDailyProgress, reload: refreshTracker },
   // Legacy per-date plans — `getSchedule()` falls back to them, so they still
@@ -424,27 +447,68 @@ export function isBlobEntity(entity: string): boolean {
   return BLOB_BY_ENTITY.has(entity);
 }
 
-/** Per-entity content fingerprint + the timestamp that content was last established. */
-type BlobSyncState = Record<string, { hash: string; updatedAt: string }>;
+/**
+ * Per-entity content fingerprint + the timestamp that content was last
+ * established. Item-merged entities also keep when each item last changed.
+ */
+type BlobSyncState = Record<string, { hash: string; updatedAt: string; items?: ItemState }>;
 
-/** Deterministic serialization: object keys are sorted so key order can't change the hash. */
-function stableStringify(value: unknown): string {
-  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
-  const obj = value as Record<string, unknown>;
-  const keys = Object.keys(obj).sort();
-  return `{${keys.map((k) => `${JSON.stringify(k)}:${stableStringify(obj[k])}`).join(",")}}`;
+/**
+ * Merged values sync has written that a store has not reloaded yet, with the
+ * value from before the merge (`base`, what such a store still holds). Until
+ * the reload, a store saving its copy would erase the merged data, so its write
+ * is rebased onto `theirs` instead (MOB-Q-7, see `setWriteRebase`).
+ */
+const pendingRebases = new Map<string, { base: unknown; theirs: unknown; writes: number }>();
+
+/**
+ * Stores a value merged by sync under `e.storageKey`. Call it in the same tick
+ * as the {@link localWriteCount} check, so no local write can land in between.
+ */
+function writeFromSync(e: BlobEntity, base: unknown, value: unknown): Promise<void> {
+  // Vault values are ciphertext envelopes: nothing in them can be merged by key.
+  if (!e.gate) {
+    const pending = pendingRebases.get(e.storageKey);
+    if (pending) {
+      pending.theirs = value;
+      pending.writes += 1;
+    } else {
+      const entry = { base, theirs: value, writes: 1 };
+      pendingRebases.set(e.storageKey, entry);
+      setWriteRebase(e.storageKey, (mine) => {
+        entry.theirs = rebaseValue(entry.base, mine, entry.theirs);
+        return entry.theirs;
+      });
+    }
+  }
+  return writeJSON(e.storageKey, value, { fromSync: true });
 }
 
-/** FNV-1a (32-bit) of the canonical string, plus its length — ample for change detection. */
-function fingerprint(value: unknown): string {
-  const str = stableStringify(value);
-  let h = 0x811c9dc5;
-  for (let i = 0; i < str.length; i += 1) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
+/**
+ * Reloads `e`'s store from disk, then lets it write normally again. Repeated
+ * when sync or the store wrote the key while the reload was reading it, since
+ * the store would then hold the older value.
+ */
+async function reloadEntity(e: BlobEntity): Promise<void> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const pending = pendingRebases.get(e.storageKey);
+    const syncWrites = pending?.writes;
+    const localWrites = localWriteCount(e.storageKey);
+    await e.reload();
+    const settled =
+      pendingRebases.get(e.storageKey) === pending &&
+      pending?.writes === syncWrites &&
+      localWriteCount(e.storageKey) === localWrites;
+    if (settled) break;
   }
-  return `${(h >>> 0).toString(16)}:${str.length}`;
+  pendingRebases.delete(e.storageKey);
+  setWriteRebase(e.storageKey, null);
+}
+
+/** Jest-only: forget merges that no test reloaded. */
+export function __resetBlobRebasesForTests(): void {
+  for (const key of pendingRebases.keys()) setWriteRebase(key, null);
+  pendingRebases.clear();
 }
 
 /** A value with no user content — the pristine/untouched state for every blob entity. */
@@ -500,20 +564,29 @@ export async function buildBlobRecords(nowIso: string): Promise<SyncRecordDto[]>
       skippedEntities.delete(e.entity);
 
       const pushValue = e.toPushValue ? e.toPushValue(value) : value;
-      const hash = fingerprint(pushValue);
+      // Item-merged entities: note which items changed since the last look and
+      // send those times along (`itemMeta`), so removals can be merged.
+      const depth = ITEM_MERGE_DEPTH.get(e.entity);
+      const items = depth
+        ? refreshItemState(tracked?.items, value, depth, nowIso, tracked?.updatedAt ?? nowIso)
+        : null;
+      const data: Record<string, unknown> = items
+        ? { value: pushValue, itemMeta: toItemMeta(items) }
+        : { value: pushValue };
+      const hash = fingerprint(items ? data : pushValue);
       let updatedAt: string;
       if (tracked && tracked.hash === hash) {
         updatedAt = tracked.updatedAt;
       } else {
         updatedAt = nowIso;
-        state[e.entity] = { hash, updatedAt };
+        state[e.entity] = items ? { hash, updatedAt, items } : { hash, updatedAt };
         mutated = true;
       }
 
       records.push({
         entity: e.entity as SyncRecordDto["entity"],
         id: e.entity,
-        data: { value: pushValue },
+        data,
         updatedAt,
       });
     }
@@ -554,12 +627,14 @@ export async function applyRemoteBlob(
   return withKeyLock(DB_KEYS.blobSyncState, async () => {
     const state = await readJSON<BlobSyncState>(DB_KEYS.blobSyncState, {});
     const tracked = state[entity];
-    const unionMerge = UNION_MERGE_ENTITIES.has(entity) || !!e.merge;
+    const depth = ITEM_MERGE_DEPTH.get(entity);
+    const unionMerge = depth !== undefined || !!e.merge;
 
     // Pure LWW blobs: keep local when it is the same age or newer.
     if (!unionMerge && tracked && updatedAt && tracked.updatedAt >= updatedAt) return false;
 
     const remoteValue = "value" in data ? data.value : null;
+    const remoteMeta = depth ? parseItemMeta(data) : null;
 
     // For union-merge, advance watermark to the newer of local/remote.
     const nextUpdatedAt =
@@ -571,31 +646,60 @@ export async function applyRemoteBlob(
 
     const outcome = await withKeyLock(e.storageKey, async () => {
       for (let attempt = 0; ; attempt += 1) {
-        const localValue =
-          unionMerge || e.fromRemote ? await readJSON<unknown>(e.storageKey, null) : null;
+        const writesBefore = localWriteCount(e.storageKey);
+        const localValue = await readJSON<unknown>(e.storageKey, null);
         let value: unknown = e.fromRemote ? e.fromRemote(localValue, remoteValue) : remoteValue;
         let held: HeldMerge | null = null;
-        if (unionMerge) {
+        let items: ItemState | null = null;
+        if (depth) {
+          // Per-item merge: first note what changed locally since the last look.
+          const nowIso = new Date().toISOString();
+          items = refreshItemState(
+            tracked?.items,
+            localValue,
+            depth,
+            nowIso,
+            tracked?.updatedAt ?? nowIso,
+          );
+          const merged =
+            items &&
+            mergeItems({
+              local: localValue,
+              state: items,
+              remote: remoteValue,
+              remoteMeta,
+              remoteUpdatedAt: updatedAt,
+              depth,
+              nowIso,
+            });
+          value = merged ? merged.value : mergeUnion(localValue, remoteValue);
+          items = merged ? merged.state : null;
+        } else if (e.merge) {
           const merged = await runMerge(e, localValue, remoteValue);
           if (isHeldMerge(merged)) held = merged;
           value = isHeldMerge(merged) ? merged.value : merged;
-          // A writer that skipped the key lock changed the value mid-merge: redo it.
-          const now = await readJSON<unknown>(e.storageKey, null);
-          if (attempt < 2 && fingerprint(now) !== fingerprint(localValue)) continue;
         }
-        // Fingerprint the pushed form, so a kept exact location isn't re-pushed.
-        const hash = fingerprint(e.toPushValue ? e.toPushValue(value) : value);
+        // A local write landed since the read (a store saving without the key
+        // lock): redo the merge on top of it. From this check to the write
+        // below nothing is awaited, so no further write can slip in.
+        if (attempt < 2 && localWriteCount(e.storageKey) !== writesBefore) continue;
+
+        const changed = stableStringify(value) !== stableStringify(localValue);
+        // Fingerprint what a push would send, so an echo of it is recognised.
+        const pushValue = e.toPushValue ? e.toPushValue(value) : value;
+        const hash = fingerprint(
+          items ? { value: pushValue, itemMeta: toItemMeta(items) } : pushValue,
+        );
         if (held) {
-          const changed = hash !== fingerprint(localValue);
-          if (changed) await writeJSON(e.storageKey, value);
+          if (changed) await writeFromSync(e, localValue, value);
           return { kind: "held" as const, changed, held };
         }
         // Identical content + watermark (e.g. server echo of our own push) — no-op.
         if (tracked?.hash === hash && tracked.updatedAt === nextUpdatedAt) {
           return { kind: "noop" as const };
         }
-        await writeJSON(e.storageKey, value);
-        return { kind: "applied" as const, hash };
+        if (changed) await writeFromSync(e, localValue, value);
+        return { kind: "applied" as const, hash, items, changed };
       }
     });
 
@@ -611,26 +715,35 @@ export async function applyRemoteBlob(
       return outcome.changed;
     }
 
-    // Custom merges: when the merged value differs from what the server holds,
-    // track the server's fingerprint so the next push sends the merged value and
-    // both devices converge after one round trip each.
+    // Merges: when the merged value differs from what the server holds, track
+    // the server's fingerprint so the next push sends the merged value and both
+    // devices converge after one round trip each.
     const hash = outcome.hash;
-    const remoteHash = e.merge ? fingerprint(remoteValue) : hash;
+    let remoteHash = hash;
+    if (outcome.items) {
+      remoteHash = fingerprint(
+        remoteMeta ? { value: remoteValue, itemMeta: remoteMeta } : { value: remoteValue },
+      );
+    } else if (e.merge) {
+      remoteHash = fingerprint(remoteValue);
+    }
     state[entity] = {
-      hash: e.merge && remoteHash !== hash ? remoteHash : hash,
+      hash: remoteHash,
       updatedAt: nextUpdatedAt,
+      ...(outcome.items ? { items: outcome.items } : {}),
     };
     await writeJSON(DB_KEYS.blobSyncState, state);
     // A newer remote merged cleanly, so it supersedes any older parked one.
     if (e.merge) await releaseHold(e, updatedAt);
-    return true;
+    // Plain LWW has always reported "applied"; a merge reports a real change.
+    return unionMerge ? outcome.changed : true;
   });
 }
 
 /** Runs the entity's merge. A throw becomes a hold, so the pull keeps going (H2). */
 async function runMerge(e: BlobEntity, local: unknown, remote: unknown): Promise<unknown> {
   try {
-    return e.merge ? await e.merge(local, remote) : mergeUnion(e.entity, local, remote);
+    return e.merge ? await e.merge(local, remote) : remote;
   } catch {
     return heldMerge(local, "error");
   }
@@ -675,7 +788,7 @@ async function isPushPaused(e: BlobEntity): Promise<boolean> {
     const merged = await runMerge(e, local, hold.value);
     const value = isHeldMerge(merged) ? merged.value : merged;
     const changed = fingerprint(value) !== fingerprint(local);
-    if (changed) await writeJSON(e.storageKey, value);
+    if (changed) await writeFromSync(e, local, value);
     return { held: isHeldMerge(merged) ? merged : null, changed };
   });
 
@@ -686,32 +799,40 @@ async function isPushPaused(e: BlobEntity): Promise<boolean> {
   } else {
     await clearBlobHold(e.entity, hold.updatedAt);
   }
-  if (result.changed) await e.reload();
+  if (result.changed) await reloadEntity(e);
   return result.held != null;
 }
 
-/** Entities whose values are plain maps/arrays of independent user edits. */
-const UNION_MERGE_ENTITIES = new Set([
-  "fasting",
-  "hajj_checklist",
-  "umrah_checklist",
-  "friday_checklist",
-  "salah_guide_progress",
-  "taharah_progress",
-  "aqeedah_progress",
-  "battles_progress",
-  "prophets_progress",
-  "quran_guide_progress",
-  "learn_dua_progress",
-  "last_day_progress",
-  "jannah_intentions",
-  "jahannam_intentions",
-  "tours_seen",
+/**
+ * Entities whose values are maps / sets of independent user edits, merged item
+ * by item (`blob-items.ts`). 1: the value is the map or set. 2: an object whose
+ * members are maps or sets (two id lists; a day → flags map).
+ */
+const ITEM_MERGE_DEPTH = new Map<string, ItemDepth>([
+  ["fasting", 1],
+  ["hajj_checklist", 1],
+  ["umrah_checklist", 1],
+  ["friday_checklist", 1],
+  ["salah_guide_progress", 1],
+  ["taharah_progress", 1],
+  ["aqeedah_progress", 1],
+  ["battles_progress", 1],
+  ["prophets_progress", 1],
+  ["learn_dua_progress", 1],
+  ["tours_seen", 1],
+  ["quran_guide_progress", 2],
+  ["last_day_progress", 2],
+  ["jannah_intentions", 2],
+  ["jahannam_intentions", 2],
+  // Per day: the later edit of a day's completed-Qaza counts wins, other days merge.
+  ["qaza_daily_progress", 2],
 ]);
 
-function mergeUnion(entity: string, localValue: unknown, remoteValue: unknown): unknown {
-  if (!UNION_MERGE_ENTITIES.has(entity)) return remoteValue;
-
+/**
+ * The rule from before per-item merge, kept for values that are not item-shaped
+ * (an array of objects, or a set on one side and a map on the other).
+ */
+function mergeUnion(localValue: unknown, remoteValue: unknown): unknown {
   if (localValue == null || isEmptyBlob(localValue)) return remoteValue;
   if (remoteValue == null || isEmptyBlob(remoteValue)) return localValue;
 
@@ -749,7 +870,7 @@ export async function reloadBlobStores(entities: Iterable<string>): Promise<void
     if (seen.has(entity)) continue;
     seen.add(entity);
     const e = BLOB_BY_ENTITY.get(entity);
-    if (e) reloads.push(e.reload());
+    if (e) reloads.push(reloadEntity(e));
   }
   await Promise.all(reloads);
 }
