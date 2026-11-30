@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.0](https://github.com/mubbi/munib-tracker/compare/admin-v1.3.0...admin-v1.4.0) (2026-11-30)
+
+
+### Features
+
+* **admin:** all-time user total, server-only markers, hash-only device ids ([9f527d6](https://github.com/mubbi/munib-tracker/commit/9f527d65466514fbd44ff06e9351384c5ed8ce2c))
+* **admin:** make broadcasts at-most-once and tighten access ([968bc68](https://github.com/mubbi/munib-tracker/commit/968bc68eae00f40dd3a783ef0dce7e6755db36c1))
+
 ## [1.3.0](https://github.com/mubbi/munib-tracker/compare/admin-v1.2.1...admin-v1.3.0) (2026-11-27)
 
 
