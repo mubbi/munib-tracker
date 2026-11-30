@@ -13,14 +13,24 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   serial,
   text,
   timestamp,
+  uuid,
 } from "drizzle-orm/pg-core";
 import { timestampNow } from "./columnHelpers";
 
 export const ADMIN_ROLES = ["super_admin", "support", "analytics", "ops", "content"] as const;
 export type AdminRole = (typeof ADMIN_ROLES)[number];
+
+/**
+ * `admin_audit_log.admin_role` for rows with no allowlisted actor (e.g. a denied
+ * sign-in by a non-allowlisted Google account). The column is plain `text NOT
+ * NULL`, so this needs no DDL change — it only widens the TypeScript type.
+ */
+export const ADMIN_AUDIT_NO_ROLE = "none" as const;
+export type AdminAuditRole = AdminRole | typeof ADMIN_AUDIT_NO_ROLE;
 
 /** Google OAuth allowlist — only pre-provisioned emails may sign in. */
 export const adminUsersTable = pgTable(
@@ -68,7 +78,7 @@ export const adminAuditLogTable = pgTable(
       onDelete: "set null",
     }),
     adminEmail: text("admin_email").notNull(),
-    adminRole: text("admin_role").$type<AdminRole>().notNull(),
+    adminRole: text("admin_role").$type<AdminAuditRole>().notNull(),
     action: text("action").notNull(),
     targetType: text("target_type"),
     targetId: text("target_id"),
@@ -161,6 +171,25 @@ export const adminBroadcastsTable = pgTable(
     index("admin_broadcasts_created_at_idx").on(table.createdAt),
     index("admin_broadcasts_schedule_mode_idx").on(table.scheduleMode, table.status),
   ],
+);
+
+/**
+ * Per-user delivery claim for `user_local` broadcasts (API migration
+ * `AdminBroadcastDeliveries1720000022000`). A batch inserts its users with
+ * ON CONFLICT DO NOTHING and delivers only the rows it inserted, so each user
+ * is pushed at most once even though the audience is visited zone by zone over
+ * ~26 hours and a user's zone can change mid-broadcast.
+ */
+export const adminBroadcastDeliveriesTable = pgTable(
+  "admin_broadcast_deliveries",
+  {
+    broadcastId: integer("broadcast_id")
+      .notNull()
+      .references(() => adminBroadcastsTable.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull(),
+    deliveredAt: timestamp("delivered_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.broadcastId, table.userId] })],
 );
 
 export type AdminUser = typeof adminUsersTable.$inferSelect;
