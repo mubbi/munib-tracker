@@ -45,6 +45,10 @@ struct WatchTodayView: View {
         if stale {
           WatchHint(message: model.text(\.staleData, "Open the app to refresh today's times"))
             .listRowBackground(Color.clear)
+        } else if model.appLocked {
+          // MOB-SEC-15 (UNTESTED ON DEVICE): rows can't be marked while App Lock is on.
+          WatchHint(message: model.text(\.appLocked, "Open Munib Tracker on your phone to mark"))
+            .listRowBackground(Color.clear)
         }
         ForEach(rows) { row in
           Button {
@@ -52,7 +56,7 @@ struct WatchTodayView: View {
           } label: {
             WatchSalahRowLabel(row: row, now: now)
           }
-          .disabled(row.state != .due)
+          .disabled(row.state != .due || model.appLocked)
           .accessibilityLabel(accessibility(for: row))
           .accessibilityHint(row.state == .due ? model.text(\.markSalah, "Mark Salah") : "")
         }

@@ -53,6 +53,8 @@ struct WidgetSnapshotPayload: Decodable {
     /// Watch Undo after a mark (optional; the watch falls back to English).
     let undo: String?
     let markedUndoHint: String?
+    /// Shown instead of Mark while App Lock is on (MOB-SEC-15; optional, English fallback).
+    let appLocked: String?
   }
 
   struct ScheduleRow: Decodable {
@@ -269,6 +271,9 @@ struct WidgetSnapshotPayload: Decodable {
   let date: String?
   let updatedAgoLabel: String?
   let locationDenied: Bool?
+  /// App Lock (in-app PIN) is on: the watch offers no Mark (MOB-SEC-15). Nil on
+  /// older snapshots = off. UNTESTED ON DEVICE.
+  let appLocked: Bool?
   let locale: String?
   let isRtl: Bool?
   let strings: SurfaceStrings?

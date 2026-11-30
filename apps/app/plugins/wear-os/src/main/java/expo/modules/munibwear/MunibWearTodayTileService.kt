@@ -108,7 +108,12 @@ class MunibWearTodayTileService : TileService() {
       column.addContent(markChip(this, snapshot, it.row, device, armed, renderMs))
     }
     // While Confirm is up, its question takes the footer line (same height on small screens).
-    val footer = if (armed) snapshot.str("markConfirm", getString(R.string.wear_mark_confirm)) else mark.footer
+    // MOB-SEC-15 (UNTESTED ON DEVICE): with App Lock on there is no Mark chip; say why.
+    val footer = when {
+      armed -> snapshot.str("markConfirm", getString(R.string.wear_mark_confirm))
+      mark.footer.isEmpty() && snapshot.appLocked -> snapshot.appLockedMessage
+      else -> mark.footer
+    }
     if (footer.isNotEmpty()) {
       column.addContent(LayoutElementBuilders.Spacer.Builder().setHeight(dp(2f)).build())
       column.addContent(tileText(this, footer, Typography.TYPOGRAPHY_CAPTION2, if (armed) WearColors.TEXT else WearColors.SECONDARY, 2))

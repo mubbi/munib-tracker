@@ -77,6 +77,10 @@ final class WatchPrayerModel: ObservableObject {
 
   var localMarkIds: Set<String> { Set(localMarks.keys) }
 
+  /// MOB-SEC-15 (UNTESTED ON DEVICE): App Lock is on on the phone — the watch can't
+  /// ask for the phone PIN, so it offers no Mark (the phone also refuses watch marks).
+  var appLocked: Bool { snapshot?.appLocked == true }
+
   /// Snapshot accent (the app's theme colour); the generated brand accent before the first snapshot.
   var accent: Color {
     WidgetPalette.color(snapshot?.theme?.primary, fallback: MunibTokens.darkAccent)
@@ -100,7 +104,7 @@ final class WatchPrayerModel: ObservableObject {
   /// (and the phone drops a `mark-prayer` whose date is no longer today).
   /// Callers only offer rows the resolver reports as `.due`; this guards again anyway.
   func mark(_ row: WatchSalahRow) {
-    guard row.state == .due, localMarks[row.id] == nil else { return }
+    guard row.state == .due, localMarks[row.id] == nil, !appLocked else { return }
     commitPendingMark()  // a second mark inside the window sends the first one now
     let message: [String: Any] = [
       "command": "mark-prayer",

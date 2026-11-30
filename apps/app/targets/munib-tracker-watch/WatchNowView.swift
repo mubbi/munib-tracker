@@ -90,7 +90,10 @@ struct WatchNowView: View {
           .multilineTextAlignment(.center)
       }
 
-      if let markable, !isLuminanceReduced {
+      // MOB-SEC-15 (UNTESTED ON DEVICE): no Mark while App Lock is on.
+      if markable != nil, model.appLocked, !isLuminanceReduced {
+        WatchHint(message: model.text(\.appLocked, "Open Munib Tracker on your phone to mark"))
+      } else if let markable, !isLuminanceReduced {
         Button {
           model.mark(markable)
         } label: {

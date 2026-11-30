@@ -55,6 +55,29 @@ describe("app config: iOS privacy manifest (D54)", () => {
   });
 });
 
+describe("app config: TV permission strip (MOB-SEC-12)", () => {
+  const unusedOnTv = [
+    "android.permission.SYSTEM_ALERT_WINDOW",
+    "android.permission.READ_EXTERNAL_STORAGE",
+    "android.permission.WRITE_EXTERNAL_STORAGE",
+  ];
+
+  it("blocks the overlay and legacy storage permissions on TV builds", () => {
+    expect(evaluate(true).android.blockedPermissions).toEqual(expect.arrayContaining(unusedOnTv));
+  });
+
+  it("keeps the app.json blocked permissions on TV too", () => {
+    expect(evaluate(true).android.blockedPermissions).toEqual(
+      expect.arrayContaining(appJson.expo.android.blockedPermissions),
+    );
+  });
+
+  it("leaves phone builds alone (focus lock needs the overlay)", () => {
+    const blocked = evaluate(false).android.blockedPermissions ?? [];
+    for (const permission of unusedOnTv) expect(blocked).not.toContain(permission);
+  });
+});
+
 describe("Apple extension targets (D54)", () => {
   const targetsDir = join(appRoot, "targets");
   const targets = readdirSync(targetsDir, { withFileTypes: true })

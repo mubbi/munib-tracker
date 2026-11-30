@@ -174,8 +174,11 @@ struct PrayerScheduleWidgetHomeView: View {
               .accessibilityElement(children: .combine)
               .accessibilityLabel("\(row.name), \(row.time), \(row.statusLabel ?? row.status ?? "")")
 
+              // MOB-SEC-15 (UNTESTED ON DEVICE): no row Mark while App Lock is on;
+              // the widget tap opens the app (PIN first) instead.
               if !compact, row.status != "completed",
-                 widgetRowHasBegun(row, in: section?.rows ?? []), #available(iOS 17.0, *) {
+                 widgetRowHasBegun(row, in: section?.rows ?? []),
+                 !ExternalCommandQueue.isAppLockEnabled(), #available(iOS 17.0, *) {
                 Button(intent: MarkNamedSalahIntent(prayerId: row.id)) {
                   Image(systemName: "checkmark.circle")
                     .font(.body)

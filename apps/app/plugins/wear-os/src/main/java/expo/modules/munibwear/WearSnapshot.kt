@@ -47,6 +47,15 @@ internal class WearSnapshot private constructor(private val root: JSONObject) {
   val locale: String = root.text("locale").ifEmpty { "en" }
   val isRtl: Boolean = root.optBoolean("isRtl", false)
   val locationDenied: Boolean = root.optBoolean("locationDenied", false)
+  /**
+   * MOB-SEC-15 (UNTESTED ON DEVICE): App Lock is on on the phone. The watch can't ask
+   * for the phone PIN, so it offers no Mark (the phone also refuses wrist marks).
+   * Missing on older phone builds = off.
+   */
+  val appLocked: Boolean = root.optBoolean("appLocked", false)
+  /** Shown instead of Mark while [appLocked]. */
+  val appLockedMessage: String
+    get() = str("appLocked", "Open Munib Tracker on your phone to mark")
 
   val rows: List<WearRow> = root.optJSONObject("schedule")?.optJSONArray("rows").objects().map {
     WearRow(
@@ -136,13 +145,15 @@ internal data class DayState(
   val markable: RowState?,
   val completed: Int,
   val total: Int,
+  /** App Lock is on (MOB-SEC-15): nothing is markable from the watch. */
+  val appLocked: Boolean = false,
 ) {
   val allDone: Boolean get() = total > 0 && completed >= total
   val progress: Float get() = if (total > 0) (completed.toFloat() / total).coerceIn(0f, 1f) else 0f
 
-  /** Rows the user may mark: begun and not yet marked (never a future Salah). */
+  /** Rows the user may mark: begun and not yet marked (never a future Salah), App Lock off. */
   fun isMarkable(prayerId: String): Boolean =
-    !stale && rows.any { it.row.id == prayerId && it.phase == RowPhase.BEGUN_PENDING }
+    !stale && !appLocked && rows.any { it.row.id == prayerId && it.phase == RowPhase.BEGUN_PENDING }
 }
 
 internal object WearDayResolver {
@@ -178,7 +189,10 @@ internal object WearDayResolver {
     }
 
     val currentIdx = states.indices.lastOrNull { begun(it, rows[it]) } ?: -1
-    val markable = if (!stale && currentIdx >= 0 && states[currentIdx].phase == RowPhase.BEGUN_PENDING) {
+    // MOB-SEC-15: no Mark chip / button anywhere while App Lock is on.
+    val markable = if (!stale && !snapshot.appLocked && currentIdx >= 0 &&
+      states[currentIdx].phase == RowPhase.BEGUN_PENDING
+    ) {
       states[currentIdx]
     } else {
       null
@@ -228,6 +242,7 @@ internal object WearDayResolver {
       markable = markable,
       completed = completed,
       total = total,
+      appLocked = snapshot.appLocked,
     )
   }
 

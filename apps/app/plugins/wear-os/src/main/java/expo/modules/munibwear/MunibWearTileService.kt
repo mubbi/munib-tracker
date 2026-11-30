@@ -256,6 +256,8 @@ class MunibWearTileService : TileService() {
       .setContent(content.build())
     val footer = when {
       mark.footer.isNotEmpty() -> mark.footer
+      // MOB-SEC-15 (UNTESTED ON DEVICE): no Mark chip while App Lock is on; say why.
+      snapshot.appLocked -> snapshot.appLockedMessage
       // Short: the secondary label sits on the narrow bottom of a round screen.
       markable != null && day.nextName.isNotEmpty() -> "${day.nextName} · ${day.nextTime}"
       day.allDone -> snapshot.str("allDone", "All Salah done today")

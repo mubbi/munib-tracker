@@ -165,7 +165,9 @@ struct WidgetCard<Content: View>: View {
       }
       content
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      if showMark, let markLabel, #available(iOS 17.0, *) {
+      // MOB-SEC-15 (UNTESTED ON DEVICE): no in-place Mark while App Lock is on — a
+      // tap falls through to `widgetURL`, which opens the app (PIN first).
+      if showMark, let markLabel, !ExternalCommandQueue.isAppLockEnabled(), #available(iOS 17.0, *) {
         Group {
           if let markPrayerId, !markPrayerId.isEmpty {
             Button(intent: MarkNamedSalahIntent(prayerId: markPrayerId)) {
@@ -452,6 +454,9 @@ struct MarkCurrentSalahWidgetIntent: AppIntent {
   static let openAppWhenRun: Bool = false
 
   func perform() async throws -> some IntentResult {
+    // MOB-SEC-15 (UNTESTED ON DEVICE): with App Lock on the widgets hide Mark and
+    // open the app instead; a stale timeline or the iOS 18 control must not mark.
+    if ExternalCommandQueue.isAppLockEnabled() { return .result() }
     let payload: [String: Any] = [
       "type": "mark-current-obligatory",
       "source": "widget",
@@ -485,7 +490,8 @@ struct MarkNamedSalahIntent: AppIntent {
   }
 
   func perform() async throws -> some IntentResult {
-    guard !prayerId.isEmpty else { return .result() }
+    // MOB-SEC-15 (UNTESTED ON DEVICE): no background mark while App Lock is on.
+    guard !prayerId.isEmpty, !ExternalCommandQueue.isAppLockEnabled() else { return .result() }
     let payload: [String: Any] = [
       "type": "mark-prayer",
       "prayerId": prayerId,

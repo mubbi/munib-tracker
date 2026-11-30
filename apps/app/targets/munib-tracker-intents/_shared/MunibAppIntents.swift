@@ -39,6 +39,14 @@ private func enqueueMarkPrayer(_ prayerId: String) {
   ])
 }
 
+// MOB-SEC-15 — UNTESTED ON DEVICE (not compiled). `authenticationPolicy` is a
+// static, build-time value and can't follow the in-app App Lock setting, so the
+// mark intents read the mirrored flag (`ExternalCommandQueue.isAppLockEnabled`)
+// instead: with App Lock on they queue nothing (no background mark from Siri on
+// a locked iPhone) and ask the user to open the app, which asks for the PIN.
+// With App Lock off nothing changes. (A background intent in the App Intents
+// extension can't open the app itself, and the dialog keeps the result type.)
+
 // MARK: - Salah parameter (AppEnum)
 
 /// The five obligatory prayers as a Shortcuts-visible enum. Raw values match
@@ -82,6 +90,9 @@ struct MarkCurrentSalahIntent: AppIntent {
   static let openAppWhenRun: Bool = false
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
+    if ExternalCommandQueue.isAppLockEnabled() {
+      return .result(dialog: "Munib Tracker is locked. Open the app to mark your Salah.")
+    }
     enqueue([
       "type": "mark-current-obligatory",
       "source": "siri",
@@ -116,6 +127,9 @@ struct MarkSalahIntent: AppIntent {
   }
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
+    if ExternalCommandQueue.isAppLockEnabled() {
+      return .result(dialog: "Munib Tracker is locked. Open the app to mark your Salah.")
+    }
     enqueueMarkPrayer(prayer.rawValue)
     WidgetCenter.shared.reloadAllTimelines()
     return .result(dialog: "\(prayer.displayName) marked in Munib Tracker.")

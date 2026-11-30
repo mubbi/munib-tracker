@@ -1,4 +1,4 @@
-const { applyExternalCommandsManifest } = require("./withExternalCommands.cjs");
+const { applyExternalCommandsManifest, shortcutsXml } = require("./withExternalCommands.cjs");
 
 const RECEIVER = "expo.modules.munibexternalcommands.ExternalCommandReceiver";
 const LEGACY_SERVICE = "expo.modules.munibexternalcommands.ExternalCommandHeadlessService";
@@ -66,6 +66,44 @@ describe("applyExternalCommandsManifest", () => {
     const once = applyExternalCommandsManifest(baseManifest());
     const twice = applyExternalCommandsManifest(JSON.parse(JSON.stringify(once)));
     expect(twice).toEqual(once);
+  });
+});
+
+describe("launcher shortcut trampoline (untested on device)", () => {
+  const ACTIVITY = "expo.modules.munibexternalcommands.MarkCurrentShortcutActivity";
+  const activity = (m) => application(m).activity.filter((a) => a.$["android:name"] === ACTIVITY);
+
+  it("is declared once, not exported and without an intent filter", () => {
+    const once = applyExternalCommandsManifest(baseManifest());
+    const twice = applyExternalCommandsManifest(JSON.parse(JSON.stringify(once)));
+    expect(activity(twice)).toHaveLength(1);
+    const [decl] = activity(twice);
+    expect(decl.$["android:exported"]).toBe("false");
+    expect(decl["intent-filter"]).toBeUndefined();
+    expect(decl.$["android:excludeFromRecents"]).toBe("true");
+    expect(decl.$["android:noHistory"]).toBe("true");
+  });
+
+  it("downgrades an existing exported declaration and keeps MainActivity", () => {
+    const m = applyExternalCommandsManifest(
+      baseManifest({
+        activity: [
+          { $: { "android:name": ".MainActivity" } },
+          { $: { "android:name": ACTIVITY, "android:exported": "true" } },
+        ],
+      }),
+    );
+    expect(activity(m)[0].$["android:exported"]).toBe("false");
+    expect(application(m).activity[0].$["android:name"]).toBe(".MainActivity");
+  });
+
+  it("the static shortcut targets it explicitly, never the mark-current URL", () => {
+    const xml = shortcutsXml();
+    expect(xml).toContain(`android:targetClass="${ACTIVITY}"`);
+    expect(xml).toContain('android:targetPackage="app.munibtracker"');
+    expect(xml).toContain('android:action="app.munibtracker.action.SHORTCUT_MARK_CURRENT"');
+    expect(xml).not.toContain("android:data=");
+    expect(xml).not.toContain("mark-current");
   });
 });
 

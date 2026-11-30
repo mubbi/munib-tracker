@@ -181,6 +181,13 @@ internal object OngoingSalahNotification {
     val raw = prefs(context).getString(KEY_STATE_JSON, null) ?: return
     val previous = parse(raw) ?: return
     if (previous.phase != "markSalah") return
+    // MOB-SEC-15: a notification posted before App Lock was turned on may still
+    // carry the in-place action; don't mark from the lock screen. Re-post so the
+    // action becomes the PIN-gated deep link. UNTESTED ON DEVICE.
+    if (ExternalCommandQueue.isAppLockEnabled(context)) {
+      post(context, previous)
+      return
+    }
     ExternalCommandQueue.append(
       context,
       JSONObject().put("type", "mark-current-obligatory").put("source", "ongoing"),
@@ -474,8 +481,12 @@ internal object OngoingSalahNotification {
     val primaryLabel = state.actionLabel.ifBlank { state.prepareLabel }
     if (primaryLabel.isNotBlank()) {
       // Mark window: mark in place via broadcast; other phases deep-link.
-      val primaryIntent =
-        if (state.phase == "markSalah") markIntent(context) else actionIntent(context, state)
+      // MOB-SEC-15 (UNTESTED ON DEVICE): with App Lock on, the Mark action opens
+      // its deep link instead (`/mark-current`; the app asks for the PIN and the
+      // OS for the device unlock on a secure lock screen) — no background mark.
+      val markInPlace =
+        state.phase == "markSalah" && !ExternalCommandQueue.isAppLockEnabled(context)
+      val primaryIntent = if (markInPlace) markIntent(context) else actionIntent(context, state)
       builder.addAction(0, primaryLabel, primaryIntent)
     }
     if (state.requestPromoted && state.stopLabel.isNotBlank()) {

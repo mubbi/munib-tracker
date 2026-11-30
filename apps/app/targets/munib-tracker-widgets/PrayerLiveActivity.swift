@@ -278,7 +278,10 @@ private struct PrimaryAction: View {
   }
 
   var body: some View {
-    if state.canMarkInPlace {
+    // MOB-SEC-15 (UNTESTED ON DEVICE): with App Lock on, Mark Salah is the
+    // `/mark-current` deep link (`primaryActionURL` in the markSalah phase): the
+    // app opens and asks for the PIN instead of marking from the Lock Screen.
+    if state.canMarkInPlace, !ExternalCommandQueue.isAppLockEnabled() {
       Button(intent: MarkSalahLiveActivityIntent()) { capsule }
         .buttonStyle(.plain)
     } else {

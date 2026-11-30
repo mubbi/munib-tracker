@@ -101,6 +101,7 @@ class MainActivity : Activity() {
   }
 
   private fun mark(prayerId: String) {
+    if (snapshot?.appLocked == true) return // MOB-SEC-15: the phone would refuse it anyway
     val date = snapshot?.date?.ifEmpty { null } ?: WearDayResolver.localDate(System.currentTimeMillis())
     markingId = prayerId
     confirmingId = null
@@ -152,6 +153,10 @@ class MainActivity : Activity() {
       snap.locationDenied -> message(snap.str("setLocationHint", "Open the app to set your location"))
       day.stale -> message(snap.str("staleData", "Open the app to refresh today's times"))
       else -> hero(snap, day, nowMs)
+    }
+    // MOB-SEC-15 (UNTESTED ON DEVICE): App Lock is on — no Mark, say where to mark.
+    if (snap.appLocked && !snap.locationDenied && !day.stale) {
+      content.addSpaced(label(snap.appLockedMessage, 12f, WearColors.SECONDARY).inset())
     }
 
     // Stays on screen while any mark is unconfirmed ("Will sync…"), so nothing is lost silently.
@@ -249,7 +254,7 @@ class MainActivity : Activity() {
     rowView.addView(name, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
     if (!confirming) rowView.addView(label(state.row.time, 13f, WearColors.SECONDARY))
 
-    if (state.phase == RowPhase.BEGUN_PENDING) {
+    if (state.phase == RowPhase.BEGUN_PENDING && !snap.appLocked) {
       rowView.background = GradientDrawable().apply {
         cornerRadius = dpPx(20f)
         setColor(if (confirming) WearColors.ACCENT_DARK else 0x22FFFFFF)
