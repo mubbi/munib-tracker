@@ -109,7 +109,14 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 604_800,
   },
   async headers() {
-    return [{ source: "/:path*", headers: [...SECURITY_HEADERS] }];
+    return [
+      { source: "/:path*", headers: [...SECURITY_HEADERS] },
+      // RFC 9116: security.txt must be text/plain (static file in public/.well-known).
+      {
+        source: "/.well-known/security.txt",
+        headers: [{ key: "Content-Type", value: "text/plain; charset=utf-8" }],
+      },
+    ];
   },
   cacheComponents: true,
   // No `<Link prefetch>` full prefetches or URL-data routes to migrate, so adopt
