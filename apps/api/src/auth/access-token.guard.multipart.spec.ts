@@ -1,3 +1,5 @@
+import { request as httpRequest, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { type INestApplication, UnauthorizedException } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
@@ -78,13 +80,73 @@ describe("multipart routes: AccessTokenGuard + Multer limits", () => {
 
   const http = () => request(app.getHttpServer());
 
+  /**
+   * Sends only the start of a multipart upload whose declared size is `fileBytes`, then waits
+   * for the response without ever finishing the body. A status that arrives while the body is
+   * still incomplete proves the route answered before anything read the upload. (Streaming the
+   * whole oversized body with supertest raced the server's early reply: the client could still
+   * be writing when the socket closed and see ECONNRESET instead of the status.)
+   */
+  async function statusForUnfinishedUpload(
+    path: string,
+    fileField: string,
+    fileBytes: number,
+    fields: Array<[string, string]> = [],
+  ): Promise<number> {
+    const server = app.getHttpServer() as Server;
+    if (!server.listening) {
+      await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    }
+    const { port } = server.address() as AddressInfo;
+    const boundary = "----munib-unfinished-upload";
+    const head = [
+      ...fields.map(
+        ([name, value]) =>
+          `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`,
+      ),
+      `--${boundary}\r\nContent-Disposition: form-data; name="${fileField}"; filename="big.png"\r\nContent-Type: image/png\r\n\r\n`,
+    ].join("");
+    const tail = `\r\n--${boundary}--\r\n`;
+    const contentLength = Buffer.byteLength(head) + fileBytes + Buffer.byteLength(tail);
+
+    return new Promise<number>((resolve, reject) => {
+      let answered = false;
+      const req = httpRequest(
+        {
+          host: "127.0.0.1",
+          port,
+          path,
+          method: "POST",
+          headers: {
+            "content-type": `multipart/form-data; boundary=${boundary}`,
+            "content-length": String(contentLength),
+          },
+        },
+        (res) => {
+          answered = true;
+          res.resume();
+          resolve(res.statusCode ?? 0);
+          req.destroy();
+        },
+      );
+      req.on("error", (error) => {
+        if (!answered) reject(error);
+      });
+      req.write(head);
+      req.write(Buffer.alloc(16 * 1024));
+    });
+  }
+
   describe("POST /user-media", () => {
     it("rejects an anonymous upload with 401 before Multer reads the body", async () => {
-      // Oversized: if Multer ran first this would be a 413.
-      const res = await http()
-        .post("/user-media")
-        .attach("files", Buffer.alloc(USER_MEDIA_MAX_BYTES_LIMIT + 1), "big.png");
-      expect(res.status).toBe(401);
+      // Declared oversized and never finished: if Multer ran first it would wait for the body
+      // (and then answer 413), so a 401 here means the guard answered first.
+      const status = await statusForUnfinishedUpload(
+        "/user-media",
+        "files",
+        USER_MEDIA_MAX_BYTES_LIMIT + 1,
+      );
+      expect(status).toBe(401);
       expect(auth.getCurrentUser).not.toHaveBeenCalled();
       expect(userMedia.upload).not.toHaveBeenCalled();
     });
@@ -161,11 +223,13 @@ describe("multipart routes: AccessTokenGuard + Multer limits", () => {
 
   describe("POST /content-reports", () => {
     it("rejects an anonymous report with 401 before Multer reads the body", async () => {
-      const res = await http()
-        .post("/content-reports")
-        .field("payload", REPORT_PAYLOAD)
-        .attach("attachments", Buffer.alloc(CONTENT_REPORT_MAX_ATTACHMENT_BYTES + 1), "big.png");
-      expect(res.status).toBe(401);
+      const status = await statusForUnfinishedUpload(
+        "/content-reports",
+        "attachments",
+        CONTENT_REPORT_MAX_ATTACHMENT_BYTES + 1,
+        [["payload", REPORT_PAYLOAD]],
+      );
+      expect(status).toBe(401);
       expect(reports.create).not.toHaveBeenCalled();
     });
 
