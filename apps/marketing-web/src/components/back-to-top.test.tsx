@@ -55,4 +55,53 @@ describe("BackToTop", () => {
     expect(trackNavClick).toHaveBeenCalledWith("back_to_top", "/features");
     main.remove();
   });
+
+  it("checks the scroll position at most once per frame", () => {
+    renderWithIntl(<BackToTop />);
+    act(() => {
+      Object.defineProperty(window, "scrollY", { value: 2000, configurable: true });
+      window.dispatchEvent(new Event("scroll"));
+      window.dispatchEvent(new Event("scroll"));
+    });
+    expect(vi.getTimerCount()).toBe(1);
+    act(() => vi.runAllTimers());
+    expect(screen.getByRole("button", { name: "Back to top" })).toBeInTheDocument();
+  });
+
+  it("jumps instantly with reduced motion and keeps an existing tabindex", () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: true })),
+    );
+    const main = document.createElement("main");
+    main.id = "main-content";
+    main.setAttribute("tabindex", "0");
+    document.body.append(main);
+    try {
+      renderWithIntl(<BackToTop />);
+      scrollTo(2000);
+      fireEvent.click(screen.getByRole("button", { name: "Back to top" }));
+      expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
+      expect(main).toHaveAttribute("tabindex", "0");
+      expect(document.activeElement).toBe(main);
+    } finally {
+      main.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("scrolls smoothly when matchMedia is unavailable and there is no content start", () => {
+    vi.stubGlobal("matchMedia", undefined);
+    try {
+      renderWithIntl(<BackToTop />);
+      scrollTo(2000);
+      const button = screen.getByRole("button", { name: "Back to top" });
+      button.focus();
+      fireEvent.click(button);
+      expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
+      expect(document.activeElement).toBe(button);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

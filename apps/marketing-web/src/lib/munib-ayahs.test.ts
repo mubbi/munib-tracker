@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { MUNIB_AYAHS } from "./munib-ayahs";
+import { MUNIB_AYAHS, munibAyahTranslation } from "./munib-ayahs";
 
 const QURAN_DATA = resolve(__dirname, "../../../app/assets/data/quran");
 
@@ -24,5 +24,22 @@ describe("MUNIB_AYAHS", () => {
         bundled("translation/ur-jalandhry", surah)[String(ayah)],
       );
     }
+  });
+});
+
+describe("munibAyahTranslation", () => {
+  const [first] = MUNIB_AYAHS;
+
+  it("shows Pickthall in English (and any other non-Urdu locale)", () => {
+    expect(munibAyahTranslation(first, "en")).toBe(first.translation);
+    expect(munibAyahTranslation(first, "fr")).toBe(first.translation);
+  });
+
+  it("shows Jalandhry in Urdu", () => {
+    expect(munibAyahTranslation(first, "ur")).toBe(first.translationUr);
+  });
+
+  it("shows no translation beside the Arabic on Arabic pages", () => {
+    expect(munibAyahTranslation(first, "ar")).toBeUndefined();
   });
 });

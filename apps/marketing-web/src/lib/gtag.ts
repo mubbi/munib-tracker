@@ -103,17 +103,24 @@ export function contentGroup(path: string): { content_group: string; page_langua
   return { content_group, page_language };
 }
 
-export function trackGtagPageView(path: string, title?: string): void {
+/** Pathname only: drops any `?query` and `#hash` (they can carry tokens or personal data). */
+export function pageViewPath(path: string): string {
+  const end = path.search(/[?#]/);
+  return end === -1 ? path : path.slice(0, end);
+}
+
+export function trackGtagPageView(rawPath: string, title?: string): void {
   const id = getGaMeasurementId();
   const gtag = ensureGtag();
   if (!id || !gtag) return;
+  const path = pageViewPath(rawPath);
 
   // Set once so every later event on this page carries the same group.
   gtag("set", contentGroup(path));
   gtag("event", "page_view", {
     page_path: path,
     page_title: title ?? (typeof document !== "undefined" ? document.title : undefined),
-    page_location: typeof location !== "undefined" ? location.href : undefined,
+    page_location: typeof location !== "undefined" ? `${location.origin}${path}` : undefined,
   });
   gtag("config", id, { page_path: path });
 }

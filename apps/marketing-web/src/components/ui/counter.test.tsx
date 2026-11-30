@@ -76,4 +76,21 @@ describe("Counter", () => {
     renderCounter();
     expect(screen.getByText("~1,234.5+")).toBeInTheDocument();
   });
+
+  it("keeps waiting while the counter is still off screen", () => {
+    renderCounter();
+    act(() => fireIntersect(false));
+    finishAnimation();
+    expect(screen.getByText("~0.0+")).toBeInTheDocument();
+    expect(disconnect).not.toHaveBeenCalled();
+  });
+
+  it("animates when the browser has no matchMedia", () => {
+    vi.stubGlobal("matchMedia", undefined);
+    renderCounter();
+    expect(screen.getByText("~0.0+")).toBeInTheDocument();
+    act(() => fireIntersect(true));
+    finishAnimation();
+    expect(screen.getByText("~1,234.5+")).toBeInTheDocument();
+  });
 });

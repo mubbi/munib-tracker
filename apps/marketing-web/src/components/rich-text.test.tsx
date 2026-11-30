@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { RichText } from "@/components/content/rich-text";
+import { internalLinks, RichText } from "@/components/content/rich-text";
 import { trackWebDemoLaunch } from "@/lib/analytics";
 import { PRODUCT_APP_URL } from "@/lib/site";
 import messages from "@/messages/ar";
@@ -30,5 +30,19 @@ describe("RichText product-app links", () => {
     expect(screen.getByRole("link", { name: "x" }).getAttribute("href")).toBe(
       "https://example.com/a",
     );
+  });
+});
+
+describe("internalLinks", () => {
+  it("lists only the internal hrefs, skipping bold text and external links", () => {
+    expect(
+      internalLinks(
+        "See [Qaza](/features/qaza), **bold**, [ext](https://example.com) and [FAQ](/faq).",
+      ),
+    ).toEqual(["/features/qaza", "/faq"]);
+  });
+
+  it("returns nothing for plain text", () => {
+    expect(internalLinks("No links here.")).toEqual([]);
   });
 });

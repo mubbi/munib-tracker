@@ -116,9 +116,7 @@ export function CookieConsentBanner() {
       setStoredConsent(next, CONSENT_VERSION);
       applyAnalyticsFromCookiePreferences(next);
       if (next.analytics) {
-        trackGtagPageView(
-          `${window.location.pathname}${window.location.search}${window.location.hash}`,
-        );
+        trackGtagPageView(window.location.pathname);
       }
       trackCookieConsent(action, { analytics: next.analytics });
       setPrefs(next);
