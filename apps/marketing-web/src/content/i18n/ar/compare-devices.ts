@@ -27,8 +27,8 @@ const NOTES: Readonly<Record<string, string>> = {
   "Phones, tablets and foldables": "الهواتف والأجهزة اللوحية والقابلة للطي",
   "Companion: today's schedule, mark Salah, tasbeeh and complications; needs the iPhone app":
     "تطبيق مرافق: جدول اليوم، وتسجيل الصلاة، والتسبيح، وإضافات واجهة الساعة؛ ويتطلب تطبيق iPhone",
-  "Tiles: next Salah (marks it on the phone) and a tasbeeh counter":
-    "مربّعات: الصلاة التالية (وتُسجَّل على الهاتف) وعدّاد تسبيح",
+  "Companion app, tiles and complications: next Salah, today's Salah, marking and a tasbeeh counter; needs the Android phone app":
+    "تطبيق مرافق ومربّعات وإضافات لواجهة الساعة: الصلاة التالية، وصلوات اليوم، والتسجيل، وعدّاد تسبيح؛ ويتطلب تطبيق هاتف Android",
   "Full app with remote navigation; phone-only features are hidden":
     "التطبيق كاملًا مع التنقل بجهاز التحكم؛ وتُخفى الميزات الخاصة بالهاتف",
   "Full app, incl. Fire TV; phone-only features are hidden":

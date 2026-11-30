@@ -28,14 +28,17 @@ export function JsonLd() {
 }
 
 /** Feature list for the SoftwareApplication node on the home page (keys of `structuredData.homeFeatures`). */
-const HOME_FEATURE_IDS = [
+export const HOME_FEATURE_IDS = [
   "salah",
   "qaza",
   "zikr",
   "quran",
   "practice",
   "learn",
+  "library",
   "times",
+  "family",
+  "privacy",
   "devices",
 ] as const;
 

@@ -33,7 +33,9 @@ export const MUNIB_DEVICES: Readonly<Record<DeviceKey, CompareCell>> = {
   appleWatch: cell.partial(
     "Companion: today's schedule, mark Salah, tasbeeh and complications; needs the iPhone app",
   ),
-  wearOs: cell.partial("Tiles: next Salah (marks it on the phone) and a tasbeeh counter"),
+  wearOs: cell.partial(
+    "Companion app, tiles and complications: next Salah, today's Salah, marking and a tasbeeh counter; needs the Android phone app",
+  ),
   appleTv: cell.yes("Full app with remote navigation; phone-only features are hidden"),
   androidTv: cell.yes("Full app, incl. Fire TV; phone-only features are hidden"),
   widgets: cell.yes("Home and lock screen on iPhone; home screen on Android"),

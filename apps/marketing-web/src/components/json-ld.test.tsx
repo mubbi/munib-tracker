@@ -1,8 +1,9 @@
-import { APP_NAME } from "@munib-tracker/shared/constants";
+import { APP_LOCALE_COUNT, APP_NAME } from "@munib-tracker/shared/constants";
+import { LOCALE_REGISTRY } from "@munib-tracker/shared/i18n";
 import { describe, expect, it } from "vitest";
 import { SITE_URL } from "@/lib/site";
 import { renderWithIntl } from "@/test-support/intl";
-import { FaqJsonLd, JsonLd, SoftwareJsonLd } from "./json-ld";
+import { FaqJsonLd, HOME_FEATURE_IDS, JsonLd, SoftwareJsonLd } from "./json-ld";
 
 function parse(container: HTMLElement) {
   const script = container.querySelector('script[type="application/ld+json"]');
@@ -28,8 +29,16 @@ describe("JsonLd", () => {
     expect(node.name).toBe(APP_NAME);
     expect(node.offers.price).toBe("0");
     expect(node.aggregateRating).toBeUndefined();
-    expect(node.featureList).toHaveLength(8);
+    expect(node.featureList).toHaveLength(HOME_FEATURE_IDS.length);
     expect(node.featureList[0]).toBe("Salah tracker with streaks, calendar and statistics");
+    // Every name is a real translation, never a missing-key fallback.
+    for (const name of node.featureList) expect(name).not.toMatch(/^structuredData\./);
+  });
+
+  it("lists the app's interface languages from the shared locale registry", () => {
+    const node = parse(renderWithIntl(<SoftwareJsonLd />).container)["@graph"][0];
+    expect(node.inLanguage).toEqual(LOCALE_REGISTRY.map((l) => l.code));
+    expect(node.inLanguage).toHaveLength(APP_LOCALE_COUNT);
   });
 });
 

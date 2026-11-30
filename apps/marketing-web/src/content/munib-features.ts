@@ -9,7 +9,17 @@
  * `docs/BACKLOG.md` (planned); locked scope is in `docs/DECISIONS.md`.
  */
 
-import { DUA_COUNT } from "@munib-tracker/shared/constants";
+import {
+  ADHKAR_CATEGORY_COUNT,
+  ADHKAR_COUNT,
+  APP_LOCALE_COUNT,
+  DUA_CATEGORY_COUNT,
+  DUA_COUNT,
+  DUROOD_COUNT,
+  LEARN_QUIZ_SECTION_COUNT,
+  QURAN_TRANSLATION_COUNT,
+  WIDGET_KIND_COUNT,
+} from "@munib-tracker/shared/constants";
 import { TRANSLATIONS as arInventory } from "@/content/i18n/ar/inventory";
 import { TRANSLATIONS as urInventory } from "@/content/i18n/ur/inventory";
 import { type ContentTranslations, localizeEntries } from "@/content/localized";
@@ -61,7 +71,12 @@ export const MUNIB_FEATURE_INVENTORY: readonly InventoryGroup[] = [
     items: [
       shipped(
         "Salah times",
-        "GPS or city, 13 calculation methods, Hanafi or Shafi'i Asr, per-Salah tuning, high-latitude rules",
+        "GPS or city, 13 calculation methods with a suggested one for your country, Hanafi or Shafi'i Asr, per-Salah tuning, high-latitude rules",
+        "/features/prayer-times-qibla",
+      ),
+      shipped(
+        "Salah times in polar regions",
+        "Above about 66°, on days when some times don't occur, estimates from a method you choose (Latitude 45° by default), each marked “Estimated”, with a guide to the evidence",
         "/features/prayer-times-qibla",
       ),
       shipped(
@@ -174,8 +189,8 @@ export const MUNIB_FEATURE_INVENTORY: readonly InventoryGroup[] = [
     title: "Zikr and duas",
     items: [
       shipped(
-        "60 adhkar with sources",
-        "Seven categories, each zikr with its source hadith",
+        `${ADHKAR_COUNT} adhkar with sources`,
+        `${ADHKAR_CATEGORY_COUNT} categories, each zikr with its source hadith`,
         "/features/zikr-tracker",
       ),
       shipped("Guided adhkar sessions", "Morning, evening, before sleep and after each Salah"),
@@ -192,12 +207,12 @@ export const MUNIB_FEATURE_INVENTORY: readonly InventoryGroup[] = [
       shipped("Custom adhkar builder", "Your own zikr, with speech-to-text"),
       shipped(
         `${DUA_COUNT} duas`,
-        "The full Hisnul Muslim in 16 categories",
+        `The full Hisnul Muslim in ${DUA_CATEGORY_COUNT} categories`,
         "/features/duas-hisnul-muslim",
       ),
       shipped(
         "Duroods and the 99 Names",
-        "Nine salawat, and the Names of Allah with meanings and audio",
+        `${DUROOD_COUNT} durood wordings with their sources, and the Names of Allah with meanings and audio`,
         "/features/99-names-of-allah",
       ),
       nf(
@@ -230,9 +245,15 @@ export const MUNIB_FEATURE_INVENTORY: readonly InventoryGroup[] = [
         "/features/quran",
       ),
       shipped("Word-by-word and tajweed colours"),
-      shipped("25 translations", "Two bundled, the rest on demand, side by side"),
+      shipped(
+        `${QURAN_TRANSLATION_COUNT} translations`,
+        "Two bundled, the rest on demand, side by side",
+      ),
       shipped("Tafsir on demand"),
-      shipped("Recitation audio", "Several reciters, ayah or surah playback, offline downloads"),
+      shipped(
+        "Recitation audio",
+        "Eight reciters, ayah or surah playback with lock-screen controls, offline downloads",
+      ),
       shipped(
         "Khatm plan and hifz tracker",
         "Daily reading target and memorized ayahs",
@@ -281,7 +302,7 @@ export const MUNIB_FEATURE_INVENTORY: readonly InventoryGroup[] = [
       nf(
         "NF-3.24",
         "Pronunciation check",
-        "After you recite an ayah, marks words that seem skipped or unclear, on the device",
+        "Marks each word as you read an ayah aloud and flags any that seem skipped or unclear, on the device",
         "/features/quran-practice",
       ),
       nf(
@@ -313,7 +334,10 @@ export const MUNIB_FEATURE_INVENTORY: readonly InventoryGroup[] = [
         "Salah guide, taharah, Friday, Laylat al-Qadr, Eid, Janazah, ruqyah, Islamic finance",
       ),
       shipped("New Muslim guide", "18 topics for the first steps", "/for/new-muslims"),
-      shipped("Flash cards", "Review Qur'an, hadith, the Names of Allah and every guide"),
+      shipped(
+        "Quizzes and flash cards",
+        `Quizzes for ${LEARN_QUIZ_SECTION_COUNT} Learn sections; flash cards for the Qur'an, hadith, the Names of Allah and every guide`,
+      ),
     ],
   },
   {
@@ -425,6 +449,11 @@ export const MUNIB_FEATURE_INVENTORY: readonly InventoryGroup[] = [
         "Add someone next to you over Bluetooth with a 4-digit code you approve; QR and invite codes too",
         "/features/family-and-friends",
       ),
+      shipped(
+        "Circle management",
+        "Rename a circle, change roles, remove members, revoke invites and delete a khatm, each confirmed first; offer ownership to another adult, who accepts or declines",
+        "/features/family-and-friends",
+      ),
     ],
   },
   {
@@ -436,11 +465,11 @@ export const MUNIB_FEATURE_INVENTORY: readonly InventoryGroup[] = [
       shipped("Apple TV and Android TV"),
       shipped(
         "Widgets and Live Activities",
-        "Home and lock screen, Dynamic Island, Android Live Updates",
+        `${WIDGET_KIND_COUNT} widgets on iPhone and Android, the lock screen, Dynamic Island, Android Live Updates`,
       ),
       shipped(
         "Apple Watch and Wear OS",
-        "Schedule, marking Salah, a wrist tasbeeh, complications and tiles",
+        "Watch apps with the schedule, marking Salah and a wrist tasbeeh, plus complications and tiles",
       ),
       shipped("Siri and Google Assistant shortcuts", "Plus app-icon quick actions"),
     ],
@@ -451,12 +480,26 @@ export const MUNIB_FEATURE_INVENTORY: readonly InventoryGroup[] = [
     items: [
       shipped("No ads, no subscriptions", "Free for personal use"),
       shipped("No account needed", "Optional Google, Apple or Facebook sign-in to sync"),
-      shipped("Backup and restore", "A file you keep, plus an offline download manager"),
-      shipped("Sync conflict review", "Choose which version to keep when two devices disagree"),
-      shipped("Notification inbox", "Announcements and reminders in one place in the app"),
-      shipped("App lock", "PIN or biometrics"),
       shipped(
-        "24 languages",
+        "Backup and restore",
+        "A file you keep, optionally protected with a passphrase, plus an offline download manager",
+      ),
+      shipped("Sync conflict review", "Choose which version to keep when two devices disagree"),
+      shipped(
+        "Item-by-item sync",
+        "Fasting logs, checklists and Learn progress merge item by item, and Qaza counters add up correctly across devices",
+      ),
+      shipped(
+        "A fresh start for each account",
+        "When a different account signs in on a device, that device's data is cleared first, with a notice",
+      ),
+      shipped("Notification inbox", "Announcements and reminders in one place in the app"),
+      shipped(
+        "App lock",
+        "PIN or biometrics; before it turns on, it shows what changes on this device",
+      ),
+      shipped(
+        `${APP_LOCALE_COUNT} languages`,
         "Right-to-left layouts for Arabic, Urdu, Persian, Pashto and Kurdish",
       ),
       shipped(

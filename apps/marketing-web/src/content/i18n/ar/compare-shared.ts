@@ -39,7 +39,8 @@ const AR: Readonly<Record<string, string>> = {
   "Cited lessons on aqeedah, seerah, fiqh guides": "دروس موثَّقة في العقيدة والسيرة، وأدلة فقهية",
   "Week/month/year, weekly report": "أسبوع/شهر/سنة، وتقرير أسبوعي",
   "Home and lock screen; Live Activities": "الشاشة الرئيسية وشاشة القفل؛ والأنشطة المباشرة",
-  "Apple Watch app; Wear OS tiles": "تطبيق على Apple Watch؛ ومربّعات على Wear OS",
+  "Watch apps, tiles and complications on Apple Watch and Wear OS":
+    "تطبيقات ومربّعات وإضافات لواجهة الساعة على Apple Watch وWear OS",
   "Source available on GitHub (non-commercial licence)":
     "الشيفرة المصدرية متاحة على GitHub (ترخيص غير تجاري)",
   "Verse Detector: by voice or typed Arabic/English":

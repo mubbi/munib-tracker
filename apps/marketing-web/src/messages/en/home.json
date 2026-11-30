@@ -169,19 +169,19 @@
       },
       "seerah": {
         "title": "Seerah & battles",
-        "meta": "30-event life + 21 battles"
+        "meta": "30 events + 18 battle lessons"
       },
       "jannah": {
         "title": "Jannah",
-        "meta": "45 topics · the eight gates"
+        "meta": "18 topics · the eight gates"
       },
       "jahannam": {
         "title": "Jahannam",
-        "meta": "16 topics & repentance"
+        "meta": "27 topics & repentance"
       },
       "last_day": {
         "title": "The Last Day",
-        "meta": "20 lessons + an interactive quiz"
+        "meta": "21 lessons + an interactive quiz"
       },
       "learn_quran": {
         "title": "Learn the Qur'an",
@@ -189,7 +189,7 @@
       },
       "learn_dua": {
         "title": "Learn dua",
-        "meta": "46 topics on when & how to supplicate"
+        "meta": "20 lessons & 16 occasions for dua"
       },
       "fiqh_guides": {
         "title": "Fiqh guides",

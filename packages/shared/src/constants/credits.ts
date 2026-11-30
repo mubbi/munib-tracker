@@ -4,7 +4,13 @@
  * `apps/app/src/app/credits.tsx` (runtime). Marketing `/credits` reads this.
  */
 
-import { DUA_COUNT } from "./content-counts";
+import {
+  ADHKAR_CATEGORY_COUNT,
+  ADHKAR_COUNT,
+  DUA_CATEGORY_COUNT,
+  DUA_COUNT,
+  DUROOD_COUNT,
+} from "./content-counts";
 
 export type DataCredit = {
   id: string;
@@ -29,7 +35,7 @@ export const BUNDLED_DATA_CREDITS: readonly DataCredit[] = [
     attribution:
       "Duas from the full Hisnul Muslim (Fortress of the Muslim) corpus (sheikhhanif/Hisnul_Muslim_Database); adhkar & transliteration from fitrahive/dua-dhikr (Arabic, transliteration, translation). Bengali Hisnul translations from ThelightHub/dua-api (MIT). Indonesian subset from fitrahive/dua-dhikr. Audio streamed from sheikhhanif/Hisnul_Muslim_Database.",
     url: "https://github.com/ThelightHub/dua-api",
-    note: `${DUA_COUNT} duas in 16 categories, 60 adhkar in seven categories, and nine duroods ship bundled.`,
+    note: `${DUA_COUNT} duas in ${DUA_CATEGORY_COUNT} categories, ${ADHKAR_COUNT} adhkar in ${ADHKAR_CATEGORY_COUNT} categories, and ${DUROOD_COUNT} durood wordings (with hadith on their virtue) ship bundled.`,
   },
   {
     id: "hadith-highlights",

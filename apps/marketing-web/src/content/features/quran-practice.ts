@@ -21,7 +21,7 @@ export const quranPractice: FeaturePage = {
   ],
   cluster: "quran-practice",
   published: "2026-11-23",
-  updated: "2026-11-27",
+  updated: "2026-11-30",
   eyebrow: "Qur'an practice",
   intro:
     "Tap the microphone and recite. An AI listener running on your own device follows along word by word, then shows which words to try again. Use it to memorize, revise and build confidence between lessons with your teacher, privately and for free.",
@@ -60,10 +60,10 @@ export const quranPractice: FeaturePage = {
       {
         title: "Pronunciation check",
         items: [
-          "Read the ayah on screen aloud, then tap Done",
+          "Read the ayah on screen aloud: each word is checked as you read it, and the check finishes on its own when you pause at the end (or tap Done)",
           "Words that seem skipped or unclear are marked gently, never in red, so you can listen to them again",
           "Tap any word to hear the reciter, then read the ayah again",
-          "If the reading doesn't match the ayah on screen, it says it couldn't follow instead of guessing",
+          "If nothing was heard, the reading doesn't match the ayah on screen, or you stopped part-way, it says so instead of guessing",
         ],
       },
       {

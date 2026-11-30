@@ -21,7 +21,7 @@ export const prayerTimesQibla: FeaturePage = {
   ],
   cluster: "prayer-times",
   published: "2026-11-23",
-  updated: "2026-11-24",
+  updated: "2026-11-30",
   eyebrow: "Salah times & Qibla",
   intro:
     "Know when each Salah begins and which way to face, at home or travelling. Times are calculated on your device for your location, with the method and Asr madhab you follow.",
@@ -41,6 +41,7 @@ export const prayerTimesQibla: FeaturePage = {
           "Per-Salah minute adjustments to match your local Masjid",
           "High-latitude rules for places with very long or short nights",
           "A [madhhab setting](/features/my-madhhab) that Witr and the guides follow, or show all views; it can also match your Asr setting",
+          'Polar regions: above about 66°, on days when some Salah times don\'t occur (midnight sun or polar night), times estimated by a method you choose (Latitude 45° by default), each clearly marked "Estimated"',
         ],
       },
       {
@@ -178,6 +179,11 @@ export const prayerTimesQibla: FeaturePage = {
       question: "Can I hear the Adhan?",
       answer:
         "Yes. You can enable an Adhan at Salah times and pick from five styles. It's off by default.",
+    },
+    {
+      question: "What about places where the sun doesn't set or doesn't rise?",
+      answer:
+        "Above about 66°, some Salah times don't occur on some days. The app then shows times estimated by a method you choose: Latitude 45° (the default, following decision 6 of the Muslim World League's Islamic Fiqh Council, 1406 AH, confirmed by the European Council for Fatwa and Research), Nearest latitude, Nearest day, or No estimate. Every estimated time is marked \"Estimated\", and the automatic Qaza never marks a Salah missed on those days. A guide in the app sets out the hadith in Sahih Muslim and the positions of the four schools and the fiqh councils, with citations, and recommends following your local masjid. It is not a fatwa.",
     },
   ],
   related: [

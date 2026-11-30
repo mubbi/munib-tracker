@@ -7,7 +7,10 @@
     "quran": "Offline Qur'an with word-by-word, tajweed colours, translations, tafsir and audio",
     "practice": "On-device AI Qur'an recitation practice with spaced revision",
     "learn": "Learn the Qur'an: Arabic letters, reading and tajweed lessons",
+    "library": "A cited learning library of 400+ lessons on creed, the prophets, the seerah, the Hereafter and worship, with quizzes",
     "times": "Salah times, Adhan and Qibla compass",
+    "family": "Family and kids mode, accountability partners and group khatm, sharing only a small signal",
+    "privacy": "No account needed, optional sync, passphrase-protected backups, app lock and an encrypted private vault with optional end-to-end encrypted sync",
     "devices": "Widgets, Live Activities, Apple Watch, Wear OS, Apple TV and Android TV"
   }
 }
