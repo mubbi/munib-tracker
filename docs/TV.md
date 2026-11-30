@@ -268,10 +268,10 @@ Every item has a validity window; the native side shows only what is current, so
 ### Android TV launcher row (recommendations)
 
 - A "Munib Tracker" **preview channel** (TvProvider, `androidx.tvprovider`) — the first channel is the app's default channel and is shown without a prompt. Cards deep-link with `munib-tracker://…`.
-- `TvHomeReceiver` handles `INITIALIZE_PROGRAMS` (install), `BOOT_COMPLETED` and an inexact RTC alarm at the next window boundary — no exact-alarm or wake permission.
+- `TvHomeReceiver` handles `INITIALIZE_PROGRAMS` (install), `BOOT_COMPLETED` and an inexact RTC alarm at the next window boundary — no exact-alarm or wake permission. The TV prebuild guards it with the signature permission `<package>.permission.TV_HOME_BROADCAST` (`withTvAndroidManifest.cjs`, MOB-SEC-13, untested on device): only the system and this app can trigger it, so a launcher's install-time `INITIALIZE_PROGRAMS` is refused and the row appears on first launch.
 - Permissions (TV build only): `WRITE_EPG_DATA`, `RECEIVE_BOOT_COMPLETED` — neither implies hardware.
 - **Google TV home does not show app channels** — Google limits Google TV home recommendations (Engage SDK) to video apps with large audiences and excludes religious text, so this row appears on Android TV launchers that still have app channels (e.g. Nvidia Shield, many Sony / Philips / Xiaomi boxes). **Fire TV** is skipped (`isFireTV()`; its launcher has no preview channels).
-- Test: `adb shell am broadcast -a android.media.tv.action.INITIALIZE_PROGRAMS -n app.munibtracker/expo.modules.munibtvhome.TvHomeReceiver`.
+- Test: `adb shell am broadcast -a android.media.tv.action.INITIALIZE_PROGRAMS -n app.munibtracker/expo.modules.munibtvhome.TvHomeReceiver` (on a TV prebuild with the receiver permission the shell is refused; the row is published on app launch instead).
 
 ### Apple TV Top Shelf (opt-in)
 

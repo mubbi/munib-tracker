@@ -116,7 +116,7 @@ In each Vercel project settings, confirm **Root Directory** matches the table ab
   (Express adapter; Vercel `(req, res)` forwarded directly to Express — not `serverless-http`);
   `vercel.json` rewrites all paths to `/api`.
 - `vercel.json` sets `"framework": null` so Vercel does **not** use NestJS zero-config (that builder leaves `@munib-tracker/shared` as `.ts` requires Node cannot load). `rspack.config.js` allowlists `@munib-tracker/*` so those sources are inlined into `dist/vercel-handler.js`. `"outputDirectory": "."` — API is functions-only (no static `public/` site).
-- Runtime is pinned to **Node 22.x** (`engines` in `apps/api/package.json`) — avoid Node 24 on Vercel (native optional deps like `dtrace-provider` from the monorepo lockfile fail to compile). Local development and CI use Node 24 (`.nvmrc`, `engines` in the root `package.json`); NestJS 12 supports both. `dtrace-provider` is listed under `allowBuilds: false` in `pnpm-workspace.yaml` (its install script never runs), so moving the API to Node 24 is worth re-testing on a preview deployment.
+- Runtime is **Node 24.x** (`engines` in `apps/api/package.json`, which overrides the Node.js Version in the Vercel project settings for both the build and the function). It matches local development and CI (`.nvmrc`, `engines` in the root `package.json`), so what CI tests is what production runs. Vercel offers 22.x / 24.x / 26.x; bump the major here and in `.nvmrc` together. The old reason for staying on 22 — the optional native dep `dtrace-provider` failing to compile — no longer applies: it is under `allowBuilds: false` in `pnpm-workspace.yaml`, so its install script never runs. The first deploy after the bump should still go to a preview before production (manual deploys).
 - Package manager: **pnpm 12.23** (`packageManager` in the root `package.json`; Vercel resolves it through Corepack).
 - Build runs `apps/api/scripts/run-migrations.mjs` (a guarded `migration:run`) before `nest build`. **Preview guard (DEPLOY-1):** on Vercel, migrations run only when `VERCEL_ENV=production`, so a preview build can never migrate a production database that shares `DATABASE_URL`. Outside Vercel (local, CI) they always run. Set `RUN_MIGRATIONS=1` to force them in a preview that has its own database, or `RUN_MIGRATIONS=0` to skip them in any environment. Decision logic is unit-tested in `apps/api/src/database/run-migrations-guard.spec.ts`.
 - Set production Postgres as **`DATABASE_URL`** on the API project (same Supabase Session pooler URI as admin — name it `DATABASE_URL`, not `POSTGRES_URL`). Build-time migrations need this available to **Production** builds. Optional `DATABASE_MIGRATE_URL` if runtime uses the transaction pooler (`:6543`); otherwise migrate auto-upgrades `:6543` → `:5432`. Discrete `DATABASE_HOST` / `USER` / … remain a local fallback only.
@@ -344,8 +344,6 @@ All optional unless stated.
 - **Secret scan of git history:** run `gitleaks detect --log-opts="--all"` once (the audit only checked
   tracked files and deleted file names).
 - **Dependabot security updates:** `.github/dependabot.yml` exists; enable the repository setting too.
-- **Node 22 on Vercel vs Node 24 in CI:** the API runs Node 22 on Vercel while CI tests Node 24; add a
-  Node 22 smoke step to the existing CI job.
 
 ## Verify after deploy
 

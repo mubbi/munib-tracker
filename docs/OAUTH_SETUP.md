@@ -231,6 +231,8 @@ All of these are optional-then-enforced, so app builds already in the stores kee
 
 ### Sessions
 
+- **Web sessions are cookie-only, guests included.** The web app sends `POST /auth/guest` with `cookieSession: true`; the API sets `mt_access_token` / `mt_refresh_token` (HttpOnly, Secure, SameSite=Lax) and returns `{ user }`. No access or refresh token is written to `sessionStorage` / `localStorage`; the app keeps only the `"cookie"` marker plus account type and user id. Native apps (and web bundles that do not send the flag) still get tokens in the body. A token an older web build left in `sessionStorage` is exchanged once for cookies on the next load (`POST /auth/refresh` with the web header) and erased; if that fails the guest is resumed by device id. The guest **device id** stays in web storage (`munib.deviceId`) — it is the resume credential. Cookies require the web app and the API to be same-site (`my.` / `api.` on one registrable domain); on a cross-site setup the app detects that the cookies are not sent and falls back to an in-memory token session for that page load.
+
 - `POST /auth/refresh` rotates the refresh token. Presenting a token the session has already rotated away from **revokes that session** (reuse means two parties hold it). A retry within 60 seconds of the rotation — a refresh whose response was lost — receives the same rotated token again instead. New refresh tokens look like `<session id>.<secret>.<mac>`; clients must keep treating them as opaque.
 - `POST /auth/logout-all` (bearer or cookie) revokes every session of the account, paired TVs included.
 - There is **no absolute session lifetime**: a session lives as long as it is refreshed within `JWT_REFRESH_TTL_DAYS`. Product decision, left open.

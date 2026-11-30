@@ -28,6 +28,15 @@ We aim to acknowledge reports within **7 days** and to share a remediation plan
 or status update within **30 days**. Please give us reasonable time to fix and
 release before any public disclosure.
 
+## security.txt
+
+An [RFC 9116](https://www.rfc-editor.org/rfc/rfc9116) `/.well-known/security.txt` is served on the
+three web hosts (`munibtracker.app`, `my.munibtracker.app`, `admin.munibtracker.app`) from
+`apps/marketing-web/public/.well-known/`, `apps/app/public/.well-known/` and
+`apps/admin/public/.well-known/`. Its `Expires` field is currently **2027-11-30**: renew all three
+files (same date) **before** that date. Each app's tests fail once `Expires` is in the past.
+Keep the `Contact` lines in sync with the channels above.
+
 ## Scope highlights
 
 In scope examples:

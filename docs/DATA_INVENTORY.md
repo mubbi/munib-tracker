@@ -133,6 +133,33 @@ The **khushu journal** (`khushu_journal` key, class U) is no longer a blob entit
 | Pending widget / Siri commands                                | Native queue `pending_commands_v1`                                                                                                  | no                                        | Drained and discarded (`clearPendingExternalCommands`)   | Kept                                                                | Action ids only.                                                                                     |
 | PWA banner, soft-update dismissal, pending locale / RTL retry | AsyncStorage / `localStorage` / `sessionStorage`                                                                                    | no                                        | Not cleared                                              | Kept                                                                | UI flags only.                                                                                       |
 
+## 2a. OS backups and the device key (D53 / D46, 2026-11-30)
+
+Owner decision: OS backups (Android Auto Backup / device transfer, iCloud / Finder) **include ordinary worship data but not private data**.
+
+**In OS backups** (`plugins/withBackupRules.cjs`): on Android, the AsyncStorage database and app SharedPreferences; on iOS, AsyncStorage (`RCTAsyncStorageExcludeFromBackup = false`). That covers prayer logs, Qaza, zikr, preferences, progress and the other `DB_KEYS` values.
+
+**Not in OS backups:** SecureStore (session, vault DEK, PIN, device key; Keychain / Keystore `…THIS_DEVICE_ONLY`), the `munib_external_commands` queue, and files under `<documents>` / `<cache>` (audio, models, fonts).
+
+**Encrypted at rest with the device key** (`apps/app/src/db/device-seal.ts`). An OS backup or a copied `localStorage` holds these keys only as ciphertext:
+
+| Key                  | What is encrypted                                        | Plaintext beside it             |
+| -------------------- | -------------------------------------------------------- | ------------------------------- |
+| `user_preferences`   | `activeExcusedReason`                                    | every other preference          |
+| `prayer_logs`        | each log's `excusedReason`                               | the logs, including `isExcused` |
+| `khushu_journal`     | the whole journal                                        | —                               |
+| `fasting_day_claims` | the whole list of Ramadan days added to the fasting debt | —                               |
+| `vault/keyring`      | the passphrase / recovery-wrapped DEK                    | —                               |
+| `vault_mirror_base`  | the D46 mirrors' last agreed fingerprints                | —                               |
+| `vault_sync_state`   | `inbox` (pulled vault records parked until unlock)       | `enabled`                       |
+
+- **Device key** (`apps/app/src/lib/storage/device-key.ts`): one AES-256-GCM key per install. On iOS / Android / TV it is 32 random bytes in expo-secure-store with `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`, so it is never in a backup and never migrates to another device. On web it is a non-extractable WebCrypto key in IndexedDB, next to the vault's own key. Script can use that key but cannot read it. The cipher is the vault's AES-GCM. The storage key is the associated data, so a blob can't be moved to another key.
+- **Format:** a whole-value key is stored as `{ "__munibDeviceSealed": { v, iv, ct } }`. A field key keeps its plaintext fields and carries the encrypted ones in that property. Repositories, the D46 mirrors, sync and the in-app backup file all read and write plaintext through `readJSON` / `writeJSON`. The in-app backup file therefore still contains these fields, encrypted only when the user sets a passphrase (open item 4).
+- **Restore onto a new device** (or cleared site data): the device key is missing, so those values read as empty. The start-up pass after `runMigrations` deletes the unreadable blobs. It also drops `pullVersion` from `sync_metadata`, so the next sync is one full pull, which brings the keyring back. After sign-in and vault unlock, the vault documents restore the excused period, the khushu journal and the fasting days through the D46 mirrors. Without vault sync, that private data stays on the old device.
+- **Key temporarily unreadable** (iOS before the first unlock after boot; web without IndexedDB): nothing is discarded. A whole store fails to read instead of reading as empty, and a field store reads without its private fields and keeps their blob on the next write.
+- **Migration:** on the first launch of this version each plaintext value is encrypted in place. The new string is decrypted and compared with the original before one `setItem` replaces the row, so an interrupted run leaves readable plaintext and the next launch finishes the job. Running it again changes nothing.
+- **Web without IndexedDB** (some private-browsing modes): a non-extractable key held in memory for the page session, with a console warning. Data stays encrypted. Those modes also discard `localStorage` when the session ends.
+
 ## 3. Cloud sync
 
 - **Transport:** HTTPS only. Bearer JWT (HS256, pinned) on native. HttpOnly cookies on web.
@@ -191,6 +218,6 @@ The **khushu journal** (`khushu_journal` key, class U) is no longer a blob entit
 1. `quran_notes` keeps normal (plaintext) sync by decision D15. D46 moved the excused period and the khushu journal into the vault and coarsened the synced location.
 2. **Sign-out keeps local data** (D47) — for the same account only. Amended 2026-11-30 (MOB-SEC-4): a different account signing in wipes the device first, so one user's data is never pushed into another's account.
 3. The child token on **web** sits in AsyncStorage (`localStorage`), not an encrypted store. That is acceptable for a scoped, revocable token, and kids mode is mainly native.
-4. On the device, the excused period and the khushu journal stay plaintext in AsyncStorage, like all tracking data. Only their sync is end-to-end encrypted. Backups (a file the user holds) are plaintext unless the user sets the optional passphrase (MOB-SEC-10, 2026-11-30): then the file is an `encrypted-backup` v1 envelope — scrypt N=2^15 r=8 p=1 with a 16-byte random salt per file, HKDF-SHA256 split into an AES-256-GCM key and a passphrase check, 12-byte random nonce, header bound as associated data (`lib/vault/backup-envelope.ts`, the vault's primitives). Without a passphrase the screen warns what the file contains; "Copy / Share as text" warns too and copies the envelope when encrypted. The passphrase is never stored.
+4. On the device, the excused period, the khushu journal and the fasting-day claims are encrypted at rest with the device key since 2026-11-30 (section 2a); their sync is end-to-end encrypted through the vault. The rest of the tracking data stays plaintext in AsyncStorage and is in OS backups. In-app backups (a file the user holds) are plaintext unless the user sets the optional passphrase (MOB-SEC-10, 2026-11-30): then the file is an `encrypted-backup` v1 envelope — scrypt N=2^15 r=8 p=1 with a 16-byte random salt per file, HKDF-SHA256 split into an AES-256-GCM key and a passphrase check, 12-byte random nonce, header bound as associated data (`lib/vault/backup-envelope.ts`, the vault's primitives). Without a passphrase the screen warns what the file contains; "Copy / Share as text" warns too and copies the envelope when encrypted. The passphrase is never stored.
 5. ~~In-app copy: the vault sync sheet said the khushu journal and excused period were "kept only on this device, encrypted".~~ Fixed 2026-11-24: `vault.sync.body` now says only muhasabah, debts, wasiyyah and family contacts are encrypted on the device; the khushu journal and excused period "also stay on this device" (24 locales).
 6. ~~Closed accounts kept the email inside the tombstone.~~ Fixed 2026-11-26: `buildTombstoneEmail()` (`apps/api/src/auth/account-tombstone.ts`) writes a random `deleted_<token>_closed` marker with no personal data, and migration `1720000014000-EraseClosedAccountEmails` scrubbed the rows closed before (right to erasure: GDPR Art. 17, Apple 5.1.1(v), Google Play).

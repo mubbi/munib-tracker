@@ -71,7 +71,8 @@ same as the privacy cover) once the PIN state has loaded and on every change, vi
   mark broadcast (Wear, a stale widget render, the focus-lock overlay).
 - **iOS:** ExtensionStorage writes `app_lock_enabled_v1` to the App Group and reloads widgets +
   controls. While it is on: Siri "Mark my Salah" / "Mark a Salah" queue nothing and answer "Munib
-  Tracker is locked. Open the app to mark your Salah."; widget Mark buttons are hidden (the tap opens
+  Tracker is locked. Open the app to mark your Salah." (localized: `AppIntents.xcstrings`, generated from
+  `externalCommands.siriLocked`); widget Mark buttons are hidden (the tap opens
   the app through `widgetURL`); the Live Activity's Mark Salah becomes the `/mark-current` deep link;
   the widget / control / Live Activity intents themselves refuse to queue (stale renders, the iOS 18
   Mark control). `authenticationPolicy` is not used: it is a static, build-time value and can't
@@ -99,11 +100,23 @@ blocked (Android); Marks from widgets, the Live Activity / ongoing notification,
 the Android launcher shortcut and focus lock open the app, then the user confirms after the PIN;
 the iOS reminder action also needs the device unlocked; Siri / Shortcuts can't mark (iOS); Apple
 Watch (iOS) or Wear OS (Android) can't mark; a mark that arrives while locked waits until unlock.
-Web and TV get no list (App Lock isn't offered there). The same list is the "What App lock
+TV gets no list (App Lock isn't offered there). Web has its own list: PIN on load and on return to the tab after the relock delay, content hidden while the tab is hidden, the PIN works only in this browser, clearing site data turns it off (and erases the data), and what a browser lock can't protect against (extensions / other software). The same list is the "What App lock
 changes" row on `/settings/app-lock`, and people who had App Lock on before this shipped see it
 once as a sheet the next time they open that screen (`DB_KEYS.appLockLimitsNoticeSeen`,
 device-local; also set when someone passes the enable-flow step). Keep the list in step with this
 section when App Lock's behaviour changes.
+
+**App Lock on web (PWA too).** `features/pin-lock/lib/web-pin-record.ts` keeps one record (PIN
+hash, enabled, failed attempts, lockout, relock delay) sealed with the browser's device key
+(`lib/storage/device-key`, AAD `app-lock:pin`) under `munib.pinLock.record.v1`; it exists only while
+App Lock is on. Every page load starts locked; react-native-web's AppState follows Page
+Visibility, so the native relock delay applies to "tab hidden → shown" and the privacy cover shows
+while the tab is hidden. Writes run under `navigator.locks` (two tabs can't lose a failed attempt)
+and a `BroadcastChannel` carries lock / unlock / record changes to the other tabs. No biometrics
+(WebAuthn out of scope). A private window without IndexedDB (`session` key) doesn't offer App
+Lock. A record that can no longer be opened fails closed: the lock screen says so and its only
+action is a confirmed reset (erases this browser's local data, as Reset app data does). Native has
+no in-app "Forgot PIN"; on web, clearing the site's data is the documented way out.
 
 ## Widgets (NF-1.18)
 
@@ -253,7 +266,7 @@ Shortcuts keep working.
 
 **Force-quit limitation:** if the app process is killed, Siri/Assistant/widget/Wear marks still enqueue into `pending_commands_v1` (Apple Watch marks wait in the system `transferUserInfo` queue and are enqueued once the phone app runs); the drain (`ExternalCommandProcessor`) only runs once the app is relaunched or foregrounded, so the visible mark (checklist tick, streak, widget refresh) is delayed until then — the queued command itself is never lost. Surfaced to users in **Settings → Siri & voice shortcuts** (`externalCommands.siriHint` / `assistantHint`).
 
-**Mark my Salah (quick action / deep link):** only completes the _current window_ obligatory Salah (never cascades to the next pending). Icon quick-action cold-start is handled once per launch so remounts cannot re-open `/mark-current` and mark again. Duplicate `mark-current-obligatory` entries in one drain pass are coalesced.
+**Mark my Salah (quick action / deep link):** only completes the _current window_ obligatory Salah (never cascades to the next pending). Icon quick-action cold-start is handled once per launch so remounts cannot re-open `/mark-current` and mark again. Duplicate `mark-current-obligatory` entries in one drain pass are coalesced — only taps whose `enqueuedAt` stamps are within 60 s of each other (unstamped ones as before).
 
 ## Apple Watch (NF-2.14)
 
@@ -514,9 +527,17 @@ file lands in that extension's bundle. Keep it out of `targets/_shared`, which i
 the main app. A new target that reads the App Group needs a copy; one that calls another
 required-reason API (file timestamps, boot time, disk space) needs that category added.
 
-**SecureStore backup (D53).** The `expo-secure-store` config plugin points Android Auto Backup at
-its own rules so SecureStore entries are never backed up (their Keystore keys don't survive a
-restore). It edits the manifest, so it needs a clean prebuild.
+**SecureStore backup (D53).** `plugins/withBackupRules.cjs` owns the backup rules (expo-secure-store's are
+off): Android cloud backup and device transfer exclude the `SecureStore` and `munib_external_commands`
+prefs and include the AsyncStorage database (worship data), not `files/` caches; iOS keeps every secret in
+`WHEN_UNLOCKED_THIS_DEVICE_ONLY` Keychain items and backs up AsyncStorage (`RCTAsyncStorageExcludeFromBackup = false`).
+It edits the manifest and Info.plist, so it needs a clean prebuild (untested on device).
+Amended 2026-11-30 (owner: "include ordinary worship data, but NOT private data"): the D46 private
+stores and the local vault material are encrypted at rest with the device key
+(`src/lib/storage/device-key.ts`, SecureStore `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`; a non-extractable
+IndexedDB key on web) by `src/db/device-seal.ts`. A backup restored onto another device reads them as
+empty and the start-up pass discards them; vault sync restores them after unlock. Store list and
+behaviour: [`DATA_INVENTORY.md` § 2a](./DATA_INVENTORY.md#2a-os-backups-and-the-device-key-d53--d46-2026-11-30).
 
 ## Manual QA matrix
 
@@ -916,20 +937,21 @@ applies to.
   `EstimatedAccessibilityLabel` (Swift), `WearSnapshot.spokenTime` / `estimatedCaption` (Kotlin).
 - Older native builds ignore the new fields.
 
-| Surface                          | Shows (estimated)                                                                                                        | Spoken                                                         |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| iOS Next Salah widget            | "≈" time; caption under it (not small); "≈" before the live timer; following time "≈"                                    | snapshot `accessibilityLabel`; lock-screen families use it too |
-| iOS Schedule widget              | "≈" rows; one "≈ Estimated" legend (not small)                                                                           | each row "(estimated)"; lock-screen line spoken                |
-| iOS Suhoor & Iftar widget        | "≈" times; "≈" before the timer; legend (not small)                                                                      | snapshot label                                                 |
-| iOS 18 controls                  | no time shown (unchanged)                                                                                                | —                                                              |
-| Siri "next Salah" / "Salah time" | —                                                                                                                        | "20:34 (estimated)"                                            |
-| Live Activity                    | lock screen meta line and expanded island "at ≈20:34 · Estimated"; "≈ Remaining" over the timer; compact island "≈20:34" | compact clock reads the "· Estimated" line                     |
-| Apple Watch app                  | "≈" time; caption under the ring; "≈" before the countdown                                                               | Now / Today rows "(estimated)"                                 |
-| Watch complications              | "≈" only (no room)                                                                                                       | spoken label on Next Salah, Schedule, Suhoor & Iftar           |
-| Android widgets (JS)             | "≈" times + marked countdown; caption (Next Salah, not small), "≈ Estimated" legend (Schedule, Suhoor & Iftar)           | snapshot labels                                                |
-| Android ongoing notification     | content text "at ≈20:34 · Estimated"; sub-text "≈ Remaining"                                                             | the same text                                                  |
-| Wear app                         | "≈" time + caption; countdown "≈ in 2 h"                                                                                 | time and rows "(estimated)"                                    |
-| Wear tiles / complication        | "≈" only (no room)                                                                                                       | tile and complication descriptions "(estimated)"               |
+| Surface                          | Shows (estimated)                                                                                                                                                                                                       | Spoken                                                         |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| iOS Next Salah widget            | "≈" time; caption under it (not small); "≈" before the live timer; following time "≈"                                                                                                                                   | snapshot `accessibilityLabel`; lock-screen families use it too |
+| iOS Schedule widget              | "≈" rows; one "≈ Estimated" legend (not small)                                                                                                                                                                          | each row "(estimated)"; lock-screen line spoken                |
+| iOS Suhoor & Iftar widget        | "≈" times; "≈" before the timer; legend (not small)                                                                                                                                                                     | snapshot label                                                 |
+| iOS 18 controls                  | no time shown (unchanged)                                                                                                                                                                                               | —                                                              |
+| Siri "next Salah" / "Salah time" | —                                                                                                                                                                                                                       | "20:34 (estimated)"                                            |
+| Live Activity                    | lock screen meta line and expanded island "at ≈20:34 · Estimated"; "≈ Remaining" over the timer; compact island "≈20:34"                                                                                                | compact clock reads the "· Estimated" line                     |
+| Apple Watch app                  | "≈" time; caption under the ring; "≈" before the countdown                                                                                                                                                              | Now / Today rows "(estimated)"                                 |
+| Watch complications              | "≈" only (no room)                                                                                                                                                                                                      | spoken label on Next Salah, Schedule, Suhoor & Iftar           |
+| Android widgets (JS)             | "≈" times + marked countdown; caption (Next Salah, not small), "≈ Estimated" legend (Schedule, Suhoor & Iftar)                                                                                                          | snapshot labels                                                |
+| Android ongoing notification     | content text "at ≈20:34 · Estimated"; sub-text "≈ Remaining"                                                                                                                                                            | the same text                                                  |
+| Wear app                         | "≈" time + caption; countdown "≈ in 2 h"                                                                                                                                                                                | time and rows "(estimated)"                                    |
+| Wear tiles / complication        | "≈" only (no room)                                                                                                                                                                                                      | tile and complication descriptions "(estimated)"               |
+| Focus lock (2026-11-30)          | shield / overlay body, iOS "Tap to confirm" notification and Android ongoing focus notification add "Based on an estimated Salah time." for an estimated window (optional `estimated` / `estimatedNote` payload fields) | the same text                                                  |
 
 **Verify** with a polar location (Tromsø, 69.65° N, any date 20 May – 22 July, evening, default
 polar method) and a normal location (Makkah or London) as the control. At the control nothing

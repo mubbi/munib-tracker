@@ -155,10 +155,17 @@ family per ISO week: an inbox row (`kind = "circle"`, `routeData = { type: "circ
   (Friday → Thursday). A week with nothing logged sends nothing.
 - **When:** Friday 18:00 UTC (the server stores no timezone) until the end of that ISO week; a
   week whose window was missed entirely is skipped. Driven by the existing surface-push cron
-  (`POST /surface-push/internal/dispatch-due`, every 1–5 min — no new cron, env var or table),
-  throttled to one pass per 15 min per process.
+  (`POST /surface-push/internal/dispatch-due`, every 1–5 min — no new cron or env var), one
+  pass per 15-minute window across instances (Redis lock on the window, `tryAcquireCronLock`);
+  without Redis each process falls back to its own 15-minute throttle.
 - **Idempotent:** the inbox row's `dedupeKey` `circle:digest:<circleId>:<isoWeek>` is unique per
-  user (`in_app_notifications_user_dedupe`); a push goes out only when that run wrote the row.
+  user (`in_app_notifications_user_dedupe`); a push goes out only for rows that run wrote, and
+  `in_app_notifications.pushedAt` is stamped once it went out (migration
+  `1720000025000-InAppNotificationPushedAt`). A pass killed between the insert and the push
+  leaves `pushedAt` NULL; every later pass first pushes such digest rows inserted within the
+  last 6 hours (older than 2 minutes, so a running pass isn't raced) and stamps them — a
+  digest push is neither lost nor repeated. Only a kill in the instant between the provider
+  accepting the push and the stamp can repeat it. Other inbox rows leave `pushedAt` NULL.
 - **Gating:** `notificationPrefs.circleFamilyDigest` (unset ⇒ on; Settings › Family & circles ›
   Notifications) plus the master switch, read from the synced preferences like the D33 toggles.
   The inbox row is written either way. Guests never get it.
