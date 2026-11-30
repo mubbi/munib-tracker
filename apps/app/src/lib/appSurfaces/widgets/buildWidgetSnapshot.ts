@@ -19,6 +19,10 @@ import { afterSalahAdhkarHref } from "@/lib/after-salah-adhkar-reminder";
 import { buildAppUrl } from "@/lib/app-links";
 import { WIDGET_MAX_SCHEDULE_ROWS } from "@/lib/appSurfaces/widgets/constants";
 import {
+  markEstimatedCountdown,
+  spokenEstimatedTime,
+} from "@/lib/appSurfaces/widgets/estimated-time";
+import {
   emptyWidgetSnapshot,
   nativeSurfaceStrings,
   type WidgetAdhkarSection,
@@ -879,9 +883,11 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
     input.timeFormat,
   );
   const prayerName = input.t(`prayers.${payload.nextPrayerId}`, payload.nextPrayerId);
-  const countdownLabel = input.t("hero.nextIn", "in {{time}}", {
+  const plainCountdownLabel = input.t("hero.nextIn", "in {{time}}", {
     time: formatDuration(payload.minutesUntil, input.t),
   });
+  // D79: a countdown toward an estimated time reads "≈ in 2 h 5 min".
+  const countdownLabel = markEstimatedCountdown(plainCountdownLabel, payload.nextPrayerEstimated);
   const prayerTimeLabel = input.t("widgets.atTime", "at {{time}}", {
     time: payload.nextPrayerTime,
   });
@@ -913,6 +919,8 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
         time: payload.nextPrayerTime.replace(PRAYER_TIME_ESTIMATED_MARK, ""),
       })
     : payload.nextPrayerTime;
+  const spoken = (time: string, estimated: boolean | undefined) =>
+    spokenEstimatedTime(time, estimated, strings.timeEstimated);
   const currentPrayerTimeLabel = currentIsObligatory
     ? input.t("widgets.atTime", "at {{time}}", { time: currentPrayerTime })
     : "";
@@ -945,7 +953,10 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
   const ramadanMinutes = ramadanTarget
     ? Math.max(0, Math.round((ramadanTarget.getTime() - nowMs) / 60_000))
     : 0;
-  const ramadanCountdown = !hasFastTimes
+  const ramadanTargetEstimated =
+    ramadanTarget !== null &&
+    (beforeSuhoor ? ramadan.suhoorEstimated === true : ramadan.iftarEstimated === true);
+  const ramadanCountdownPlain = !hasFastTimes
     ? ""
     : beforeSuhoor
       ? input.t("ramadan.countdownSuhoor", "Suhoor ends in {{time}}", {
@@ -956,6 +967,11 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
             time: formatDuration(ramadanMinutes, input.t),
           })
         : input.t("ramadan.afterIftar", "Fast complete for today");
+  // D79: only a running countdown is marked ("Fast complete" is not a time).
+  const ramadanCountdown =
+    beforeSuhoor || beforeIftar
+      ? markEstimatedCountdown(ramadanCountdownPlain, ramadanTargetEstimated)
+      : ramadanCountdownPlain;
   const ramadanDayLabel = ramadan.isRamadan
     ? input.t("ramadan.dayOf", "Day {{day}} of {{total}}", {
         day: ramadan.day,
@@ -988,7 +1004,7 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
       lockScreenLine: `${prayerName} · ${payload.nextPrayerTime}`,
       lockScreenDetail: countdownLabel,
       ctaLabel: input.t("actions.checklist", "Checklist"),
-      accessibilityLabel: `${prayerName}, ${nextPrayerSpokenTime}, ${countdownLabel}`,
+      accessibilityLabel: `${prayerName}, ${nextPrayerSpokenTime}, ${plainCountdownLabel}`,
       prayerId: payload.nextPrayerId,
       prayerName,
       prayerTime: payload.nextPrayerTime,
@@ -1008,6 +1024,8 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
       followingTime: following?.time ?? "",
       markLabel,
       ...(payload.nextPrayerEstimated ? { estimated: true } : null),
+      ...(currentIsObligatory && current.estimated === true ? { currentEstimated: true } : null),
+      ...(following?.estimated ? { followingEstimated: true } : null),
     },
     schedule: {
       title: input.t("widgets.schedule", "Today's schedule"),
@@ -1018,7 +1036,7 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
         scheduleRows.find((r) => r.status === "active")?.time ?? payload.nextPrayerTime,
       ctaLabel: input.t("actions.checklist", "Checklist"),
       accessibilityLabel: scheduleRows
-        .map((r) => `${r.name} ${r.time}, ${r.statusLabel}`)
+        .map((r) => `${r.name} ${spoken(r.time, r.estimated)}, ${r.statusLabel}`)
         .join(". "),
       rows: scheduleRows,
       markLabel,
@@ -1037,7 +1055,7 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
         : `${input.t("ramadan.suhoor", "Suhoor ends")} · ${suhoorTime}`,
       lockScreenDetail: ramadanCountdown,
       ctaLabel: input.t("actions.ramadan", "Ramadan"),
-      accessibilityLabel: `${ramadanDayLabel}. ${input.t("ramadan.suhoor", "Suhoor ends")} ${suhoorTime}. ${input.t("ramadan.iftar", "Iftar")} ${iftarTime}. ${ramadanCountdown}`,
+      accessibilityLabel: `${ramadanDayLabel}. ${input.t("ramadan.suhoor", "Suhoor ends")} ${spoken(suhoorTime, ramadan.suhoorEstimated)}. ${input.t("ramadan.iftar", "Iftar")} ${spoken(iftarTime, ramadan.iftarEstimated)}. ${ramadanCountdownPlain}`,
       isRamadan: ramadan.isRamadan,
       dayLabel: ramadanDayLabel,
       suhoorLabel: input.t("ramadan.suhoor", "Suhoor ends"),
@@ -1047,6 +1065,11 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
       countdownLabel: ramadanCountdown,
       minutesUntil: ramadanMinutes,
       targetTimeMs: ramadanTarget ? ramadanTarget.getTime() : 0,
+      ...(ramadan.suhoorEstimated === true && ramadan.suhoorEnds
+        ? { suhoorEstimated: true }
+        : null),
+      ...(ramadan.iftarEstimated === true && ramadan.iftar ? { iftarEstimated: true } : null),
+      ...(ramadanTargetEstimated ? { targetEstimated: true } : null),
     },
     qibla: {
       title: input.t("widgets.qibla", "Qibla"),

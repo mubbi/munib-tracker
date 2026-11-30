@@ -93,7 +93,9 @@ struct WatchTodayView: View {
       case .upcoming: status = model.text(\.notYet, "Not time yet")
       }
     }
-    return "\(row.name), \(row.time), \(status)"
+    // D79 (UNTESTED ON DEVICE): an estimated "≈" time is read as "20:34 (estimated)".
+    let time = WidgetEstimate.spoken(row.time, estimated: row.estimated, snapshot: model.snapshot)
+    return "\(row.name), \(time), \(status)"
   }
 }
 

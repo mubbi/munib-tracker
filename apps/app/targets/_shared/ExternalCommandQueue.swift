@@ -16,7 +16,7 @@ enum ExternalCommandQueue {
 
   /// App Lock (in-app PIN) on/off, mirrored by JS (`syncAppLockToNative`,
   /// ExtensionStorage `setInt` 1 / 0). Read by the mark intents and widget views
-  /// (MOB-SEC-15). UNTESTED ON DEVICE — see docs/engineering-audit/NATIVE_CHANGES_UNTESTED.md.
+  /// (MOB-SEC-15). UNTESTED ON DEVICE — see docs/NATIVE_SURFACES.md#untested-native-changes--device-qa-before-release.
   static let appLockKey = "app_lock_enabled_v1"
 
   /// True when App Lock is on: mark intents then don't mutate in the background

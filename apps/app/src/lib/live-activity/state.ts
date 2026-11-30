@@ -1,3 +1,7 @@
+import {
+  markEstimatedCountdown,
+  withEstimatedCaption,
+} from "@/lib/appSurfaces/widgets/estimated-time";
 import type { WidgetSnapshot } from "@/lib/appSurfaces/widgets/types";
 import {
   actionForPhase,
@@ -111,16 +115,26 @@ export function buildLiveActivityState(
   const canMark = livePhase === "markSalah";
   const afterMark = canMark ? actionForPhase("afterSalah", snapshot) : null;
   const marked = markedProgress(progress.completed, progress.total);
+  // D79: the shown time keeps its "≈" (compact island) and its "at …" line gains the
+  // "Estimated" caption (lock screen meta line, expanded island). The countdown runs
+  // toward the next Salah, so its caption is marked when that time is an estimate.
+  // Strings, not new ContentState fields: no Swift / API schema change, and only
+  // ~15 bytes when it applies (well inside MAX_CONTENT_STATE_BYTES).
+  const shownEstimated = showingCurrentPrayer
+    ? nextPrayer.currentEstimated === true
+    : nextPrayer.estimated === true;
 
   return {
     prayerId: showingCurrentPrayer ? nextPrayer.currentPrayerId : nextPrayer.prayerId,
     prayerName: showingCurrentPrayer ? nextPrayer.currentPrayerName : nextPrayer.prayerName,
     prayerTime: showingCurrentPrayer ? nextPrayer.currentPrayerTime : nextPrayer.prayerTime,
-    prayerTimeLabel: showingCurrentPrayer
-      ? nextPrayer.currentPrayerTimeLabel
-      : nextPrayer.prayerTimeLabel,
+    prayerTimeLabel: withEstimatedCaption(
+      showingCurrentPrayer ? nextPrayer.currentPrayerTimeLabel : nextPrayer.prayerTimeLabel,
+      shownEstimated,
+      snapshot.strings.estimated,
+    ),
     countdownLabel: nextPrayer.countdownLabel,
-    remainingLabel: nextPrayer.remainingLabel,
+    remainingLabel: markEstimatedCountdown(nextPrayer.remainingLabel, nextPrayer.estimated),
     prepareLabel: snapshot.strings.prepareSalah,
     actionLabel: action.actionLabel,
     actionDeepLink: action.actionDeepLink,

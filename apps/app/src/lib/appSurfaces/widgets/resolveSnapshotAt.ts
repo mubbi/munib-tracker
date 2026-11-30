@@ -2,6 +2,11 @@ import type { ObligatoryPrayer } from "@munib-tracker/shared/types";
 import { getLocalDateString } from "@munib-tracker/shared/utils";
 
 import { adhkarHeadline } from "@/lib/appSurfaces/widgets/buildWidgetSnapshot";
+import {
+  markEstimatedCountdown,
+  spokenEstimatedTime,
+  unmarkCountdown,
+} from "@/lib/appSurfaces/widgets/estimated-time";
 import type { WidgetScheduleRow, WidgetSnapshot } from "@/lib/appSurfaces/widgets/types";
 import type { ExternalCommand } from "@/lib/external-commands/types";
 import { formatDuration } from "@/lib/prayer-times";
@@ -115,6 +120,9 @@ export function resolveSnapshotAt(
   const followingRow = upcoming[1];
 
   const strings = snapshot.strings;
+  // D79: spoken labels say "(estimated)" in words, not the "≈" mark.
+  const spoken = (time: string, estimated: boolean | undefined) =>
+    spokenEstimatedTime(time, estimated, strings.timeEstimated);
   const rows = markedRows.map((row): WidgetScheduleRow => {
     const status: WidgetScheduleRow["status"] =
       row.status === "completed"
@@ -154,7 +162,9 @@ export function resolveSnapshotAt(
       rows,
       lockScreenLine: nextRow?.name ?? schedule.lockScreenLine,
       lockScreenDetail: nextRow?.time ?? schedule.lockScreenDetail,
-      accessibilityLabel: rows.map((r) => `${r.name} ${r.time}, ${r.statusLabel}`).join(". "),
+      accessibilityLabel: rows
+        .map((r) => `${r.name} ${spoken(r.time, r.estimated)}, ${r.statusLabel}`)
+        .join(". "),
     },
     progress: progressChanged
       ? {
@@ -176,9 +186,11 @@ export function resolveSnapshotAt(
   const minutesUntil = Math.max(0, Math.ceil((nextRow.atMs - nowMs) / 60_000));
   const passedSnapshotTarget =
     rolled || !snapshot.nextPrayer.targetTimeMs || nowMs >= snapshot.nextPrayer.targetTimeMs;
-  const countdownLabel = t
-    ? t("hero.nextIn", "in {{time}}", { time: formatDuration(minutesUntil, t) })
-    : snapshot.nextPrayer.countdownLabel;
+  const plainCountdownLabel = unmarkCountdown(
+    t
+      ? t("hero.nextIn", "in {{time}}", { time: formatDuration(minutesUntil, t) })
+      : snapshot.nextPrayer.countdownLabel,
+  );
   const prayerTimeLabel = t
     ? t("widgets.atTime", "at {{time}}", { time: nextRow.time })
     : snapshot.nextPrayer.prayerTimeLabel;
@@ -192,10 +204,13 @@ export function resolveSnapshotAt(
     currentPrayerTimeLabel:
       current && t ? t("widgets.atTime", "at {{time}}", { time: current.time }) : "",
     currentPrayerAtMs: current?.atMs ?? 0,
+    currentEstimated: current?.estimated === true,
   };
 
   if (!passedSnapshotTarget) {
     // Same next Salah as at sync time: the countdown and the running Salah move.
+    const estimated = snapshot.nextPrayer.estimated === true;
+    const countdownLabel = markEstimatedCountdown(plainCountdownLabel, estimated);
     next = {
       ...next,
       nextPrayer: {
@@ -204,12 +219,14 @@ export function resolveSnapshotAt(
         minutesUntil,
         countdownLabel,
         lockScreenDetail: countdownLabel,
-        accessibilityLabel: `${snapshot.nextPrayer.prayerName}, ${snapshot.nextPrayer.prayerTime}, ${countdownLabel}`,
+        accessibilityLabel: `${snapshot.nextPrayer.prayerName}, ${spoken(snapshot.nextPrayer.prayerTime, estimated)}, ${plainCountdownLabel}`,
       },
     };
     return next;
   }
 
+  const estimated = nextRow.estimated === true;
+  const countdownLabel = markEstimatedCountdown(plainCountdownLabel, estimated);
   return {
     ...next,
     nextPrayer: {
@@ -221,9 +238,11 @@ export function resolveSnapshotAt(
       targetTimeMs: nextRow.atMs,
       minutesUntil,
       countdownLabel,
+      estimated,
+      followingEstimated: followingRow?.estimated === true,
       lockScreenLine: `${nextRow.name} · ${nextRow.time}`,
       lockScreenDetail: countdownLabel,
-      accessibilityLabel: `${nextRow.name}, ${nextRow.time}, ${countdownLabel}`,
+      accessibilityLabel: `${nextRow.name}, ${spoken(nextRow.time, estimated)}, ${plainCountdownLabel}`,
       ...currentFields,
       displayDate: rolled
         ? (snapshot.hijriDate.tomorrow?.summary ?? snapshot.nextPrayer.displayDate)

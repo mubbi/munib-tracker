@@ -94,19 +94,28 @@ struct WidgetEntryRouter<Home: View>: View {
   let deepLink: String
   var circularLabel: String?
   var circularGauge: Double?
+  /// D79 (UNTESTED ON DEVICE): set when the lock-screen text shows an estimated "≈"
+  /// time, so VoiceOver reads "(estimated)" in words instead of the symbol.
+  var accessibilityText: String? = nil
   @ViewBuilder let home: () -> Home
 
   var body: some View {
     switch family {
     case .accessoryInline:
-      WidgetLockInline(line: lockLine, deepLink: deepLink)
+      WidgetLockInline(line: lockLine, deepLink: deepLink, accessibilityText: accessibilityText)
     case .accessoryRectangular:
-      WidgetLockRectangular(title: lockLine, detail: lockDetail, deepLink: deepLink)
+      WidgetLockRectangular(
+        title: lockLine,
+        detail: lockDetail,
+        deepLink: deepLink,
+        accessibilityText: accessibilityText
+      )
     case .accessoryCircular:
       WidgetLockCircular(
         label: circularLabel ?? lockLine,
         deepLink: deepLink,
-        gaugeValue: circularGauge
+        gaugeValue: circularGauge,
+        accessibilityText: accessibilityText
       )
     default:
       home()
@@ -276,16 +285,28 @@ struct WidgetLiveCountdown: View {
   let targetTimeMs: Double?
   let fallback: String
   let theme: ResolvedWidgetTheme
+  /// D79 (UNTESTED ON DEVICE): the countdown runs toward an estimated time — a
+  /// leading "≈" (the timer text itself can't be prefixed). The text fallback
+  /// already carries the mark from the snapshot.
+  var estimated: Bool = false
 
   var body: some View {
     if let targetTimeMs, targetTimeMs > 0 {
       let end = Date(timeIntervalSince1970: targetTimeMs / 1000)
       let start = Date()
       if end > start {
-        Text(timerInterval: start...end, countsDown: true)
-          .font(.caption.monospacedDigit())
-          .foregroundStyle(theme.textSecondary)
-          .widgetFittingText(maxLines: 1)
+        HStack(spacing: 2) {
+          if estimated {
+            Text(WidgetEstimate.mark)
+              .font(.caption)
+              .foregroundStyle(theme.textSecondary)
+              .accessibilityHidden(true)
+          }
+          Text(timerInterval: start...end, countsDown: true)
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(theme.textSecondary)
+            .widgetFittingText(maxLines: 1)
+        }
       } else {
         Text(fallback)
           .font(.caption)
@@ -305,6 +326,7 @@ struct WidgetLockRectangular: View {
   let title: String
   let detail: String
   let deepLink: String
+  var accessibilityText: String? = nil
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
@@ -320,18 +342,20 @@ struct WidgetLockRectangular: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     .widgetURL(URL(string: deepLink))
     .accessibilityElement(children: .combine)
-    .accessibilityLabel("\(title). \(detail)")
+    .accessibilityLabel(accessibilityText ?? "\(title). \(detail)")
   }
 }
 
 struct WidgetLockInline: View {
   let line: String
   let deepLink: String
+  var accessibilityText: String? = nil
 
   var body: some View {
     Text(line)
       .widgetFittingText(maxLines: 1)
       .widgetURL(URL(string: deepLink))
+      .accessibilityLabel(accessibilityText ?? line)
   }
 }
 
@@ -339,6 +363,7 @@ struct WidgetLockCircular: View {
   let label: String
   let deepLink: String
   var gaugeValue: Double? = nil
+  var accessibilityText: String? = nil
 
   var body: some View {
     ZStack {
@@ -364,7 +389,7 @@ struct WidgetLockCircular: View {
       }
     }
     .widgetURL(URL(string: deepLink))
-    .accessibilityLabel(label)
+    .accessibilityLabel(accessibilityText ?? label)
   }
 }
 

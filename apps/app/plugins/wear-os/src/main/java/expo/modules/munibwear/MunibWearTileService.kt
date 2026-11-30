@@ -227,7 +227,8 @@ class MunibWearTileService : TileService() {
       info.addContent(tileText(this, markable.row.name, Typography.TYPOGRAPHY_TITLE1))
       val second = if (armed) snapshot.str("markConfirm", getString(R.string.wear_mark_confirm)) else markable.row.time
       info.addContent(tileText(this, second, Typography.TYPOGRAPHY_BODY2, if (armed) WearColors.TEXT else WearColors.SECONDARY, 2))
-      description = "${markable.row.name}, ${markable.row.time}, ${markable.row.statusLabel}"
+      // D79 (UNTESTED ON DEVICE): TalkBack reads an estimated "≈" time as "(estimated)".
+      description = "${markable.row.name}, ${snapshot.spokenTime(markable.row.time, markable.row.estimated)}, ${markable.row.statusLabel}"
     } else if (day.allDone && day.nextName.isEmpty()) {
       val allDone = snapshot.str("allDone", "All Salah done today")
       info.addContent(tileText(this, allDone, Typography.TYPOGRAPHY_TITLE3, WearColors.SUCCESS, 2))
@@ -237,7 +238,7 @@ class MunibWearTileService : TileService() {
       info.addContent(tileText(this, title, Typography.TYPOGRAPHY_CAPTION1, WearColors.SECONDARY))
       info.addContent(tileText(this, day.nextName.ifEmpty { "—" }, Typography.TYPOGRAPHY_DISPLAY3))
       info.addContent(tileText(this, day.nextTime, Typography.TYPOGRAPHY_TITLE3, WearColors.SECONDARY))
-      description = "$title, ${day.nextName}, ${day.nextTime}"
+      description = "$title, ${day.nextName}, ${snapshot.spokenTime(day.nextTime, day.nextEstimated)}"
     }
 
     val content = LayoutElementBuilders.Column.Builder()

@@ -10,7 +10,7 @@ import { isTV } from "@/lib/platform/is-tv";
 /**
  * Tells the native side whether App Lock is on (phone builds only; no-op on web
  * and TV). The native code using it is UNTESTED ON DEVICE — see
- * docs/engineering-audit/NATIVE_CHANGES_UNTESTED.md.
+ * docs/NATIVE_SURFACES.md#untested-native-changes--device-qa-before-release.
  *
  * - Android: `FLAG_SECURE` on the main window (MOB-SEC-9: blank recents
  *   thumbnail, no screenshots) and the prefs flag the ongoing notification's

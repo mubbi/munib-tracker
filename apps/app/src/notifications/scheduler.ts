@@ -341,7 +341,7 @@ async function registerPrayerNowCategory(): Promise<void> {
  * Re-registers the Salah reminder category when App Lock turns on or off
  * (`AppLockNativeSync`). A no-op when nothing changed. Notifications already in
  * the tray take the category's current actions when shown/acted on (iOS) or keep
- * the ones they were posted with (Android — see NATIVE_CHANGES_UNTESTED.md).
+ * the ones they were posted with (Android — see docs/NATIVE_SURFACES.md, "Untested native changes").
  */
 export async function setReminderMarkActionOpensApp(opensApp: boolean): Promise<void> {
   if (!isLocalNotificationSupported() || opensApp === markActionOpensApp) return;

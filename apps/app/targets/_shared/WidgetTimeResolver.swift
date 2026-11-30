@@ -277,13 +277,24 @@ enum WidgetTimeResolver {
     if let index = currentIndex(rows, nowMs: nowMs) {
       nextPrayer["currentPrayerId"] = str(rows[index]["id"])
       nextPrayer["currentPrayerAtMs"] = ms(rows[index]["atMs"])
+      nextPrayer["currentEstimated"] = (rows[index]["estimated"] as? Bool) == true
     } else {
       nextPrayer["currentPrayerId"] = ""
       nextPrayer["currentPrayerAtMs"] = 0.0
+      nextPrayer["currentEstimated"] = false
     }
+    // D79 (UNTESTED ON DEVICE): the estimate flag follows the row that becomes next;
+    // the countdown toward an estimated time reads "≈ in 2 h"; spoken labels say
+    // "(estimated)" in words. Same rules as JS `resolveSnapshotAt`.
+    let estimated = passed
+      ? (nextRow["estimated"] as? Bool) == true
+      : (nextPrayer["estimated"] as? Bool) == true
+    let template = strings["timeEstimated"] as? String
+    let markedCountdown = WidgetEstimate.markCountdown(countdown, estimated: estimated)
     nextPrayer["minutesUntil"] = minutes
-    nextPrayer["lockScreenDetail"] = countdown
-    nextPrayer["countdownLabel"] = countdown
+    nextPrayer["lockScreenDetail"] = markedCountdown
+    nextPrayer["countdownLabel"] = markedCountdown
+    nextPrayer["estimated"] = estimated
     if passed {
       let name = str(nextRow["name"])
       let time = str(nextRow["time"])
@@ -292,15 +303,18 @@ enum WidgetTimeResolver {
       nextPrayer["prayerTime"] = time
       nextPrayer["targetTimeMs"] = ms(nextRow["atMs"])
       nextPrayer["lockScreenLine"] = "\(name) · \(time)"
-      nextPrayer["accessibilityLabel"] = "\(name), \(time), \(countdown)"
+      let spokenTime = WidgetEstimate.spoken(time, estimated: estimated, template: template)
+      nextPrayer["accessibilityLabel"] = "\(name), \(spokenTime), \(countdown)"
       nextPrayer["followingName"] = str(followingRow?["name"])
       nextPrayer["followingTime"] = str(followingRow?["time"])
+      nextPrayer["followingEstimated"] = (followingRow?["estimated"] as? Bool) == true
       if rolled, let summary = ((root["hijriDate"] as? JSON)?["summary"]) as? String {
         nextPrayer["displayDate"] = summary
       }
     } else {
       let name = str(nextPrayer["prayerName"])
-      nextPrayer["accessibilityLabel"] = "\(name), \(str(nextPrayer["prayerTime"])), \(countdown)"
+      let spokenTime = WidgetEstimate.spoken(str(nextPrayer["prayerTime"]), estimated: estimated, template: template)
+      nextPrayer["accessibilityLabel"] = "\(name), \(spokenTime), \(countdown)"
     }
     root["nextPrayer"] = nextPrayer
     return root

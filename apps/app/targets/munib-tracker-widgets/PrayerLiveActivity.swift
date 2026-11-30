@@ -129,6 +129,13 @@ private struct CountdownText: View {
     return state.prayerTimeLabel.isEmpty ? state.prayerTime : state.prayerTimeLabel
   }
 
+  /// D79 (UNTESTED ON DEVICE): a bare "≈20:34" (compact island) is read with the
+  /// "… · Estimated" line JS builds into `prayerTimeLabel`, so VoiceOver says it.
+  private var clockAccessibilityLabel: String {
+    guard clockLabel.hasPrefix("≈"), !state.prayerTimeLabel.isEmpty else { return clockLabel }
+    return state.prayerTimeLabel
+  }
+
   var body: some View {
     let now = Date()
     Group {
@@ -146,6 +153,7 @@ private struct CountdownText: View {
           .multilineTextAlignment(alignment)
           .lineLimit(1)
           .minimumScaleFactor(0.7)
+          .accessibilityLabel(clockAccessibilityLabel)
       } else if state.targetDate > now {
         Text(timerInterval: state.timerRange, countsDown: true)
           .font(font)
@@ -164,6 +172,7 @@ private struct CountdownText: View {
           .multilineTextAlignment(alignment)
           .lineLimit(1)
           .minimumScaleFactor(0.7)
+          .accessibilityLabel(clockAccessibilityLabel)
       }
     }
     .frame(width: width, alignment: alignment == .trailing ? .trailing : .leading)

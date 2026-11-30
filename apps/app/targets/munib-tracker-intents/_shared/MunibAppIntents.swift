@@ -195,7 +195,9 @@ struct NextSalahIntent: AppIntent {
       return .result(value: text, dialog: IntentDialog("\(text)"), view: SalahSnippetView(snapshot: nil, highlightId: nil))
     }
     let template = data.extras?.strings?.voiceNextSalah ?? "Next Salah is {{prayer}} at {{time}}."
-    let text = WidgetTimeResolver.fill(template, prayer: name, time: time)
+    // D79 (UNTESTED ON DEVICE): Siri says "20:34 (estimated)", not the "≈" symbol.
+    let spokenTime = WidgetEstimate.spoken(time, estimated: next?.estimated, snapshot: data.snapshot)
+    let text = WidgetTimeResolver.fill(template, prayer: name, time: spokenTime)
     return .result(
       value: text,
       dialog: IntentDialog("\(text)"),
@@ -234,7 +236,8 @@ struct SalahTimeIntent: AppIntent {
       return .result(value: text, dialog: IntentDialog("\(text)"), view: SalahSnippetView(snapshot: nil, highlightId: nil))
     }
     let template = data.extras?.strings?.voiceSalahTime ?? "{{prayer}} is at {{time}} today."
-    let text = WidgetTimeResolver.fill(template, prayer: row.name, time: row.time)
+    let spokenTime = WidgetEstimate.spoken(row.time, estimated: row.estimated, snapshot: data.snapshot)
+    let text = WidgetTimeResolver.fill(template, prayer: row.name, time: spokenTime)
     return .result(
       value: text,
       dialog: IntentDialog("\(text)"),

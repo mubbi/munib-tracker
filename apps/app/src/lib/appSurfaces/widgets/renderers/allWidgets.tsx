@@ -33,6 +33,7 @@ import {
   renderCompactOrCard,
   widgetMarkControl,
 } from "@/lib/appSurfaces/widgets/widgetRenderUtils";
+import { PRAYER_TIME_ESTIMATED_MARK } from "@/lib/prayer-times";
 
 /**
  * The Salah whose window is running now and is still unmarked: the only one a
@@ -48,6 +49,16 @@ export function markableRow(
   // The resolver clears `currentPrayerId` on a days-old snapshot: no Mark for another day.
   if (!current || current.id !== snapshot.nextPrayer.currentPrayerId) return undefined;
   return current.status !== "completed" ? current : undefined;
+}
+
+/** D79: the "Estimated" caption (English before a snapshot carries it). */
+export function estimatedCaption(snapshot: WidgetSnapshot): string {
+  return snapshot.strings.estimated || "Estimated";
+}
+
+/** D79: "≈ Estimated" — the legend under a list of "≈" times. */
+export function estimatedLegend(snapshot: WidgetSnapshot): string {
+  return `${PRAYER_TIME_ESTIMATED_MARK} ${estimatedCaption(snapshot)}`;
 }
 
 function markLabelFor(snapshot: WidgetSnapshot, label: string): string | undefined {
@@ -96,6 +107,15 @@ export async function renderNextPrayerWidget(info: WidgetInfo): Promise<WidgetRe
           accent={cardTheme.primary}
           amountSize={small ? 24 : 28}
         />
+        {/* D79: "≈" stays on the time; the caption where there is room. */}
+        {!small && nextPrayer.estimated ? (
+          <WidgetBodyText
+            text={estimatedCaption(snapshot)}
+            color={colors.textSecondary}
+            size={12}
+            maxLines={1}
+          />
+        ) : null}
         <WidgetBodyText
           text={nextPrayer.countdownLabel}
           // Last 15 minutes before Adhan: warm accent so the urgency reads at a glance.
@@ -194,6 +214,15 @@ export async function renderPrayerScheduleWidget(info: WidgetInfo): Promise<Widg
             </FlexWidget>
           ))
         )}
+        {/* D79: one legend for the "≈" rows (TalkBack reads "estimated" per row). */}
+        {!small && visible.some((row) => row.estimated) ? (
+          <WidgetBodyText
+            text={estimatedLegend(snapshot)}
+            color={colors.textSecondary}
+            size={12}
+            maxLines={1}
+          />
+        ) : null}
       </AndroidSurfaceCard>
     );
   });
@@ -335,6 +364,14 @@ export async function renderRamadanWidget(info: WidgetInfo): Promise<WidgetRepre
           />
         </FlexWidget>
         <WidgetBodyText text={ramadan.countdownLabel} color={colors.textSecondary} maxLines={2} />
+        {!small && (ramadan.suhoorEstimated || ramadan.iftarEstimated) ? (
+          <WidgetBodyText
+            text={estimatedLegend(snapshot)}
+            color={colors.textSecondary}
+            size={12}
+            maxLines={1}
+          />
+        ) : null}
       </AndroidSurfaceCard>
     );
   });

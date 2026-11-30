@@ -62,16 +62,27 @@ struct NextPrayerWidgetHomeView: View {
           .widgetAccentable()
           .widgetFittingText(maxLines: 1)
           .invalidatableContent()
+        // D79 (UNTESTED ON DEVICE): "≈" on the time always; the caption where there is room.
+        if !compact, section?.estimated == true {
+          Text(WidgetEstimate.caption(snapshot))
+            .font(.caption2)
+            .foregroundStyle(theme.textSecondary)
+            .widgetFittingText(maxLines: 1)
+        }
         WidgetLiveCountdown(
           targetTimeMs: section?.targetTimeMs,
           fallback: section?.countdownLabel ?? "",
-          theme: theme
+          theme: theme,
+          estimated: section?.estimated == true
         )
         if medium, let following = section?.followingName, !following.isEmpty {
           Text("\(following) · \(section?.followingTime ?? "")")
             .font(.caption2)
             .foregroundStyle(theme.textSecondary)
             .widgetFittingText(maxLines: 1)
+            .accessibilityLabel(
+              "\(following), \(WidgetEstimate.spoken(section?.followingTime ?? "", estimated: section?.followingEstimated, snapshot: snapshot))"
+            )
         }
         if !compact, let location = section?.location, !location.isEmpty {
           Text(location)
@@ -96,7 +107,9 @@ struct NextPrayerWidgetView: View {
       lockDetail: section?.lockScreenDetail ?? section?.countdownLabel ?? "—",
       deepLink: section?.deepLink ?? "munib-tracker://",
       circularLabel: section?.prayerName ?? section?.prayerTime ?? "—",
-      circularGauge: WidgetReloadSchedule.countdownFraction(minutesUntil: section?.minutesUntil)
+      circularGauge: WidgetReloadSchedule.countdownFraction(minutesUntil: section?.minutesUntil),
+      // D79: the snapshot's spoken label ("Isha, 20:34 (estimated), in 2 h").
+      accessibilityText: section?.estimated == true ? section?.accessibilityLabel : nil
     ) {
       NextPrayerWidgetHomeView(snapshot: snapshot)
     }
@@ -172,7 +185,9 @@ struct PrayerScheduleWidgetHomeView: View {
                   .widgetFittingText(maxLines: 1)
               }
               .accessibilityElement(children: .combine)
-              .accessibilityLabel("\(row.name), \(row.time), \(row.statusLabel ?? row.status ?? "")")
+              .accessibilityLabel(
+                "\(row.name), \(WidgetEstimate.spoken(row.time, estimated: row.estimated, snapshot: snapshot)), \(row.statusLabel ?? row.status ?? "")"
+              )
 
               // MOB-SEC-15 (UNTESTED ON DEVICE): no row Mark while App Lock is on;
               // the widget tap opens the app (PIN first) instead.
@@ -192,6 +207,16 @@ struct PrayerScheduleWidgetHomeView: View {
               }
             }
           }
+          // D79 (UNTESTED ON DEVICE): one legend for the "≈" rows where there is room
+          // (each row's VoiceOver label already says "estimated").
+          if !compact, displayRows.contains(where: { $0.estimated == true }) {
+            Text("\(WidgetEstimate.mark) \(WidgetEstimate.caption(snapshot))")
+              .font(.caption2)
+              .foregroundStyle(theme.textSecondary)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .widgetFittingText(maxLines: 1)
+              .accessibilityHidden(true)
+          }
         }
       }
     }
@@ -207,10 +232,19 @@ struct PrayerScheduleWidgetView: View {
     WidgetEntryRouter(
       lockLine: section?.lockScreenLine ?? section?.title ?? "Today's schedule",
       lockDetail: section?.lockScreenDetail ?? section?.summary ?? "—",
-      deepLink: section?.deepLink ?? "munib-tracker://tracker"
+      deepLink: section?.deepLink ?? "munib-tracker://tracker",
+      accessibilityText: estimatedLockText
     ) {
       PrayerScheduleWidgetHomeView(snapshot: snapshot)
     }
+  }
+
+  /// D79: the lock-screen line shows the next row's "≈" time; say "estimated" in words.
+  private var estimatedLockText: String? {
+    let detail = section?.lockScreenDetail ?? ""
+    guard detail.hasPrefix(WidgetEstimate.mark) else { return nil }
+    let line = section?.lockScreenLine ?? ""
+    return "\(line), \(WidgetEstimate.spoken(detail, estimated: true, snapshot: snapshot))"
   }
 }
 
@@ -490,8 +524,17 @@ struct RamadanWidgetHomeView: View {
         WidgetLiveCountdown(
           targetTimeMs: section?.targetTimeMs,
           fallback: section?.countdownLabel ?? "",
-          theme: theme
+          theme: theme,
+          estimated: section?.targetEstimated == true
         )
+        // D79 (UNTESTED ON DEVICE): caption once where there is room; "≈" stays on the times.
+        if !compact, section?.suhoorEstimated == true || section?.iftarEstimated == true {
+          Text("\(WidgetEstimate.mark) \(WidgetEstimate.caption(snapshot))")
+            .font(.caption2)
+            .foregroundStyle(theme.textSecondary)
+            .widgetFittingText(maxLines: 1)
+            .accessibilityHidden(true)
+        }
       }
     }
     .widgetLocale(snapshot?.locale, isRtl: snapshot?.isRtl)
@@ -506,7 +549,11 @@ struct RamadanWidgetView: View {
     WidgetEntryRouter(
       lockLine: section?.lockScreenLine ?? section?.title ?? "Ramadan",
       lockDetail: section?.lockScreenDetail ?? section?.countdownLabel ?? "—",
-      deepLink: section?.deepLink ?? "munib-tracker://ramadan"
+      deepLink: section?.deepLink ?? "munib-tracker://ramadan",
+      // D79: the snapshot's spoken label when a shown time is an estimate.
+      accessibilityText: section?.suhoorEstimated == true || section?.iftarEstimated == true
+        ? section?.accessibilityLabel
+        : nil
     ) {
       RamadanWidgetHomeView(snapshot: snapshot)
     }

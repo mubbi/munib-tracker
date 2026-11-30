@@ -55,6 +55,9 @@ struct WidgetSnapshotPayload: Decodable {
     let markedUndoHint: String?
     /// Shown instead of Mark while App Lock is on (MOB-SEC-15; optional, English fallback).
     let appLocked: String?
+    /// D79: "Estimated" caption and the spoken template "{{time}} (estimated)".
+    let estimated: String?
+    let timeEstimated: String?
   }
 
   struct ScheduleRow: Decodable {
@@ -65,6 +68,8 @@ struct WidgetSnapshotPayload: Decodable {
     let statusLabel: String?
     /// Adhan instant (epoch ms); nil / 0 on snapshots written before the watch contract.
     let atMs: Double?
+    /// D79 polar-region estimate (`time` starts with "≈"). Nil on older snapshots = no.
+    let estimated: Bool?
   }
 
   struct ZikrStep: Decodable {
@@ -104,6 +109,11 @@ struct WidgetSnapshotPayload: Decodable {
     let followingName: String?
     let followingTime: String?
     let markLabel: String?
+    /// D79 (UNTESTED ON DEVICE): `prayerTime` (and the countdown toward it),
+    /// `currentPrayerTime` and `followingTime` are polar-region estimates. Optional.
+    let estimated: Bool?
+    let currentEstimated: Bool?
+    let followingEstimated: Bool?
   }
 
   struct ScheduleSection: Decodable {
@@ -178,6 +188,10 @@ struct WidgetSnapshotPayload: Decodable {
     let countdownLabel: String?
     let minutesUntil: Int?
     let targetTimeMs: Double?
+    /// D79 (UNTESTED ON DEVICE): polar-region estimates; `targetEstimated` = the countdown target.
+    let suhoorEstimated: Bool?
+    let iftarEstimated: Bool?
+    let targetEstimated: Bool?
   }
 
   struct KhatmSection: Decodable {
@@ -453,5 +467,55 @@ extension Color {
     let g = Double((value & 0x00FF00) >> 8) / 255
     let b = Double(value & 0x0000FF) / 255
     self.init(red: r, green: g, blue: b)
+  }
+}
+
+/// D79 polar-region estimates — one rule on every native surface (docs/NATIVE_SURFACES.md,
+/// "Estimated times"): the "≈" stays on the time string; surfaces with room add the
+/// "Estimated" caption once; spoken labels say "(estimated)" in words; a countdown
+/// toward an estimated time is marked. UNTESTED ON DEVICE (not compiled).
+enum WidgetEstimate {
+  static let mark = "≈"
+
+  /// The localized "Estimated" caption (English before a snapshot carries it).
+  static func caption(_ snapshot: WidgetSnapshotPayload?) -> String {
+    let value = snapshot?.strings?.estimated ?? ""
+    return value.isEmpty ? "Estimated" : value
+  }
+
+  /// Spoken form: "20:34 (estimated)" for "≈20:34"; any other time is unchanged.
+  static func spoken(_ time: String, estimated: Bool?, snapshot: WidgetSnapshotPayload?) -> String {
+    spoken(time, estimated: estimated, template: snapshot?.strings?.timeEstimated)
+  }
+
+  static func spoken(_ time: String, estimated: Bool?, template: String?) -> String {
+    guard estimated == true || time.hasPrefix(mark) else { return time }
+    let bare = time.replacingOccurrences(of: mark, with: "").trimmingCharacters(in: .whitespaces)
+    let pattern = (template ?? "").isEmpty ? "{{time}} (estimated)" : (template ?? "")
+    return pattern.replacingOccurrences(of: "{{time}}", with: bare)
+  }
+
+  /// "≈ in 2 h" — idempotent, like JS `markEstimatedCountdown`.
+  static func markCountdown(_ label: String, estimated: Bool) -> String {
+    guard estimated, !label.isEmpty, !label.hasPrefix(mark) else { return label }
+    return "\(mark) \(label)"
+  }
+}
+
+/// D79: replaces a view's spoken label only when an estimated time is shown, so
+/// VoiceOver says "(estimated)" in words; otherwise the view is unchanged.
+/// UNTESTED ON DEVICE (not compiled).
+struct EstimatedAccessibilityLabel: ViewModifier {
+  let label: String?
+
+  @ViewBuilder
+  func body(content: Content) -> some View {
+    if let label {
+      content
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(label)
+    } else {
+      content
+    }
   }
 }

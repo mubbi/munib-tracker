@@ -4,7 +4,7 @@ const path = require("node:path");
 /**
  * The Swift / Kotlin behind the external-command queue and App Lock can't be
  * compiled in Jest (and the native changes below were written without a build:
- * see docs/engineering-audit/NATIVE_CHANGES_UNTESTED.md). These checks guard the
+ * see docs/NATIVE_SURFACES.md#untested-native-changes--device-qa-before-release). These checks guard the
  * cross-language contracts — shared keys, every mark path gated by App Lock,
  * FLAG_SECURE on the UI thread — so a later edit can't silently drop one.
  */
@@ -240,5 +240,116 @@ describe("App Lock gates every remaining mark path (owner decision: gate everyth
     expect(wearSnapshot).toContain("appLocked = snapshot.appLocked,");
     expect(wearMain).toContain("if (snapshot?.appLocked == true) return");
     expect(wearMain).toContain("state.phase == RowPhase.BEGUN_PENDING && !snap.appLocked");
+  });
+});
+
+describe("D79 polar estimates: every native surface decodes and renders the flag", () => {
+  const store = read("targets/_shared/WidgetSnapshotStore.swift");
+  const resolver = read("targets/_shared/WidgetTimeResolver.swift");
+  const design = read("targets/_shared/WidgetDesign.swift");
+  const widgets = read("targets/munib-tracker-widgets/PrayerWidgets.swift");
+  const live = read("targets/munib-tracker-widgets/PrayerLiveActivity.swift");
+  const intents = read("targets/munib-tracker-intents/_shared/MunibAppIntents.swift");
+  const watchResolver = read("targets/_shared/WatchSalahResolver.swift");
+  const watchNow = read("targets/munib-tracker-watch/WatchNowView.swift");
+  const watchToday = read("targets/munib-tracker-watch/WatchTodayView.swift");
+  const complications = read("targets/munib-tracker-watch-widgets/PrayerComplications.swift");
+  const WEAR = "plugins/wear-os/src/main/java/expo/modules/munibwear";
+  const wearSnapshot = read(`${WEAR}/WearSnapshot.kt`);
+  const wearMain = read(`${WEAR}/MainActivity.kt`);
+  const wearTile = read(`${WEAR}/MunibWearTileService.kt`);
+  const wearToday = read(`${WEAR}/MunibWearTodayTileService.kt`);
+  const wearComplications = read(`${WEAR}/WearComplications.kt`);
+  const types = read("src/lib/appSurfaces/widgets/types.ts");
+  const liveState = read("src/lib/live-activity/state.ts");
+  const ongoingState = read("src/lib/ongoing-notification/state.ts");
+  const renderers = read("src/lib/appSurfaces/widgets/renderers/allWidgets.tsx");
+
+  it("the JS snapshot ships the flags and both strings", () => {
+    for (const field of [
+      "estimated?: boolean;",
+      "currentEstimated?: boolean;",
+      "followingEstimated?: boolean;",
+      "suhoorEstimated?: boolean;",
+      "iftarEstimated?: boolean;",
+      "targetEstimated?: boolean;",
+    ]) {
+      expect(types).toContain(field);
+    }
+    expect(types).toContain('estimated: t("polar.estimated", "Estimated")');
+    expect(types).toContain(
+      'timeEstimated: t("polar.timeEstimated", "{{time}} (estimated)", keep)',
+    );
+  });
+
+  it("Swift decodes every flag (optional) and both strings", () => {
+    const optionals =
+      store.match(
+        /let (estimated|currentEstimated|followingEstimated|suhoorEstimated|iftarEstimated|targetEstimated): Bool\?/g,
+      ) ?? [];
+    // ScheduleRow + NextPrayerSection (3) + RamadanSection (3).
+    expect(optionals.length).toBe(7);
+    expect(store).toContain("let estimated: String?");
+    expect(store).toContain("let timeEstimated: String?");
+    expect(store).toContain("enum WidgetEstimate");
+    expect(store).toContain("struct EstimatedAccessibilityLabel: ViewModifier");
+  });
+
+  it("the iOS time resolver carries the flags when the next Salah rolls", () => {
+    expect(resolver).toContain('nextPrayer["estimated"] = estimated');
+    expect(resolver).toContain('nextPrayer["followingEstimated"]');
+    expect(resolver).toContain('nextPrayer["currentEstimated"]');
+    expect(resolver).toContain("WidgetEstimate.markCountdown(countdown, estimated: estimated)");
+  });
+
+  it("iOS widgets: caption where there is room, ≈ countdown, spoken lock-screen labels", () => {
+    expect(widgets).toContain("WidgetEstimate.caption(snapshot)");
+    expect(widgets).toContain("estimated: section?.estimated == true");
+    expect(widgets).toContain("estimated: section?.targetEstimated == true");
+    expect(widgets).toContain(
+      "WidgetEstimate.spoken(row.time, estimated: row.estimated, snapshot: snapshot)",
+    );
+    expect(widgets.match(/accessibilityText:/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
+    expect(design).toContain("var estimated: Bool = false");
+    expect(design).toContain(".accessibilityLabel(accessibilityText ?? line)");
+  });
+
+  it("Siri and the Live Activity speak / show the estimate", () => {
+    expect(intents.match(/WidgetEstimate\.spoken\(/g)?.length).toBe(2);
+    expect(live).toContain(".accessibilityLabel(clockAccessibilityLabel)");
+    expect(liveState).toContain("withEstimatedCaption(");
+    expect(liveState).toContain(
+      "markEstimatedCountdown(nextPrayer.remainingLabel, nextPrayer.estimated)",
+    );
+    expect(ongoingState).toContain("withEstimatedCaption(");
+    expect(ongoingState).toContain(
+      "markEstimatedCountdown(nextPrayer.remainingLabel, nextPrayer.estimated)",
+    );
+  });
+
+  it("Apple Watch app + complications", () => {
+    expect(watchResolver.match(/estimated: row\.estimated == true/g)?.length).toBe(3);
+    expect(watchResolver).toContain("estimated: section.estimated == true");
+    expect(watchNow).toContain("WidgetEstimate.caption(snapshot)");
+    expect(watchNow).toContain("if next.estimated {");
+    expect(watchToday).toContain("WidgetEstimate.spoken(row.time, estimated: row.estimated");
+    expect(complications.match(/\.modifier\(EstimatedAccessibilityLabel\(/g)?.length).toBe(3);
+  });
+
+  it("Wear OS app, tiles and complication", () => {
+    expect(wearSnapshot).toContain('estimated = it.optBoolean("estimated", false)');
+    expect(wearSnapshot).toContain('nextPrayer?.optBoolean("estimated", false)');
+    expect(wearSnapshot).toContain("nextEstimated = nextRow.estimated");
+    expect(wearSnapshot).toContain('str("timeEstimated", "{{time}} (estimated)")');
+    expect(wearMain).toContain("snap.estimatedCaption");
+    expect(wearMain).toContain("snap.spokenTime(state.row.time, state.row.estimated)");
+    expect(wearTile).toContain("snapshot.spokenTime(");
+    expect(wearToday).toContain("snapshot.spokenTime(it.row.time, it.row.estimated)");
+    expect(wearComplications).toContain("snapshot.spokenTime(time, true)");
+  });
+
+  it("Android JS widgets render the caption / legend", () => {
+    expect(renderers).toContain("estimatedCaption(snapshot)");
+    expect(renderers.match(/estimatedLegend\(snapshot\)/g)?.length).toBe(2);
   });
 });

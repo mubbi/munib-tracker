@@ -195,6 +195,14 @@ struct WatchNextPrayerComplicationView: View {
     }
     .watchComplicationURL(deepLink)
     .watchContainerBackground()
+    // D79 (UNTESTED ON DEVICE): too small for a caption, so "≈" stays on the time;
+    // VoiceOver hears "20:34 (estimated)".
+    .modifier(EstimatedAccessibilityLabel(label: estimatedSpokenLabel))
+  }
+
+  private var estimatedSpokenLabel: String? {
+    guard let next, next.estimated else { return nil }
+    return "\(next.name), \(WidgetEstimate.spoken(next.time, estimated: true, snapshot: snapshot))"
   }
 
   /// Live countdown to the Adhan; the frozen phone label on older snapshots.
@@ -357,6 +365,18 @@ struct WatchScheduleComplicationView: View {
     }
     .watchComplicationURL(deepLink)
     .watchContainerBackground()
+    // D79 (UNTESTED ON DEVICE): "≈" rows are read as "20:34 (estimated)".
+    .modifier(EstimatedAccessibilityLabel(label: estimatedSpokenLabel))
+  }
+
+  private var estimatedSpokenLabel: String? {
+    let shown = family == .accessoryInline
+      ? Array(allRows.filter { $0.state == .next }.prefix(1))
+      : rows
+    guard shown.contains(where: { $0.estimated }) else { return nil }
+    return shown
+      .map { "\($0.name), \(WidgetEstimate.spoken($0.time, estimated: $0.estimated, snapshot: snapshot))" }
+      .joined(separator: ". ")
   }
 
   private var inlineBody: some View {
@@ -821,6 +841,12 @@ struct WatchRamadanComplicationView: View {
     }
     .watchComplicationURL(deepLink)
     .watchContainerBackground()
+    // D79 (UNTESTED ON DEVICE): the snapshot's spoken label when a time is an estimate.
+    .modifier(EstimatedAccessibilityLabel(
+      label: section?.suhoorEstimated == true || section?.iftarEstimated == true
+        ? section?.accessibilityLabel
+        : nil
+    ))
   }
 
   private var inlineBody: some View {

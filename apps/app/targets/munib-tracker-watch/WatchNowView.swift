@@ -68,11 +68,19 @@ struct WatchNowView: View {
                 .lineLimit(1)
             }
             if let at = next.at, at > now, !isLuminanceReduced {
-              Text(at, style: .timer)
-                .font(.caption.monospacedDigit().weight(.semibold))
-                .foregroundStyle(.tint)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+              // D79 (UNTESTED ON DEVICE): the countdown toward an estimate gets the "≈" too.
+              HStack(spacing: 1) {
+                if next.estimated {
+                  Text(WidgetEstimate.mark)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tint)
+                }
+                Text(at, style: .timer)
+                  .font(.caption.monospacedDigit().weight(.semibold))
+                  .foregroundStyle(.tint)
+                  .lineLimit(1)
+                  .minimumScaleFactor(0.6)
+              }
             }
           } else if !allDone {
             Text("\(progress.completed)/\(progress.total)")
@@ -88,6 +96,14 @@ struct WatchNowView: View {
         Text(model.text(\.allDone, "All Salah done today"))
           .font(.footnote)
           .multilineTextAlignment(.center)
+      }
+
+      // D79 (UNTESTED ON DEVICE): the caption under the ring (the ring is too small).
+      if next?.estimated == true {
+        Text(WidgetEstimate.caption(snapshot))
+          .font(.caption2)
+          .foregroundStyle(.secondary)
+          .accessibilityHidden(true)
       }
 
       // MOB-SEC-15 (UNTESTED ON DEVICE): no Mark while App Lock is on.
@@ -148,7 +164,10 @@ struct WatchNowView: View {
     if let next {
       parts.append(model.snapshot?.nextPrayer?.title ?? "Next Salah")
       parts.append(next.name)
-      if !next.time.isEmpty { parts.append(next.time) }
+      // D79 (UNTESTED ON DEVICE): "20:34 (estimated)" in words for a "≈" time.
+      if !next.time.isEmpty {
+        parts.append(WidgetEstimate.spoken(next.time, estimated: next.estimated, snapshot: model.snapshot))
+      }
     }
     parts.append("\(progress.completed)/\(progress.total)")
     return parts.joined(separator: ", ")

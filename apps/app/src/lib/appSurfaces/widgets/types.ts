@@ -95,6 +95,14 @@ export type WidgetSurfaceStrings = {
   /** Siri answers ("Next Salah is {{prayer}} at {{time}}."): `{{…}}` filled natively. */
   voiceNextSalah: string;
   voiceSalahTime: string;
+  /**
+   * D79 polar-region estimates: the visible caption ("Estimated", `polar.estimated`)
+   * and the spoken form of an estimated time ("{{time}} (estimated)",
+   * `polar.timeEstimated`, `{{time}}` filled natively without the "≈" mark).
+   * Optional natively: older snapshots lack them (English fallback).
+   */
+  estimated: string;
+  timeEstimated: string;
 };
 
 export type WidgetSectionBase = {
@@ -132,6 +140,11 @@ export type WidgetRamadanSection = WidgetSectionBase & {
   countdownLabel: string;
   minutesUntil: number;
   targetTimeMs: number;
+  /** D79 polar-region estimates (optional, additive; the time strings carry "≈"). */
+  suhoorEstimated?: boolean;
+  iftarEstimated?: boolean;
+  /** The countdown target (`targetTimeMs`) is an estimate. */
+  targetEstimated?: boolean;
 };
 
 export type WidgetKhatmSection = WidgetSectionBase & {
@@ -291,9 +304,14 @@ export type WidgetSnapshot = {
     /**
      * True when the next time is a polar-region estimate. Optional and additive:
      * the Swift / Kotlin decoders ignore unknown keys, and the time strings
-     * already carry the "≈" mark for them.
+     * already carry the "≈" mark for them. It also marks the countdown toward
+     * that time (`countdownLabel` / `lockScreenDetail` start with "≈ ").
      */
     estimated?: boolean;
+    /** `currentPrayerTime` is an estimate (D79; optional). */
+    currentEstimated?: boolean;
+    /** `followingTime` is an estimate (D79; optional). */
+    followingEstimated?: boolean;
   };
   schedule: WidgetSectionBase & {
     rows: WidgetScheduleRow[];
@@ -381,7 +399,9 @@ type NativeStringKey =
   | "statusActive"
   | "statusPending"
   | "voiceNextSalah"
-  | "voiceSalahTime";
+  | "voiceSalahTime"
+  | "estimated"
+  | "timeEstimated";
 
 /**
  * Row status + Siri answer templates, shared by the empty and the built snapshot.
@@ -398,6 +418,8 @@ export function nativeSurfaceStrings(
     statusPending: t("prayerStatus.pending", "Pending"),
     voiceNextSalah: t("widgets.voiceNextSalah", "Next Salah is {{prayer}} at {{time}}.", keep),
     voiceSalahTime: t("widgets.voiceSalahTime", "{{prayer}} is at {{time}} today.", keep),
+    estimated: t("polar.estimated", "Estimated"),
+    timeEstimated: t("polar.timeEstimated", "{{time}} (estimated)", keep),
   };
 }
 

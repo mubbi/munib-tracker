@@ -404,6 +404,89 @@ describe("tasbeeh and jumuah", () => {
   });
 });
 
+describe("polar-region estimates on Android widgets (D79)", () => {
+  const estimatedNext = {
+    prayerName: "Maghrib",
+    prayerTime: "≈23:10",
+    countdownLabel: "≈ in 5h",
+    estimated: true,
+    displayDate: "Sun 21 Jun",
+    // Still ahead, so the resolver keeps the synced next Salah.
+    targetTimeMs: Date.now() + 5 * 3_600_000,
+  };
+  const ahead = (minutes: number) => Date.now() + minutes * MIN;
+  const rows = [
+    {
+      id: "asr",
+      name: "Asr",
+      time: "16:40",
+      status: "completed",
+      statusLabel: "Done",
+      atMs: ago(60),
+    },
+    {
+      id: "maghrib",
+      name: "Maghrib",
+      time: "≈23:10",
+      status: "active",
+      statusLabel: "Next",
+      atMs: ahead(300),
+      estimated: true,
+    },
+  ];
+
+  it("shows the caption under an estimated next time on medium cells, keeps ≈ + marked countdown", async () => {
+    await seed({ nextPrayer: estimatedNext });
+    const medium = tree(await renderNextPrayerWidget(MEDIUM));
+    expect(medium).toContain("≈23:10");
+    expect(medium).toContain("Estimated");
+    expect(medium).toContain("≈ in 5h");
+  });
+
+  it("keeps only the ≈ on small cells (no room for the caption)", async () => {
+    await seed({ nextPrayer: estimatedNext });
+    const small = tree(await renderNextPrayerWidget(SMALL));
+    expect(small).toContain("≈23:10");
+    expect(small).not.toContain("Estimated");
+  });
+
+  it("adds one legend under a schedule with ≈ rows", async () => {
+    await seed({ schedule: { rows } });
+    const medium = tree(await renderPrayerScheduleWidget(MEDIUM));
+    expect(medium).toContain("≈23:10");
+    expect(medium).toContain("≈ Estimated");
+  });
+
+  it("adds the legend to the suhoor / iftar card", async () => {
+    await seed({
+      ramadan: {
+        suhoorTime: "≈01:20",
+        iftarTime: "≈23:10",
+        suhoorEstimated: true,
+        iftarEstimated: true,
+      },
+    });
+    const medium = tree(await renderRamadanWidget(MEDIUM));
+    expect(medium).toContain("≈01:20");
+    expect(medium).toContain("≈ Estimated");
+  });
+
+  it("control: no caption or legend without estimates", async () => {
+    await seed({
+      nextPrayer: {
+        ...estimatedNext,
+        prayerTime: "15:30",
+        countdownLabel: "in 1h",
+        estimated: false,
+      },
+      schedule: { rows: rows.map(({ estimated: _e, ...row }) => ({ ...row, time: "15:30" })) },
+    });
+    expect(tree(await renderNextPrayerWidget(MEDIUM))).not.toContain("Estimated");
+    expect(tree(await renderPrayerScheduleWidget(MEDIUM))).not.toContain("Estimated");
+    expect(tree(await renderRamadanWidget(MEDIUM))).not.toContain("Estimated");
+  });
+});
+
 describe("theme slots", () => {
   it("emits distinct light/dark trees when following the system theme", async () => {
     await seed({ theme: { ...emptyWidgetSnapshot().theme, followsSystem: true } });

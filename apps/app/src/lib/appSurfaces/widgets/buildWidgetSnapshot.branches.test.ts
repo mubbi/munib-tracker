@@ -29,6 +29,8 @@ const TROMSO: StoredLocation = {
   longitude: 18.96,
   label: "Tromsø",
   timeZone: "Europe/Oslo",
+  // No polar estimate: these cases assert what happens when a time is missing.
+  polarMethod: "unavailable",
 };
 
 type Input = Parameters<typeof buildWidgetSnapshot>[0];
