@@ -13,6 +13,7 @@ import { DeferredInviteHost } from "@/components/app-links/deferred-invite-host"
 import { AppStack } from "@/components/app-stack";
 import { AppVersionGate } from "@/components/app-update/app-version-gate";
 import { MiniPlayerErrorBoundary } from "@/components/audio/mini-player-error-boundary";
+import { LocalDataHandoffHost } from "@/components/auth/local-data-handoff-host";
 import { CirclesHost } from "@/components/circles/circles-host";
 import { ContentReportProvider } from "@/components/content-report/content-report-provider";
 import { ErrorFallback } from "@/components/error-boundary";
@@ -222,6 +223,8 @@ function RootLayout() {
                                               <FocusLockHost />
                                               {/* NF-3.16: kids-mode guard, fard share, D34 re-consent. */}
                                               <CirclesHost />
+                                              {/* D47: one-time notice after a device handoff wipe. */}
+                                              <LocalDataHandoffHost />
                                               {/* First launch after installing from an invite / QR: open it. */}
                                               <DeferredInviteHost />
                                               {/* NF-2.23b: seasonal launcher icon (no-op on web / TV). */}

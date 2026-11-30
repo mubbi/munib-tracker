@@ -20,8 +20,8 @@ import {
   withAlpha,
 } from "@/constants/theme";
 import { useAppSafeAreaInsets } from "@/hooks/use-app-safe-area-insets";
+import { SIDE_RAIL_BREAKPOINT } from "@/hooks/use-large-screen-layout";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
-import { SIDE_RAIL_BREAKPOINT } from "@/hooks/use-web-tab-layout";
 import { blurActiveElement } from "@/lib/blur-active-element";
 import { ThemedText } from "./themed-text";
 import { GlassSurface } from "./ui/glass-surface";

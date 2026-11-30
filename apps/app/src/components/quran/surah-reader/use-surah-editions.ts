@@ -1,26 +1,22 @@
 import { getTafsirEdition } from "@munib-tracker/shared/i18n";
 import type { UserPreferences } from "@munib-tracker/shared/types";
 import { useCallback, useMemo } from "react";
-import { hasEditionAyahs, isRemoteEdition, REMOTE_EDITIONS } from "@/api/quran-remote";
+import { hasEditionAyahs, isRemoteEdition } from "@/api/quran-remote";
 import type { QuranPrefs } from "@/db/repositories/quran-repository";
 import { useRemoteEditionSurah, useTafsirSurah } from "@/hooks/use-quran";
-import { getBundledEdition, getEditionById } from "@/lib/quran";
+import { getBundledEdition } from "@/lib/quran";
 import { resolvePrimaryEditionId, resolveSecondaryEditionId } from "@/lib/quran-surah-reader";
 import { resolvePreferredTafsirId } from "@/lib/quran-tafsir-options";
+import {
+  BUNDLED_TRANSLATION_FALLBACK_ID as BUNDLED_EN_FALLBACK,
+  translationEditionDirection as editionDirection,
+  resolveTranslationEdition,
+} from "@/lib/quran-translation-edition";
 import { ALL_QURAN_TRANSLATIONS } from "@/lib/quran-translation-options";
 import { resolveQuranEditionId } from "@/lib/translation-locale";
 
-/** Bundled stand-in while a remote edition is loading or offline. */
-const BUNDLED_EN_FALLBACK = "en-pickthall";
-
 /** Stable empty map so FlatList `extraData` does not change identity every render. */
 const EMPTY_EDITION: Record<string, string> = {};
-
-function editionDirection(id: string): "ltr" | "rtl" {
-  return (
-    getEditionById(id)?.direction ?? REMOTE_EDITIONS.find((e) => e.id === id)?.direction ?? "ltr"
-  );
-}
 
 /**
  * The text editions shown beside the Arabic in one surah: the primary
@@ -67,10 +63,8 @@ export function useSurahEditions({
   const translationLoading = remoteActive && remoteQuery.isPending;
   const usingFallback = remoteActive && !remoteReady && !translationLoading;
   const translationDir = usingFallback ? "ltr" : editionDirection(knownEdition);
-  const selectedEdition =
-    ALL_QURAN_TRANSLATIONS.find((e) => e.id === knownEdition) ??
-    ALL_QURAN_TRANSLATIONS.find((e) => e.id === BUNDLED_EN_FALLBACK) ??
-    ALL_QURAN_TRANSLATIONS[0];
+  // Undefined only when the translation registry is empty (callers show no name).
+  const selectedEdition = resolveTranslationEdition(knownEdition);
 
   // ── Second (side-by-side) translation — NF-1.13 ──────────────────────────
   const secondaryId = prefs.secondaryTranslationId;

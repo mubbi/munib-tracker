@@ -19,7 +19,7 @@ import { useAdhkarDayCounts } from "@/hooks/use-adhkar-day-counts";
 import { useContentBottomInset } from "@/hooks/use-content-bottom-inset";
 import { useTasbeehCounterDock } from "@/hooks/use-tasbeeh-counter-dock";
 import { resolveAfterSalahPrayer } from "@/lib/adhkar-session";
-import { goBackOrReplace } from "@/lib/navigation";
+import { firstParam, goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { useReadingDisplay } from "@/lib/settings/reading-display";
@@ -33,17 +33,12 @@ import { usePreferences } from "@/stores/preferences-store";
 /** Fallback dock height before onLayout (excludes safe-area already in ScreenLayout). */
 const DOCK_BAR_FALLBACK = 72;
 
-function paramId(value: string | string[] | undefined): string | undefined {
-  if (Array.isArray(value)) return value[0];
-  return value;
-}
-
 export default function ZikrTasbeehScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ zikrId: string; prayer?: string }>();
-  const zikrId = paramId(params.zikrId);
-  const prayerParam = paramId(params.prayer);
+  const zikrId = firstParam(params.zikrId);
+  const prayerParam = firstParam(params.prayer);
   const contentBottomInset = useContentBottomInset();
   const { width: windowWidth } = useWindowDimensions();
   // Wide web / tablets: the counter sits beside the zikr text (TV keeps its layout).

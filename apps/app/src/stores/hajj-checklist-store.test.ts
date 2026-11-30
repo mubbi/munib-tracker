@@ -93,6 +93,34 @@ describe("hajjChecklistStore", () => {
     expect(await readJSON(DB_KEYS.hajjChecklist, {})).toEqual({});
   });
 
+  it("keeps both ticks when two rites are ticked before either write lands (MOB-Q-21)", async () => {
+    const { toggle } = hajjChecklistStore.getState();
+    await Promise.all([toggle("hajj-ihram"), toggle("hajj-mina-day")]);
+
+    expect(hajjChecklistStore.getState().done).toEqual({
+      "hajj-ihram": true,
+      "hajj-mina-day": true,
+    });
+    expect(Object.keys(await readJSON(DB_KEYS.hajjChecklist, {})).sort()).toEqual([
+      "hajj-ihram",
+      "hajj-mina-day",
+    ]);
+  });
+
+  it("a quick double tap on one rite ends unticked, in the UI and on disk", async () => {
+    const { toggle } = hajjChecklistStore.getState();
+    await Promise.all([toggle("hajj-ihram"), toggle("hajj-ihram")]);
+
+    expect(hajjChecklistStore.getState().done).toEqual({});
+    expect(await readJSON(DB_KEYS.hajjChecklist, {})).toEqual({});
+  });
+
+  it("rolls the tick back when the write fails", async () => {
+    jest.spyOn(AsyncStorage, "setItem").mockRejectedValueOnce(new Error("disk full"));
+    await expect(hajjChecklistStore.getState().toggle("hajj-ihram")).rejects.toThrow();
+    expect(hajjChecklistStore.getState().done).toEqual({});
+  });
+
   it("reset clears every completed hajj rite", async () => {
     const { toggle, reset } = hajjChecklistStore.getState();
     await toggle("hajj-ihram");

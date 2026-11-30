@@ -9,7 +9,8 @@ import { Card } from "@/components/ui/card";
 import { Divider } from "@/components/ui/divider";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Spacing } from "@/constants/theme";
-import { PrayerRepository, QazaRepository } from "@/db";
+import { PrayerRepository } from "@/db";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import {
   handledRozaOfferCount,
@@ -130,11 +131,11 @@ export function RamadanMakeUpOffer({
   fastStatus,
   today,
 }: RamadanMakeUpOfferProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { tokens } = useThemeTokens();
   const router = useRouter();
   const scope = useDestinationScope();
-  const { setRoza } = useTrackerActions();
+  const { addRoza } = useTrackerActions();
   useEnsureToursLoaded();
   const toursReady = useStore(toursStore, (s) => s.isReady);
   const seen = useStore(toursStore, (s) => s.seen);
@@ -150,14 +151,16 @@ export function RamadanMakeUpOffer({
   const breakdown = useMemo(() => makeUpBreakdown(dates, fastStatus), [dates, fastStatus]);
   const pending = pendingRozaOffer(total, handledRozaOfferCount(seen, hijriYear));
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize the guide when the language changes
+  // Re-read the sourced guide per locale / overlay pack.
+  const read = useContentRead();
   const guide = useMemo(
-    () => ({
-      overview: getFidyahGuideTopic(OVERVIEW_TOPIC),
-      whoPays: getFidyahGuideTopic(WHO_PAYS_FIDYAH_TOPIC),
-      kaffarah: getFidyahGuideTopic(KAFFARAH_TOPIC),
-    }),
-    [i18n.language],
+    () =>
+      read(() => ({
+        overview: getFidyahGuideTopic(OVERVIEW_TOPIC),
+        whoPays: getFidyahGuideTopic(WHO_PAYS_FIDYAH_TOPIC),
+        kaffarah: getFidyahGuideTopic(KAFFARAH_TOPIC),
+      })),
+    [read],
   );
 
   if (justAdded) {
@@ -179,8 +182,10 @@ export function RamadanMakeUpOffer({
     setBusy(true);
     try {
       if (add) {
-        const current = await QazaRepository.getRoza();
-        await setRoza({ ...current, remaining: current.remaining + pending, updatedAt: undefined });
+        // An add linked to the days themselves (the latest `pending` of them),
+        // not a set of the total: another device answering the same offer adds
+        // the same days and each is counted once (D78).
+        await addRoza(pending, { dates: dates.slice(-pending) });
       }
       await toursStore.getState().markSeen(rozaOfferSeenId(hijriYear, total));
       if (add) setJustAdded(true);

@@ -1,6 +1,6 @@
 import type { Ayah } from "@munib-tracker/shared/types";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type ListRenderItemInfo,
@@ -43,6 +43,7 @@ import { useSurahListNavigation } from "@/components/quran/surah-reader/use-sura
 import { useSurahPlayback } from "@/components/quran/surah-reader/use-surah-playback";
 import { useSurahReadingPosition } from "@/components/quran/surah-reader/use-surah-reading-position";
 import { useSurahStudyLayers } from "@/components/quran/surah-reader/use-surah-study-layers";
+import { useTvAyahWindow } from "@/components/quran/surah-reader/use-tv-ayah-window";
 import { TafsirAyahSheet } from "@/components/quran/tafsir-ayah-sheet";
 import { TajweedLegend, TajweedStickyLegendBar } from "@/components/quran/tajweed-legend";
 import { QuranWordStudyProviders } from "@/components/quran/word-by-word";
@@ -51,8 +52,9 @@ import { Seo } from "@/components/seo/seo";
 import { MoreInSettingsLink } from "@/components/settings/more-in-settings-link";
 import { ThemedText } from "@/components/themed-text";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PressableScale } from "@/components/ui/pressable-scale";
 import { TvScrollView } from "@/components/ui/tv-scroll-view";
-import { BorderWidth, Breakpoints, Spacing } from "@/constants/theme";
+import { BorderWidth, Breakpoints, Radius, Spacing } from "@/constants/theme";
 import { TvLayout } from "@/constants/tv-layout";
 import { useContentBottomInset } from "@/hooks/use-content-bottom-inset";
 import { useLargeScreenLayout } from "@/hooks/use-large-screen-layout";
@@ -279,6 +281,15 @@ export default function SurahReaderScreen() {
     flashAyah,
   });
 
+  // TV mounts the ayah cards a page at a time (MOB-Q-17), always reaching the
+  // deep-linked / resumed ayah and the one playing, so focus and follow-along land.
+  const tvWindow = useTvAyahWindow({
+    enabled: tvMappedList,
+    surahNumber,
+    ayahCount: ayahs.length,
+    anchors: [focusAyah, playingAyahNumber],
+  });
+
   const onTvMappedScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       onListScroll(event);
@@ -368,7 +379,7 @@ export default function SurahReaderScreen() {
     () => (
       <ReaderFiltersCard
         reciterName={reciter.name}
-        translationName={selectedEdition.name}
+        translationName={selectedEdition?.name ?? ""}
         secondTranslationName={secondaryEdition?.name ?? t("quran.secondTranslationNone")}
         tafsirName={tafsirEdition?.name ?? t("quran.tafsirNone")}
         translationLoading={translationLoading}
@@ -405,7 +416,7 @@ export default function SurahReaderScreen() {
       studyExtrasLoading,
       reciter.name,
       secondaryEdition?.name,
-      selectedEdition.name,
+      selectedEdition?.name,
       t,
       tafsirEdition?.name,
       translationLoading,
@@ -502,9 +513,6 @@ export default function SurahReaderScreen() {
     ],
   );
 
-  const ayahRowExtrasRef = useRef(ayahRowExtras);
-  ayahRowExtrasRef.current = ayahRowExtras;
-
   // TV lean-back: land on the deep-linked / resumed ayah, else the first ayah.
   const tvInitialFocusIndex = tv ? Math.max(0, (focusAyah ?? 1) - 1) : -1;
   const openAyahActions = useCallback((index: number) => setTvActionIndex(index), []);
@@ -516,7 +524,9 @@ export default function SurahReaderScreen() {
 
   const renderAyahCard = useCallback(
     (ayah: Ayah, index: number) => {
-      const extras = ayahRowExtrasRef.current;
+      // A real input (not a ref read during render): the list already re-renders
+      // its rows when the extras change (`extraData`).
+      const extras = ayahRowExtras;
       const ayahKey = String(ayah.ayah);
       const ayahShareKey = `${surahNumber}:${ayah.ayah}`;
       return (
@@ -558,6 +568,7 @@ export default function SurahReaderScreen() {
     },
     [
       ayahActionHandlers,
+      ayahRowExtras,
       handleBookmarkAyah,
       openAyahActions,
       toggleAyahExpanded,
@@ -658,7 +669,7 @@ export default function SurahReaderScreen() {
                 progress={readingProgress}
                 onBackToTop={scrollToTop}
                 reciterName={reciter.name}
-                translationName={selectedEdition.name}
+                translationName={selectedEdition?.name ?? ""}
                 secondTranslationName={secondaryEdition?.name ?? t("quran.secondTranslationNone")}
                 tafsirName={tafsirEdition?.name ?? t("quran.tafsirNone")}
                 showTransliteration={showTransliteration}
@@ -698,7 +709,7 @@ export default function SurahReaderScreen() {
             {tvMappedList ? (
               <View style={[styles.tvMappedRoot, { paddingBottom: contentBottomInset }]}>
                 {listHeader}
-                {ayahs.map((ayah, index) => (
+                {ayahs.slice(0, tvWindow.visible).map((ayah, index) => (
                   <View
                     key={ayahKeyExtractor(ayah)}
                     ref={registerAyahScroll(`${surahNumber}:${ayah.ayah}`)}
@@ -707,6 +718,17 @@ export default function SurahReaderScreen() {
                     {renderAyahCard(ayah, index)}
                   </View>
                 ))}
+                {tvWindow.hasMore ? (
+                  <PressableScale
+                    haptic="light"
+                    accessibilityRole="button"
+                    accessibilityLabel={t("reading.showMore")}
+                    onPress={tvWindow.showMore}
+                    style={[styles.tvShowMore, { borderColor: tokens.hairline }]}
+                  >
+                    <ThemedText type="smallBold">{t("reading.showMore")}</ThemedText>
+                  </PressableScale>
+                ) : null}
                 {listFooter}
               </View>
             ) : (
@@ -899,6 +921,15 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   tvMappedRoot: { width: "100%", gap: 0 },
+  tvShowMore: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: Spacing.four,
+    marginTop: Spacing.two,
+    borderWidth: BorderWidth.hairline,
+    borderRadius: Radius.md,
+    borderCurve: "continuous",
+  },
   listDetailRoot: {
     flex: 1,
     flexDirection: "row",

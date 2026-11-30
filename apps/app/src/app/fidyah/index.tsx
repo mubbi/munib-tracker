@@ -12,6 +12,7 @@ import {
 import { JannahDisclaimer, JannahNavRow } from "@/components/jannah/primitives";
 import { CurrencyField } from "@/components/money/currency-field";
 import { useMoneyNumberFormat } from "@/components/money/use-number-format";
+import { LearnQuizNavRow } from "@/components/quiz/learn-quiz-nav-row";
 import { amountFromText, amountToText } from "@/components/records/amount-text";
 import { ScreenLayout } from "@/components/screen-layout";
 import { ToolSeo } from "@/components/seo/tool-seo";
@@ -23,10 +24,10 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Stagger } from "@/components/ui/stagger";
 import { Radius, Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { parseFidyahRouteParams, useFidyahCalculator } from "@/hooks/use-fidyah-calculator";
 import { useMadhhabPrompt } from "@/hooks/use-madhhab-prompt";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
-import { getContentOverlaysReadyVersion } from "@/lib/content-overlay-registry";
 import type { FidyahScenario } from "@/lib/fidyah";
 import { getFidyahGuideSectionOrder, getFidyahGuideTopicsBySection } from "@/lib/fidyah-guide";
 import { formatMoneyAmount } from "@/lib/format-currency";
@@ -45,7 +46,7 @@ export default function FidyahScreen() {
   // §4.1.1 item 4: once per session while the madhhab was never chosen.
   const madhhabPrompt = useMadhhabPrompt();
   const router = useRouter();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { colors } = useThemeTokens();
   // `/fidyah?scenario=fidyah&days=3` (Ramadan "Days to make up") prefills the helper.
   const params = useLocalSearchParams<{ scenario?: string; days?: string }>();
@@ -55,12 +56,9 @@ export default function FidyahScreen() {
   // Desktop calculator: inputs side by side, live estimate in a sticky aside.
   const fieldsInRow = wide.mainWidth >= 640;
   const navCols = learnColumnsFor(wide.mainWidth - Spacing.three * 2, { minCell: 280, max: 2 });
-  const overlayVersion = getContentOverlaysReadyVersion();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when language or overlay packs change
-  const topicsBySection = useMemo(
-    () => getFidyahGuideTopicsBySection(),
-    [i18n.language, overlayVersion],
-  );
+  // Re-read when the language changes or an overlay pack lands.
+  const read = useContentRead();
+  const topicsBySection = useMemo(() => read(getFidyahGuideTopicsBySection), [read]);
   const sectionOrder = getFidyahGuideSectionOrder();
 
   const scenarioOptions = useMemo(
@@ -189,6 +187,15 @@ export default function FidyahScreen() {
     );
   });
 
+  // Review quiz last, after the lessons it tests (same placement as other hubs).
+  const quizRow = (
+    <LearnQuizNavRow
+      quizPath={"/fidyah/quiz" as Href}
+      titleKey="common.learnQuiz.title"
+      subtitleKey="common.learnQuiz.hint"
+    />
+  );
+
   return (
     <ScreenLayout
       eyebrow={t("fidyah.eyebrow")}
@@ -207,6 +214,7 @@ export default function FidyahScreen() {
               <>
                 {calculatorCard}
                 {sectionCards}
+                {quizRow}
               </>
             }
             aside={<Card>{resultView}</Card>}
@@ -218,6 +226,7 @@ export default function FidyahScreen() {
           <Callout tone="warning">{t("fidyah.intro")}</Callout>
           {calculatorCard}
           {sectionCards}
+          {quizRow}
           <JannahDisclaimer textKey="fidyah.disclaimer" />
         </Stagger>
       )}

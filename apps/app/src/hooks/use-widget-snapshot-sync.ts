@@ -1,10 +1,11 @@
-import { getLocalDateString } from "@munib-tracker/shared/utils";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
-
+import { usePinLock } from "@/features/pin-lock/providers/pin-lock-provider";
 import { useAdhkarClock } from "@/hooks/use-adhkar-clock";
 import { useAdhkarDayCounts } from "@/hooks/use-adhkar-day-counts";
+import { useToday } from "@/hooks/use-today";
+import { runLatestSnapshotSync } from "@/lib/appSurfaces/snapshot-sync-queue";
 import { refreshRegisteredAndroidWidgets } from "@/lib/appSurfaces/widgets/androidTaskHandler";
 import { afterSalahTasbeehSteps } from "@/lib/appSurfaces/widgets/buildWidgetSnapshot";
 import { widgetRefreshBoundaries } from "@/lib/appSurfaces/widgets/resolveSnapshotAt";
@@ -18,6 +19,7 @@ import {
   nativePushWearSnapshot,
   nativeScheduleWidgetRefresh,
 } from "@/lib/external-commands/native-bridge";
+import { hijriAdjustmentSignature } from "@/lib/hijri-adjustment";
 import { syncLiveActivity } from "@/lib/live-activity";
 import {
   LIVE_ACTIVITY_AFTER_SALAH_WINDOW_MS,
@@ -67,11 +69,15 @@ export function useWidgetSnapshotSync(enabled = true): void {
   useEnsureCustomTasbeehLoaded();
   const tasbeehToday = useTasbeehUpdatedToday();
   useEnsureFridayChecklistLoaded();
-  const fridayChecklistDone = useFridayChecklistForDate(getLocalDateString());
+  const fridayChecklistDone = useFridayChecklistForDate(useToday());
   // Adhkar widget: counts for the adhkar day (Fajr -> Fajr). Only `date` feeds the
   // sync deps, so the clock's minute tick never re-writes the snapshot by itself.
   const adhkarDate = useAdhkarClock().date;
   const { counts: adhkarCounts } = useAdhkarDayCounts(adhkarDate);
+  // MOB-SEC-15: the watches read this from the snapshot and offer no Mark while
+  // App Lock is on (same "on" rule as the privacy cover). A change re-syncs.
+  const pinLock = usePinLock();
+  const appLocked = pinLock.isReady && pinLock.isPinEnabled && pinLock.hasStoredPin;
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const boundaryRefreshRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const syncRef = useRef<(() => Promise<void>) | null>(null);
@@ -79,112 +85,131 @@ export function useWidgetSnapshotSync(enabled = true): void {
   const locale = toAppLocale(i18n.language ?? "en");
   const meaningLocale = toAppLocale(translationLocale ?? locale);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: hijriAdjustment (D14) changes hijri.ts output in the snapshot.
-  const sync = useCallback(async () => {
-    if (!enabled || Platform.OS === "web") return;
-    await ensureDailyHadithPool();
-    // The watch tasbeeh shows the after-Salah phrases from the adhkar dataset.
-    await ensureZikrCorpus().catch(() => []);
-    const locationDenied = locationStatus === "denied";
-    const snapshot = buildWidgetSnapshot({
-      location: locationDenied ? null : location,
-      locationDenied,
-      locale,
-      translationLocale: meaningLocale,
-      calendar: defaultCalendar,
-      timeFormat,
-      theme: {
-        isDark: scheme === "dark",
-        primaryColor: colors.accent,
-        followsSystem: colorMode === "system",
-      },
-      salahCompleted: summary.salahCompleted,
-      salahTotal: summary.salahTotal,
-      prayerStatus,
-      streakDays: summary.streakDays,
-      qazaRemaining: summary.qazaRemaining,
-      qazaCompletedToday: summary.qazaCompletedToday,
-      qazaTargetToday: summary.qazaTargetToday,
-      khatmPlan,
-      khatmAyahsRead,
-      tasbeehToday: tasbeehToday
-        ? { title: tasbeehToday.title, count: tasbeehToday.count, target: tasbeehToday.target }
-        : null,
-      fridayChecklistDone,
-      afterSalahSteps: afterSalahTasbeehSteps(getZikrById),
-      adhkarCounts,
-      t,
-    });
-    // TV has no widgets / watch / Live Activity — the same snapshot feeds the Android
-    // TV launcher row and the Apple TV Top Shelf instead (their native sides track
-    // the next-Salah windows while the app is closed).
-    if (isTV()) {
-      await syncTvHomeSurfaces(snapshot, t);
-      return;
-    }
-    await writeWidgetSnapshot(snapshot);
-    const snapshotJson = JSON.stringify(snapshot);
-    await nativePushWearSnapshot(snapshotJson);
-    await refreshRegisteredAndroidWidgets();
-    // Exact-ish redraws at each Adhan / adhkar window / midnight while the app is closed.
-    await nativeScheduleWidgetRefresh(widgetRefreshBoundaries(snapshot, new Date()));
-    await nativePublishAndroidWidgetPreviews(snapshotJson);
-    await syncLiveActivity({ snapshot, enabled: liveActivityEnabled === true });
-    await syncOngoingNotification({
-      snapshot,
-      enabled: liveActivityEnabled === true,
-      session: salahTrackingSession ?? null,
-    });
+  // D14: the Hijri adjustment changes `hijri.ts` output inside the builder without
+  // being a value this hook hands it, so it is a sync trigger of its own (MOB-Q-11).
+  // Listing it in the `useCallback` deps below was not enough — React Compiler
+  // (Metro only, not Jest) memoizes `sync` by what the callback reads and dropped it.
+  const hijriKey = hijriAdjustmentSignature(hijriAdjustment);
 
-    if (boundaryRefreshRef.current) clearTimeout(boundaryRefreshRef.current);
-    boundaryRefreshRef.current = null;
-    const trackingActive =
-      liveActivityEnabled === true ||
-      (salahTrackingSession?.status === "active" && !salahTrackingSession.dismissed);
-    if (trackingActive && !snapshot.locationDenied) {
-      const currentAt = snapshot.nextPrayer.currentPrayerAtMs;
-      const nowMs = Date.now();
-      const boundaries = [
-        snapshot.nextPrayer.targetTimeMs,
-        currentAt + LIVE_ACTIVITY_MARK_WINDOW_MS,
-        currentAt + LIVE_ACTIVITY_AFTER_SALAH_WINDOW_MS,
-      ].filter((time) => time > nowMs);
-      const nextBoundary = Math.min(...boundaries);
-      if (Number.isFinite(nextBoundary)) {
-        boundaryRefreshRef.current = setTimeout(
-          () => void syncRef.current?.(),
-          Math.max(1_000, nextBoundary - nowMs + 1_000),
-        );
-      }
-    }
-  }, [
-    adhkarCounts,
-    colorMode,
-    colors.accent,
-    defaultCalendar,
-    fridayChecklistDone,
-    khatmAyahsRead,
-    khatmPlan,
-    liveActivityEnabled,
-    salahTrackingSession,
-    locale,
-    location,
-    locationStatus,
-    meaningLocale,
-    prayerStatus,
-    scheme,
-    summary.qazaCompletedToday,
-    summary.qazaRemaining,
-    summary.qazaTargetToday,
-    summary.salahCompleted,
-    summary.salahTotal,
-    summary.streakDays,
-    t,
-    tasbeehToday,
-    timeFormat,
-    enabled,
-    hijriAdjustment,
-  ]);
+  const sync = useCallback(
+    () =>
+      // Serialised + latest-wins (MOB-Q-10): a sync still awaiting the content chunks
+      // must never write its older snapshot over a newer one.
+      runLatestSnapshotSync(async (isCurrent) => {
+        if (!enabled || Platform.OS === "web") return;
+        await ensureDailyHadithPool();
+        // The watch tasbeeh shows the after-Salah phrases from the adhkar dataset.
+        await ensureZikrCorpus().catch(() => []);
+        if (!isCurrent()) return;
+        const locationDenied = locationStatus === "denied";
+        const snapshot = buildWidgetSnapshot({
+          location: locationDenied ? null : location,
+          locationDenied,
+          locale,
+          translationLocale: meaningLocale,
+          calendar: defaultCalendar,
+          timeFormat,
+          theme: {
+            isDark: scheme === "dark",
+            primaryColor: colors.accent,
+            followsSystem: colorMode === "system",
+          },
+          salahCompleted: summary.salahCompleted,
+          salahTotal: summary.salahTotal,
+          prayerStatus,
+          streakDays: summary.streakDays,
+          qazaRemaining: summary.qazaRemaining,
+          qazaCompletedToday: summary.qazaCompletedToday,
+          qazaTargetToday: summary.qazaTargetToday,
+          khatmPlan,
+          khatmAyahsRead,
+          tasbeehToday: tasbeehToday
+            ? { title: tasbeehToday.title, count: tasbeehToday.count, target: tasbeehToday.target }
+            : null,
+          fridayChecklistDone,
+          afterSalahSteps: afterSalahTasbeehSteps(getZikrById),
+          adhkarCounts,
+          appLocked,
+          t,
+        });
+        // TV has no widgets / watch / Live Activity — the same snapshot feeds the Android
+        // TV launcher row and the Apple TV Top Shelf instead (their native sides track
+        // the next-Salah windows while the app is closed).
+        if (isTV()) {
+          await syncTvHomeSurfaces(snapshot, t);
+          return;
+        }
+        // Stop between native writes once a newer sync is waiting: it rewrites every surface.
+        await writeWidgetSnapshot(snapshot);
+        if (!isCurrent()) return;
+        const snapshotJson = JSON.stringify(snapshot);
+        await nativePushWearSnapshot(snapshotJson);
+        if (!isCurrent()) return;
+        await refreshRegisteredAndroidWidgets();
+        // Exact-ish redraws at each Adhan / adhkar window / midnight while the app is closed.
+        await nativeScheduleWidgetRefresh(widgetRefreshBoundaries(snapshot, new Date()));
+        await nativePublishAndroidWidgetPreviews(snapshotJson);
+        if (!isCurrent()) return;
+        await syncLiveActivity({ snapshot, enabled: liveActivityEnabled === true });
+        if (!isCurrent()) return;
+        await syncOngoingNotification({
+          snapshot,
+          enabled: liveActivityEnabled === true,
+          session: salahTrackingSession ?? null,
+        });
+        if (!isCurrent()) return;
+
+        if (boundaryRefreshRef.current) clearTimeout(boundaryRefreshRef.current);
+        boundaryRefreshRef.current = null;
+        const trackingActive =
+          liveActivityEnabled === true ||
+          (salahTrackingSession?.status === "active" && !salahTrackingSession.dismissed);
+        if (trackingActive && !snapshot.locationDenied) {
+          const currentAt = snapshot.nextPrayer.currentPrayerAtMs;
+          const nowMs = Date.now();
+          const boundaries = [
+            snapshot.nextPrayer.targetTimeMs,
+            currentAt + LIVE_ACTIVITY_MARK_WINDOW_MS,
+            currentAt + LIVE_ACTIVITY_AFTER_SALAH_WINDOW_MS,
+          ].filter((time) => time > nowMs);
+          const nextBoundary = Math.min(...boundaries);
+          if (Number.isFinite(nextBoundary)) {
+            boundaryRefreshRef.current = setTimeout(
+              () => void syncRef.current?.(),
+              Math.max(1_000, nextBoundary - nowMs + 1_000),
+            );
+          }
+        }
+      }),
+    [
+      adhkarCounts,
+      appLocked,
+      colorMode,
+      colors.accent,
+      defaultCalendar,
+      fridayChecklistDone,
+      khatmAyahsRead,
+      khatmPlan,
+      liveActivityEnabled,
+      salahTrackingSession,
+      locale,
+      location,
+      locationStatus,
+      meaningLocale,
+      prayerStatus,
+      scheme,
+      summary.qazaCompletedToday,
+      summary.qazaRemaining,
+      summary.qazaTargetToday,
+      summary.salahCompleted,
+      summary.salahTotal,
+      summary.streakDays,
+      t,
+      tasbeehToday,
+      timeFormat,
+      enabled,
+    ],
+  );
 
   useEffect(() => {
     syncRef.current = sync;
@@ -193,6 +218,9 @@ export function useWidgetSnapshotSync(enabled = true): void {
     };
   }, [sync]);
 
+  // `hijriKey` is a real trigger here, not a stale-closure dep: effect deps are kept
+  // as written by the compiler, so a Hijri adjustment re-runs the debounced sync.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: hijriKey (D14) changes hijri.ts output read by the builder.
   useEffect(() => {
     if (!enabled || Platform.OS === "web") return;
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -208,5 +236,5 @@ export function useWidgetSnapshotSync(enabled = true): void {
       if (boundaryRefreshRef.current) clearTimeout(boundaryRefreshRef.current);
       idleCancel?.();
     };
-  }, [enabled, sync]);
+  }, [enabled, sync, hijriKey]);
 }

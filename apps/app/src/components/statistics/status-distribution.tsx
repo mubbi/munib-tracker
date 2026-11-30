@@ -10,7 +10,8 @@ export type DistributionSegment = {
   /** Size of the segment (named `amount`, not `value`: Reanimated's Babel
    * plugin flags `.value` reads inside inline styles as shared values). */
   amount: number;
-  color: string;
+  /** Bar segment and legend dot fill (a raw status hue is fine here: never text). */
+  fill: string;
 };
 
 type StatusDistributionProps = {
@@ -42,7 +43,7 @@ export function StatusDistribution({
               .map((segment) => (
                 <View
                   key={segment.key}
-                  style={{ flexGrow: segment.amount, flexBasis: 0, backgroundColor: segment.color }}
+                  style={{ flexGrow: segment.amount, flexBasis: 0, backgroundColor: segment.fill }}
                 />
               ))
           : null}
@@ -52,7 +53,7 @@ export function StatusDistribution({
           const share = total > 0 ? Math.round((segment.amount / total) * 100) : 0;
           return (
             <View key={segment.key} style={styles.legendItem}>
-              <View style={[styles.dot, { backgroundColor: segment.color }]} />
+              <View style={[styles.dot, { backgroundColor: segment.fill }]} />
               <ThemedText
                 type="caption"
                 themeColor="mutedForeground"

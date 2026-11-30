@@ -13,6 +13,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { PAUSE_CIRCLE_ICON, PLAY_CIRCLE_ICON } from "@/constants/media-icons";
 import { Radius, Spacing } from "@/constants/theme";
 import { TvLayout } from "@/constants/tv-layout";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useScrollToActive } from "@/hooks/use-scroll-to-active";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
@@ -129,7 +130,7 @@ function AdhanStyleRow({
 }
 
 export default function SalahGuideAdhanScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { tokens } = useThemeTokens();
   const audio = useAudioPlayerContext();
   useEnsureSalahGuideProgressLoaded();
@@ -139,9 +140,9 @@ export default function SalahGuideAdhanScreen() {
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureSalahGuideContent, isSalahGuideContentReady);
-  // Recompute per locale so the translated topic renders on language switch.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize / content ready
-  const TOPIC = useMemo(() => getSalahGuideTopic("adhan"), [i18n.language, contentVersion]);
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const TOPIC = useMemo(() => read(() => getSalahGuideTopic("adhan")), [read]);
 
   const phraseTracks = useMemo(() => adhanPhraseTracks(), []);
   const phrasesActive = isAdhanPhraseTrack(audio.current?.id);

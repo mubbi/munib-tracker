@@ -5,6 +5,7 @@ import { syncPush } from "@/api/endpoints";
 import { SessionStore } from "@/auth/session-store";
 import { DB_KEYS } from "@/db/keys";
 import { readJSON, writeJSON } from "@/db/store";
+import { localDataBelongsTo } from "@/lib/auth/local-data-owner";
 import { clearPreferencesDirty } from "@/lib/sync/preferences-cloud-sync";
 import { syncedPreferencesData } from "@/sync/records";
 import type { SyncMetadata } from "@/sync/sync-engine";
@@ -30,6 +31,9 @@ function preferencesRecord(prefs: UserPreferences): SyncRecordDto {
 export async function pushPreferencesNow(prefs: UserPreferences): Promise<boolean> {
   const session = await SessionStore.get();
   if (!session || session.accountType === "guest") return false;
+  // D47 handoff: another account's preferences must never reach this account.
+  // The full sync (which wipes them first) is the only path that moves the owner.
+  if (!(await localDataBelongsTo(session))) return false;
 
   await syncPush(session.accessToken, [preferencesRecord(prefs)]);
 

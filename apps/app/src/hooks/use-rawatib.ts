@@ -1,9 +1,7 @@
 import {
   isWitrQazaEnabled,
   type RawatibConfig,
-  type RawatibTravelMode,
   resolveRawatibConfig,
-  travelRawatibMode,
   witrQazaDefault,
 } from "@munib-tracker/shared/utils";
 import { useMemo } from "react";
@@ -25,16 +23,6 @@ export function useRawatibConfig(): RawatibConfig {
   return useMemo(
     () => resolveRawatibConfig({ madhhab, madhhabOverrides, fiqhCustom, rawatib }),
     [madhhab, madhhabOverrides, fiqhCustom, rawatib],
-  );
-}
-
-/** The travel rule for rawatib in the school governing travel (`null` ⇒ all views). */
-export function useTravelRawatibMode(): RawatibTravelMode | null {
-  const madhhab = useStore(preferencesStore, (s) => s.prefs.madhhab);
-  const madhhabOverrides = useStore(preferencesStore, (s) => s.prefs.madhhabOverrides);
-  return useMemo(
-    () => travelRawatibMode({ madhhab, madhhabOverrides }),
-    [madhhab, madhhabOverrides],
   );
 }
 

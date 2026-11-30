@@ -10,7 +10,11 @@ import { advancedCount, madhhabSummary } from "../fiqh-settings";
 import { settingHref } from "../routes";
 import { type AnySettingDef, defineSetting } from "../types";
 import { NO_VALUE } from "./helpers";
-import { FASTING_FIQH_SETTINGS, RAWATIB_FIQH_SETTINGS } from "./worship-practice";
+import {
+  FASTING_FIQH_SETTINGS,
+  QAZA_FIQH_SETTINGS,
+  RAWATIB_FIQH_SETTINGS,
+} from "./worship-practice";
 
 const MadhhabEditor = editor("MadhhabEditor");
 const FiqhAdvancedEditor = editor("FiqhAdvancedEditor");
@@ -92,7 +96,8 @@ export const FIQH_SETTINGS: AnySettingDef[] = [
     sideEffects: ["reschedule-reminders"],
     fields: ["prefs.madhhabOverrides", "prefs.fiqhCustom"],
   }),
-  // NF-3.1 rawatib + Witr qaza, NF-3.2 voluntary fasting defaults.
+  // Auto-qaza, NF-3.1 rawatib + Witr qaza, NF-3.2 voluntary fasting defaults.
+  ...QAZA_FIQH_SETTINGS,
   ...RAWATIB_FIQH_SETTINGS,
   ...FASTING_FIQH_SETTINGS,
   defineSetting<null>({

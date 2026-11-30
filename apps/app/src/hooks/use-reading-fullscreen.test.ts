@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook } from "@testing-library/react-native";
 
-import { useReadingFullscreen, useWebFullscreen } from "@/hooks/use-reading-fullscreen";
+import { useReadingFullscreen } from "@/hooks/use-reading-fullscreen";
 import { getReadingFullscreenActive, setReadingFullscreenActive } from "@/lib/reading-fullscreen";
 import { usePlatform } from "@/test-support/platform";
 
@@ -218,14 +218,5 @@ describe("useReadingFullscreen on web", () => {
       await result.current.exit();
     });
     expect(result.current.active).toBe(true);
-  });
-});
-
-describe("useWebFullscreen", () => {
-  usePlatform({ OS: "ios" });
-
-  it("is the reading fullscreen hook without blur handling", async () => {
-    const { result } = await renderHook(() => useWebFullscreen());
-    expect(result.current.supported).toBe(true);
   });
 });

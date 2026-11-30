@@ -7,6 +7,11 @@ const QAZA_DEBT_STATUSES = new Set<PrayerStatus>(["missed", "qaza"]);
 
 export type ReconcileQazaDebtOptions = {
   addToQaza?: boolean;
+  /**
+   * The local day of the Salah being edited. It links the debt change to that
+   * day, so two devices recording the same change count it once (D78).
+   */
+  date?: string;
 };
 
 /** Updates the obligatory qaza counter when entering or leaving missed/qaza status. */
@@ -25,10 +30,16 @@ export async function reconcileQazaDebtForStatusChange(
   const priorStatus = existingLog?.status ?? previous;
   const wasInQazaDebtStatus = QAZA_DEBT_STATUSES.has(priorStatus);
   const isInQazaDebtStatus = QAZA_DEBT_STATUSES.has(next);
+  const debtDate = options?.date ?? existingLog?.date;
+  // Linked to the day when it is known, so two devices count the same change once (D78).
+  const addDebt = (by: number) =>
+    debtDate
+      ? QazaRepository.incrementRemaining(prayerId, by, { date: debtDate })
+      : QazaRepository.incrementRemaining(prayerId, by);
 
   if (isInQazaDebtStatus && !wasInQazaDebtStatus) {
     if (options?.addToQaza) {
-      await QazaRepository.incrementRemaining(prayerId, 1);
+      await addDebt(1);
       return true;
     }
     return false;
@@ -42,9 +53,10 @@ export async function reconcileQazaDebtForStatusChange(
       existingLog?.qazaDebtAdded === true ||
       (existingLog?.qazaDebtAdded == null && existingLog != null);
     if (shouldUnwind) {
-      await QazaRepository.incrementRemaining(prayerId, -1);
+      await addDebt(-1);
     }
-    return undefined;
+    // The debt is settled — clear the link so the log no longer claims it.
+    return false;
   }
 
   return existingLog?.qazaDebtAdded;

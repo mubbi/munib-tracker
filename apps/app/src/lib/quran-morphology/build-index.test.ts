@@ -80,3 +80,58 @@ describe("buildRootIndex (fixture: Al-Fatiha + Al-Baqarah 1–5)", () => {
     expect(decodeAlignment(encodeAlignment(mapping))).toEqual(mapping);
   });
 });
+
+describe("buildRootIndex (synthetic rows)", () => {
+  /** One stem row per word: `(s:a:w:1)\tFORM\tN\tSTEM|…`. */
+  const row = (loc: string, form: string, features = "") =>
+    `(${loc}:1)\t${form}\tN\tSTEM${features ? `|${features}` : ""}`;
+
+  const build = (lines: string[], arabic: Record<number, Record<string, string>>) =>
+    buildRootIndex(lines.join("\n"), {
+      sourceHash: "synthetic",
+      loadSurahArabic: (surah) => arabic[surah] ?? {},
+    });
+
+  it("returns an empty index for text without data rows", async () => {
+    const index = await build(["# notice only", ""], {});
+    expect(index.stats).toEqual({
+      words: 0,
+      occurrences: 0,
+      roots: 0,
+      lemmas: 0,
+      ayahs: 0,
+      adjustedAyahs: 0,
+      unalignedWords: 0,
+    });
+    expect(index.roots).toEqual({});
+    expect(index.forms).toEqual({});
+  });
+
+  it("leaves every word unaligned when the bundled ayah is missing", async () => {
+    const index = await build([row("1:1:1", "ktb", "ROOT:ktb|LEM:katab")], {});
+    expect(index.align).toEqual({ "1:1": "" });
+    expect(index.stats).toMatchObject({ ayahs: 1, unalignedWords: 1, adjustedAyahs: 0 });
+  });
+
+  it("files a stem without a lemma under the empty lemma", async () => {
+    const index = await build([row("1:1:1", "ktb", "ROOT:ktb")], { 1: { "1": "كتب" } });
+    expect(Object.keys(index.roots.ktb)).toEqual([""]);
+    expect(index.counts.ktb).toBe(1);
+  });
+
+  it("keeps words whose form folds to nothing out of the form index", async () => {
+    const index = await build([row("1:1:1", "", "ROOT:ktb|LEM:katab")], { 1: { "1": "كتب" } });
+    expect(index.forms).toEqual({});
+    expect(index.counts.ktb).toBe(1);
+    expect(index.stats.words).toBe(1);
+  });
+
+  it("records a shifted one-to-one mapping as an adjustment", async () => {
+    // Corpus "كتب علم قرأ" against bundled "قال كتب علم": the first corpus word lands on study word 1.
+    const index = await build([row("1:1:1", "ktb"), row("1:1:2", "Elm"), row("1:1:3", "qr>")], {
+      1: { "1": "قال كتب علم" },
+    });
+    expect(decodeAlignment(index.align["1:1"])).toEqual([[1], [2], []]);
+    expect(index.stats).toMatchObject({ unalignedWords: 1, adjustedAyahs: 0 });
+  });
+});

@@ -285,32 +285,38 @@ function StaggerItem({
     if (!shouldSkip) return;
     setRevealed(true);
     cancelAnimation(progress);
-    progress.value = 1;
+    progress.set(1);
   }, [progress, shouldSkip]);
 
   useEffect(() => {
     if (shouldSkip) {
       setRevealed(true);
       cancelAnimation(progress);
-      progress.value = 1;
+      progress.set(1);
       return;
     }
 
     const entranceDelay = delay + index * step;
     const totalDuration = entranceDelay + Durations.slow;
 
-    progress.value = withDelay(
-      entranceDelay,
-      withTiming(1, { duration: Durations.slow, easing: Easing.out(Easing.cubic) }, (finished) => {
-        if (finished) scheduleOnRN(setRevealed, true);
-      }),
+    progress.set(
+      withDelay(
+        entranceDelay,
+        withTiming(
+          1,
+          { duration: Durations.slow, easing: Easing.out(Easing.cubic) },
+          (finished) => {
+            if (finished) scheduleOnRN(setRevealed, true);
+          },
+        ),
+      ),
     );
 
     // Per-item failsafe: if Reanimated stalls, snap this row visible without
     // waiting for a parent remount. Parent still owns session-complete state.
     const failsafe = setTimeout(() => {
       cancelAnimation(progress);
-      progress.value = 1;
+      progress.set(1);
       setRevealed(true);
     }, totalDuration + 80);
 

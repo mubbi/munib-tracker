@@ -29,6 +29,24 @@ describe("FocusLockShared.swift", () => {
       join(APP_ROOT, "targets/munib-tracker-focus-action/ShieldActionExtension.swift"),
       "utf8",
     );
-    expect(action).toContain('"route": "/mark-current"');
+    // App Lock on → confirm screen; off → the mark is queued and the tracker opens.
+    expect(action).toContain('markQueued ? "/tracker" : "/mark-current"');
+  });
+
+  it("queues 'I've prayed' on the App Group queue only while App Lock is off", () => {
+    const action = readFileSync(
+      join(APP_ROOT, "targets/munib-tracker-focus-action/ShieldActionExtension.swift"),
+      "utf8",
+    ).replaceAll("\r\n", "\n");
+    expect(action).toContain("let queued = !ExternalCommandQueue.isAppLockEnabled()");
+    expect(action).toContain("if queued { enqueueMark() }");
+    expect(action).toContain('"type": "mark-current-obligatory", "source": "focus_lock"');
+    expect(action).toContain("ExternalCommandQueue.appendCommandJson(json)");
+    // The extension needs the App Group to reach the queue.
+    const config = readFileSync(
+      join(APP_ROOT, "targets/munib-tracker-focus-action/expo-target.config.js"),
+      "utf8",
+    );
+    expect(config).toContain('"com.apple.security.application-groups"');
   });
 });

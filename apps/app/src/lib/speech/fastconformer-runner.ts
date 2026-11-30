@@ -35,8 +35,6 @@ export type FastConformerRunner = {
 export const FASTCONFORMER_SAMPLE_RATE = 16_000;
 /** Encoder frame hop in ms (8× subsampling of 10 ms features). */
 export const FASTCONFORMER_FRAME_MS = 80;
-/** CTC blank (export_metadata.json `blank_id`). */
-export const FASTCONFORMER_BLANK_ID = 1024;
 export const FASTCONFORMER_VOCAB_SIZE = 1025;
 
 /** Frames the model emits for `samples` of audio (used to map frame ↔ time). */
@@ -55,8 +53,15 @@ export function createFastConformerRunner(
       const input = new ort.Tensor("float32", audio, [1, audio.length]);
       const length = new ort.Tensor("int64", BigInt64Array.from([BigInt(audio.length)]), [1]);
       const results = await session.run({ audio_signal: input, length });
-      const output = results[session.outputNames[0]];
-      const [, timeSteps, vocabSize] = output.dims as number[];
+      const outputName = session.outputNames[0];
+      const output = outputName === undefined ? undefined : results[outputName];
+      if (output === undefined) throw new Error("FastConformer session returned no log_probs");
+      const [, timeSteps, vocabSize] = output.dims;
+      if (timeSteps === undefined || vocabSize === undefined) {
+        throw new Error(
+          `FastConformer log_probs has shape [${output.dims.join(", ")}], not [1, T, V]`,
+        );
+      }
       const data =
         output.data instanceof Float32Array
           ? output.data
@@ -73,23 +78,4 @@ export function createFastConformerRunner(
       }
     },
   };
-}
-
-/** Greedy CTC path: best piece id per frame (used by eval tools and the greedy spotter). */
-export function greedyPath({ logprobs, timeSteps, vocabSize }: CtcLogprobs): Int32Array {
-  const out = new Int32Array(timeSteps);
-  for (let t = 0; t < timeSteps; t++) {
-    const offset = t * vocabSize;
-    let best = 0;
-    let bestValue = logprobs[offset];
-    for (let v = 1; v < vocabSize; v++) {
-      const value = logprobs[offset + v];
-      if (value > bestValue) {
-        bestValue = value;
-        best = v;
-      }
-    }
-    out[t] = best;
-  }
-  return out;
 }

@@ -20,6 +20,7 @@ import { ThemedText } from "@/components/themed-text";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Spacing } from "@/constants/theme";
+import { useNow } from "@/hooks/use-now";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { toAppLocale } from "@/lib/locale-bcp47";
 import { useHomeMasjid } from "@/lib/masjid/home-masjid";
@@ -87,7 +88,10 @@ function ImportFlow() {
   /** Times the user marked on the photo (guided mode) — replaces the automatic read. */
   const [marked, setMarked] = useState<MarkedTimes | null>(null);
 
-  const today = getZonedParts(new Date(), location.timeZone);
+  // Today in the masjid's timezone from the live clock (a bare `new Date()` in
+  // render is cached for the screen's lifetime).
+  const now = useNow();
+  const today = getZonedParts(now, location.timeZone);
   const calculated = useMemo(() => calculatedTimesFor(location), [location]);
 
   const parsed = useMemo(() => {

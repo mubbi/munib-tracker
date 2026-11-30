@@ -26,11 +26,15 @@ import { setSetting } from "@/lib/settings/shortcuts";
 import { stopTts } from "@/lib/tts";
 import { estimateTtsDurationSeconds, isTtsPlaybackTrack } from "@/lib/tts-audio-tracks";
 import { AudioEngineBoundary } from "@/providers/audio-player/audio-engine-boundary";
-import { syncLockScreenForTrack } from "@/providers/audio-player/lock-screen-sync";
+import {
+  forgetLockScreenTimeline,
+  syncLockScreenForTrack,
+} from "@/providers/audio-player/lock-screen-sync";
 import { useAndroidFocusReconcile } from "@/providers/audio-player/use-android-focus-reconcile";
 import { useDoubleBufferedPlayers } from "@/providers/audio-player/use-double-buffered-players";
 import { useLatestRef } from "@/providers/audio-player/use-latest-ref";
 import { useLoadedTrackSync } from "@/providers/audio-player/use-loaded-track-sync";
+import { useLockScreenQueue } from "@/providers/audio-player/use-lock-screen-queue";
 import { usePlatformAudioSession } from "@/providers/audio-player/use-platform-audio-session";
 import {
   AUDIO_SPEED_SETTING,
@@ -455,6 +459,19 @@ function AudioPlayerProviderLive({
       seekTo,
     });
 
+  // Lock screen shows the whole queue's time; its seeks come back through the queue.
+  useLockScreenQueue({
+    playerA,
+    playerB,
+    queue,
+    index,
+    trackDurations,
+    isTransitioning,
+    queueRef,
+    getActive,
+    seekToQueuePosition,
+  });
+
   /** Apply a speed to both players (and restart a playing TTS slice) without persisting it. */
   const applyRate = useCallback(
     (nextRate: number) => {
@@ -521,6 +538,8 @@ function AudioPlayerProviderLive({
     pauseAudioEngines();
     deactivateLockScreenControls(playersRef.current[0]);
     deactivateLockScreenControls(playersRef.current[1]);
+    forgetLockScreenTimeline(playersRef.current[0]);
+    forgetLockScreenTimeline(playersRef.current[1]);
     setQueue([]);
     setIndex(0);
     setTrackDurations({});

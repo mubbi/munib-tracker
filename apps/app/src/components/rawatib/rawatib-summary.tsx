@@ -65,7 +65,13 @@ export function RawatibSummaryRow({
       onPress={onOpenHub}
       style={[styles.summary, { borderColor: colors.border }, tv ? styles.summaryTv : null]}
     >
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {/* ArcProgressRing is absoluteFill — the box must carry the ring's size or it
+          collapses to 0×0 and the ring paints over the title. */}
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ width: ring, height: ring }}
+      >
         <ArcProgressRing
           size={ring}
           stroke={tv ? tvDp(RING_STROKE) : RING_STROKE}

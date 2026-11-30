@@ -18,7 +18,7 @@ const SECTION_ICONS: Record<string, AppIcon> = {
 export default function FridayScreen() {
   const { t } = useTranslation();
   return (
-    <LearnGuideHubScreen config={fridayGuideConfig} sectionIcons={SECTION_ICONS}>
+    <LearnGuideHubScreen config={fridayGuideConfig} sectionIcons={SECTION_ICONS} showQuiz>
       {/* D68: recite al-Kahf along with the on-device listener (hidden on TV). */}
       <ReciteAlongCard
         passages={fridayHubPassages()}

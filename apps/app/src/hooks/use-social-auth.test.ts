@@ -31,6 +31,7 @@ type Response = { type: string; params?: Record<string, string> } | null;
 
 const mockRequests: Record<Kind, Request> = { google: null, apple: null, facebook: null };
 const mockResponses: Record<Kind, Response> = { google: null, apple: null, facebook: null };
+const mockAuthRequestConfigs: Partial<Record<Kind, { clientId: string }>> = {};
 const mockPrompts: Record<Kind, jest.Mock> = {
   google: jest.fn(),
   apple: jest.fn(),
@@ -45,9 +46,10 @@ function mockKindOf(config: { scopes: string[] }): Kind {
 
 jest.mock("expo-auth-session", () => ({
   ResponseType: { Code: "code" },
-  useAutoDiscovery: (issuer: string) => ({ issuer }),
-  useAuthRequest: (config: { scopes: string[] }) => {
+  useAutoDiscovery: (issuer: string) => (mockConfig.noDiscovery ? null : { issuer }),
+  useAuthRequest: (config: { scopes: string[]; clientId: string }) => {
     const kind = mockKindOf(config);
+    mockAuthRequestConfigs[kind] = config;
     return [mockRequests[kind], mockResponses[kind], mockPrompts[kind]];
   },
 }));
@@ -72,13 +74,13 @@ jest.mock("@/lib/auth/oauth-config", () => ({
   getAppleOAuthReturnUrl: () => "https://app.example/return",
   getAppleRedirectUri: () => "https://api.example/apple/callback",
   getAppleServicesId: () => mockConfig.appleServicesId,
-  getFacebookAppId: () => "fb-app",
+  getFacebookAppId: () => mockConfig.facebookAppId ?? "fb-app",
   getFacebookRedirectUri: () => "app://fb",
   getGoogleRedirectUri: () => "app://google",
   isAppleConfigured: jest.fn(() => mockConfig.apple),
   isFacebookConfigured: () => mockConfig.facebook,
   isGoogleConfigured: () => mockConfig.google,
-  resolveGoogleClientId: () => " google-client ",
+  resolveGoogleClientId: () => mockConfig.googleClientId ?? " google-client ",
 }));
 
 jest.mock("@/lib/oauth/apple-oauth-exchange-guard", () => ({
@@ -116,7 +118,15 @@ jest.mock("@/providers/auth-provider", () => ({
   useAuth: () => mockAuth,
 }));
 
-let mockConfig: { google: boolean; apple: boolean; facebook: boolean; appleServicesId: string };
+let mockConfig: {
+  google: boolean;
+  apple: boolean;
+  facebook: boolean;
+  appleServicesId: string;
+  googleClientId?: string;
+  facebookAppId?: string;
+  noDiscovery?: boolean;
+};
 let mockAuth: {
   isGuest: boolean;
   linkProvider: jest.Mock;
@@ -294,6 +304,8 @@ describe("useSocialAuth — web Apple return", () => {
       codeVerifier: "av",
       redirectUri: "https://api.example/apple/callback",
       returnUrl: "https://app.example/return",
+      // The authorize request's state, so the API can check Apple echoes it.
+      state: "as",
     });
     expect(mockRequests.apple?.makeAuthUrlAsync).toHaveBeenCalled();
     expect(win.location.assign).toHaveBeenCalledWith("https://appleid.apple.com/auth");
@@ -810,6 +822,20 @@ describe("useSocialAuth — native Apple (iOS)", () => {
     await unmount();
   });
 
+  it("forwards the raw nonce that the identity token is bound to", async () => {
+    nativeApple.mockResolvedValueOnce({ identityToken: "tok", fullName: null, nonce: "raw-nonce" });
+    const { result, unmount } = await setup();
+    await act(async () => {
+      await result.current.signIn("apple");
+    });
+    expect(mockAuth.completeSocialSession).toHaveBeenCalledWith("apple", "identityToken", {
+      identityToken: "tok",
+      displayName: undefined,
+      nonce: "raw-nonce",
+    });
+    await unmount();
+  });
+
   it("omits an empty display name", async () => {
     nativeApple.mockResolvedValueOnce({ identityToken: "tok", fullName: null });
     const { result, unmount } = await setup();
@@ -854,6 +880,144 @@ describe("useSocialAuth — native Apple (iOS)", () => {
       });
     });
     expect(error?.message).toBe("Apple did not return an identity token.");
+    await unmount();
+  });
+});
+
+describe("useSocialAuth — edge cases", () => {
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+
+  function installWindow(value: unknown) {
+    Object.defineProperty(globalThis, "window", { configurable: true, value });
+  }
+
+  afterEach(() => {
+    if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  });
+
+  it.each(["ios", "web"] as const)(
+    "builds placeholder client ids when none are configured (%s)",
+    async (os) => {
+      setOS(os);
+      installWindow({ location: { search: "", pathname: "/", hash: "" } });
+      mockConfig.googleClientId = "";
+      mockConfig.facebookAppId = "";
+      mockConfig.appleServicesId = "";
+      const { unmount } = await setup();
+      expect(mockAuthRequestConfigs.google?.clientId).toBe("__missing_google_client__");
+      expect(mockAuthRequestConfigs.apple?.clientId).toBe("__missing_apple_services_id__");
+      expect(mockAuthRequestConfigs.facebook?.clientId).toBe("__missing_facebook_app__");
+      await unmount();
+    },
+  );
+
+  it("rejects a waiting sign-in with the exchange error when a resumed Google return fails", async () => {
+    const hook = await setup();
+    const outcome = await startPending(hook, "google");
+    parseGoogle.mockReturnValue({ code: "c", state: "s" });
+    loadGoogle.mockResolvedValue({
+      codeVerifier: "v",
+      redirectUri: "r",
+      clientId: "c",
+      state: "s",
+    });
+    exchangeGoogle.mockRejectedValueOnce(new Error("expired"));
+    let status: string | undefined;
+    await act(async () => {
+      status = await hook.result.current.resumeGoogleFromUrl("x");
+    });
+    expect(status).toBe("failed");
+    expect(outcome.error?.message).toBe("expired");
+    await hook.unmount();
+  });
+
+  it("completes a native Google response with no sign-in waiting", async () => {
+    const hook = await setup();
+    await respond(hook, "google", { type: "success", params: { code: "gc" } });
+    expect(mockAuth.completeSocialSession).toHaveBeenCalledWith("google", "accessToken", {
+      accessToken: "access-token",
+    });
+    await hook.unmount();
+  });
+
+  it("rejects a waiting Google sign-in with the exchange Error", async () => {
+    const hook = await setup();
+    const outcome = await startPending(hook, "google");
+    exchangeGoogle.mockRejectedValueOnce(new Error("bad grant"));
+    await respond(hook, "google", { type: "success", params: { code: "gc" } });
+    expect(outcome.error?.message).toBe("bad grant");
+    await hook.unmount();
+  });
+
+  it("passes returnTo into the Apple pending session", async () => {
+    setOS("android");
+    const hook = await setup();
+    await act(async () => {
+      hook.result.current.signIn("apple", { returnTo: "/circles" }).catch(() => {});
+    });
+    expect(saveAppleOAuthPendingSession).toHaveBeenCalledWith({
+      codeVerifier: "av",
+      redirectUri: "https://api.example/apple/callback",
+      state: "as",
+      returnTo: "/circles",
+    });
+    expect(mockPrompts.apple).toHaveBeenCalledWith({ showInRecents: true });
+    await hook.unmount();
+  });
+
+  it("rejects a waiting Apple sign-in with the exchange Error", async () => {
+    setOS("android");
+    const hook = await setup();
+    const outcome = await startPending(hook, "apple");
+    appleExchange.mockRejectedValueOnce(new Error("invalid_grant"));
+    await respond(hook, "apple", { type: "success", params: { code: "ac" } });
+    expect(outcome.error?.message).toBe("invalid_grant");
+    expect(clearAppleOAuthPendingSession).toHaveBeenCalled();
+    await hook.unmount();
+  });
+
+  it("does not apply a web cookie session that arrives after unmount", async () => {
+    const endpoints = jest.requireMock("@/api/endpoints") as { refreshSession: jest.Mock };
+    let resolveRefresh: (dto: unknown) => void = () => {};
+    endpoints.refreshSession.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveRefresh = resolve;
+        }),
+    );
+    setOS("web");
+    installWindow({
+      location: { search: "?apple_oauth=success", pathname: "/", hash: "" },
+      history: { replaceState: jest.fn() },
+    });
+    const { unmount } = await setup();
+    expect(endpoints.refreshSession).toHaveBeenCalledWith("__cookie__");
+    await unmount();
+    await act(async () => {
+      resolveRefresh({ token: "late" });
+      await Promise.resolve();
+    });
+    expect(mockAuth.applySessionDto).not.toHaveBeenCalled();
+  });
+
+  it("starts web Apple without state or discovery, and without a window to navigate", async () => {
+    setOS("web");
+    mockConfig.noDiscovery = true;
+    const makeAuthUrlAsync = jest.fn(async () => "https://appleid.apple.com/auth");
+    mockRequests.apple = { codeVerifier: "av", state: "  ", makeAuthUrlAsync };
+    installWindow(undefined);
+    const { result, unmount } = await setup();
+    await act(async () => {
+      await result.current.signIn("apple");
+    });
+    expect(authAppleOauthSession).toHaveBeenCalledWith({
+      codeVerifier: "av",
+      redirectUri: "https://api.example/apple/callback",
+      returnUrl: "https://app.example/return",
+    });
+    expect(makeAuthUrlAsync).toHaveBeenCalledWith({});
+    expect(result.current.busy).toBeNull();
     await unmount();
   });
 });

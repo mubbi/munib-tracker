@@ -67,26 +67,27 @@ const JUZ_STARTS: Array<[number, number]> = [
   [78, 1],
 ];
 
-/** The 15 places of prostration in the mushaf, as surah:ayah. */
-export const SAJDA_AYAHS = new Set(
-  [
-    [7, 206],
-    [13, 15],
-    [16, 50],
-    [17, 109],
-    [19, 58],
-    [22, 18],
-    [22, 77],
-    [25, 60],
-    [27, 26],
-    [32, 15],
-    [38, 24],
-    [41, 38],
-    [53, 62],
-    [84, 21],
-    [96, 19],
-  ].map(([s, a]) => s * 1000 + a),
-);
+/** The 15 places of prostration in the mushaf, as [surah, ayah]. */
+const SAJDA_REFS: ReadonlyArray<readonly [number, number]> = [
+  [7, 206],
+  [13, 15],
+  [16, 50],
+  [17, 109],
+  [19, 58],
+  [22, 18],
+  [22, 77],
+  [25, 60],
+  [27, 26],
+  [32, 15],
+  [38, 24],
+  [41, 38],
+  [53, 62],
+  [84, 21],
+  [96, 19],
+];
+
+/** The 15 places of prostration in the mushaf, as surah:ayah positions. */
+export const SAJDA_AYAHS = new Set(SAJDA_REFS.map(([s, a]) => s * 1000 + a));
 
 export function pos(surah: number, ayah: number): number {
   return surah * 1000 + ayah;
@@ -95,8 +96,7 @@ export function pos(surah: number, ayah: number): number {
 export function juzForAyah(surah: number, ayah: number): number {
   const p = pos(surah, ayah);
   let juz = 1;
-  for (let i = 0; i < JUZ_STARTS.length; i++) {
-    const [s, a] = JUZ_STARTS[i];
+  for (const [i, [s, a]] of JUZ_STARTS.entries()) {
     if (p >= pos(s, a)) juz = i + 1;
     else break;
   }

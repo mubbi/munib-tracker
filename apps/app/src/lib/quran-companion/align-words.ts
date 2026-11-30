@@ -55,18 +55,23 @@ function link(out: WordAlignment, engine: number[], study: number[]): void {
 function similarity(a: string, b: string): number {
   if (a === b) return 1;
   if (!a.length || !b.length) return 0;
-  const prev = new Array<number>(b.length + 1);
-  for (let j = 0; j <= b.length; j++) prev[j] = j;
+  // One row per letter of `a`; `up` / `diag` come from the row above, `left` is
+  // the cell just written. After the loops `left` is the last cell of the last row.
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  let left = 0;
   for (let i = 1; i <= a.length; i++) {
-    let diag = prev[0];
-    prev[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      const up = prev[j];
-      prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+    const cur = [i];
+    left = i;
+    let diag = i - 1;
+    for (const [j, up] of prev.entries()) {
+      if (j === 0) continue;
+      left = Math.min(up + 1, left + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+      cur.push(left);
       diag = up;
     }
+    prev = cur;
   }
-  return 1 - prev[b.length] / Math.max(a.length, b.length);
+  return 1 - left / Math.max(a.length, b.length);
 }
 
 /**
@@ -136,7 +141,12 @@ export function alignPracticeWords(
     const gapS = endS - si;
     if (gapE === gapS) {
       for (let k = 0; k < gapE; k++) {
-        if (similarity(engine[ei + k], study[si + k]) >= 0.6) link(out, [ei + k], [si + k]);
+        const e = engine[ei + k];
+        const s = study[si + k];
+        // Both gaps end at or before the list ends; a missing word stays unmapped (neutral).
+        if (e !== undefined && s !== undefined && similarity(e, s) >= 0.6) {
+          link(out, [ei + k], [si + k]);
+        }
       }
     }
     ei = endE;

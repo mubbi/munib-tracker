@@ -84,6 +84,8 @@ const USER_PREFERENCE_KEYS = {
   favoritesUpdatedAt: 1,
   rawatib: 1,
   witrQaza: 1,
+  autoQazaMissed: 1,
+  autoQazaWitr: 1,
   voluntaryFasting: 1,
   coachWeekday: 1,
   focusLock: 1,

@@ -80,6 +80,8 @@ export function WhiteDaysTrackerSection({ date }: WhiteDaysTrackerSectionProps) 
   const formatDayLabel = (iso: string | undefined): string => {
     if (!iso) return "";
     const [y, m, d] = iso.split("-").map(Number);
+    // Not a "YYYY-MM-DD" key → show it as-is (same as the formatter's catch).
+    if (y === undefined || m === undefined || d === undefined) return iso;
     const at = new Date(y, m - 1, d, 12, 0, 0);
     try {
       return at.toLocaleDateString(i18n.language || "en", {

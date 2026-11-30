@@ -25,7 +25,7 @@ import { ContinueCard } from "@/components/continue-card";
 import { DefaultLocationBanner } from "@/components/default-location-banner";
 import { DevotionAchievementSummary } from "@/components/devotion-achievement-summary";
 import { DhulHijjahHomeCard } from "@/components/dhul-hijjah/dhul-hijjah-home-card";
-import { ExcusedDayPicker } from "@/components/excused-day-picker";
+import { ExcusedDayCompact } from "@/components/excused-day-picker";
 import { useVoluntaryFastGoalReminder } from "@/components/fasting/voluntary-fast-goal-reminder";
 import { MadhhabPromptCard, useShowMadhhabPromptCard } from "@/components/fiqh/madhhab-prompt-card";
 import { useFridayGoalReminder } from "@/components/friday-goal-reminder";
@@ -83,11 +83,13 @@ import {
 import { TvLayout } from "@/constants/tv-layout";
 import { useReviewRouteTrigger } from "@/features/reviews/hooks/useReviewRouteTrigger";
 import { useReviewStreakTrigger } from "@/features/reviews/hooks/useReviewStreakTrigger";
+import { useHijriRead } from "@/hooks/use-hijri-adjustment";
 import { useShareContentCard } from "@/hooks/use-share-content-card";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { useToday } from "@/hooks/use-today";
 import { useWebScreenKeyHandler } from "@/hooks/use-web-key-handler";
 import { useWeeklyReport } from "@/hooks/use-weekly-report";
-import { isFriday } from "@/lib/friday";
+import { isFridayDateString } from "@/lib/friday";
 import { triggerHaptic } from "@/lib/haptics";
 import { tTv } from "@/lib/i18n/t-tv";
 import { khatmTodayProgress } from "@/lib/khatm";
@@ -105,7 +107,7 @@ import { retryableLazy } from "@/lib/retryable-lazy";
 import { useArrowForward } from "@/lib/rtl";
 import { useSetting } from "@/lib/settings/use-setting";
 import { formatScheduleShare } from "@/lib/share";
-import { isWhiteDay } from "@/lib/white-days";
+import { isWhiteDayDateString } from "@/lib/white-days";
 import { useToast } from "@/providers/toast-provider";
 import { useContinueActivity } from "@/stores/continue-store";
 import { useEnsureKhatmLoaded, useKhatm } from "@/stores/khatm-store";
@@ -246,6 +248,9 @@ export function HomeBelowFold({
   const newFeatureIds = useNewFeatureIds();
   const destinationScope = useDestinationScope();
   const location = useLocation();
+  // Friday / White Days badges follow the local day (rolls at midnight).
+  const today = useToday();
+  const readHijri = useHijriRead();
   const continueActivity = useContinueActivity();
   const arrowForward = useArrowForward();
   const hiddenModules = new Set(hiddenHomeModules ?? []);
@@ -262,7 +267,11 @@ export function HomeBelowFold({
   const toast = useToast();
   // Gate optional cards before Stagger wraps them — null-returning children still
   // occupy flex `gap` slots (same issue as the banners above).
-  const showRamadanCard = getRamadanInfo(location).isRamadan;
+  // Day + Hijri correction are real inputs: a bare `getRamadanInfo(location)`
+  // reads the clock inside and was cached on `location` alone by the compiler.
+  const showRamadanCard = readHijri(
+    () => getRamadanInfo(location, new Date(`${today}T12:00:00`)).isRamadan,
+  );
   const showKhatmCard = !hiddenModules.has("khatm") && khatmPlan != null;
   const showContinueCard = !hiddenModules.has("continue") && continueActivity != null;
   const showQazaCard = !hiddenModules.has("qaza") && (qaza.remaining > 0 || roza.remaining > 0);
@@ -448,14 +457,14 @@ export function HomeBelowFold({
                 web: "volunteer_activism",
               }}
             />
-          ) : isFriday() ? (
+          ) : isFridayDateString(today) ? (
             <Pill
               label={t("home.fridayCard.badge")}
               compact
               tone="accent"
               icon={{ ios: "sun.max.fill", android: "wb_sunny", web: "wb_sunny" }}
             />
-          ) : isWhiteDay() ? (
+          ) : isWhiteDayDateString(today) ? (
             <Pill
               label={t("home.whiteDaysCard.badge")}
               compact
@@ -572,7 +581,7 @@ export function HomeBelowFold({
         </View>
       ) : null}
 
-      <ExcusedDayPicker variant="inline" />
+      <ExcusedDayCompact />
 
       <PressableScale
         onPress={() => router.push("/achievements")}

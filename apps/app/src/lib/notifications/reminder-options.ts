@@ -1,3 +1,4 @@
+import { autoQazaReminderOptions } from "@/lib/auto-qaza/reminder-options";
 import { coachReminderOptions } from "@/lib/coach/reminder-options";
 import { familyTiesReminderOptions } from "@/lib/family-ties/reminder-options";
 import { iqamahReminderOptions } from "@/lib/masjid/iqamah-reminder-options";
@@ -48,6 +49,7 @@ export async function collectReminderOptions(): Promise<BuildRemindersOptions> {
     familyTies,
     coach,
     vaultRecords,
+    autoQaza,
   ] = await Promise.all([
     orEmpty("quranRevision", () => quranRevisionReminderOptions()),
     orEmpty("voluntaryFasting", voluntaryFastingReminderOptions),
@@ -64,6 +66,8 @@ export async function collectReminderOptions(): Promise<BuildRemindersOptions> {
     orEmpty("coach", () => coachReminderOptions()),
     // NF-3.8 / NF-3.9: debts due + wasiyyah review (vault dates only).
     orEmpty("vault", vaultReminderOptions),
+    // Auto-qaza: Salah already settled, so their "added to Qaza" notice isn't armed.
+    orEmpty("autoQaza", () => autoQazaReminderOptions()),
   ]);
   return {
     hasQazaDebt: hasOutstandingQazaDebt(qazaCounters, roza),
@@ -77,5 +81,6 @@ export async function collectReminderOptions(): Promise<BuildRemindersOptions> {
     familyTies,
     ...coach,
     ...vaultRecords,
+    ...autoQaza,
   };
 }

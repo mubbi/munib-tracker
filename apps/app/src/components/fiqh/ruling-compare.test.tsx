@@ -70,6 +70,28 @@ describe("RulingCompare", () => {
     expect(cellDirection()).toBe("column");
     await layout(900);
     expect(cellDirection()).toBe("row");
+    // Re-reporting the same width keeps the layout.
+    await layout(900);
+    expect(cellDirection()).toBe("row");
+  });
+
+  it("highlights the cell holding the given school's view", async () => {
+    await renderWithTheme(<RulingCompare id="witr.status" highlight="shafii" />);
+    const highlighted = flattenStyle(
+      screen.getByTestId("ruling-compare-shafii-maliki-hanbali").props.style,
+    );
+    const other = flattenStyle(screen.getByTestId("ruling-compare-hanafi").props.style);
+    expect(highlighted.backgroundColor).not.toBe(other.backgroundColor);
+    expect(highlighted.borderColor).not.toBe(other.borderColor);
+    const color = (text: string) => flattenStyle(screen.getByText(text).props.style).color;
+    expect(color("Shafi'i · Maliki · Hanbali")).not.toBe(color("Hanafi"));
+  });
+
+  it("without a highlight every cell looks the same", async () => {
+    await renderWithTheme(<RulingCompare id="witr.status" />);
+    const a = flattenStyle(screen.getByTestId("ruling-compare-shafii-maliki-hanbali").props.style);
+    const b = flattenStyle(screen.getByTestId("ruling-compare-hanafi").props.style);
+    expect(a.backgroundColor).toBe(b.backgroundColor);
   });
 
   it("can hide the title and limit the schools", async () => {

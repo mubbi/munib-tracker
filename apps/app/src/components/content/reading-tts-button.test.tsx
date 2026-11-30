@@ -7,6 +7,7 @@ import { usePlatform } from "@/test-support/platform";
 import { renderWithTheme } from "@/test-support/render";
 
 const mockResolveTarget = jest.fn();
+const mockCapture = jest.fn();
 const mockIsTtsAvailable = jest.fn(async () => true);
 const mockResolveVoice = jest.fn(async (_lang: string, voiceId?: string) => voiceId);
 const mockSetTtsVoice = jest.fn(async (_lang: string, _voiceId?: string) => undefined);
@@ -24,6 +25,10 @@ jest.mock("@/lib/tts", () => ({
   resolveReadingTtsTarget: (args: unknown) => mockResolveTarget(args),
   isTtsAvailable: () => mockIsTtsAvailable(),
   resolveTtsVoice: (lang: string, voiceId?: string) => mockResolveVoice(lang, voiceId),
+}));
+jest.mock("@/lib/sentry", () => ({
+  ...jest.requireActual("@/lib/sentry"),
+  captureAppException: (...args: unknown[]) => mockCapture(...args),
 }));
 // Device voices are read and written through the settings layer (B4, §4.5.4).
 jest.mock("@/lib/settings/tts-voice", () => ({
@@ -86,7 +91,39 @@ describe("ReadingTtsButton", () => {
     mockResolveTarget.mockReset();
     mockResolveTarget.mockResolvedValue({ text: "بِسْمِ اللَّهِ", lang: "ar-SA" });
     mockIsTtsAvailable.mockResolvedValue(true);
-    mockSetTtsVoice.mockClear();
+    mockSetTtsVoice.mockReset();
+    mockSetTtsVoice.mockResolvedValue(undefined);
+    mockResolveVoice.mockReset();
+    mockResolveVoice.mockImplementation(async (_lang: string, voiceId?: string) => voiceId);
+    mockCapture.mockClear();
+    mockToast.info.mockClear();
+  });
+
+  it("still speaks when saving the chosen voice fails, and reports it", async () => {
+    const error = new Error("storage full");
+    mockSetTtsVoice.mockRejectedValue(error);
+    await renderButton();
+    await openSheet();
+    await fireEvent.press(screen.getByLabelText("pick-voice"));
+    await settle();
+    expect(mockCapture).toHaveBeenCalledWith(error, {
+      tags: { area: "audio", phase: "tts-voice-save" },
+    });
+    expect(mockAudioPlayer.play).toHaveBeenCalled();
+  });
+
+  it("reports a failed start and says listening is unavailable", async () => {
+    const error = new Error("no voices");
+    mockResolveVoice.mockRejectedValue(error);
+    await renderButton();
+    await openSheet();
+    await fireEvent.press(screen.getByLabelText("pick-voice"));
+    await settle();
+    expect(mockCapture).toHaveBeenCalledWith(error, {
+      tags: { area: "audio", phase: "reading-tts-start" },
+    });
+    expect(mockToast.info).toHaveBeenCalledWith("Listening unavailable", expect.any(String));
+    expect(mockAudioPlayer.play).not.toHaveBeenCalled();
   });
 
   it("renders nothing without any text", async () => {

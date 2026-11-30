@@ -30,7 +30,7 @@ export function resolveMarkableObligatoryPrayer(
   const trySlot = (index: number): ObligatoryPrayer | null => {
     if (index < 0 || index >= PRAYER_SLOT_ORDER.length) return null;
     const slot = PRAYER_SLOT_ORDER[index];
-    if (!OBLIGATORY_PRAYER_SET.has(slot)) return null;
+    if (slot === undefined || !OBLIGATORY_PRAYER_SET.has(slot)) return null;
     if ((prayerStatus[slot] ?? "pending") !== "completed") return slot as ObligatoryPrayer;
     return null;
   };

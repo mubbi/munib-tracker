@@ -12,8 +12,10 @@ import {
   computePrayerTimes,
   DEFAULT_CALCULATION_METHOD,
   DEFAULT_MADHAB,
+  DEFAULT_POLAR_METHOD,
   type HighLatitudeRuleKey,
   type MadhabKey,
+  type PolarMethodKey,
   type PrayerAdjustments,
   type PrayerCalcExtras,
 } from "@/lib/prayer-times";
@@ -54,6 +56,11 @@ export interface StoredLocation {
   highLatitudeRule?: HighLatitudeRuleKey;
   /** Per-prayer manual minute offsets to match the local masjid (NF-2.20). */
   prayerAdjustments?: PrayerAdjustments;
+  /**
+   * How times are estimated on a midnight-sun / polar-night day; unset ⇒
+   * `DEFAULT_POLAR_METHOD` (`docs/proofs/polar-salah-times.md`).
+   */
+  polarMethod?: PolarMethodKey;
   /** How these coordinates were obtained; drives whether GPS may replace them. */
   source: LocationSource;
   /** ISO timestamp of the last successful device fix, or null if defaulted. */
@@ -88,6 +95,7 @@ export function locationCalcExtras(location: StoredLocation): PrayerCalcExtras {
   return {
     highLatitudeRule: location.highLatitudeRule,
     adjustments: location.prayerAdjustments,
+    polarMethod: location.polarMethod ?? DEFAULT_POLAR_METHOD,
   };
 }
 
@@ -107,6 +115,18 @@ export function computeLocationPrayerTimes(
     location.madhab,
     locationCalcExtras(location),
   );
+}
+
+/**
+ * A stored location's times as the sky gives them: no polar estimate, so a time
+ * that does not occur is an Invalid Date. For what is drawn from the real sun
+ * (the hero sky, the day timeline) — never for a time shown as a Salah time.
+ */
+export function computeLocationAstronomicalTimes(
+  location: StoredLocation,
+  day: Date,
+): ReturnType<typeof computePrayerTimes> {
+  return computeLocationPrayerTimes({ ...location, polarMethod: "unavailable" }, day);
 }
 
 interface Place {

@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { LearnTopicAside } from "@/components/learn-guide/learn-topic-aside";
+import { useContentRead } from "@/hooks/use-content-read";
 import {
   getQuranGuideJourneyOrder,
   getQuranGuideTopicRoute,
@@ -16,12 +17,13 @@ import { quranGuideProgressStore } from "@/stores/quran-guide-progress-store";
  * screens like Revelation / Letters): module progress + topic list in hub order.
  */
 export function QuranGuideTopicAside({ currentId }: { currentId?: string }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const completedIds = useStore(quranGuideProgressStore, (s) => s.completedTopicIds);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize on language change
+  // Re-read per locale / overlay pack.
+  const read = useContentRead();
   const topics = useMemo(() => {
-    const byJourney = getQuranGuideTopicsByJourney();
-    return getQuranGuideJourneyOrder()
+    const byJourney = read(getQuranGuideTopicsByJourney);
+    return read(getQuranGuideJourneyOrder)
       .flatMap((phase) => byJourney[phase] ?? [])
       .filter((topic) => !topic.comingSoon)
       .map((topic) => ({
@@ -29,7 +31,7 @@ export function QuranGuideTopicAside({ currentId }: { currentId?: string }) {
         title: topic.title,
         href: getQuranGuideTopicRoute(topic.id) as Href,
       }));
-  }, [i18n.language]);
+  }, [read]);
 
   return (
     <LearnTopicAside

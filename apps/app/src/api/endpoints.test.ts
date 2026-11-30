@@ -89,7 +89,21 @@ describe("unauthenticated auth endpoints", () => {
       "/auth/apple/oauth",
       { code: "c", redirectUri: "r", codeVerifier: "v" },
     ],
-    ["createTvPairing", () => createTvPairing(), "/auth/tv/pairing", undefined],
+    // Asks the API for a TV-only poll secret (older APIs ignore the field).
+    ["createTvPairing", () => createTvPairing(), "/auth/tv/pairing", { pollSecret: true }],
+    [
+      "authApple with a nonce",
+      () => authApple({ identityToken: "id", nonce: "raw" }),
+      "/auth/apple",
+      { identityToken: "id", nonce: "raw" },
+    ],
+    [
+      "authAppleOauthSession with state",
+      () =>
+        authAppleOauthSession({ codeVerifier: "v", redirectUri: "r", returnUrl: "/x", state: "s" }),
+      "/auth/apple/oauth/session",
+      { codeVerifier: "v", redirectUri: "r", returnUrl: "/x", state: "s" },
+    ],
   ])("%s POSTs to %s", async (_name, call, path, body) => {
     const fetchMock = mockFetch(fakeResponse(buildAuthSessionDto()));
     await call();
@@ -112,6 +126,16 @@ describe("unauthenticated auth endpoints", () => {
       authAppleOauthSession({ codeVerifier: "v", redirectUri: "r", returnUrl: "/x" }),
     ).resolves.toBeUndefined();
     expect(lastRequest(fetchMock).path).toBe("/auth/apple/oauth/session");
+  });
+
+  it("pollTvPairing POSTs the code with the poll secret, keeping the secret out of the URL", async () => {
+    const fetchMock = mockFetch(fakeResponse({ status: "pending" }));
+    await expect(pollTvPairing("AB12", "s3cret")).resolves.toEqual({ status: "pending" });
+    expect(lastRequest(fetchMock)).toMatchObject({
+      path: "/auth/tv/pairing/poll",
+      method: "POST",
+      body: { code: "AB12", pollSecret: "s3cret" },
+    });
   });
 
   it("pollTvPairing GETs the escaped code", async () => {
@@ -183,6 +207,20 @@ describe("authenticated endpoints", () => {
       "syncPull (delta)",
       () => syncPull("tok", "2026-07-01T00:00:00.000Z"),
       "/sync/pull?since=2026-07-01T00%3A00%3A00.000Z",
+      "GET",
+      undefined,
+    ],
+    [
+      "syncPull (first page)",
+      () => syncPull("tok", "2026-07-01T00:00:00.000Z", { limit: 500 }),
+      "/sync/pull?since=2026-07-01T00%3A00%3A00.000Z&limit=500",
+      "GET",
+      undefined,
+    ],
+    [
+      "syncPull (next page)",
+      () => syncPull("tok", undefined, { limit: 500, cursor: "a_b-c=" }),
+      "/sync/pull?limit=500&cursor=a_b-c%3D",
       "GET",
       undefined,
     ],

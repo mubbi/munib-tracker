@@ -114,13 +114,13 @@ export const CALENDAR_YEAR_LOOKAHEAD = 1;
 
 /** Localized short month names for a Gregorian year grid (Jan–Dec). */
 export function localizedMonthNames(locale: string): string[] {
-  return Array.from({ length: 12 }, (_, month) => {
+  return MONTH_NAMES.map((name, month) => {
     try {
       return new Intl.DateTimeFormat(localeToBcp47(locale), { month: "short" }).format(
         new Date(2024, month, 1),
       );
     } catch {
-      return MONTH_NAMES[month].slice(0, 3);
+      return name.slice(0, 3);
     }
   });
 }

@@ -1,4 +1,5 @@
 import { type Href, useRouter } from "expo-router";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
@@ -16,6 +17,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { ensureLastDayContent, getLastDayReferences, isLastDayContentReady } from "@/lib/last-day";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -25,11 +27,14 @@ export default function LastDayReferencesScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const {
+    version: contentVersion,
     ready: contentReady,
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureLastDayContent, isLastDayContentReady);
-  const references = getLastDayReferences();
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const references = useMemo(() => read(getLastDayReferences), [read]);
   const wide = useLearnHubLayout();
   // Wide web / tablets: references flow into 2–3 columns.
   const columns = learnColumnsFor(wide.contentWidth - Spacing.three * 2, { minCell: 280, max: 3 });

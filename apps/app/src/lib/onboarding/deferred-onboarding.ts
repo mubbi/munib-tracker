@@ -39,7 +39,9 @@ const TRANSIENT_PATHS: ReadonlySet<string> = new Set([
 
 /** `pathname` without query / hash, route groups or a trailing slash (`"/"` for Home). */
 export function normalizeAppPath(pathname: string | null | undefined): string {
-  const clean = (pathname ?? "").split(/[?#]/)[0].replace(/\/\([^/]+\)/g, "");
+  // `split` always yields at least one part; the default only satisfies the type.
+  const [beforeQuery = ""] = (pathname ?? "").split(/[?#]/);
+  const clean = beforeQuery.replace(/\/\([^/]+\)/g, "");
   return `/${clean.split("/").filter(Boolean).join("/")}`;
 }
 

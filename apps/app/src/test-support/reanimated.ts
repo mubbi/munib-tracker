@@ -1,6 +1,8 @@
 import { useRef } from "react";
 import * as Reanimated from "react-native-reanimated";
 
+import { mockSharedValue } from "@/test-support/mocks/reanimated";
+
 /**
  * The global Reanimated mock never runs `useAnimatedStyle` worklets and recreates
  * shared values every render. This makes shared values stable per component and
@@ -11,7 +13,7 @@ export function captureAnimatedStyles() {
   const worklets: (() => Record<string, unknown>)[] = [];
   jest
     .spyOn(Reanimated, "useSharedValue")
-    .mockImplementation((initial) => useRef({ value: initial }).current as never);
+    .mockImplementation((initial) => useRef(mockSharedValue(initial)).current as never);
   jest.spyOn(Reanimated, "useAnimatedStyle").mockImplementation((worklet) => {
     worklets.push(worklet as () => Record<string, unknown>);
     return {};

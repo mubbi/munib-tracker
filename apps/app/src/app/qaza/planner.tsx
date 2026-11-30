@@ -7,7 +7,6 @@ import {
   computeQazaEta,
   estimateQazaDailyMinutes,
   formatShortDate,
-  getLocalDateString,
   matchQazaPlanPreset,
   QAZA_PLAN_PRESETS,
   sumQazaScheduleTargets,
@@ -32,6 +31,7 @@ import { TvUndoButton } from "@/components/ui/tv-undo-button";
 import { BorderWidth, Radius, Spacing } from "@/constants/theme";
 import { TvLayout } from "@/constants/tv-layout";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { useToday } from "@/hooks/use-today";
 import { useUndoToast } from "@/hooks/use-undo-toast";
 import { triggerHaptic } from "@/lib/haptics";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -77,7 +77,7 @@ export default function QazaPlannerScreen() {
   const loadError = useTrackerLoadError();
   const undoToast = useUndoToast();
   const [confirmPreset, setConfirmPreset] = useState<number | null>(null);
-  const today = getLocalDateString();
+  const today = useToday();
   const { width } = useWindowDimensions();
   /** Desktop / wide web: plan editing on the start side, pace summary + guidance aside. */
   const twoPane = !isTV() && width >= 1200;

@@ -31,7 +31,6 @@ import data from "./recitation-models.json";
  * weights are NVIDIA CC-BY-4.0; its text assets come from the MIT Tilawa release.
  */
 
-export const TILAWA_CORE_VERSION: string = data.tilawaCoreVersion;
 /**
  * `onnxruntime-web` version the web listener loads. Must equal the installed
  * package: `scripts/copy-ort-wasm.mjs` refuses to build otherwise and
@@ -110,9 +109,6 @@ export function webModelUrl(engine: EngineId, file: RecitationModelFile): string
 export function webSourceUrl(engine: EngineId, file: RecitationModelFile): string {
   return file.webUrl ?? webModelUrl(engine, file);
 }
-
-/** Public mirror credited for the web FastConformer files (D18). */
-export const FASTCONFORMER_WEB_MIRROR = "huggingface.co/acibZ/tilawa-quran-onnx";
 
 /** Total download size of an engine, in bytes. */
 export function engineDownloadBytes(engine: EngineId): number {

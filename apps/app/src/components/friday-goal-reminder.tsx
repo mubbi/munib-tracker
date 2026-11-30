@@ -1,5 +1,4 @@
 import { FRIDAY_CHECKLIST } from "@munib-tracker/shared/content/friday-checklist";
-import { getLocalDateString } from "@munib-tracker/shared/utils";
 import type { Href } from "expo-router";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -8,7 +7,8 @@ import {
   GoalReminderBanner,
   type GoalReminderModel,
 } from "@/components/tracker/goal-reminder-banner";
-import { fridayChecklistHref, isFriday } from "@/lib/friday";
+import { useToday } from "@/hooks/use-today";
+import { fridayChecklistHref, isFridayDateString } from "@/lib/friday";
 import {
   useEnsureFridayChecklistLoaded,
   useFridayChecklistForDate,
@@ -23,10 +23,10 @@ export function useFridayGoalReminder(): GoalReminderModel | null {
   const { t } = useTranslation();
   useEnsureFridayChecklistLoaded();
 
-  const today = getLocalDateString();
+  const today = useToday();
   const done = useFridayChecklistForDate(today);
 
-  if (!isFriday()) return null;
+  if (!isFridayDateString(today)) return null;
 
   const completed = FRIDAY_CHECKLIST.filter((item) => done[item.id]).length;
   const total = FRIDAY_CHECKLIST.length;

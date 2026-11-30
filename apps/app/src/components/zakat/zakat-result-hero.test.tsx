@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 
 import { ZakatResultHero } from "@/components/zakat/zakat-result-hero";
+import { ancestorProps } from "@/test-support/fiber";
 import { buildZakatResult } from "@/test-support/fixtures/zakat";
 import { renderWithTheme } from "@/test-support/render";
 
@@ -158,5 +159,81 @@ describe("ZakatResultHero — madhhab (NF-3.0a)", () => {
     expect(screen.getByText("Cash, trade goods and gold: $200")).toBeTruthy();
     expect(screen.getByText("Other metal (silver): below nisab")).toBeTruthy();
     expect(screen.getByText("Personal jewelry ($900) is not counted in your school.")).toBeTruthy();
+  });
+});
+
+describe("ZakatResultHero — edge cases", () => {
+  it("separate metals: a basis pool below nisab and a gold pool that is due", async () => {
+    await renderHero({
+      zakatSchool: "shafii",
+      result: buildZakatResult({
+        netWealth: 9000,
+        meetsNisab: true,
+        wealthDue: 150,
+        totalDue: 150,
+        assessment: {
+          combine: "separate",
+          basis: "silver",
+          basisMetal: "silver",
+          jewelleryCounted: true,
+          jewelleryValue: 0,
+          pools: [
+            { pool: "basis", value: 300, nisab: 600, meets: false, due: 0 },
+            { pool: "gold", value: 8000, nisab: 7000, meets: true, due: 150 },
+          ],
+        },
+      }),
+    });
+    expect(screen.getByText("Cash, trade goods and silver: below nisab")).toBeTruthy();
+    expect(screen.getByText("Other metal (gold): $150")).toBeTruthy();
+  });
+
+  it("separate metals: defaults the basis metal to silver", async () => {
+    const result = buildZakatResult({
+      netWealth: 900,
+      meetsNisab: true,
+      wealthDue: 20,
+      totalDue: 20,
+    });
+    await renderHero({
+      result: {
+        ...result,
+        assessment: {
+          combine: "separate",
+          basis: "silver",
+          jewelleryCounted: true,
+          jewelleryValue: 0,
+          pools: [{ pool: "basis", value: 900, nisab: 600, meets: true, due: 20 }],
+        } as unknown as NonNullable<typeof result.assessment>,
+      },
+    });
+    expect(screen.getByText("Cash, trade goods and silver: $20")).toBeTruthy();
+  });
+
+  it("all views: omits the without-jewelry line when it does not apply", async () => {
+    await renderHero({
+      zakatSchool: null,
+      nisabBasis: "gold",
+      basisRows: [
+        {
+          basis: "gold",
+          nisab: 7000,
+          totalDue: 320,
+          meetsNisab: true,
+          totalDueWithoutJewellery: undefined,
+          selected: true,
+        },
+      ],
+    });
+    expect(screen.getAllByText("$320").length).toBeGreaterThan(1);
+    expect(screen.queryByText(/Without personal jewelry/)).toBeNull();
+  });
+
+  it("highlights the gold nisab when it is the suggested one", async () => {
+    await renderHero({ suggestedNisab: 7000 });
+    const pillColor = (text: string) =>
+      ancestorProps<{ color: string }>(screen.getByText(text), (p) => "label" in p && "color" in p)
+        .color;
+    expect(pillColor("Gold $7000")).not.toBe(pillColor("Silver $600"));
   });
 });

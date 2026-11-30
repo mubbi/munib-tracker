@@ -17,7 +17,7 @@ type HifzMap = Record<string, HifzStatus>;
 const STORAGE_KEY = DB_KEYS.hifz;
 
 /** The tap-cycle for an ayah's hifz status: none → review → memorized → none. */
-const CYCLE: Record<string, HifzStatus | null> = {
+const CYCLE: Record<HifzStatus | "none", HifzStatus | null> = {
   none: "review",
   review: "memorized",
   memorized: null,

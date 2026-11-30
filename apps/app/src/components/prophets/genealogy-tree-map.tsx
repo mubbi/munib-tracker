@@ -86,7 +86,7 @@ export function GenealogyTreeMap({
   const { width: windowW } = useWindowDimensions();
   const branchOrder = getProphetsGenealogyBranchOrder();
   // TV: no touch — the map is a non-focusable overview that recentres on the
-  // selection (driven by GenealogyTvNodeList); zoom/fit stay as D-pad buttons.
+  // selection (driven by GenealogyNodeList); zoom/fit stay as D-pad buttons.
   const tv = isTV();
   const [viewportW, setViewportW] = useState(Math.min(windowW, 1120));
   const [viewportH, setViewportH] = useState(height);

@@ -33,7 +33,8 @@ export type AppLinkUrls = {
 export function normalizeAppPath(path: string): string {
   const trimmed = path.trim();
   if (!trimmed || trimmed === "/") return "/";
-  const [rawPath, ...queryParts] = trimmed.split("?");
+  // `split` always yields at least one part; the default only satisfies the type.
+  const [rawPath = "", ...queryParts] = trimmed.split("?");
   const query = queryParts.length > 0 ? queryParts.join("?") : "";
   const withSlash = rawPath.startsWith("/") ? rawPath : `/${rawPath}`;
   const noTrailing = withSlash.replace(/\/+$/, "") || "/";
@@ -119,6 +120,7 @@ export function restorableSharePath(input: string | null | undefined): string | 
   if (!candidate || /\s/.test(candidate)) return null;
   const path = normalizeAppPath(candidate.replace(/[.,!;:)]+$/, ""));
   const [pathname, query] = path.split("?");
+  if (pathname === undefined) return null;
   if (pathname.includes("//") || pathname.includes("..")) return null;
   const allowed = APP_FIRST_SHARE_PATH_PREFIXES.some(
     (prefix) => pathname.startsWith(`${prefix}/`) || (pathname === prefix && Boolean(query)),

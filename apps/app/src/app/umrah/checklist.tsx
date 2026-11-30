@@ -8,7 +8,7 @@ import { JannahCallout, JannahDisclaimer } from "@/components/jannah/primitives"
 import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
 import { Stagger } from "@/components/ui/stagger";
-import { getContentOverlaysReadyVersion } from "@/lib/content-overlay-registry";
+import { useContentRead } from "@/hooks/use-content-read";
 import { SCREEN_DIFFERENCES } from "@/lib/fiqh/screen-differences";
 import { getUmrahChecklistItems } from "@/lib/hajj-guide";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -21,14 +21,14 @@ import {
 
 export default function UmrahChecklistScreen() {
   const router = useRouter();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const wide = useLearnHubLayout();
   useEnsureUmrahChecklistLoaded();
   const done = useUmrahChecklist();
   const { toggle, reset } = useUmrahChecklistActions();
-  const overlayVersion = getContentOverlaysReadyVersion();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when language or overlay packs change
-  const items = useMemo(() => getUmrahChecklistItems(), [i18n.language, overlayVersion]);
+  // Re-read when the language changes or an overlay pack lands.
+  const read = useContentRead();
+  const items = useMemo(() => read(getUmrahChecklistItems), [read]);
 
   return (
     <ScreenLayout

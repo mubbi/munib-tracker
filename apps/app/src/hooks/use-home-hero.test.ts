@@ -1,6 +1,7 @@
 import { renderHook } from "@testing-library/react-native";
 
 import i18n from "@/i18n";
+import { formatDualCalendarDate } from "@/lib/calendar-format";
 import { DEFAULT_LOCATION } from "@/lib/location";
 import { buildStoredLocation } from "@/test-support/fixtures/location";
 import { resetPreferences, setPreferences } from "@/test-support/preferences";
@@ -12,6 +13,15 @@ jest.mock("@/stores/location-store", () => ({
   useLocation: () => mockClock.location,
   useLocationStatus: () => mockClock.status,
 }));
+
+const mockNextScheduleEntry = jest.fn();
+jest.mock("@/lib/prayer-times", () => {
+  const actual = jest.requireActual("@/lib/prayer-times");
+  return { ...actual, nextScheduleEntry: (...args: unknown[]) => mockNextScheduleEntry(...args) };
+});
+const realNextScheduleEntry = (
+  jest.requireActual("@/lib/prayer-times") as typeof import("@/lib/prayer-times")
+).nextScheduleEntry;
 
 const LONDON = buildStoredLocation({ timeZone: "Europe/London" });
 
@@ -33,7 +43,10 @@ async function dhuhrAtMs(): Promise<number> {
   return h.schedule.find((item) => item.id === "dhuhr")?.atMs ?? 0;
 }
 
-beforeEach(() => setPreferences({ timeFormat: "24" }));
+beforeEach(() => {
+  mockNextScheduleEntry.mockImplementation(realNextScheduleEntry);
+  return setPreferences({ timeFormat: "24" });
+});
 afterEach(resetPreferences);
 
 describe("useHomeHero", () => {
@@ -92,5 +105,52 @@ describe("useHomeHero", () => {
     const h = await hero("2026-06-21T10:00:00Z");
     const flexible = h.schedule.filter((item) => item.atMs == null);
     for (const item of flexible) expect(item.time).toBe(i18n.t("home.scheduleAnyTime"));
+  });
+
+  it("labels preferred-time hints as differing by school with no madhhab", async () => {
+    await setPreferences({ timeFormat: "24", madhhab: null });
+    const h = await hero("2026-06-21T10:00:00Z");
+    const fajr = h.schedule.find((item) => item.id === "fajr");
+    expect(fajr?.preferred).toBe(i18n.t("prayerWindow.preferred.allViews"));
+    expect(h.schedule.find((item) => item.id === "dhuhr")?.preferred).toBeUndefined();
+  });
+
+  it("shows the school's preferred band once a madhhab is chosen", async () => {
+    await setPreferences({ timeFormat: "24", madhhab: "hanafi" });
+    const h = await hero("2026-06-21T10:00:00Z");
+    const fajr = h.schedule.find((item) => item.id === "fajr");
+    expect(fajr?.preferred).not.toBe(i18n.t("prayerWindow.preferred.allViews"));
+    expect(fajr?.preferred).toContain(i18n.t("fiqh.school.hanafi"));
+    expect(fajr?.preferred).toMatch(/\d{2}:\d{2}/);
+  });
+
+  it("falls back to the next Salah countdown when no schedule entry is ahead", async () => {
+    mockNextScheduleEntry.mockReturnValue(undefined);
+    const dhuhr = await dhuhrAtMs();
+    const h = await hero(new Date(dhuhr - 10 * 60_000).toISOString());
+
+    expect(h.nextScheduleId).toBeNull();
+    expect(h.nextIn).toBe(i18n.t("hero.nextIn", { time: i18n.t("duration.minutes", { min: 10 }) }));
+  });
+
+  it("formats the dates in English when i18next has no language yet", async () => {
+    const original = i18n.language;
+    Object.defineProperty(i18n, "language", {
+      configurable: true,
+      writable: true,
+      value: undefined,
+    });
+    try {
+      const h = await hero("2026-06-21T10:00:00Z");
+      expect(h.displayDates).toEqual(
+        formatDualCalendarDate(new Date("2026-06-21T10:00:00Z"), "hijri", "en", LONDON.timeZone),
+      );
+    } finally {
+      Object.defineProperty(i18n, "language", {
+        configurable: true,
+        writable: true,
+        value: original,
+      });
+    }
   });
 });

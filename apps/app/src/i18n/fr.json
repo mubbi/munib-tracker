@@ -154,7 +154,8 @@
       "learn": "Apprendre",
       "notes": "Mes notes",
       "roots": "Racines",
-      "library": "Bibliothèque"
+      "library": "Bibliothèque",
+      "settings": "Paramètres"
     },
     "stt": {
       "dictate": "Recherche vocale",
@@ -371,7 +372,8 @@
       "tapToCount": "Touchez pour compter",
       "sequenceDone": "Tasbeeh terminé",
       "undo": "Défaire",
-      "markedUndoHint": "Marquée — touchez Défaire pour modifier"
+      "markedUndoHint": "Marquée — touchez Défaire pour modifier",
+      "appLocked": "Ouvrez l'application sur votre téléphone pour marquer"
     },
     "adhkar": "Adhkar",
     "voiceNextSalah": "La prochaine Salah est {{prayer}} à {{time}}.",
@@ -887,7 +889,11 @@
     "moreRemindersHint": "Affiche les autres rappels du jour",
     "moreReminders": "+{{count}} autres",
     "moreReminders_one": "+{{count}} autre",
-    "moreReminders_other": "+{{count}} autres"
+    "moreReminders_other": "+{{count}} autres",
+    "excusedShortHint": "Hayd, maladie ou voyage ? Mettez le suivi en pause — votre série est conservée.",
+    "excusedChoose": "Choisir",
+    "excusedChooseA11y": "Ouvre les motifs pour mettre en pause le suivi obligatoire",
+    "excusedResume": "Reprendre"
   },
   "update": {
     "title": "Mise à jour disponible",
@@ -2957,7 +2963,7 @@
     "locationError": "Impossible de déterminer votre position. Réessayez à l'extérieur.",
     "locating": "Localisation…",
     "distanceKm": "{{km}} km de la Kaaba",
-    "webHint": "Les capteurs de boussole ne sont pas disponibles dans le navigateur. La flèche montre la direction de la qibla depuis le nord – utilisez une boussole physique pour vous aligner.",
+    "webHint": "Aucune boussole trouvée dans ce navigateur. Ouvrez cette page sur votre téléphone pour utiliser sa boussole, ou alignez l'orientation de la qibla depuis le nord avec une vraie boussole.",
     "noCompassHint": "Aucun capteur de boussole détecté. La flèche pointe vers le relèvement de la qibla mesuré dans le sens des aiguilles d'une montre à partir du nord vrai.",
     "calibrateHint": "Pour plus de précision, maintenez votre appareil à plat et déplacez-le en forme de huit pour calibrer la boussole, loin du métal et des aimants.",
     "tryAgain": "Réessayer",
@@ -2989,7 +2995,10 @@
       "medium": "moyenne",
       "low": "faible",
       "unreliable": "peu fiable"
-    }
+    },
+    "webEnableHint": "Utilisez la boussole de votre téléphone pour vous tourner vers la qibla. Touchez « Activer la boussole », puis autorisez l'accès au mouvement et à l'orientation.",
+    "webEnableCompass": "Activer la boussole",
+    "webCompassDenied": "L'accès à la boussole est bloqué. Autorisez l'accès au mouvement et à l'orientation pour ce site dans les réglages du navigateur, puis rechargez la page."
   },
   "profile": {
     "eyebrow": "Compte",
@@ -3004,7 +3013,7 @@
     "deleteMsgAccount": "Cela supprime définitivement votre compte et toutes vos données synchronisées de nos serveurs et efface cet appareil. Cela ne peut pas être annulé.",
     "deleteFailed": "Impossible de supprimer votre compte. Vérifiez votre connexion et réessayez.",
     "signOutTitle": "Se déconnecter ?",
-    "signOutMsg": "Vous reviendrez à une session invité sur cet appareil. Votre compte et vos données synchronisées restent en sécurité — reconnectez-vous à tout moment pour continuer la synchronisation.",
+    "signOutMsg": "Vous reviendrez à une session invité sur cet appareil. Votre compte et vos données synchronisées restent en sécurité — reconnectez-vous à tout moment pour continuer la synchronisation. Si un autre compte se connecte ici, les données de cet appareil sont d'abord supprimées.",
     "deleteAccountSuccess": "Votre compte et vos données ont été supprimés",
     "deleteAccountStep1Title": "Avant de partir",
     "deleteAccountStep1Body": "La suppression de votre compte retire toutes les données Salah, Zikr et Qaza synchronisées de nos serveurs et efface cet appareil. Votre e-mail de connexion sera libéré pour créer un nouveau compte plus tard, mais cette action est irréversible.",
@@ -3061,7 +3070,9 @@
     "eraseFailed": "Impossible d'effacer vos données. Réessayez.",
     "eraseStep3Title": "Confirmer l'effacement",
     "eraseStep3Body": "Saisissez DELETE ci-dessous pour confirmer que vous voulez effacer définitivement toutes les données de cet appareil.",
-    "eraseAcknowledge": "Je comprends que cela efface définitivement toutes les données de cet appareil."
+    "eraseAcknowledge": "Je comprends que cela efface définitivement toutes les données de cet appareil.",
+    "handoffTitle": "Nouveau départ pour ce compte",
+    "handoffBody": "Cet appareil contenait les données d'un autre compte : elles ont été supprimées. Vos données synchronisées sont en cours de chargement."
   },
   "sync": {
     "title": "Synchronisation dans le cloud",
@@ -3264,7 +3275,9 @@
     "error": {
       "invalid_json": "Cela ne ressemble pas à un fichier de sauvegarde valide.",
       "wrong_format": "Ce fichier n'est pas une sauvegarde de Munib Tracker.",
-      "unsupported_version": "Cette sauvegarde a été effectuée par une version plus récente de l'application."
+      "unsupported_version": "Cette sauvegarde a été effectuée par une version plus récente de l'application.",
+      "corrupt": "Cette sauvegarde est endommagée ou incomplète. Rien n'a été restauré.",
+      "wrong_passphrase": "Cette phrase secrète n'ouvre pas cette sauvegarde. Rien n'a été restauré."
     },
     "saveFile": "Enregistrer le fichier de sauvegarde",
     "saveDialogTitle": "Enregistrer votre sauvegarde",
@@ -3296,7 +3309,19 @@
     "chooseAnother": "En choisir une autre",
     "restoreFailed": "Impossible de restaurer la sauvegarde. Réessayez.",
     "copyFallbackHint": "Impossible de copier dans le presse-papiers. Sélectionnez le texte ci-dessous et copiez-le vous-même.",
-    "copyFallbackLabel": "Texte de la sauvegarde"
+    "copyFallbackLabel": "Texte de la sauvegarde",
+    "encrypt": {
+      "label": "Protéger par une phrase secrète",
+      "description": "Chiffre la sauvegarde. Cette phrase secrète sera nécessaire pour la restaurer — elle ne peut pas être récupérée.",
+      "plainWarning": "Sans phrase secrète, toute personne qui ouvre le fichier peut le lire, y compris vos relevés de Salah, vos journaux, vos notes de période d'excuse et votre position exacte."
+    },
+    "copyWarningPlain": "Ce texte est lisible par tous. Un texte copié ou partagé peut atteindre d'autres applications et des presse-papiers synchronisés — enregistrer un fichier est plus sûr.",
+    "copyWarningEncrypted": "Ce texte est chiffré, mais un texte copié ou partagé peut atteindre d'autres applications et des presse-papiers synchronisés. Conservez la phrase secrète ailleurs.",
+    "encryptedTitle": "Sauvegarde chiffrée",
+    "encryptedHint": "Cette sauvegarde est protégée par une phrase secrète. Saisissez-la pour voir son contenu — rien ne change avant la confirmation de la restauration.",
+    "unlockLabel": "Phrase secrète de la sauvegarde",
+    "unlockAction": "Déverrouiller la sauvegarde",
+    "unlockFailed": "Impossible d'ouvrir la sauvegarde sur cet appareil. Réessayez."
   },
   "reminderOffsets": {
     "title": "Horaire des rappels",
@@ -4276,7 +4301,12 @@
       "recommended": "Recommandé"
     },
     "occasionsIntroTv": "Sélectionnez une occasion pour ouvrir la leçon, ou parcourez la bibliothèque complète de duas.",
-    "relatedTitle": "Guides associés"
+    "relatedTitle": "Guides associés",
+    "occasionsCategory": {
+      "daily": "Quotidiennes",
+      "situational": "Situations",
+      "quranic": "Tirées du Coran"
+    }
   },
   "learnQuran": {
     "eyebrow": "Apprendre",
@@ -5701,7 +5731,15 @@
     "sayPhraseEnglish": "Dites en anglais : « {{phrase}} »",
     "openShortcuts": "Ouvrir l'app Raccourcis",
     "markedAsPrayed": "{{salah}} marquée comme accomplie",
-    "marking": "Enregistrement de votre Salah…"
+    "marking": "Enregistrement de votre Salah…",
+    "markConfirm": {
+      "title": "Marquer {{salah}} comme accomplie ?",
+      "body": "Ceci a été ouvert depuis un lien ou une autre application. Rien n'est marqué sans votre confirmation.",
+      "confirm": "Marquer {{salah}}",
+      "confirmHint": "Marque {{salah}} comme accomplie dans votre liste",
+      "cancelHint": "Quitte sans rien marquer",
+      "checking": "Vérification de la Salah en cours…"
+    }
   },
   "pinLock": {
     "title": "Verrouillage de l'app",
@@ -5757,7 +5795,27 @@
     "digitsEntered_other": "{{count}} chiffres sur {{total}} saisis",
     "wrongPinAttemptsRemaining_one": "Mauvais code PIN. {{count}} tentative restante avant le verrouillage.",
     "wrongPinAttemptsRemaining_many": "Mauvais code PIN. {{count}} tentatives restantes avant le verrouillage.",
-    "wrongPinAttemptsRemaining_other": "Mauvais code PIN. {{count}} tentatives restantes avant le verrouillage."
+    "wrongPinAttemptsRemaining_other": "Mauvais code PIN. {{count}} tentatives restantes avant le verrouillage.",
+    "limits": {
+      "title": "Ce qui change avec le verrouillage",
+      "intro": "Le verrouillage de l'app garde Munib Tracker privé. Tant qu'il est activé :",
+      "pinOnOpen": "Munib Tracker demande votre code PIN à l'ouverture.",
+      "hiddenInSwitcher": "L'app est masquée dans le sélecteur d'apps.",
+      "hiddenInRecentsNoScreenshots": "L'app est masquée dans les apps récentes, et les captures et enregistrements d'écran sont bloqués.",
+      "markOpensAppIos": "Marquer une Salah depuis un widget, l'activité en direct, un rappel de Salah ou le bouton « J'ai prié » du verrou de concentration ouvre l'app. Après votre PIN, vous confirmez.",
+      "markOpensAppAndroid": "Marquer une Salah depuis un widget de l'écran d'accueil ou de verrouillage, la notification continue, un rappel de Salah, le raccourci de l'icône ou le bouton « J'ai prié » du verrou de concentration ouvre l'app. Après votre PIN, vous confirmez.",
+      "reminderNeedsDeviceUnlock": "Le bouton « Marquer comme priée » d'un rappel demande aussi de déverrouiller votre iPhone d'abord.",
+      "siriCantMark": "Siri et Raccourcis ne peuvent pas marquer de Salah. Ils vous demandent d'ouvrir l'app.",
+      "watchCantMark": "L'Apple Watch ne peut pas marquer de Salah. Elle affiche « Ouvrez l'application sur votre téléphone pour marquer ».",
+      "wearCantMark": "Les montres Wear OS ne peuvent pas marquer de Salah. Elles affichent « Ouvrez l'application sur votre téléphone pour marquer ».",
+      "heldUntilUnlock": "Si un marquage arrive pendant que l'app est verrouillée, il attend et s'ajoute après la saisie de votre PIN.",
+      "continue": "Continuer",
+      "continueHint": "Passe au choix de votre PIN",
+      "cancelHint": "Ferme sans activer le verrouillage",
+      "gotIt": "Compris",
+      "rowTitle": "Ce que change le verrouillage",
+      "rowSubtitle": "Widgets, rappels, montre et plus"
+    }
   },
   "notifications": {
     "adminAnnouncement": "Annonce"
@@ -5975,7 +6033,12 @@
       "duas": "Duas",
       "janazah": "Janazah",
       "fidyah": "Fidyah",
-      "whiteDays": "Jours blancs"
+      "whiteDays": "Jours blancs",
+      "friday": "Jumu'ah",
+      "finance": "Finance islamique",
+      "zikr": "Zikr",
+      "duroods": "Salawat",
+      "zakat": "Zakât"
     },
     "skipHint": "Passez cette carte pour voir une autre question.",
     "skipDisabledHint": "Répondez à cette dernière carte pour recommencer un mélange.",
@@ -6212,7 +6275,6 @@
       "subtitle": "Récitez, masquez puis révélez, et révisez ce que vous mémorisez",
       "continue": "Continuer",
       "start": "Commencer",
-      "listen": "Écouter",
       "manage": "Gérer",
       "rangeTitle": "Étendue",
       "modeTitle": "Mode",
@@ -6224,7 +6286,6 @@
       "captionFailed": "Le module d'écoute n'a pas démarré. Vous pouvez quand même écouter.",
       "captionWebUnsupported": "Ce navigateur ne peut pas faire fonctionner le module d'écoute.",
       "captionUnsupported": "Le module d'écoute n'est pas disponible sur cet appareil. L'écoute reste possible.",
-      "captionManualMode": "Sans module d'écoute, ce mode affiche le texte pour que vous le révéliez vous-même, sans marquer les mots.",
       "downloadListener": "Télécharger le module d'écoute ({{size}} Mo)",
       "reviseTitle_one": "{{count}} verset à réviser",
       "reviseTitle_other": "{{count}} versets à réviser",
@@ -6236,7 +6297,10 @@
       "ayahCount_one": "{{count}} verset",
       "ayahCount_other": "{{count}} versets",
       "recentTitle": "Récents",
-      "recentHint": "Relance ce passage dans le même mode"
+      "recentHint": "Relance ce passage dans le même mode",
+      "downloadRequired": "L'exercice a besoin du module d'écoute sur l'appareil pour entendre votre récitation. Téléchargez-le une fois ({{size}} Mo) pour commencer — ensuite, il fonctionne hors ligne.",
+      "practiceUnsupported": "Cet appareil ne peut pas exécuter le module d'écoute, l'exercice n'est donc pas disponible ici. Vous pouvez toujours écouter dans le lecteur du Coran.",
+      "downloadToStart": "Télécharger le module d'écoute · {{size}} Mo"
     },
     "session": {
       "loading": "Chargement du verset…",
@@ -6545,9 +6609,9 @@
       "downloading": "Téléchargement du module d'écoute · {{percent}} %",
       "failed": "Le téléchargement n'a pas abouti",
       "missing": "Suivre votre voix",
-      "missingSub": "Téléchargez le module d'écoute sur l'appareil ({{size}} Mo). Vous pouvez écouter et révéler sans lui.",
-      "offlineSub": "Connectez-vous une fois pour le télécharger. L'écoute fonctionne hors ligne.",
-      "stillListen": "Vous pouvez toujours écouter et révéler les mots."
+      "missingSub": "L'exercice nécessite le module d'écoute sur l'appareil ({{size}} Mo). Téléchargez-le une fois pour commencer.",
+      "offlineSub": "Connectez-vous une fois pour télécharger le module d'écoute. L'exercice en a besoin pour vous entendre.",
+      "neededSub": "L'exercice a besoin du module d'écoute pour entendre votre récitation."
     },
     "picker": {
       "title": "Choisissez ce que vous voulez pratiquer",
@@ -6585,11 +6649,22 @@
       "moveOn": "Passer au verset suivant",
       "finish": "Terminer et voir le bilan",
       "headNothingHeard": "Le module d'écoute n'a capté aucun mot",
-      "nothingHeardTip": "Récitez un peu plus fort, près du micro, en commençant par le premier mot."
+      "nothingHeardTip": "Récitez un peu plus fort, près du micro, en commençant par le premier mot.",
+      "pronTitle": "Prononciation",
+      "pronChecking": "Vérification de la prononciation…",
+      "pronClear": "Aucun mot ne semblait sauté ou peu clair.",
+      "pronOpen": "Vérifier la prononciation mot par mot"
     },
     "view": {
       "title": "Affichage",
       "mushafCoarse": "Les repères de mots dans le mushaf nécessitent la liste des mots. Connectez-vous une fois pour la télécharger — les versets restent affichés."
+    },
+    "gate": {
+      "title": "Téléchargez le module d'écoute pour vous exercer",
+      "body": "L'exercice suit votre récitation et marque chaque mot, il a donc besoin du module d'écoute sur l'appareil ({{size}} Mo). Téléchargez-le une fois — ensuite, il fonctionne hors ligne et votre voix ne quitte jamais cet appareil.",
+      "unsupportedTitle": "L'exercice n'est pas disponible sur cet appareil",
+      "unsupportedBody": "Cet appareil ne peut pas exécuter le module d'écoute dont l'exercice a besoin pour vous entendre. Vous pouvez toujours écouter la récitation dans le lecteur du Coran.",
+      "openReader": "Ouvrir dans le lecteur"
     }
   },
   "zikrSession": {
@@ -10028,8 +10103,8 @@
       "done": "OK"
     },
     "confirm": {
-      "title": "Touchez pour confirmer votre Salah",
-      "body": "Ouvrez Munib Tracker pour l'enregistrer. Le créneau de concentration se termine alors."
+      "title": "Votre liste de Salah",
+      "body": "Ouvrez Munib Tracker pour la voir. Le créneau de concentration se termine dès que votre Salah est enregistrée."
     },
     "ongoing": {
       "title": "Concentration Salah activée",
@@ -10156,7 +10231,8 @@
         "body": "Lancez un créneau de test d'une minute pour voir ce qui se passe.",
         "start": "Lancer un test d'une minute",
         "running": "Test en cours : ouvrez l'une des applis choisies.",
-        "callsNote": "Les appels et les SMS passent toujours pendant l'essai, et pendant chaque fenêtre de Salah."
+        "callsNote": "Les appels et les SMS passent toujours pendant l'essai, et pendant chaque fenêtre de Salah.",
+        "failed": "Impossible de lancer le test. Vérifiez les autorisations, puis réessayez."
       },
       "confirmAlert": "Alerte « Touchez pour confirmer »",
       "confirmAlertHint": "Après avoir touché « J'ai prié » sur l'écran de blocage, une notification ouvre Munib Tracker pour enregistrer votre Salah.",
@@ -10194,6 +10270,27 @@
       "family_digest": {
         "title": "La semaine de votre famille",
         "body": "{{prayed}} Salah sur {{possible}} enregistrées cette semaine — mashaAllah."
+      },
+      "circle_removed": {
+        "title": "Retiré d'un cercle",
+        "body": "Vous n'êtes plus membre de l'un de vos cercles.",
+        "bodyNamed": "Vous avez été retiré de « {{circle}} »."
+      },
+      "circle_role_changed": {
+        "title": "Votre rôle a changé",
+        "body": "Votre rôle a changé dans l'un de vos cercles.",
+        "bodyNamedRole": "Votre rôle dans « {{circle}} » est maintenant : {{role}}.",
+        "bodyNamed": "Votre rôle dans « {{circle}} » a changé."
+      },
+      "circle_ownership_offer": {
+        "title": "Propriété d'un cercle proposée",
+        "body": "On vous propose la propriété de l'un de vos cercles. Ouvrez-le pour accepter ou refuser.",
+        "bodyNamed": "On vous propose de devenir propriétaire de « {{circle}} ». Ouvrez-le pour accepter ou refuser."
+      },
+      "circle_ownership_changed": {
+        "title": "Nouveau propriétaire de cercle",
+        "body": "L'un de vos cercles a un nouveau propriétaire.",
+        "bodyNamed": "« {{circle}} » a un nouveau propriétaire."
       }
     },
     "common": {
@@ -10310,6 +10407,195 @@
         "server": "Le serveur n'a pas pu ouvrir votre session pour le moment. Réessayez dans un instant.",
         "rateLimited": "Trop de tentatives depuis cet appareil. Patientez quelques minutes, puis réessayez."
       }
+    },
+    "manage": {
+      "entry": "Gérer le cercle",
+      "entrySubtitle": "Nom, membres et invitations",
+      "entrySubtitleKhatm": "Nom, membres, invitations et khatms",
+      "loading": "Chargement du cercle…",
+      "back": "Retour",
+      "goneTitle": "Ce cercle n'est pas disponible",
+      "goneBody": "Il a peut-être été supprimé, ou vous n'en êtes plus membre.",
+      "notManagerTitle": "Seuls les gestionnaires du cercle peuvent modifier ceci",
+      "notManagerBody": "Demandez au propriétaire du cercle si quelque chose doit changer.",
+      "tvTitle": "Gérez ce cercle depuis votre téléphone",
+      "tvBody": "Le nom, les membres et les invitations se gèrent dans l'appli sur votre téléphone ou sur le web.",
+      "offline": "Vous êtes hors ligne. Les modifications de ce cercle nécessitent une connexion Internet.",
+      "rename": {
+        "title": "Nom du cercle",
+        "label": "Nom",
+        "hint": "Tous les membres de ce cercle voient ce nom.",
+        "save": "Enregistrer le nom",
+        "saveHint": "Renomme ce cercle pour tous ses membres",
+        "saved": "Cercle renommé",
+        "empty": "Saisissez un nom pour ce cercle.",
+        "tooLong": "Utilisez {{max}} caractères au maximum."
+      },
+      "roles": {
+        "owner": "Propriétaire",
+        "admin": "Administrateur",
+        "parent": "Parent",
+        "member": "Membre",
+        "child": "Enfant"
+      },
+      "members": {
+        "title": "Membres",
+        "you": "Vous",
+        "unnamed": "Membre sans nom",
+        "empty": "Personne d'autre n'a encore rejoint. Invitez quelqu'un depuis l'écran du cercle.",
+        "note": {
+          "self": "Pour quitter ce cercle, utilisez Quitter le cercle sur l'écran du cercle.",
+          "owner": "Le propriétaire ne peut pas être retiré.",
+          "child": "Gérez cet enfant depuis son profil.",
+          "ownerOnlyParent": "Seul le propriétaire peut retirer un parent.",
+          "ownerOnlyPartner": "Seul le propriétaire peut retirer quelqu'un de ce cercle.",
+          "ownerOnlyAdmin": "Seul le propriétaire peut retirer un administrateur ou modifier son rôle."
+        },
+        "makeRole": {
+          "admin": "Nommer administrateur",
+          "parent": "Nommer parent",
+          "member": "Nommer membre"
+        },
+        "makeRoleHint": "Modifie le rôle de {{name}} dans ce cercle",
+        "remove": "Retirer",
+        "removeHint": "Retire {{name}} de ce cercle",
+        "openChild": "Ouvrir le profil",
+        "openChildHint": "Ouvre le profil de {{name}}",
+        "roleChanged": "Rôle modifié",
+        "removed": "Membre retiré",
+        "confirm": {
+          "roleTitle": {
+            "admin": "Nommer {{name}} administrateur ?",
+            "parent": "Nommer {{name}} parent ?",
+            "member": "Nommer {{name}} membre ?"
+          },
+          "removeTitle": "Retirer {{name}} ?",
+          "removeButton": "Retirer le membre",
+          "role": {
+            "family": {
+              "parent": "Cette personne verra la Salah de ces enfants : {{children}}. Elle pourra aussi ajouter et gérer des enfants et inviter des membres.",
+              "member": "Cette personne ne verra plus la Salah des enfants. Les enfants qu'elle a ajoutés passent à un autre parent, qui a 30 jours pour reconfirmer son consentement.",
+              "parentNoChildren": "Il n'y a pas encore d'enfant dans cette famille. Cette personne verra la Salah de chaque enfant ajouté plus tard, et pourra ajouter et gérer des enfants et inviter des membres."
+            },
+            "khatm_group": {
+              "admin": "Cette personne pourra renommer le groupe, attribuer des parties, inviter des gens, retirer des membres et supprimer des khatms.",
+              "member": "Cette personne ne gérera plus le groupe. Les parties qu'elle lit restent à elle."
+            }
+          },
+          "remove": {
+            "family": "Cette personne perd immédiatement l'accès à cette famille. Elle n'est pas prévenue.",
+            "familyParent": "Cette personne perd immédiatement l'accès à cette famille et à la Salah des enfants. Les enfants qu'elle a ajoutés passent à un autre parent, qui a 30 jours pour reconfirmer son consentement.",
+            "partner": "Cette personne ne verra plus ce cercle ni ce qui y est partagé. Elle n'est pas prévenue.",
+            "khatm_group": "Cette personne quitte immédiatement le groupe. Les parties qu'elle n'a pas terminées reviennent au groupe pour que d'autres les prennent."
+          },
+          "typeName": "Saisissez son nom, {{name}}, pour confirmer",
+          "typeFallback": "Ce membre n'a pas de nom dans ce cercle. Saisissez {{word}} pour confirmer",
+          "typeFallbackWord": "parent",
+          "typeHint": "Le bouton s'active quand le texte correspond. Majuscules et accents n'ont pas d'importance."
+        },
+        "listSeparator": ", "
+      },
+      "invites": {
+        "title": "Invitations en attente",
+        "subtitle": "Pas encore utilisées et non expirées",
+        "loading": "Chargement des invitations…",
+        "loadError": "Impossible de charger les invitations en attente.",
+        "emptyTitle": "Aucune invitation en attente",
+        "emptyBody": "Les invitations que vous créez apparaissent ici jusqu'à leur utilisation ou leur expiration.",
+        "role": {
+          "parent": "Invitation parent",
+          "member": "Invitation membre",
+          "admin": "Invitation administrateur"
+        },
+        "uses": "{{used}} utilisation(s) sur {{max}}",
+        "expires": "Expire le {{when}}",
+        "revoke": "Révoquer",
+        "revokeHint": "Désactive le code et le lien de cette invitation",
+        "confirmTitle": "Révoquer cette invitation ?",
+        "confirmBody": "Son code et son lien cessent de fonctionner immédiatement. Les personnes déjà entrées restent dans le cercle.",
+        "confirmButton": "Révoquer l'invitation",
+        "revoked": "Invitation révoquée"
+      },
+      "khatms": {
+        "title": "Khatms",
+        "loading": "Chargement des khatms…",
+        "loadError": "Impossible de charger les khatms de ce groupe.",
+        "emptyTitle": "Aucun khatm pour l'instant",
+        "emptyBody": "Les khatms lancés dans ce groupe apparaissent ici.",
+        "delete": "Supprimer",
+        "deleteHint": "Supprime {{title}} et toute sa progression",
+        "confirmTitle": "Supprimer {{title}} ?",
+        "confirmBody": "Toutes les parties et toute la progression de ce khatm sont supprimées pour tout le groupe. Action irréversible.",
+        "confirmButton": "Supprimer le khatm",
+        "deleted": "Khatm supprimé"
+      },
+      "error": {
+        "forbidden": "Impossible d'effectuer ce changement. Seul le propriétaire du cercle peut le faire, ou votre rôle dans ce cercle a changé.",
+        "notFound": "Impossible d'effectuer ce changement. Quelqu'un l'a peut-être déjà modifié.",
+        "rejected": "Impossible d'effectuer ce changement. Il n'est pas autorisé dans ce cercle.",
+        "unknown": "Impossible d'effectuer ce changement. Réessayez."
+      }
+    },
+    "removed": {
+      "title": "Vous ne faites plus partie de ce cercle",
+      "body": "Vous en avez été retiré, ou vous l'avez quitté sur un autre appareil. Plus rien n'y est partagé avec vous.",
+      "back": "Retour aux cercles"
+    },
+    "ownership": {
+      "title": "Propriété",
+      "intro": "Proposez la propriété à un autre membre adulte. Rien ne change s'il n'accepte pas sous 7 jours.",
+      "lastOfferExpired": "Votre dernière proposition a expiré sans réponse.",
+      "noCandidates": "Il n'y a pas encore d'autre membre adulte à qui confier la propriété.",
+      "transfer": "Transférer la propriété",
+      "transferHint": "Affiche les membres à qui proposer la propriété",
+      "pickTitle": "Choisissez le nouveau propriétaire",
+      "choose": "Choisir",
+      "chooseHint": "Propose la propriété à {{name}}",
+      "confirmTitle": "Proposer la propriété à {{name}} ?",
+      "confirmButton": "Proposer la propriété",
+      "offered": "Propriété proposée",
+      "consequence": {
+        "family": "S'il accepte, {{name}} devient propriétaire, avec un accès complet aux données des enfants : {{children}}. Vous devenez parent et ne pourrez plus retirer de parents ni changer les rôles.",
+        "familyNoChildren": "S'il accepte, {{name}} devient propriétaire, avec un accès complet aux données de chaque enfant ajouté à cette famille. Vous devenez parent et ne pourrez plus retirer de parents ni changer les rôles.",
+        "khatm_group": "S'il accepte, {{name}} devient propriétaire de ce groupe. Vous devenez administrateur et ne pourrez plus retirer d'administrateurs ni changer les rôles.",
+        "partner": "S'il accepte, {{name}} devient propriétaire de ce cercle. Vous restez membre et ne pourrez plus retirer personne."
+      },
+      "pendingTitle": "En attente de la réponse de {{name}}",
+      "pendingBody": "Vous lui avez proposé la propriété de ce cercle. Rien ne change s'il n'accepte pas.",
+      "expiresSoon": "Expire dans moins d'un jour",
+      "cancel": "Annuler le transfert",
+      "cancelHint": "Retire votre proposition de propriété",
+      "cancelled": "Transfert annulé",
+      "typeFallbackWord": "propriétaire",
+      "offerTitle": "On vous propose la propriété",
+      "offerBody": {
+        "family": "{{name}} souhaite que vous deveniez propriétaire de cette famille. Vous auriez un accès complet aux données des enfants : {{children}}. {{name}} deviendrait parent.",
+        "familyNoChildren": "{{name}} souhaite que vous deveniez propriétaire de cette famille. Vous auriez un accès complet aux données de chaque enfant qui y sera ajouté. {{name}} deviendrait parent.",
+        "khatm_group": "{{name}} souhaite que vous deveniez propriétaire de ce groupe. Vous géreriez ses administrateurs, ses membres et ses khatms. {{name}} deviendrait administrateur.",
+        "partner": "{{name}} souhaite que vous deveniez propriétaire de ce cercle. Vous décideriez qui y reste. {{name}} resterait membre."
+      },
+      "offerExpired": "Cette proposition de propriété a expiré. Demandez au propriétaire d'en envoyer une nouvelle si vous souhaitez reprendre le cercle.",
+      "accept": "Accepter la propriété",
+      "acceptHint": "Vous demande de confirmer avant de devenir propriétaire",
+      "decline": "Refuser",
+      "declineHint": "Refuse la proposition ; rien ne change",
+      "acceptTitle": "Devenir propriétaire de {{circle}} ?",
+      "acceptButton": "Devenir propriétaire",
+      "accepted": "Vous êtes maintenant propriétaire",
+      "declined": "Proposition refusée",
+      "ownerFallback": "Le propriétaire actuel",
+      "pendingBlocksLeave": "Impossible pour l'instant. Annulez d'abord votre transfert de propriété en attente, ou attendez une réponse.",
+      "error": {
+        "notOwner": "Seul le propriétaire peut faire cela. La propriété a peut-être changé.",
+        "invalidTarget": "La propriété ne peut aller qu'à un autre membre adulte.",
+        "noPending": "Il n'y a plus de proposition de propriété en attente.",
+        "notTarget": "Cette proposition de propriété est destinée à quelqu'un d'autre.",
+        "expired": "Cette proposition de propriété a expiré.",
+        "notPending": "Cette proposition vient d'être acceptée, refusée ou retirée.",
+        "tooMany": "Vous avez fait trop de propositions de propriété aujourd'hui. Réessayez demain."
+      },
+      "expiresIn_one": "Expire dans {{count}} jour",
+      "expiresIn_other": "Expire dans {{count}} jours"
     }
   },
   "circleMembership": {
@@ -11024,7 +11310,12 @@
       "rateLimited": "Trop de tentatives. Veuillez patienter quelques minutes.",
       "already": "Cet appareil est déjà associé à un profil enfant.",
       "open": "Ouvrir le mode enfants",
-      "privacy": "Aucun e-mail ni mot de passe n'est utilisé. Un parent peut dissocier cet appareil à tout moment."
+      "privacy": "Aucun e-mail ni mot de passe n'est utilisé. Un parent peut dissocier cet appareil à tout moment.",
+      "confirmTitle": "Associer cet appareil à un profil enfant ?",
+      "confirmBody": "Cet appareil deviendra un appareil enfant lié à un cercle familial. Tant qu'il n'est pas dissocié, l'application ne s'ouvre qu'en mode enfants, et les Salah cochées ici sont partagées avec cette famille.",
+      "confirmSignedIn": "Vous êtes connecté sur cet appareil. Vous ne pourrez plus utiliser votre propre compte ici tant que cet appareil n'est pas dissocié.",
+      "confirmTrust": "Ne continuez que si ce lien ou ce code QR vient de votre propre famille.",
+      "confirmCta": "Associer cet appareil"
     },
     "salahPath": {
       "title": "Le chemin de la Salah",
@@ -11195,13 +11486,10 @@
   },
   "quranPronunciation": {
     "title": "Vérifier la prononciation",
-    "intro": "Lisez à voix haute le verset affiché, puis touchez Terminé. Chaque mot revient marqué Clair, Réécouter ou Incertain. Tout reste sur votre appareil.",
     "start": "Commencer la lecture",
     "again": "Relire",
     "done": "Terminé",
     "previous": "Verset précédent",
-    "listening": "Écoute en cours… lisez à votre rythme, puis touchez Terminé.",
-    "assessing": "Analyse de votre lecture…",
     "unavailable": "La vérification de la prononciation n'est pas disponible sur cet appareil.",
     "micDenied": "Le micro est désactivé pour cette app. Activez-le dans les Paramètres pour vérifier votre lecture.",
     "openSettings": "Ouvrir les Paramètres",
@@ -11222,13 +11510,19 @@
       "notSureNote": "Les mots marqués Incertain n'ont pu être évalués ni dans un sens ni dans l'autre — ce n'est pas un problème.",
       "announceListen_one": "{{count}} mot à réécouter",
       "announceListen_other": "{{count}} mots à réécouter",
-      "announceDone": "Lecture vérifiée"
+      "announceDone": "Lecture vérifiée",
+      "headMostly": "La plupart des mots étaient difficiles à entendre",
+      "mostlyHint": "Relisez le verset un peu plus lentement, dans un endroit plus calme et plus près du téléphone. Touchez un mot marqué pour l'écouter par le récitateur.",
+      "headPartial": "Vous vous êtes arrêté au mot {{n}} sur {{total}}",
+      "partialHint": "Les mots non atteints restent en gris. Lisez le verset entier pour les vérifier aussi."
     },
     "noFit": {
       "too-short": "C'était trop court pour être suivi. Lisez tout le verset, puis touchez Terminé.",
       "different-passage": "Impossible de suivre ce verset. Assurez-vous qu'il s'agit bien du verset affiché et réessayez.",
       "too-many-flags": "Impossible de suivre clairement ce verset. Réessayez dans un endroit plus calme, un peu plus près du téléphone.",
-      "no-text": "Ce verset ne peut pas encore être vérifiée avec le module d'écoute installé."
+      "no-text": "Ce verset ne peut pas encore être vérifiée avec le module d'écoute installé.",
+      "no-speech": "Aucune récitation n'a été entendue. Vérifiez que le micro n'est ni coupé ni masqué, puis lisez le verset à voix haute.",
+      "not-heard": "Aucun mot de ce verset n'a été entendu. Vérifiez qu'il s'agit du verset affiché, puis lisez-le à voix haute depuis son premier mot."
     },
     "calibrate": {
       "cta": "Lire un verset pour calibrer selon votre voix",
@@ -11279,7 +11573,18 @@
       "calibrationSub": "Oublier le calibrage vocal enregistré sur cet appareil.",
       "calibrationResetConfirm": "Réinitialiser le calibrage de prononciation sur cet appareil ?"
     },
-    "introSkipped": "Lisez à voix haute le verset affiché, puis touchez Terminé. Les mots qui semblent sautés ou peu clairs sont marqués pour que vous puissiez les réécouter. Tout reste sur votre appareil."
+    "live": {
+      "intro": "Lisez le verset à voix haute. Chaque mot est vérifié au fur et à mesure, et la vérification se termine d'elle-même quand vous marquez une pause à la fin. Tout reste sur votre appareil.",
+      "introSkipped": "Lisez le verset à voix haute. Pendant la lecture, les mots qui semblent sautés ou peu clairs sont marqués, et la vérification se termine d'elle-même quand vous marquez une pause à la fin. Tout reste sur votre appareil.",
+      "preparing": "Préparation de l'écoute…",
+      "listening": "À l'écoute — lisez à votre rythme",
+      "checking": "Vérification du verset entier…",
+      "autoDone": "Vous êtes arrivé à la fin — vérification du verset entier…",
+      "progress": "Mot {{n}} sur {{total}}",
+      "progressA11y": "Mots lus jusqu'ici",
+      "lost": "Les mots de ce verset ne sont pas encore reconnus. Vérifiez qu'il s'agit du verset affiché et commencez par son premier mot.",
+      "doneHint": "Marquez une pause à la fin du verset pour terminer, ou touchez Terminé."
+    }
   },
   "settingsWiring": {
     "section": {
@@ -11937,5 +12242,24 @@
     "paste": "Coller le lien d'invitation",
     "notNow": "Plus tard",
     "notALink": "Ce n'est pas un lien d'invitation Munib Tracker."
+  },
+  "autoQaza": {
+    "setting": {
+      "title": "Ajouter automatiquement les Salah manquées aux qaza",
+      "subtitle": "Quand l'heure d'une Salah se termine sans qu'elle soit cochée, elle est marquée manquée et ajoutée à votre compteur de qaza, avec une notification."
+    },
+    "notice": {
+      "title": "{{prayer}} ajoutée aux qaza",
+      "body": "{{prayer}} n'a pas été cochée avant {{next}} : elle a été marquée manquée et ajoutée à votre compteur de qaza. Si vous l'avez accomplie, modifiez-la dans le Suivi.",
+      "titleWithWitr": "{{prayer}} et le Witr ajoutés aux qaza",
+      "bodyWithWitr": "{{prayer}} et le Witr n'ont pas été cochés avant {{next}} : ils ont été marqués manqués et ajoutés à votre compteur de qaza. Si vous les avez accomplis, modifiez-les dans le Suivi."
+    },
+    "rowLabel": "Ajoutée aux qaza automatiquement",
+    "witr": {
+      "title": "Inclure le Witr",
+      "subtitle": "Ajouter aussi un Witr non coché au début du Fajr. « Suivre mon madhhab » utilise votre choix pour le qaza du Witr ou votre madhhab (activé pour les hanafites). Sans l'un ni l'autre, la question vous sera posée.",
+      "askTitle": "Le qaza automatique doit-il inclure le Witr ?",
+      "askBody": "Le Witr n'a pas été coché avant le Fajr. Votre madhhab n'est pas défini, il n'a donc pas été ajouté aux qaza. Touchez pour choisir si le qaza automatique inclut le Witr."
+    }
   }
 }

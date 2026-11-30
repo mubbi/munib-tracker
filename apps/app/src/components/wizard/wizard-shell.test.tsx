@@ -1,7 +1,8 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 import { type ReactNode, useState } from "react";
-import { Text, View } from "react-native";
+import { AccessibilityInfo, Text, View } from "react-native";
 
+import { usePlatformSwitch } from "@/test-support/platform";
 import { renderWithTheme } from "@/test-support/render";
 
 import { useWizardFooterSlot, WizardShell } from "./wizard-shell";
@@ -72,5 +73,98 @@ describe("WizardShell footer slot", () => {
       </WizardShell>,
     );
     expect(screen.getAllByRole("button", { name: "Next" })).toHaveLength(1);
+  });
+});
+
+type ShellProps = Parameters<typeof WizardShell>[0];
+
+function shell(overrides: Partial<ShellProps> = {}) {
+  return (
+    <WizardShell
+      title="People"
+      stepIndex={0}
+      total={2}
+      stepLabel="Step 1 of 2"
+      progressLabel="Setup progress"
+      onBack={jest.fn()}
+      onNext={jest.fn()}
+      {...overrides}
+    >
+      <Text>Body</Text>
+    </WizardShell>
+  );
+}
+
+describe("WizardShell", () => {
+  const onPlatform = usePlatformSwitch();
+  let findNode: jest.SpyInstance;
+  let focus: jest.SpyInstance;
+
+  beforeEach(() => {
+    findNode = jest.spyOn(require("react-native"), "findNodeHandle").mockReturnValue(7);
+    focus = jest.spyOn(AccessibilityInfo, "setAccessibilityFocus").mockImplementation(() => {});
+    findNode.mockClear();
+    focus.mockClear();
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it("moves screen-reader focus to the new heading when the step changes (not on mount)", async () => {
+    onPlatform({ OS: "ios" });
+    const view = await renderWithTheme(shell());
+    expect(focus).not.toHaveBeenCalled();
+    let heading = screen.getByText("People").parent;
+    while (heading && heading.props.accessible !== true) heading = heading.parent;
+    expect(heading?.props.tabIndex).toBeUndefined();
+    await view.rerender(shell({ stepIndex: 1, title: "Assets" }));
+    expect(focus).toHaveBeenCalledWith(7);
+  });
+
+  it("skips focus when the heading has no native node", async () => {
+    onPlatform({ OS: "android" });
+    findNode.mockReturnValue(null);
+    const view = await renderWithTheme(shell());
+    await view.rerender(shell({ stepIndex: 1 }));
+    expect(focus).not.toHaveBeenCalled();
+  });
+
+  it("makes the heading programmatically focusable on web and focuses it there", async () => {
+    onPlatform({ OS: "web" });
+    const view = await renderWithTheme(shell());
+    let heading = screen.getByText("People").parent;
+    while (heading && heading.props.accessible !== true) heading = heading.parent;
+    expect(heading?.props.tabIndex).toBe(-1);
+    await view.rerender(shell({ stepIndex: 1, title: "Assets" }));
+    expect(screen.getByText("Assets")).toBeTruthy();
+    expect(findNode).not.toHaveBeenCalled();
+    expect(focus).not.toHaveBeenCalled();
+  });
+
+  it("explains a disabled Next, shows a subtitle and renders a bare body", async () => {
+    await renderWithTheme(
+      shell({
+        subtitle: "Optional",
+        nextDisabled: true,
+        nextHint: "Add at least one person",
+        bare: true,
+        backLabel: "Leave",
+        footerExtra: <Text>Skip</Text>,
+      }),
+    );
+    expect(screen.getByText("Optional")).toBeTruthy();
+    expect(screen.getByText("Add at least one person")).toBeTruthy();
+    expect(screen.getByText("Skip")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Leave" }).props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
+    expect(screen.getByRole("button", { name: "Next" }).props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
+  });
+
+  it("shows an empty progress bar when there are no steps and hides Next without a handler", async () => {
+    await renderWithTheme(shell({ total: 0, onNext: undefined }));
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+    const bar = screen.getByLabelText("Setup progress", { exact: false });
+    expect(JSON.stringify(bar.props.accessibilityValue ?? {})).toMatch(/0/);
   });
 });

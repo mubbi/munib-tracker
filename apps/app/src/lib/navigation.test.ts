@@ -4,6 +4,7 @@ import path from "node:path";
 import type { Href } from "expo-router";
 
 import {
+  firstParam,
   getCurrentPathname,
   goBackOrReplace,
   parentRouteFor,
@@ -11,6 +12,17 @@ import {
 } from "@/lib/navigation";
 
 afterEach(() => setCurrentPathname(null));
+
+describe("firstParam", () => {
+  it.each([
+    ["a plain string", "fajr", "fajr"],
+    ["the first entry of a repeated param", ["fajr", "isha"], "fajr"],
+    ["an empty array", [], undefined],
+    ["a missing param", undefined, undefined],
+  ] as const)("returns %s", (_label, input, expected) => {
+    expect(firstParam(input as string | string[] | undefined)).toBe(expected);
+  });
+});
 
 describe("goBackOrReplace", () => {
   const fallback = "/settings" as Href;

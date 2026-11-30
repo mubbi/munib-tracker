@@ -144,13 +144,15 @@ export default function HomeScreen() {
   const markStatus = markPrayer ? (todayStatus[markPrayer] ?? "pending") : "pending";
   const [refreshing, setRefreshing] = useState(false);
 
+  // `.finally()` rather than try/finally: the compiler can't lower a try without
+  // a catch, and would skip the whole Home screen.
   const onRefresh = async () => {
     setRefreshing(true);
-    try {
-      await Promise.all([refresh(), location.refresh(), weatherActions.sync({ force: true })]);
-    } finally {
-      setRefreshing(false);
-    }
+    await Promise.all([
+      refresh(),
+      location.refresh(),
+      weatherActions.sync({ force: true }),
+    ]).finally(() => setRefreshing(false));
   };
 
   const heroElement = (

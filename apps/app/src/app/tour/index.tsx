@@ -32,7 +32,7 @@ import { EXPLORE_TOUR, type FeatureTourStep, getFeatureTour } from "@/lib/featur
 import { triggerHaptic } from "@/lib/haptics";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
-import { arrowForward, chevronBack, chevronForward, useIsRTL } from "@/lib/rtl";
+import { useArrowForward, useChevronBack, useChevronForward, useIsRTL } from "@/lib/rtl";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { useToursActions } from "@/stores/tours-store";
 
@@ -61,6 +61,9 @@ export default function TourScreen() {
   const padX = tv ? TvLayout.contentPaddingX : Spacing.four;
   const { width } = useWindowDimensions();
   const isRtl = useIsRTL();
+  const backChevron = useChevronBack();
+  const forwardChevron = useChevronForward();
+  const forwardArrow = useArrowForward();
   // Wide (non-TV) windows: keep the toolbar / progress / CTAs in a readable
   // column instead of spanning the canvas; split slides into art + copy.
   const wide = !tv && width >= WIDE_MIN_WIDTH;
@@ -168,7 +171,7 @@ export default function TourScreen() {
               leave();
             }}
             haptic={false}
-            name={chevronBack()}
+            name={backChevron}
             size={18}
             tintColor={colors.accent}
             background={tokens.accentSoft}
@@ -282,7 +285,7 @@ export default function TourScreen() {
             style={[styles.openLink, tv && styles.openLinkTv]}
           >
             <ThemedText type="linkPrimary">{t("tour.goThere")}</ThemedText>
-            <SymbolView name={chevronForward()} size={14} tintColor={colors.accent} />
+            <SymbolView name={forwardChevron} size={14} tintColor={colors.accent} />
           </PressableScale>
         ) : null}
 
@@ -295,7 +298,7 @@ export default function TourScreen() {
               accessibilityState={tv ? { disabled: index === 0 } : undefined}
               onPress={() => goToStep(index - 1)}
               haptic={false}
-              name={chevronBack()}
+              name={backChevron}
               size={18}
               tintColor={colors.foreground}
               background={colors.muted}
@@ -310,7 +313,7 @@ export default function TourScreen() {
           <Button
             label={isLast ? t("tour.done") : t("tour.next")}
             preferredFocus={tv}
-            trailingIcon={isLast ? undefined : arrowForward()}
+            trailingIcon={isLast ? undefined : forwardArrow}
             onPress={() => (isLast ? void finish() : goToStep(index + 1))}
             style={styles.primaryAction}
           />

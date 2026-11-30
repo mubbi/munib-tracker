@@ -8,7 +8,6 @@ import {
 import { SORTED_LOCALE_REGISTRY } from "@munib-tracker/shared/i18n";
 import type { AppLocale } from "@munib-tracker/shared/types";
 
-import { PWA_THEME_COLOR } from "@/config/pwa";
 import { normalizePath } from "@/config/seo-routes";
 import { localizedUrl as buildLocalizedUrl, prependLocalePath } from "@/lib/locale-path";
 
@@ -77,8 +76,6 @@ export const SEO_TWITTER = {
   site: undefined as string | undefined,
   creator: undefined as string | undefined,
 };
-
-export const SEO_THEME_COLOR = PWA_THEME_COLOR;
 
 /**
  * Broad, honest keyword set shared as a baseline. Per-route keywords in the

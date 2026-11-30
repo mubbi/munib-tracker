@@ -11,7 +11,7 @@ import { TasbeehLoadingScreen } from "@/components/tasbeeh/tasbeeh-screen-scaffo
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Breakpoints, Spacing } from "@/constants/theme";
-import { goBackOrReplace } from "@/lib/navigation";
+import { firstParam, goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { isHandsFreeCounter } from "@/lib/tasbeeh-voice/steps";
@@ -21,10 +21,6 @@ import {
   useCustomAdhkarReady,
   useEnsureCustomAdhkarLoaded,
 } from "@/stores/custom-adhkar-store";
-
-function paramId(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
-}
 
 /**
  * "Count this" for an entry of My Adhkar (NF-2.11): a tasbeeh counter over the
@@ -38,7 +34,7 @@ export default function CustomAdhkarTasbeehScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   useEnsureCustomAdhkarLoaded();
   const ready = useCustomAdhkarReady();
-  const item = useCustomAdhkar(paramId(params.id));
+  const item = useCustomAdhkar(firstParam(params.id));
   const { width: windowWidth } = useWindowDimensions();
   const wide = !isTV() && windowWidth >= Breakpoints.wide;
   const [count, setCount] = useState(0);

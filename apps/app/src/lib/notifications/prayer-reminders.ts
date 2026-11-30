@@ -14,7 +14,7 @@ import type { BuiltReminder } from "@/lib/notifications/build-reminders";
 import { priorityForKind } from "@/lib/notifications/reminder-budget";
 import { addMinutes } from "@/lib/notifications/reminder-clock";
 import { isPrayerAlertEnabled, SUNNAH_ALERTABLE_PRAYERS } from "@/lib/prayer-alerts";
-import { prayerReminderTime, witrTime } from "@/lib/prayer-times";
+import { isPrayerTimeEstimated, prayerReminderTime } from "@/lib/prayer-times";
 import { prayerDayAnchor, shiftPrayerDay } from "@/lib/time";
 
 /**
@@ -69,13 +69,14 @@ export function pushPrayerReminders(
   for (const slot of SLOTS) {
     if (!isPrayerAlertEnabled(prefs, slot as PrayerId)) continue;
 
-    const at =
-      prayerReminderTime(slot as PrayerId, times, tomorrowFajr, yesterdayMaghrib, day) ??
-      (slot === "witr"
-        ? witrTime(times.isha)
-        : ((isFardSlot(slot) ? times.timeForPrayer(slot) : null) ?? times.fajr));
+    // `null` = this Salah has no time today (e.g. no Maghrib / Isha under the
+    // midnight sun): skip it — never arm it at a substituted time.
+    const at = prayerReminderTime(slot as PrayerId, times, tomorrowFajr, yesterdayMaghrib, day);
+    if (!at) continue;
     const label = i18n.t(`prayers.${slot}`);
     const isFard = isFardSlot(slot);
+    // A polar-region estimate (the user's own method) is announced as one.
+    const estimated = isPrayerTimeEstimated(slot as PrayerId, times);
 
     // The adhan plays only for the obligatory prayers, and only when the user
     // opted in. Sunnah/witr and the surrounding zikr nudges stay silent.
@@ -88,7 +89,10 @@ export function pushPrayerReminders(
     reminders.push({
       id: `prayer:${slot}:${dayKey}`,
       fireAt: addMinutes(at, offset),
-      title: i18n.t("notif.reminders.prayerTitle", { prayer: label }),
+      title: i18n.t(
+        estimated ? "notif.reminders.prayerTitleEstimated" : "notif.reminders.prayerTitle",
+        { prayer: label },
+      ),
       body: isFard
         ? i18n.t("notif.reminders.prayerBodyObligatory")
         : i18n.t("notif.reminders.prayerBodySunnah"),

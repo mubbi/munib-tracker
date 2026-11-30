@@ -65,7 +65,12 @@ const MEL_FILTERS: { start: number; weights: Float32Array }[] = (() => {
   }
   const filters: { start: number; weights: Float32Array }[] = [];
   for (let m = 1; m <= MEL_BANDS; m++) {
-    const [left, centre, right] = [points[m - 1], points[m], points[m + 1]];
+    const left = points[m - 1];
+    const centre = points[m];
+    const right = points[m + 1];
+    if (left === undefined || centre === undefined || right === undefined) {
+      throw new RangeError(`mel filter ${m}: missing edge points`);
+    }
     const start = Math.max(0, Math.floor(left));
     const end = Math.min(bins - 1, Math.ceil(right));
     const weights = new Float32Array(end - start + 1);
@@ -125,11 +130,24 @@ const [TWIDDLE_RE, TWIDDLE_IM] = (() => {
 /** In-place iterative radix-2 FFT (`FFT_SIZE` points). */
 function fft(re: Float32Array, im: Float32Array): void {
   const n = re.length;
+  if (n !== FFT_SIZE || im.length !== FFT_SIZE) {
+    throw new RangeError(`fft: expected ${FFT_SIZE} points, got ${n}/${im.length}`);
+  }
   for (let i = 0; i < n; i++) {
     const j = BIT_REVERSE[i];
+    if (j === undefined) throw new RangeError(`fft: no bit-reversal for ${i}`);
     if (j > i) {
-      [re[i], re[j]] = [re[j], re[i]];
-      [im[i], im[j]] = [im[j], im[i]];
+      const ri = re[i];
+      const rj = re[j];
+      const ii = im[i];
+      const ij = im[j];
+      if (ri === undefined || rj === undefined || ii === undefined || ij === undefined) {
+        throw new RangeError(`fft: swap ${i}/${j} out of range`);
+      }
+      re[i] = rj;
+      re[j] = ri;
+      im[i] = ij;
+      im[j] = ii;
     }
   }
   for (let size = 2; size <= n; size <<= 1) {
@@ -141,12 +159,26 @@ function fft(re: Float32Array, im: Float32Array): void {
         const wi = TWIDDLE_IM[twiddle + k];
         const a = start + k;
         const b = a + half;
-        const tr = re[b] * wr - im[b] * wi;
-        const ti = re[b] * wi + im[b] * wr;
-        re[b] = re[a] - tr;
-        im[b] = im[a] - ti;
-        re[a] += tr;
-        im[a] += ti;
+        const ar = re[a];
+        const ai = im[a];
+        const br = re[b];
+        const bi = im[b];
+        if (
+          wr === undefined ||
+          wi === undefined ||
+          ar === undefined ||
+          ai === undefined ||
+          br === undefined ||
+          bi === undefined
+        ) {
+          throw new RangeError(`fft: butterfly ${a}/${b} out of range`);
+        }
+        const tr = br * wr - bi * wi;
+        const ti = br * wi + bi * wr;
+        re[b] = ar - tr;
+        im[b] = ai - ti;
+        re[a] = ar + tr;
+        im[a] = ai + ti;
       }
     }
   }
@@ -184,45 +216,67 @@ function mfcc(pcm: Float32Array): { frames: number; data: Float32Array; energyDb
   const power = new Float32Array(FFT_SIZE / 2 + 1);
   for (let f = 0; f < frames; f++) {
     const offset = f * FEATURE_HOP;
+    // `frames` is derived from pcm.length, so every frame is a full FEATURE_FRAME.
+    const frame = pcm.subarray(offset, offset + FEATURE_FRAME);
+    const first = frame[0];
+    if (first === undefined || frame.length !== FEATURE_FRAME) {
+      throw new RangeError(`mfcc: frame ${f} is short`);
+    }
     let mean = 0;
-    for (let i = 0; i < FEATURE_FRAME; i++) mean += pcm[offset + i];
+    for (const s of frame) mean += s;
     mean /= FEATURE_FRAME;
     let energy = 0;
     re.fill(0);
     im.fill(0);
-    let prev = pcm[offset] - mean;
+    let prev = first - mean;
     for (let i = 0; i < FEATURE_FRAME; i++) {
-      const x = pcm[offset + i] - mean;
+      const s = frame[i];
+      const w = HAMMING[i];
+      if (s === undefined || w === undefined) throw new RangeError(`mfcc: sample ${i} missing`);
+      const x = s - mean;
       energy += x * x;
-      re[i] = (x - 0.97 * prev) * HAMMING[i];
+      re[i] = (x - 0.97 * prev) * w;
       prev = x;
     }
     const rms = Math.sqrt(energy / FEATURE_FRAME);
     energyDb[f] = rms > 0 ? Math.max(-100, 20 * Math.log10(rms)) : -100;
     fft(re, im);
-    for (let k = 0; k < power.length; k++) power[k] = re[k] * re[k] + im[k] * im[k];
-    for (let m = 0; m < MEL_BANDS; m++) {
-      const { start, weights } = MEL_FILTERS[m];
+    for (let k = 0; k < power.length; k++) {
+      const r = re[k];
+      const i = im[k];
+      if (r === undefined || i === undefined) throw new RangeError(`mfcc: FFT bin ${k} missing`);
+      power[k] = r * r + i * i;
+    }
+    let melIndex = f * MEL_BANDS;
+    for (const { start, weights } of MEL_FILTERS) {
       let sum = 0;
-      for (let k = 0; k < weights.length; k++) sum += weights[k] * power[start + k];
-      mel[f * MEL_BANDS + m] = sum;
+      for (let k = 0; k < weights.length; k++) {
+        const w = weights[k];
+        const p = power[start + k];
+        if (w === undefined || p === undefined) throw new RangeError(`mfcc: mel bin ${k} missing`);
+        sum += w * p;
+      }
+      mel[melIndex++] = sum;
     }
   }
 
   // Background estimate: mean mel power of the quietest frames.
   const noise = new Float32Array(MEL_BANDS);
   if (frames > 0) {
-    const order = Array.from({ length: frames }, (_, f) => f).sort(
-      (a, b) => energyDb[a] - energyDb[b],
-    );
+    const order = Array.from(energyDb, (db, f) => ({ f, db })).sort((a, b) => a.db - b.db);
     const quiet = order.slice(0, Math.max(1, Math.floor(frames * NOISE_FRAMES)));
     // Only a real pause is background: quiet frames that are still speech (no
     // pause in this stretch) must not be subtracted from the voice.
-    const median = energyDb[order[Math.floor(frames / 2)]];
-    const quietDb = quiet.reduce((sum, f) => sum + energyDb[f], 0) / quiet.length;
-    if (median - quietDb >= NOISE_MIN_GAP_DB) {
-      for (const f of quiet) {
-        for (let m = 0; m < MEL_BANDS; m++) noise[m] += mel[f * MEL_BANDS + m] / quiet.length;
+    const median = order[Math.floor(frames / 2)]?.db;
+    const quietDb = quiet.reduce((sum, q) => sum + q.db, 0) / quiet.length;
+    if (median !== undefined && median - quietDb >= NOISE_MIN_GAP_DB) {
+      for (const { f } of quiet) {
+        for (let m = 0; m < MEL_BANDS; m++) {
+          const acc = noise[m];
+          const p = mel[f * MEL_BANDS + m];
+          if (acc === undefined || p === undefined) throw new RangeError(`mfcc: mel ${f}/${m}`);
+          noise[m] = acc + p / quiet.length;
+        }
       }
     }
   }
@@ -230,7 +284,7 @@ function mfcc(pcm: Float32Array): { frames: number; data: Float32Array; energyDb
   // Dynamic-range floor: spectral valleys deeper than this below the loudest
   // band are flattened in every recording, so clean and noisy takes compare.
   let loudest = 0;
-  for (let i = 0; i < mel.length; i++) loudest = Math.max(loudest, mel[i]);
+  for (const p of mel) loudest = Math.max(loudest, p);
   const valleyFloor = loudest * DYNAMIC_RANGE + 1e-10;
 
   const data = new Float32Array(frames * MFCC_COUNT);
@@ -238,12 +292,19 @@ function mfcc(pcm: Float32Array): { frames: number; data: Float32Array; energyDb
   for (let f = 0; f < frames; f++) {
     for (let m = 0; m < MEL_BANDS; m++) {
       const p = mel[f * MEL_BANDS + m];
-      const clean = Math.max(p - NOISE_OVERSUBTRACT * noise[m], NOISE_FLOOR * p);
+      const n = noise[m];
+      if (p === undefined || n === undefined) throw new RangeError(`mfcc: mel ${f}/${m}`);
+      const clean = Math.max(p - NOISE_OVERSUBTRACT * n, NOISE_FLOOR * p);
       logMel[m] = Math.log(clean + valleyFloor);
     }
     for (let c = 0; c < MFCC_COUNT; c++) {
       let sum = 0;
-      for (let m = 0; m < MEL_BANDS; m++) sum += DCT[c * MEL_BANDS + m] * logMel[m];
+      for (let m = 0; m < MEL_BANDS; m++) {
+        const d = DCT[c * MEL_BANDS + m];
+        const l = logMel[m];
+        if (d === undefined || l === undefined) throw new RangeError(`mfcc: DCT ${c}/${m}`);
+        sum += d * l;
+      }
       data[f * MFCC_COUNT + c] = sum;
     }
   }
@@ -253,17 +314,30 @@ function mfcc(pcm: Float32Array): { frames: number; data: Float32Array; energyDb
 /** Per-coefficient mean / variance normalisation, in place. */
 export function normalizeInPlace(data: Float32Array, frames: number, dim: number): void {
   if (frames === 0) return;
+  if (data.length < frames * dim) {
+    throw new RangeError(`normalizeInPlace: ${data.length} values for ${frames}×${dim}`);
+  }
   for (let c = 0; c < dim; c++) {
     let mean = 0;
-    for (let f = 0; f < frames; f++) mean += data[f * dim + c];
+    for (let f = 0; f < frames; f++) {
+      const v = data[f * dim + c];
+      if (v === undefined) throw new RangeError(`normalizeInPlace: missing ${f}/${c}`);
+      mean += v;
+    }
     mean /= frames;
     let variance = 0;
     for (let f = 0; f < frames; f++) {
-      const d = data[f * dim + c] - mean;
+      const v = data[f * dim + c];
+      if (v === undefined) throw new RangeError(`normalizeInPlace: missing ${f}/${c}`);
+      const d = v - mean;
       variance += d * d;
     }
     const scale = 1 / Math.sqrt(variance / frames + 1e-6);
-    for (let f = 0; f < frames; f++) data[f * dim + c] = (data[f * dim + c] - mean) * scale;
+    for (let f = 0; f < frames; f++) {
+      const v = data[f * dim + c];
+      if (v === undefined) throw new RangeError(`normalizeInPlace: missing ${f}/${c}`);
+      data[f * dim + c] = (v - mean) * scale;
+    }
   }
 }
 
@@ -274,11 +348,16 @@ export function withDeltas(statics: Float32Array, frames: number): Float32Array 
   normalizeInPlace(s, frames, MFCC_COUNT);
   for (let f = 0; f < frames; f++) {
     for (let c = 0; c < MFCC_COUNT; c++) {
-      out[f * FEATURE_DIM + c] = s[f * MFCC_COUNT + c];
+      const value = s[f * MFCC_COUNT + c];
+      if (value === undefined) throw new RangeError(`withDeltas: missing ${f}/${c}`);
+      out[f * FEATURE_DIM + c] = value;
       let num = 0;
       for (let k = 1; k <= 2; k++) {
         const ahead = s[Math.min(frames - 1, f + k) * MFCC_COUNT + c];
         const behind = s[Math.max(0, f - k) * MFCC_COUNT + c];
+        if (ahead === undefined || behind === undefined) {
+          throw new RangeError(`withDeltas: missing neighbour of ${f}/${c}`);
+        }
         num += k * (ahead - behind);
       }
       out[f * FEATURE_DIM + MFCC_COUNT + c] = num / 10;
@@ -287,15 +366,13 @@ export function withDeltas(statics: Float32Array, frames: number): Float32Array 
   // Deltas get their own CMVN so both halves weigh the same in the distance.
   const deltas = new Float32Array(frames * MFCC_COUNT);
   for (let f = 0; f < frames; f++) {
-    for (let c = 0; c < MFCC_COUNT; c++) {
-      deltas[f * MFCC_COUNT + c] = out[f * FEATURE_DIM + MFCC_COUNT + c];
-    }
+    const row = f * FEATURE_DIM + MFCC_COUNT;
+    deltas.set(out.subarray(row, row + MFCC_COUNT), f * MFCC_COUNT);
   }
   normalizeInPlace(deltas, frames, MFCC_COUNT);
   for (let f = 0; f < frames; f++) {
-    for (let c = 0; c < MFCC_COUNT; c++) {
-      out[f * FEATURE_DIM + MFCC_COUNT + c] = deltas[f * MFCC_COUNT + c];
-    }
+    const row = f * MFCC_COUNT;
+    out.set(deltas.subarray(row, row + MFCC_COUNT), f * FEATURE_DIM + MFCC_COUNT);
   }
   return out;
 }
@@ -319,25 +396,19 @@ export function voicedSpan(
   const sorted = Array.from(energyDb).sort((a, b) => a - b);
   const floor = sorted[Math.floor(n * 0.05)];
   const peak = sorted[n - 1];
-  if (peak < SILENT_PEAK_DB) return null;
+  if (floor === undefined || peak === undefined || peak < SILENT_PEAK_DB) return null;
   if (peak - floor < flatDb) return { start: 0, end: n };
   const gate = Math.max(peak - rangeDb, floor + Math.max(floorMarginDb, (peak - floor) * 0.25));
   let start = -1;
   let end = -1;
-  for (let f = 0; f < n; f++) {
-    if (energyDb[f] >= gate) {
+  for (const [f, db] of energyDb.entries()) {
+    if (db >= gate) {
       if (start < 0) start = f;
       end = f + 1;
     }
   }
   if (start < 0) return null;
   return { start: Math.max(0, start - padFrames), end: Math.min(n, end + padFrames) };
-}
-
-/** Features of a whole utterance (no trimming). */
-export function extractFeatures(pcm: Float32Array): FeatureMatrix {
-  const { frames, data, energyDb } = mfcc(pcm);
-  return { frames, dim: FEATURE_DIM, data: withDeltas(data, frames), energyDb, offsetFrames: 0 };
 }
 
 /**

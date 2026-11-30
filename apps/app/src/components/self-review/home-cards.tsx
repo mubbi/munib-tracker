@@ -9,7 +9,9 @@ import { ThemedText } from "@/components/themed-text";
 import { Card } from "@/components/ui/card";
 import { IconWell } from "@/components/ui/icon-well";
 import { Spacing } from "@/constants/theme";
+import { useNow } from "@/hooks/use-now";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { useToday } from "@/hooks/use-today";
 import { relativesOf, relativesVault } from "@/lib/family-ties/family-ties-store";
 import { buildDueList } from "@/lib/family-ties/model";
 import { computeLocationPrayerTimes, type StoredLocation } from "@/lib/location";
@@ -46,6 +48,8 @@ export function isMuhasabahTime(now: Date, location: StoredLocation): boolean {
 /** The muhasabah Today card state (null = hide). Runs retention once per launch. */
 export function useMuhasabahHomeCard(enabled: boolean): MuhasabahCardState {
   const location = useLocation();
+  // A live clock: the card turns on after Isha and the day rolls over before Fajr.
+  const now = useNow();
   const active = enabled && !isTV();
   const status = muhasabahVault.useStatus().status;
   const items = muhasabahVault.useItems();
@@ -62,7 +66,6 @@ export function useMuhasabahHomeCard(enabled: boolean): MuhasabahCardState {
     }
   }, [active, status]);
 
-  const now = new Date();
   const afterIsha = isMuhasabahTime(now, location);
   const dayKey = muhasabahDayKey(now);
   const yesterdayKey = addDays(getLocalDateString(now), -1);
@@ -88,7 +91,7 @@ export function useFamilyTiesDueCount(enabled: boolean): number | null {
   useEffect(() => {
     if (active) void relativesVault.actions.load();
   }, [active]);
-  const today = getLocalDateString();
+  const today = useToday();
   return useMemo(() => {
     if (!active || status !== "ready") return null;
     const count = buildDueList(relativesOf(items), today).length;

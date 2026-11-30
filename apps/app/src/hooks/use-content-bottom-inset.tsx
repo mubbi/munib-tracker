@@ -3,8 +3,8 @@ import { createContext, type ReactNode, useContext, useMemo, useState } from "re
 import { Platform } from "react-native";
 import { Spacing } from "@/constants/theme";
 import { useAppSafeAreaInsets } from "@/hooks/use-app-safe-area-insets";
+import { useLargeScreenLayout } from "@/hooks/use-large-screen-layout";
 import { getNativeTabBarOffset, useIsTabScreen } from "@/hooks/use-tab-screen";
-import { useWebTabLayout } from "@/hooks/use-web-tab-layout";
 
 const MiniPlayerInsetContext = createContext<{
   inset: number;
@@ -37,7 +37,7 @@ export function useSetMiniPlayerInset(): (height: number) => void {
 export function useTabBarOffset(): number {
   const insets = useAppSafeAreaInsets();
   const inTabs = useIsTabScreen();
-  const { bottomTabBarOffset } = useWebTabLayout();
+  const { bottomTabBarOffset } = useLargeScreenLayout();
   // iOS 27 (iPhone Duo and other large iPhone windows): when the system moves its
   // bars into a vertical rail on the leading/trailing edge, NativeTabs live in that
   // rail and there is no bottom tab bar to pad for. `null` everywhere else.

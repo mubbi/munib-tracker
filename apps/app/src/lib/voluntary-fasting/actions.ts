@@ -58,15 +58,11 @@ export function blockReasonFor(
 }
 
 async function restoreRozaDay(): Promise<void> {
+  // An operation (one more owed, one fewer completed), not a set of both
+  // numbers: a set would replace what another device did meanwhile (D78).
   const tracker = trackerStore.getState();
-  const roza = await QazaRepository.getRoza();
-  const restored = {
-    remaining: roza.remaining + 1,
-    completed: Math.max(0, roza.completed - 1),
-    estimatedMissed: roza.estimatedMissed,
-  };
-  if (tracker.isReady) await tracker.setRoza(restored);
-  else await QazaRepository.setRoza(restored);
+  if (tracker.isReady) await tracker.restoreRoza(1);
+  else await QazaRepository.restoreRoza(1);
 }
 
 /** Apply or undo the roza qaza decrement so the counter matches a live entry (idempotent). */

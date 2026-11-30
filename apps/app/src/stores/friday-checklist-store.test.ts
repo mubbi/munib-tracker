@@ -72,6 +72,31 @@ describe("fridayChecklistStore", () => {
       `kahf::${NEXT_FRIDAY}`,
     ]);
   });
+
+  it("keeps both ticks when two items are ticked before either write lands (MOB-Q-21)", async () => {
+    const { toggle } = fridayChecklistStore.getState();
+    await Promise.all([toggle("kahf", FRIDAY), toggle("ghusl", FRIDAY)]);
+
+    const both = { [`kahf::${FRIDAY}`]: true, [`ghusl::${FRIDAY}`]: true };
+    expect(fridayChecklistStore.getState().done).toEqual(both);
+    expect(Object.keys(await readJSON(DB_KEYS.fridayChecklist, {})).sort()).toEqual(
+      Object.keys(both).sort(),
+    );
+  });
+
+  it("a quick double tap on one item ends unticked, in the UI and on disk", async () => {
+    const { toggle } = fridayChecklistStore.getState();
+    await Promise.all([toggle("kahf", FRIDAY), toggle("kahf", FRIDAY)]);
+
+    expect(fridayChecklistStore.getState().done).toEqual({});
+    expect(await readJSON(DB_KEYS.fridayChecklist, {})).toEqual({});
+  });
+
+  it("rolls the tick back when the write fails", async () => {
+    jest.spyOn(AsyncStorage, "setItem").mockRejectedValueOnce(new Error("disk full"));
+    await expect(fridayChecklistStore.getState().toggle("kahf", FRIDAY)).rejects.toThrow();
+    expect(fridayChecklistStore.getState().done).toEqual({});
+  });
 });
 
 describe("friday checklist hooks", () => {

@@ -154,7 +154,8 @@
       "learn": "Jifunze",
       "notes": "Madokezo yangu",
       "roots": "Mizizi",
-      "library": "Maktaba"
+      "library": "Maktaba",
+      "settings": "Mipangilio"
     },
     "stt": {
       "dictate": "Tafuta kwa sauti",
@@ -371,7 +372,8 @@
       "tapToCount": "Gusa ili kuhesabu",
       "sequenceDone": "Tasbihi imekamilika",
       "undo": "Tendua",
-      "markedUndoHint": "Imewekwa alama — gusa Tendua kubadilisha"
+      "markedUndoHint": "Imewekwa alama — gusa Tendua kubadilisha",
+      "appLocked": "Fungua programu kwenye simu yako ili kuweka alama"
     },
     "adhkar": "Adhkari",
     "voiceNextSalah": "Swala inayofuata ni {{prayer}} saa {{time}}.",
@@ -887,7 +889,11 @@
     "moreRemindersHint": "Huonyesha vikumbusho vingine vya leo",
     "moreReminders": "+{{count}} zaidi",
     "moreReminders_one": "+{{count}} zaidi",
-    "moreReminders_other": "+{{count}} zaidi"
+    "moreReminders_other": "+{{count}} zaidi",
+    "excusedShortHint": "Hedhi, ugonjwa au safari? Sitisha ufuatiliaji — mfululizo wako unahifadhiwa.",
+    "excusedChoose": "Chagua",
+    "excusedChooseA11y": "Hufungua sababu za kusitisha ufuatiliaji wa faradhi",
+    "excusedResume": "Endelea"
   },
   "update": {
     "title": "Sasisho linapatikana",
@@ -2957,7 +2963,7 @@
     "locationError": "Imeshindwa kubaini mahali ulipo. Jaribu tena ukiwa nje.",
     "locating": "Inatafuta...",
     "distanceKm": "{{km}} km hadi Kaaba",
-    "webHint": "Vihisi vya dira havipatikani kwenye kivinjari. Mshale unaonyesha mwelekeo wa Qibla kutoka kaskazini — tumia dira halisi ili kujielekeza.",
+    "webHint": "Hakuna dira iliyopatikana kwenye kivinjari hiki. Fungua ukurasa huu kwenye simu yako ili kutumia dira yake, au linganisha mwelekeo wa qibla kutoka kaskazini kwa dira halisi.",
     "noCompassHint": "Hakuna kihisi cha dira kilichogunduliwa. Mshale unaelekeza kwenye mwelekeo wa Qibla uliopimwa kisaa kutoka kaskazini halisi.",
     "calibrateHint": "Kwa usahihi, shikilia kifaa chako gorofa na usogeze katika umbo la nane ili kusawazisha dira, mbali na chuma na sumaku.",
     "tryAgain": "Jaribu tena",
@@ -2989,7 +2995,10 @@
       "medium": "wastani",
       "low": "chini",
       "unreliable": "usioaminika"
-    }
+    },
+    "webEnableHint": "Tumia dira ya simu yako kuelekea qibla. Gusa «Washa dira», kisha ruhusu ufikiaji wa mwendo na mwelekeo.",
+    "webEnableCompass": "Washa dira",
+    "webCompassDenied": "Ufikiaji wa dira umezuiwa. Ruhusu tovuti hii kufikia mwendo na mwelekeo katika mipangilio ya kivinjari, kisha pakia upya ukurasa."
   },
   "profile": {
     "eyebrow": "Akaunti",
@@ -3004,7 +3013,7 @@
     "deleteMsgAccount": "Hii itafuta kabisa akaunti yako na data yako yote iliyosawazishwa kutoka kwa seva zetu, na kufuta kifaa hiki. Hili haliwezi kutenduliwa.",
     "deleteFailed": "Haikuweza kufuta akaunti yako. Angalia muunganisho wako na ujaribu tena.",
     "signOutTitle": "Ungependa kutoka?",
-    "signOutMsg": "Utarejea kwenye kipindi cha mgeni kwenye kifaa hiki. Akaunti na data yako iliyosawazishwa zinabaki salama — ingia tena wakati wowote kuendelea kusawazisha.",
+    "signOutMsg": "Utarejea kwenye kipindi cha mgeni kwenye kifaa hiki. Akaunti na data yako iliyosawazishwa zinabaki salama — ingia tena wakati wowote kuendelea kusawazisha. Akaunti nyingine ikiingia hapa, data ya kifaa hiki hufutwa kwanza.",
     "deleteAccountSuccess": "Akaunti yako na data zimefutwa",
     "deleteAccountStep1Title": "Kabla hujaondoka",
     "deleteAccountStep1Body": "Kufuta akaunti huondoa data yote ya Swala, dhikri na kadha iliyosawazishwa kutoka kwenye seva zetu na kufuta kifaa hiki. Barua pepe yako ya kuingia itaachiliwa ili uweze kuunda akaunti mpya baadaye, lakini hatua hii haiwezi kutenduliwa.",
@@ -3061,7 +3070,9 @@
     "eraseFailed": "Hatukuweza kufuta data yako. Jaribu tena.",
     "eraseStep3Title": "Thibitisha kufuta",
     "eraseStep3Body": "Andika DELETE hapa chini kuthibitisha kuwa unataka kufuta kabisa data yote kwenye kifaa hiki.",
-    "eraseAcknowledge": "Ninaelewa kuwa hii inafuta kabisa data yote kwenye kifaa hiki."
+    "eraseAcknowledge": "Ninaelewa kuwa hii inafuta kabisa data yote kwenye kifaa hiki.",
+    "handoffTitle": "Mwanzo mpya kwa akaunti hii",
+    "handoffBody": "Kifaa hiki kilikuwa na data ya akaunti nyingine, kwa hiyo imefutwa. Data yako iliyosawazishwa inapakiwa."
   },
   "sync": {
     "title": "Usawazishaji wa wingu",
@@ -3264,7 +3275,9 @@
     "error": {
       "invalid_json": "Hiyo haionekani kuwa faili halali la nakala rudufu.",
       "wrong_format": "Faili hili si nakala rudufu ya Munib Tracker.",
-      "unsupported_version": "Nakala rudufu hii ilitengenezwa na toleo jipya zaidi la programu."
+      "unsupported_version": "Nakala rudufu hii ilitengenezwa na toleo jipya zaidi la programu.",
+      "corrupt": "Nakala hii ya hifadhi imeharibika au haijakamilika. Hakuna kilichorejeshwa.",
+      "wrong_passphrase": "Kaulisiri hiyo haifungui nakala hii ya hifadhi. Hakuna kilichorejeshwa."
     },
     "saveFile": "Hifadhi faili la nakala rudufu",
     "saveDialogTitle": "Hifadhi nakala yako rudufu",
@@ -3296,7 +3309,19 @@
     "chooseAnother": "Chagua nyingine",
     "restoreFailed": "Imeshindikana kurejesha nakala rudufu. Jaribu tena.",
     "copyFallbackHint": "Imeshindwa kunakili kwenye ubao wa kunakili. Chagua maandishi yaliyo hapa chini na uyanakili mwenyewe.",
-    "copyFallbackLabel": "Maandishi ya nakala rudufu"
+    "copyFallbackLabel": "Maandishi ya nakala rudufu",
+    "encrypt": {
+      "label": "Linda kwa kaulisiri",
+      "description": "Husimba nakala ya hifadhi. Utahitaji kaulisiri hii kuirejesha — haiwezi kurejeshwa ikipotea.",
+      "plainWarning": "Bila kaulisiri, yeyote atakayefungua faili anaweza kuisoma, ikiwemo kumbukumbu za Swala, shajara, maelezo ya kipindi cha udhuru na mahali ulipo hasa."
+    },
+    "copyWarningPlain": "Maandishi haya yanasomeka na yeyote. Maandishi yaliyonakiliwa au kushirikiwa yanaweza kufikia programu nyingine na ubao-klipu uliosawazishwa — kuhifadhi faili ni salama zaidi.",
+    "copyWarningEncrypted": "Maandishi yamesimbwa, lakini maandishi yaliyonakiliwa au kushirikiwa yanaweza kufikia programu nyingine na ubao-klipu uliosawazishwa. Weka kaulisiri mahali pengine.",
+    "encryptedTitle": "Nakala ya hifadhi iliyosimbwa",
+    "encryptedHint": "Nakala hii ya hifadhi inalindwa kwa kaulisiri. Iweke ili kuona yaliyomo — hakuna kitakachobadilika hadi uthibitishe kurejesha.",
+    "unlockLabel": "Kaulisiri ya nakala ya hifadhi",
+    "unlockAction": "Fungua nakala ya hifadhi",
+    "unlockFailed": "Imeshindwa kufungua nakala ya hifadhi kwenye kifaa hiki. Jaribu tena."
   },
   "reminderOffsets": {
     "title": "Muda wa kikumbusho",
@@ -4276,7 +4301,12 @@
       "recommended": "Inapendekezwa"
     },
     "occasionsIntroTv": "Chagua tukio kufungua somo au kuvinjari maktaba kamili ya dua.",
-    "relatedTitle": "Miongozo inayohusiana"
+    "relatedTitle": "Miongozo inayohusiana",
+    "occasionsCategory": {
+      "daily": "Za kila siku",
+      "situational": "Hali mbalimbali",
+      "quranic": "Kutoka Qur'ani"
+    }
   },
   "learnQuran": {
     "eyebrow": "Jifunze",
@@ -5701,7 +5731,15 @@
     "sayPhraseEnglish": "Sema kwa Kiingereza: “{{phrase}}”",
     "openShortcuts": "Fungua programu ya Shortcuts",
     "markedAsPrayed": "{{salah}} imewekewa alama kuwa imeswaliwa",
-    "marking": "Inaweka alama kwenye Swala yako…"
+    "marking": "Inaweka alama kwenye Swala yako…",
+    "markConfirm": {
+      "title": "Weka alama kuwa {{salah}} imeswaliwa?",
+      "body": "Hii imefunguliwa kutoka kwa kiungo au programu nyingine. Hakuna kitakachowekewa alama hadi uthibitishe.",
+      "confirm": "Weka alama {{salah}}",
+      "confirmHint": "Inaweka alama kuwa {{salah}} imeswaliwa kwenye orodha yako",
+      "cancelHint": "Inaondoka bila kuweka alama yoyote",
+      "checking": "Inaangalia Swala ambayo wakati wake umefika…"
+    }
   },
   "pinLock": {
     "title": "Kufuli ya programu",
@@ -5756,7 +5794,27 @@
     "digitsEntered_one": "Tarakimu {{count}} kati ya {{total}} imewekwa",
     "digitsEntered_other": "Tarakimu {{count}} kati ya {{total}} zimewekwa",
     "wrongPinAttemptsRemaining_one": "PIN si sahihi. Jaribio {{count}} limesalia kabla ya kufungwa.",
-    "wrongPinAttemptsRemaining_other": "PIN si sahihi. Majaribio {{count}} yamesalia kabla ya kufungwa."
+    "wrongPinAttemptsRemaining_other": "PIN si sahihi. Majaribio {{count}} yamesalia kabla ya kufungwa.",
+    "limits": {
+      "title": "Kinachobadilika ukiwasha kufuli ya programu",
+      "intro": "Kufuli ya programu huifanya Munib Tracker kuwa ya faragha. Ikiwa imewashwa:",
+      "pinOnOpen": "Munib Tracker huomba PIN yako unapoifungua.",
+      "hiddenInSwitcher": "Programu hufichwa kwenye kibadilisha programu.",
+      "hiddenInRecentsNoScreenshots": "Programu hufichwa kwenye programu za hivi karibuni, na picha za skrini na kurekodi skrini yake huzuiwa.",
+      "markOpensAppIos": "Kuweka alama ya Swala kutoka kwenye wijeti, Live Activity, kikumbusho cha Swala au kitufe cha “Nimeswali” cha kufuli ya umakini hufungua programu. Baada ya PIN, unathibitisha alama.",
+      "markOpensAppAndroid": "Kuweka alama ya Swala kutoka kwenye wijeti ya skrini ya mwanzo au ya kufuli, arifa inayoendelea, kikumbusho cha Swala, njia ya mkato ya aikoni ya programu au kitufe cha “Nimeswali” cha kufuli ya umakini hufungua programu. Baada ya PIN, unathibitisha alama.",
+      "reminderNeedsDeviceUnlock": "Kitufe cha “Weka alama: nimeswali” kwenye kikumbusho pia kinakuomba ufungue iPhone yako kwanza.",
+      "siriCantMark": "Siri na Shortcuts haziwezi kuweka alama ya Swala. Zinakuomba ufungue programu.",
+      "watchCantMark": "Apple Watch haiwezi kuweka alama ya Swala. Inaonyesha “Fungua programu kwenye simu yako ili kuweka alama”.",
+      "wearCantMark": "Saa za Wear OS haziwezi kuweka alama ya Swala. Zinaonyesha “Fungua programu kwenye simu yako ili kuweka alama”.",
+      "heldUntilUnlock": "Alama ikifika wakati programu imefungwa, inasubiri na kuongezwa baada ya kuweka PIN yako.",
+      "continue": "Endelea",
+      "continueHint": "Inaenda kwenye kuchagua PIN yako",
+      "cancelHint": "Inafunga bila kuwasha kufuli ya programu",
+      "gotIt": "Nimeelewa",
+      "rowTitle": "Kufuli ya programu inabadilisha nini",
+      "rowSubtitle": "Wijeti, vikumbusho, saa na zaidi"
+    }
   },
   "notifications": {
     "adminAnnouncement": "Tangazo"
@@ -5974,7 +6032,12 @@
       "duas": "Dua",
       "janazah": "Janaza",
       "fidyah": "Fidia",
-      "whiteDays": "Siku Nyeupe"
+      "whiteDays": "Siku Nyeupe",
+      "friday": "Ijumaa",
+      "finance": "Fedha za Kiislamu",
+      "zikr": "Dhikri",
+      "duroods": "Swalawat",
+      "zakat": "Zaka"
     },
     "skipHint": "Ruka kadi hii na uone swali lingine.",
     "skipDisabledHint": "Jibu kadi hii ya mwisho ili kuanza mchanganyo mpya.",
@@ -6211,7 +6274,6 @@
       "subtitle": "Soma, ficha kisha onyesha, na rudia unachohifadhi",
       "continue": "Endelea",
       "start": "Anza",
-      "listen": "Sikiliza",
       "manage": "Simamia",
       "rangeTitle": "Wigo",
       "modeTitle": "Hali",
@@ -6223,7 +6285,6 @@
       "captionFailed": "Msikilizaji hakuanza. Bado unaweza kusikiliza.",
       "captionWebUnsupported": "Kivinjari hiki hakiwezi kuendesha msikilizaji.",
       "captionUnsupported": "Msikilizaji hapatikani kwenye kifaa hiki. Kusikiliza bado kunafanya kazi.",
-      "captionManualMode": "Bila msikilizaji, hali hii inaonyesha maandishi ili uyafichue mwenyewe, na haiweki alama kwenye maneno.",
       "downloadListener": "Pakua msikilizaji ({{size}} MB)",
       "reviseTitle_other": "Aya {{count}} za kurudia",
       "reviseTitle_one": "Aya {{count}} ya kurudia",
@@ -6235,7 +6296,10 @@
       "ayahCount_one": "aya {{count}}",
       "ayahCount_other": "aya {{count}}",
       "recentTitle": "Za karibuni",
-      "recentHint": "Huanza sehemu hii tena kwa hali ile ile"
+      "recentHint": "Huanza sehemu hii tena kwa hali ile ile",
+      "downloadRequired": "Mazoezi yanahitaji msikilizaji kwenye kifaa ili kusikia usomaji wako. Pakua mara moja ({{size}} MB) ili kuanza — baada ya hapo hufanya kazi bila mtandao.",
+      "practiceUnsupported": "Kifaa hiki hakiwezi kuendesha msikilizaji, kwa hivyo mazoezi hayapatikani hapa. Bado unaweza kusikiliza kwenye kisomaji cha Qur'an.",
+      "downloadToStart": "Pakua msikilizaji · {{size}} MB"
     },
     "session": {
       "loading": "Aya inapakiwa…",
@@ -6543,9 +6607,9 @@
       "downloading": "Inapakua msikilizaji · {{percent}}%",
       "failed": "Upakuaji haukukamilika",
       "missing": "Fuata sauti yako",
-      "missingSub": "Pakua msikilizaji wa kifaa ({{size}} MB). Bila yeye bado unaweza kusikiliza na kufichua.",
-      "offlineSub": "Unganisha mara moja ili kupakua msikilizaji. Kusikiliza hufanya kazi nje ya mtandao.",
-      "stillListen": "Bado unaweza kusikiliza na kufichua maneno."
+      "missingSub": "Mazoezi yanahitaji msikilizaji kwenye kifaa ({{size}} MB). Pakua mara moja ili kuanza.",
+      "offlineSub": "Unganisha mara moja ili kupakua msikilizaji. Mazoezi yanauhitaji ili kukusikia.",
+      "neededSub": "Mazoezi yanahitaji msikilizaji ili kusikia usomaji wako."
     },
     "picker": {
       "title": "Chagua unachotaka kufanyia mazoezi",
@@ -6580,11 +6644,22 @@
       "moveOn": "Endelea na aya inayofuata",
       "finish": "Maliza na uone muhtasari",
       "headNothingHeard": "Msikilizaji hakusikia neno lolote",
-      "nothingHeardTip": "Soma kwa sauti kubwa kidogo, karibu na maikrofoni, na uanze kwa neno la kwanza."
+      "nothingHeardTip": "Soma kwa sauti kubwa kidogo, karibu na maikrofoni, na uanze kwa neno la kwanza.",
+      "pronTitle": "Matamshi",
+      "pronChecking": "Kinakagua matamshi…",
+      "pronClear": "Hakuna neno lililosikika kurukwa au kutokuwa wazi.",
+      "pronOpen": "Kagua matamshi neno kwa neno"
     },
     "view": {
       "title": "Mwonekano",
       "mushafCoarse": "Alama za maneno kwenye msahafu zinahitaji orodha ya maneno. Unganisha mara moja kuipakua — aya bado zinaonyeshwa."
+    },
+    "gate": {
+      "title": "Pakua msikilizaji ili ufanye mazoezi",
+      "body": "Mazoezi hufuata usomaji wako na kuweka alama kila neno, kwa hivyo yanahitaji msikilizaji kwenye kifaa ({{size}} MB). Pakua mara moja — baada ya hapo hufanya kazi bila mtandao, na sauti yako haiondoki kamwe kwenye kifaa hiki.",
+      "unsupportedTitle": "Mazoezi hayapatikani kwenye kifaa hiki",
+      "unsupportedBody": "Kifaa hiki hakiwezi kuendesha msikilizaji ambao mazoezi yanauhitaji ili kukusikia. Bado unaweza kusikiliza usomaji kwenye kisomaji cha Qur'an.",
+      "openReader": "Fungua kwenye kisomaji"
     }
   },
   "zikrSession": {
@@ -10012,8 +10087,8 @@
       "done": "Nimemaliza"
     },
     "confirm": {
-      "title": "Gusa kuthibitisha Swala yako",
-      "body": "Fungua Munib Tracker kuiwekea alama. Muda wa umakini unaisha ukifanya hivyo."
+      "title": "Orodha yako ya Swala",
+      "body": "Fungua Munib Tracker kuiona. Muda wa kuzingatia unaisha mara Swala yako inapowekwa alama."
     },
     "ongoing": {
       "title": "Umakini wa Swala umewashwa",
@@ -10140,7 +10215,8 @@
         "body": "Anzisha kipindi cha majaribio cha dakika 1 kuona kinachotokea.",
         "start": "Anzisha jaribio la dakika 1",
         "running": "Jaribio linaendelea: fungua mojawapo ya programu ulizochagua.",
-        "callsNote": "Simu na ujumbe bado huingia wakati wa jaribio, na katika kila kipindi cha Swala."
+        "callsNote": "Simu na ujumbe bado huingia wakati wa jaribio, na katika kila kipindi cha Swala.",
+        "failed": "Imeshindwa kuanzisha jaribio. Kagua ruhusa, kisha ujaribu tena."
       },
       "confirmAlert": "Arifa ya “Gusa kuthibitisha”",
       "confirmAlertHint": "Baada ya kugusa “Nimeswali” kwenye ngao, arifa hufungua Munib Tracker kuiwekea alama Swala yako.",
@@ -10178,6 +10254,27 @@
       "family_digest": {
         "title": "Wiki ya familia yako",
         "body": "Swala {{prayed}} kati ya {{possible}} zimerekodiwa wiki hii — mashaAllah."
+      },
+      "circle_removed": {
+        "title": "Umeondolewa kwenye duara",
+        "body": "Wewe si mwanachama tena wa mojawapo ya duara zako.",
+        "bodyNamed": "Umeondolewa kwenye \"{{circle}}\"."
+      },
+      "circle_role_changed": {
+        "title": "Jukumu lako limebadilika",
+        "body": "Jukumu lako katika mojawapo ya duara zako limebadilika.",
+        "bodyNamedRole": "Jukumu lako katika \"{{circle}}\" sasa ni: {{role}}.",
+        "bodyNamed": "Jukumu lako katika \"{{circle}}\" limebadilika."
+      },
+      "circle_ownership_offer": {
+        "title": "Umiliki wa duara umependekezwa",
+        "body": "Umependekezewa umiliki wa mojawapo ya duara zako. Lifungue ili ukubali au ukatae.",
+        "bodyNamed": "Umeombwa kuwa mmiliki wa \"{{circle}}\". Lifungue ili ukubali au ukatae."
+      },
+      "circle_ownership_changed": {
+        "title": "Mmiliki wa duara amebadilika",
+        "body": "Mojawapo ya duara zako lina mmiliki mpya.",
+        "bodyNamed": "\"{{circle}}\" lina mmiliki mpya."
       }
     },
     "common": {
@@ -10294,6 +10391,195 @@
         "server": "Seva imeshindwa kuanzisha kipindi chako sasa hivi. Tafadhali jaribu tena baada ya muda mfupi.",
         "rateLimited": "Majaribio mengi mno kutoka kifaa hiki. Subiri dakika chache, kisha ujaribu tena."
       }
+    },
+    "manage": {
+      "entry": "Simamia duara",
+      "entrySubtitle": "Jina, wanachama na mialiko",
+      "entrySubtitleKhatm": "Jina, wanachama, mialiko na khitma",
+      "loading": "Inapakia duara…",
+      "back": "Rudi",
+      "goneTitle": "Duara hili halipatikani",
+      "goneBody": "Huenda limefutwa, au wewe si mwanachama tena.",
+      "notManagerTitle": "Wasimamizi wa duara pekee ndio wanaweza kubadilisha hili",
+      "notManagerBody": "Muulize mmiliki wa duara ikiwa kuna kitu kinachohitaji kubadilishwa.",
+      "tvTitle": "Simamia duara hili kutoka kwenye simu yako",
+      "tvBody": "Jina, wanachama na mialiko husimamiwa kwenye programu ya simu yako au kwenye wavuti.",
+      "offline": "Uko nje ya mtandao. Mabadiliko kwenye duara hili yanahitaji intaneti.",
+      "rename": {
+        "title": "Jina la duara",
+        "label": "Jina",
+        "hint": "Kila mtu katika duara hili huona jina hili.",
+        "save": "Hifadhi jina",
+        "saveHint": "Hubadilisha jina la duara hili kwa wanachama wote",
+        "saved": "Jina la duara limebadilishwa",
+        "empty": "Weka jina la duara hili.",
+        "tooLong": "Tumia herufi {{max}} au chache zaidi."
+      },
+      "roles": {
+        "owner": "Mmiliki",
+        "admin": "Msimamizi",
+        "parent": "Mzazi",
+        "member": "Mwanachama",
+        "child": "Mtoto"
+      },
+      "members": {
+        "title": "Wanachama",
+        "you": "Wewe",
+        "unnamed": "Mwanachama asiye na jina",
+        "empty": "Bado hakuna mwingine aliyejiunga. Mwalike mtu kutoka skrini ya duara.",
+        "note": {
+          "self": "Ili kuondoka kwenye duara hili, tumia Ondoka kwenye duara katika skrini ya duara.",
+          "owner": "Mmiliki hawezi kuondolewa.",
+          "child": "Msimamie mtoto huyu kutoka kwenye wasifu wake.",
+          "ownerOnlyParent": "Mmiliki pekee ndiye anaweza kumwondoa mzazi.",
+          "ownerOnlyPartner": "Mmiliki pekee ndiye anaweza kumwondoa mtu kwenye duara hili.",
+          "ownerOnlyAdmin": "Mmiliki pekee ndiye anaweza kumwondoa msimamizi au kubadilisha jukumu lake."
+        },
+        "makeRole": {
+          "admin": "Fanya msimamizi",
+          "parent": "Fanya mzazi",
+          "member": "Fanya mwanachama"
+        },
+        "makeRoleHint": "Hubadilisha jukumu la {{name}} katika duara hili",
+        "remove": "Ondoa",
+        "removeHint": "Humwondoa {{name}} kwenye duara hili",
+        "openChild": "Fungua wasifu",
+        "openChildHint": "Hufungua wasifu wa {{name}}",
+        "roleChanged": "Jukumu limebadilishwa",
+        "removed": "Mwanachama ameondolewa",
+        "confirm": {
+          "roleTitle": {
+            "admin": "Umfanye {{name}} msimamizi?",
+            "parent": "Umfanye {{name}} mzazi?",
+            "member": "Umfanye {{name}} mwanachama?"
+          },
+          "removeTitle": "Umwondoe {{name}}?",
+          "removeButton": "Ondoa mwanachama",
+          "role": {
+            "family": {
+              "parent": "Ataona Swala za watoto hawa: {{children}}. Pia ataweza kuongeza na kusimamia watoto na kualika wanachama.",
+              "member": "Hataona tena Swala za watoto. Watoto aliowaongeza watahamia kwa mzazi mwingine, ambaye ana siku 30 kuthibitisha upya ridhaa.",
+              "parentNoChildren": "Bado hakuna watoto katika familia hii. Ataona Swala za kila mtoto atakayeongezwa baadaye, na ataweza kuongeza na kusimamia watoto na kualika wanachama."
+            },
+            "khatm_group": {
+              "admin": "Ataweza kubadilisha jina la kikundi, kugawa sehemu, kualika watu, kuondoa wanachama na kufuta khitma.",
+              "member": "Hatasimamia tena kikundi. Sehemu anazosoma zitabaki kwake."
+            }
+          },
+          "remove": {
+            "family": "Atapoteza mara moja ufikiaji wa familia hii. Hatajulishwa.",
+            "familyParent": "Atapoteza mara moja ufikiaji wa familia hii na Swala za watoto. Watoto aliowaongeza watahamia kwa mzazi mwingine, ambaye ana siku 30 kuthibitisha upya ridhaa.",
+            "partner": "Hataona tena duara hili na kinachoshirikiwa ndani yake. Hatajulishwa.",
+            "khatm_group": "Ataondoka kwenye kikundi mara moja. Sehemu ambazo hakumaliza zitarudi kwenye kikundi ili wengine wazichukue."
+          },
+          "typeName": "Andika jina lake, {{name}}, ili kuthibitisha",
+          "typeFallback": "Mwanachama huyu hana jina katika duara hili. Andika {{word}} ili kuthibitisha",
+          "typeFallbackWord": "mzazi",
+          "typeHint": "Kitufe huwaka maandishi yanapolingana. Herufi kubwa na alama hazijalishi."
+        },
+        "listSeparator": ", "
+      },
+      "invites": {
+        "title": "Mialiko inayosubiri",
+        "subtitle": "Bado haijatumika na haijaisha muda",
+        "loading": "Inapakia mialiko…",
+        "loadError": "Imeshindwa kupakia mialiko inayosubiri.",
+        "emptyTitle": "Hakuna mwaliko unaosubiri",
+        "emptyBody": "Mialiko unayounda huonekana hapa hadi itumike au muda wake uishe.",
+        "role": {
+          "parent": "Mwaliko wa mzazi",
+          "member": "Mwaliko wa mwanachama",
+          "admin": "Mwaliko wa msimamizi"
+        },
+        "uses": "Imetumika {{used}} kati ya {{max}}",
+        "expires": "Inaisha {{when}}",
+        "revoke": "Batilisha",
+        "revokeHint": "Huzima msimbo na kiungo cha mwaliko huu",
+        "confirmTitle": "Ubatilishe mwaliko huu?",
+        "confirmBody": "Msimbo na kiungo chake vitaacha kufanya kazi mara moja. Waliokwisha kujiunga watabaki kwenye duara.",
+        "confirmButton": "Batilisha mwaliko",
+        "revoked": "Mwaliko umebatilishwa"
+      },
+      "khatms": {
+        "title": "Khitma",
+        "loading": "Inapakia khitma…",
+        "loadError": "Imeshindwa kupakia khitma za kikundi hiki.",
+        "emptyTitle": "Bado hakuna khitma",
+        "emptyBody": "Khitma zinazoanzishwa katika kikundi hiki huonekana hapa.",
+        "delete": "Futa",
+        "deleteHint": "Hufuta {{title}} na maendeleo yake yote",
+        "confirmTitle": "Ufute {{title}}?",
+        "confirmBody": "Sehemu zote na maendeleo yote ya khitma hii yanafutwa kwa kila mtu kwenye kikundi. Hili haliwezi kutenduliwa.",
+        "confirmButton": "Futa khitma",
+        "deleted": "Khitma imefutwa"
+      },
+      "error": {
+        "forbidden": "Imeshindwa kufanya mabadiliko haya. Mmiliki wa duara pekee ndiye anaweza kufanya hivi, au jukumu lako katika duara hili limebadilika.",
+        "notFound": "Imeshindwa kufanya mabadiliko haya. Huenda mtu mwingine ameshayabadilisha.",
+        "rejected": "Imeshindwa kufanya mabadiliko haya. Hayaruhusiwi katika duara hili.",
+        "unknown": "Imeshindwa kufanya mabadiliko haya. Jaribu tena."
+      }
+    },
+    "removed": {
+      "title": "Haupo tena kwenye duara hili",
+      "body": "Uliondolewa, au uliliacha kwenye kifaa kingine. Hakuna kinachoshirikiwa nawe kutoka kwake tena.",
+      "back": "Rudi kwenye duara"
+    },
+    "ownership": {
+      "title": "Umiliki",
+      "intro": "Pendekeza umiliki kwa mwanachama mwingine mtu mzima. Hakuna kinachobadilika asipokubali ndani ya siku 7.",
+      "lastOfferExpired": "Pendekezo lako la mwisho liliisha bila jibu.",
+      "noCandidates": "Bado hakuna mwanachama mwingine mtu mzima wa kumkabidhi umiliki.",
+      "transfer": "Hamisha umiliki",
+      "transferHint": "Huonyesha wanachama unaoweza kuwapendekezea umiliki",
+      "pickTitle": "Chagua mmiliki mpya",
+      "choose": "Chagua",
+      "chooseHint": "Humpendekezea {{name}} umiliki",
+      "confirmTitle": "Umpendekezee {{name}} umiliki?",
+      "confirmButton": "Pendekeza umiliki",
+      "offered": "Umiliki umependekezwa",
+      "consequence": {
+        "family": "Akikubali, {{name}} atakuwa mmiliki, akiwa na ufikiaji kamili wa data za watoto: {{children}}. Wewe utakuwa mzazi na hutaweza tena kuwaondoa wazazi au kubadilisha majukumu.",
+        "familyNoChildren": "Akikubali, {{name}} atakuwa mmiliki, akiwa na ufikiaji kamili wa data za kila mtoto atakayeongezwa kwenye familia hii. Wewe utakuwa mzazi na hutaweza tena kuwaondoa wazazi au kubadilisha majukumu.",
+        "khatm_group": "Akikubali, {{name}} atakuwa mmiliki wa kikundi hiki. Wewe utakuwa msimamizi na hutaweza tena kuwaondoa wasimamizi au kubadilisha majukumu.",
+        "partner": "Akikubali, {{name}} atakuwa mmiliki wa duara hili. Wewe utabaki mwanachama na hutaweza tena kumwondoa mtu yeyote."
+      },
+      "pendingTitle": "Inasubiri jibu la {{name}}",
+      "pendingBody": "Umempendekezea umiliki wa duara hili. Hakuna kinachobadilika asipokubali.",
+      "expiresSoon": "Inaisha ndani ya siku moja",
+      "cancel": "Ghairi uhamisho",
+      "cancelHint": "Huondoa pendekezo lako la umiliki",
+      "cancelled": "Uhamisho umeghairiwa",
+      "typeFallbackWord": "mmiliki",
+      "offerTitle": "Umependekezewa umiliki",
+      "offerBody": {
+        "family": "{{name}} anataka uwe mmiliki wa familia hii. Utakuwa na ufikiaji kamili wa data za watoto: {{children}}. {{name}} atakuwa mzazi.",
+        "familyNoChildren": "{{name}} anataka uwe mmiliki wa familia hii. Utakuwa na ufikiaji kamili wa data za kila mtoto atakayeongezwa. {{name}} atakuwa mzazi.",
+        "khatm_group": "{{name}} anataka uwe mmiliki wa kikundi hiki. Utasimamia wasimamizi, wanachama na khitma zake. {{name}} atakuwa msimamizi.",
+        "partner": "{{name}} anataka uwe mmiliki wa duara hili. Utaamua nani abaki ndani yake. {{name}} atabaki mwanachama."
+      },
+      "offerExpired": "Pendekezo hili la umiliki limeisha. Ukitaka kuchukua jukumu, mwombe mmiliki atume jipya.",
+      "accept": "Kubali umiliki",
+      "acceptHint": "Huomba uthibitishe kabla hujawa mmiliki",
+      "decline": "Kataa",
+      "declineHint": "Hukataa pendekezo; hakuna kinachobadilika",
+      "acceptTitle": "Uwe mmiliki wa {{circle}}?",
+      "acceptButton": "Kuwa mmiliki",
+      "accepted": "Sasa wewe ndiye mmiliki",
+      "declined": "Pendekezo limekataliwa",
+      "ownerFallback": "Mmiliki wa sasa",
+      "pendingBlocksLeave": "Haiwezekani sasa. Kwanza ghairi uhamisho wa umiliki unaosubiri, au subiri jibu.",
+      "error": {
+        "notOwner": "Mmiliki pekee ndiye anaweza kufanya hivi. Huenda umiliki umebadilika.",
+        "invalidTarget": "Umiliki unaweza kwenda kwa mwanachama mwingine mtu mzima pekee.",
+        "noPending": "Hakuna tena pendekezo la umiliki linalosubiri.",
+        "notTarget": "Pendekezo hili la umiliki ni la mtu mwingine.",
+        "expired": "Pendekezo hili la umiliki limeisha.",
+        "notPending": "Pendekezo hili limejibiwa au kuondolewa sasa hivi.",
+        "tooMany": "Umetoa mapendekezo mengi mno ya umiliki leo. Jaribu kesho."
+      },
+      "expiresIn_one": "Inaisha baada ya siku {{count}}",
+      "expiresIn_other": "Inaisha baada ya siku {{count}}"
     }
   },
   "circleMembership": {
@@ -11008,7 +11294,12 @@
       "rateLimited": "Majaribio mengi mno. Tafadhali subiri dakika chache.",
       "already": "Kifaa hiki tayari kimeunganishwa na wasifu wa mtoto.",
       "open": "Fungua hali ya watoto",
-      "privacy": "Hakuna barua pepe wala neno la siri linalotumika. Mzazi anaweza kutenganisha kifaa hiki wakati wowote."
+      "privacy": "Hakuna barua pepe wala neno la siri linalotumika. Mzazi anaweza kutenganisha kifaa hiki wakati wowote.",
+      "confirmTitle": "Unganisha kifaa hiki na wasifu wa mtoto?",
+      "confirmBody": "Kifaa hiki kitakuwa kifaa cha mtoto kilichounganishwa na mduara wa familia. Hadi kitenganishwe, programu itafunguka katika hali ya watoto pekee, na Swala zinazowekwa alama hapa zitashirikiwa na familia hiyo.",
+      "confirmSignedIn": "Umeingia kwenye kifaa hiki. Hutaweza kutumia akaunti yako mwenyewe hapa hadi kifaa hiki kitenganishwe.",
+      "confirmTrust": "Endelea tu ikiwa kiungo hiki au msimbo huu wa QR umetoka kwa familia yako mwenyewe.",
+      "confirmCta": "Unganisha kifaa hiki"
     },
     "salahPath": {
       "title": "Njia ya Swala",
@@ -11179,13 +11470,10 @@
   },
   "quranPronunciation": {
     "title": "Kagua matamshi",
-    "intro": "Soma aya iliyo kwenye skrini kwa sauti, kisha gusa Nimemaliza. Kila neno linarudi kama Wazi, Sikiliza tena au Sina uhakika. Kila kitu kinabaki kwenye kifaa chako.",
     "start": "Anza kusoma",
     "again": "Soma tena",
     "done": "Nimemaliza",
     "previous": "Aya iliyotangulia",
-    "listening": "Inasikiliza… soma kwa mwendo wako, kisha gusa Nimemaliza.",
-    "assessing": "Inapitia usomaji wako…",
     "unavailable": "Ukaguzi wa matamshi haupatikani kwenye kifaa hiki.",
     "micDenied": "Maikrofoni imezimwa kwa programu hii. Iwashe katika Mipangilio ili kukagua usomaji wako.",
     "openSettings": "Fungua Mipangilio",
@@ -11206,13 +11494,19 @@
       "notSureNote": "Maneno yaliyowekwa alama Sina uhakika hayakuweza kupimwa upande wowote — hilo si tatizo.",
       "announceListen_one": "Neno {{count}} la kusikiliza tena",
       "announceListen_other": "Maneno {{count}} ya kusikiliza tena",
-      "announceDone": "Usomaji umekaguliwa"
+      "announceDone": "Usomaji umekaguliwa",
+      "headMostly": "Maneno mengi yalisikika kwa shida",
+      "mostlyHint": "Soma aya tena polepole kidogo, mahali patulivu zaidi na karibu na simu. Gusa neno lenye alama ili kumsikia msomaji.",
+      "headPartial": "Ulisimama kwenye neno {{n}} kati ya {{total}}",
+      "partialHint": "Maneno ambayo hukuyafikia yanabaki kijivu. Soma aya nzima ili nayo yakaguliwe."
     },
     "noFit": {
       "too-short": "Hilo lilikuwa fupi mno kufuatilia. Soma aya nzima, kisha gusa Nimemaliza.",
       "different-passage": "Imeshindwa kufuatilia aya hii. Hakikisha ni aya iliyo kwenye skrini, kisha ujaribu tena.",
       "too-many-flags": "Imeshindwa kufuatilia aya hii waziwazi. Jaribu tena mahali penye utulivu zaidi, karibu kidogo na simu.",
-      "no-text": "Aya hii bado haiwezi kukaguliwa na msikilizaji aliyesakinishwa."
+      "no-text": "Aya hii bado haiwezi kukaguliwa na msikilizaji aliyesakinishwa.",
+      "no-speech": "Hakuna kisomo kilichosikika. Hakikisha maikrofoni haijanyamazishwa wala kufunikwa, kisha soma aya kwa sauti.",
+      "not-heard": "Hakuna neno la aya hii lililosikika. Hakikisha ni aya iliyo kwenye skrini, kisha uisome kwa sauti kuanzia neno lake la kwanza."
     },
     "calibrate": {
       "cta": "Soma aya moja ili kurekebisha kwa sauti yako",
@@ -11263,7 +11557,18 @@
       "calibrationSub": "Sahau urekebishaji wa sauti uliohifadhiwa kwenye kifaa hiki.",
       "calibrationResetConfirm": "Uweke upya urekebishaji wa matamshi kwenye kifaa hiki?"
     },
-    "introSkipped": "Soma aya iliyo kwenye skrini kwa sauti, kisha gusa Nimemaliza. Maneno yanayoonekana kurukwa au kutokuwa wazi yanawekewa alama ili uyasikilize tena. Kila kitu kinabaki kwenye kifaa chako."
+    "live": {
+      "intro": "Soma aya kwa sauti. Kila neno linakaguliwa unapolisoma, na ukaguzi unamalizika wenyewe unaposimama mwishoni mwa aya. Kila kitu kinabaki kwenye kifaa chako.",
+      "introSkipped": "Soma aya kwa sauti. Unaposoma, maneno yanayoonekana kurukwa au kutokuwa wazi huwekwa alama, na ukaguzi unamalizika wenyewe unaposimama mwishoni mwa aya. Kila kitu kinabaki kwenye kifaa chako.",
+      "preparing": "Kinaandaa kisikilizaji…",
+      "listening": "Kinasikiliza — soma kwa mwendo wako",
+      "checking": "Kinakagua aya nzima…",
+      "autoDone": "Umefika mwisho — kinakagua aya nzima…",
+      "progress": "Neno {{n}} kati ya {{total}}",
+      "progressA11y": "Maneno yaliyosomwa hadi sasa",
+      "lost": "Maneno ya aya hii bado hayajapatikana. Hakikisha ni aya iliyo kwenye skrini na uanze na neno lake la kwanza.",
+      "doneHint": "Simama mwishoni mwa aya ili kumaliza, au gusa Nimemaliza."
+    }
   },
   "settingsWiring": {
     "section": {
@@ -11921,5 +12226,24 @@
     "paste": "Bandika kiungo cha mwaliko",
     "notNow": "Si sasa",
     "notALink": "Hicho si kiungo cha mwaliko cha Munib Tracker."
+  },
+  "autoQaza": {
+    "setting": {
+      "title": "Ongeza Swala iliyokupita kwenye kadha kiotomatiki",
+      "subtitle": "Wakati wa Swala ukiisha bila kuwekewa alama, inawekwa alama ya imekosekana na kuongezwa kwenye hesabu yako ya kadha, na unapata arifa."
+    },
+    "notice": {
+      "title": "{{prayer}} imeongezwa kwenye kadha",
+      "body": "{{prayer}} haikuwekewa alama kabla ya {{next}}, kwa hiyo imewekwa alama ya imekosekana na kuongezwa kwenye hesabu yako ya kadha. Ikiwa uliiswali, ibadilishe kwenye Kifuatiliaji.",
+      "titleWithWitr": "{{prayer}} na Witri zimeongezwa kwenye kadha",
+      "bodyWithWitr": "{{prayer}} na Witri hazikuwekewa alama kabla ya {{next}}, kwa hiyo zimewekwa alama ya imekosekana na kuongezwa kwenye hesabu yako ya kadha. Ikiwa uliziswali, zibadilishe kwenye Kifuatiliaji."
+    },
+    "rowLabel": "Imeongezwa kwenye kadha kiotomatiki",
+    "witr": {
+      "title": "Jumuisha Witri",
+      "subtitle": "Ongeza pia Witri isiyowekewa alama Alfajiri inapoingia. \"Fuata madhehebu yangu\" hutumia chaguo lako la kadha ya Witri au madhehebu yako (imewashwa kwa Hanafi). Kama hakuna kimoja wapo, utaulizwa.",
+      "askTitle": "Je, kadha ya kiotomatiki ijumuishe Witri?",
+      "askBody": "Witri haikuwekewa alama kabla ya Alfajiri. Madhehebu yako hayajawekwa, kwa hiyo haikuongezwa kwenye kadha. Gusa kuchagua kama kadha ya kiotomatiki ijumuishe Witri."
+    }
   }
 }

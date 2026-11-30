@@ -61,3 +61,42 @@ describe("buildDueQueue (§10)", () => {
     expect(counts).toEqual({ "2026-11-19": 3, "2026-11-20": 4 });
   });
 });
+
+describe("buildDueQueue edge cases", () => {
+  it("skips malformed keys, out-of-range positions and records without a review date", () => {
+    const q = buildDueQueue({
+      records: {
+        nokey: rec("2026-11-01"),
+        "x:1": rec("2026-11-01"),
+        "1:y": rec("2026-11-01"),
+        "0:1": rec("2026-11-01"),
+        "115:1": rec("2026-11-01"),
+        "1:0": rec("2026-11-01"),
+        "1:1": { ...rec("2026-11-01"), nextReviewAt: "" },
+        "1:2": undefined as unknown as MemorizationRecord,
+        "1:4": rec("2026-11-17"),
+      },
+      hifz: { bad: "review", "200:1": "review", "1:6": "review" },
+      includeHifzReview: true,
+      today: TODAY,
+    });
+    expect(q.map((i) => i.key)).toEqual(["1:4", "1:6"]);
+  });
+
+  it("treats a record without lapses as zero and breaks every tie down to the ayah", () => {
+    const { lapses: _drop, ...noLapses } = rec("2026-11-16");
+    const q = buildDueQueue({
+      records: {
+        "2:9": rec("2026-11-16"),
+        "2:3": noLapses as MemorizationRecord,
+        "1:9": rec("2026-11-16"),
+        "1:8": rec("2026-11-16", 1),
+      },
+      hifz: {},
+      includeHifzReview: false,
+      today: TODAY,
+    });
+    expect(q.map((i) => i.key)).toEqual(["1:8", "1:9", "2:3", "2:9"]);
+    expect(q.find((i) => i.key === "2:3")?.lapses).toBe(0);
+  });
+});

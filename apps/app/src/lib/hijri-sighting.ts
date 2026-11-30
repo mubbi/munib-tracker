@@ -220,24 +220,29 @@ function ensureCovers(table: SightingTable, jdn: number): boolean {
     return false;
   }
   // Forward: the last start must exceed jdn so the containing month is bounded.
-  while (table.starts[table.starts.length - 1] <= jdn + 35) {
+  for (;;) {
+    const prev = table.starts.at(-1);
+    if (prev === undefined) return false;
+    if (prev > jdn + 35) break;
     const next = searchConjunction(new Date(table.lastConjunction.getTime() + 20 * DAY_MS));
     if (!next) return false;
     const raw = monthStartForConjunction(table.observer, next.date, table.longitude);
     if (raw === null) return false;
-    const prev = table.starts[table.starts.length - 1];
     const start = clampAfter(prev, raw);
     table.starts.push(start);
     table.labels.push(labelForStart(start));
     table.lastConjunction = next.date;
   }
   // Backward: the first start must be at or before jdn.
-  while (table.starts[0] > jdn) {
+  for (;;) {
+    const first = table.starts[0];
+    if (first === undefined) return false;
+    if (first <= jdn) break;
     const prev = searchConjunction(new Date(table.firstConjunction.getTime() - 45 * DAY_MS));
     if (!prev) return false;
     const raw = monthStartForConjunction(table.observer, prev.date, table.longitude);
     if (raw === null) return false;
-    const start = clampBefore(table.starts[0], raw);
+    const start = clampBefore(first, raw);
     table.starts.unshift(start);
     table.labels.unshift(labelForStart(start));
     table.firstConjunction = prev.date;
@@ -276,10 +281,12 @@ function tableFor(obs: SightingObserver, aroundJdn: number): SightingTable | nul
 function monthIndexOf(table: SightingTable, jdn: number): number {
   let lo = 0;
   let hi = table.starts.length - 1;
-  if (table.starts[0] > jdn) return -1;
+  const first = table.starts[0];
+  if (first === undefined || first > jdn) return -1;
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1;
-    if (table.starts[mid] <= jdn) lo = mid;
+    const start = table.starts[mid];
+    if (start !== undefined && start <= jdn) lo = mid;
     else hi = mid - 1;
   }
   return lo;
@@ -291,8 +298,10 @@ export function sightingHijriFromJDN(obs: SightingObserver, jdn: number): HijriD
   if (!table) return null;
   const index = monthIndexOf(table, jdn);
   if (index < 0 || index >= table.starts.length - 1) return null;
-  const { year, month } = table.labels[index];
-  return { year, month, day: jdn - table.starts[index] + 1 };
+  const label = table.labels[index];
+  const start = table.starts[index];
+  if (label === undefined || start === undefined) return null;
+  return { year: label.year, month: label.month, day: jdn - start + 1 };
 }
 
 /** Civil JDN of a sighting-based Hijri date, or `null` when unsupported. */
@@ -308,9 +317,10 @@ export function sightingJDNFromHijri(
   if (!table) return null;
   // The sighted start is within ±3 days of the Umm al-Qura start; scan the
   // covered window for the matching label.
-  for (let i = 0; i < table.labels.length; i += 1) {
-    if (table.labels[i].year === year && table.labels[i].month === month) {
-      return table.starts[i] + day - 1;
+  for (const [i, label] of table.labels.entries()) {
+    if (label.year === year && label.month === month) {
+      const start = table.starts[i];
+      return start === undefined ? null : start + day - 1;
     }
   }
   return null;
@@ -327,7 +337,10 @@ export function sightingMonthLength(
   const index = monthIndexOf(cache, startJdn);
   if (index < 0) return null;
   if (index + 1 >= cache.starts.length && !ensureCovers(cache, startJdn + 35)) return null;
-  return cache.starts[index + 1] - cache.starts[index];
+  const start = cache.starts[index];
+  const next = cache.starts[index + 1];
+  if (start === undefined || next === undefined) return null;
+  return next - start;
 }
 
 /** Test-only: drops the cached per-observer table. */

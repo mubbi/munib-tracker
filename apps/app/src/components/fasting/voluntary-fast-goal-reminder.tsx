@@ -1,4 +1,4 @@
-import { getLocalDateString, matchesEnabledKinds } from "@munib-tracker/shared/utils";
+import { matchesEnabledKinds } from "@munib-tracker/shared/utils";
 import type { Href } from "expo-router";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
@@ -9,7 +9,8 @@ import {
   GoalReminderBanner,
   type GoalReminderModel,
 } from "@/components/tracker/goal-reminder-banner";
-import { useHijriAdjustment } from "@/hooks/use-hijri-adjustment";
+import { useHijriRead } from "@/hooks/use-hijri-adjustment";
+import { useToday } from "@/hooks/use-today";
 import {
   classifyDate,
   fastingCalendarContext,
@@ -35,16 +36,17 @@ export function useVoluntaryFastGoalReminder(): GoalReminderModel | null {
   const router = useRouter();
   const { t } = useTranslation();
   const prefs = usePreferences();
-  const hijriAdjustment = useHijriAdjustment();
+  const readHijri = useHijriRead();
   useEnsureVoluntaryFastingLoaded();
   const entries = useVoluntaryFastingEntries();
-  const today = getLocalDateString();
+  const today = useToday();
   const todayEntry = useVoluntaryFastEntry(today);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: hijriAdjustment changes hijri.ts output.
+  // D14: the reader re-keys on a Hijri correction / new sighting observer, so the
+  // context (and the day classifications built from it) are recomputed.
   const ctx = useMemo(
-    () => fastingCalendarContext(prefs, entries),
-    [prefs, entries, hijriAdjustment],
+    () => readHijri(() => fastingCalendarContext(prefs, entries)),
+    [readHijri, prefs, entries],
   );
   const day = useMemo(() => classifyDate(today, ctx), [today, ctx]);
 

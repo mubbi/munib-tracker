@@ -6,6 +6,7 @@ import { computeLocationPrayerTimes, type StoredLocation } from "@/lib/location"
 import type { BuildRemindersOptions, BuiltReminder } from "@/lib/notifications/build-reminders";
 import { priorityForKind } from "@/lib/notifications/reminder-budget";
 import { isPastFireTime, wallClockOnDay } from "@/lib/notifications/reminder-clock";
+import { isValidPrayerTime } from "@/lib/prayer-times";
 import { prayerDayAnchor, shiftPrayerDay } from "@/lib/time";
 import { isWhiteDay, whiteDaysChecklistHref } from "@/lib/white-days";
 
@@ -110,6 +111,9 @@ export function pushAcceptanceHourReminders(
   for (const day of upcomingDays(now, location, 8)) {
     if (day.getDay() !== FRIDAY) continue;
     const times = computeLocationPrayerTimes(location, day);
+    // The hour is the end of Asr's time before Maghrib: with no Asr or no Maghrib
+    // that day (polar day / night) there is no window — never an Asr-only nudge.
+    if (!isValidPrayerTime(times.asr) || !isValidPrayerTime(times.maghrib)) continue;
     const dayKey = getLocalDateString(day);
     const slots = [
       { kind: "asr", fireAt: times.asr },

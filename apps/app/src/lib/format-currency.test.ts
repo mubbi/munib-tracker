@@ -150,3 +150,44 @@ describe("currencyPickerLabel", () => {
     expect(currencyPickerLabel("NOPE")).toBe("NOPE");
   });
 });
+
+describe("format-currency defaults and edge inputs", () => {
+  it("uses the comma_dot style by default", () => {
+    expect(formatAmount(1234.5)).toBe("1,234.50");
+    expect(parseNumberInput("1,234.5")).toBe(1234.5);
+    expect(formatNumberInput("1234.56789")).toBe("1,234.5678");
+  });
+
+  it("strips every space when parsing a space-grouped style", () => {
+    expect(parseNumberInput("22 000 500.25", "space_dot")).toBe(22000500.25);
+    expect(parseNumberInput("1 000,5", "space_comma")).toBe(1000.5);
+  });
+
+  it("returns 0 when the cleaned input is not a finite number", () => {
+    expect(parseNumberInput("--", "comma_dot")).toBe(0);
+  });
+
+  it("groups typed space-style input with non-breaking spaces", () => {
+    expect(formatNumberInput("22 000", 4, "space_dot")).toBe("22 000");
+    expect(formatNumberInput("1 234,5", 4, "space_comma")).toBe("1 234,5");
+  });
+
+  it("returns an empty string when nothing numeric was typed", () => {
+    expect(formatNumberInput("abc", 4, "comma_dot")).toBe("");
+  });
+
+  it("pads a leading decimal with a zero integer part", () => {
+    expect(formatNumberInput(".5", 4, "comma_dot")).toBe("0.5");
+    expect(formatNumberInput(".", 4, "comma_dot")).toBe("0.");
+    expect(formatNumberInput("007", 4, "comma_dot")).toBe("7");
+  });
+
+  it("keeps an empty integer part for a doubled separator with no digits", () => {
+    expect(formatNumberInput("..", 4, "comma_dot")).toBe(".");
+  });
+
+  it("re-emits a zero amount in the target style", () => {
+    expect(reformatNumberString("0,00", "dot_comma", "comma_dot")).toBe("0");
+    expect(reformatNumberString("abc", "comma_dot", "dot_comma")).toBe("");
+  });
+});

@@ -55,3 +55,24 @@ describe("salah how-to-pray audio", () => {
     expect(takbir?.clipEnd).toBeGreaterThan(takbir?.clipStart ?? 0);
   });
 });
+
+describe("how-to-pray track ids", () => {
+  it.each([
+    [undefined, null],
+    ["", null],
+    ["quran:1:1", null],
+    ["how-to-pray:step", null],
+    ["how-to-pray:7:1", 7],
+  ])("howToPrayStepIndexFromId(%p) → %p", (id, expected) => {
+    expect(howToPrayStepIndexFromId(id)).toBe(expected);
+  });
+
+  it("recognises only how-to-pray ids", () => {
+    expect(isHowToPrayTrack(undefined)).toBe(false);
+    expect(isHowToPrayTrack("salah-phrase:takbir:0")).toBe(false);
+  });
+
+  it("has no audio for a phrase id it doesn't know", () => {
+    expect(salahGuidePhraseAudio("not-a-phrase", RECITER)).toBeNull();
+  });
+});

@@ -1,4 +1,3 @@
-import { buildAppUrl } from "@/lib/app-links";
 import type { WidgetSnapshot } from "@/lib/appSurfaces/widgets/types";
 import {
   actionForPhase,
@@ -153,9 +152,4 @@ export function buildLiveActivityState(
     markedProgressLabel: canMark ? marked.label : "",
     markedProgressPercent: canMark ? marked.percent : 0,
   };
-}
-
-/** @deprecated Prefer buildAppUrl — kept for call sites that imported via state. */
-export function liveActivityDeepLink(path: string): string {
-  return buildAppUrl(path);
 }

@@ -2,7 +2,7 @@ import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ListenerStatusStrip } from "@/components/quran/listener-status-strip";
 import { PracticePassagePicker } from "@/components/quran/practice-passage-picker";
@@ -22,12 +22,13 @@ import { Stagger } from "@/components/ui/stagger";
 import { engineDownloadMb } from "@/constants/recitation-models";
 import { BorderWidth, Radius, Spacing, withAlpha } from "@/constants/theme";
 import { useIsOnline } from "@/hooks/use-is-online";
+import { useListenerDownload } from "@/hooks/use-listener-download";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isPracticeAvailable } from "@/lib/quran-companion/availability";
 import { todaysSitting } from "@/lib/quran-companion/due-queue";
-import { isListenerUsable } from "@/lib/quran-companion/model/download-job";
-import { clampPassage, modeNeedsListener, passageForPreset } from "@/lib/quran-companion/passage";
+import { downloadPercent, isListenerUsable } from "@/lib/quran-companion/model/download-job";
+import { clampPassage, passageForPreset } from "@/lib/quran-companion/passage";
 import type { Passage, PracticeMode, PracticeView, RangePreset } from "@/lib/quran-companion/types";
 import { getSurahByNumber } from "@/lib/quran-meta";
 import { isPronunciationCheckPlatformAvailable } from "@/lib/quran-pronunciation/availability";
@@ -41,11 +42,7 @@ import {
   useCompanionPrefsReady,
   useEnsureCompanionPrefsLoaded,
 } from "@/stores/quran-companion-prefs-store";
-import {
-  quranListenerStore,
-  useEnsureListenerLoaded,
-  useListenerState,
-} from "@/stores/quran-listener-store";
+import { useEnsureListenerLoaded, useListenerState } from "@/stores/quran-listener-store";
 import { useDueQueue, useEnsureMemorizationLoaded } from "@/stores/quran-memorization-store";
 import {
   quranPracticeStore,
@@ -101,7 +98,8 @@ function SectionLabel({ icon, label, first }: { icon: Icon; label: string; first
 /**
  * Practice hub (§9.1). Read top to bottom: what the listener can do, what you
  * will practise (tap to change surah/ayah), how, then one primary Start. Revise
- * appears only when ayahs are due. Listening always works before any download.
+ * appears only when ayahs are due. Practice needs the on-device listener: until
+ * it is installed the primary action downloads it and nothing can be started.
  */
 export default function PracticeHubScreen() {
   const router = useRouter();
@@ -127,7 +125,6 @@ export default function PracticeHubScreen() {
   const lastRead = useLastRead();
   const quranPrefs = useQuranPrefs();
   const queue = useDueQueue();
-  const [cellularConfirm, setCellularConfirm] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   /** A start ayah chosen in the picker; overrides the continue position. */
   const [picked, setPicked] = useState<Passage | null>(null);
@@ -218,8 +215,9 @@ export default function PracticeHubScreen() {
 
   const usable = isListenerUsable(listener);
   const unsupported = listener.status === "unsupported";
+  const downloading = listener.status === "downloading" || listener.status === "verifying";
   const sizeMb = engineDownloadMb(prefs.engineChoice);
-  const manualOnly = !usable && modeNeedsListener(prefs.defaultMode);
+  const download = useListenerDownload(prefs.engineChoice, prefs.wifiOnlyDownload);
   const sitting = todaysSitting(queue, prefs.dailyRevisionLimit);
   const surahMeta = getSurahByNumber(passage?.surah ?? start.surah);
   const surahName = surahMeta?.nameTransliteration ?? String(passage?.surah ?? start.surah);
@@ -246,12 +244,12 @@ export default function PracticeHubScreen() {
       },
     });
   const startSession = () => {
-    if (passage) openSession(passage, prefs.defaultMode);
+    if (passage && usable) openSession(passage, prefs.defaultMode);
   };
 
   const startRevision = () => {
     const first = sitting.items[0];
-    if (!first) return;
+    if (!first || !usable) return;
     quranPracticeStore
       .getState()
       .startSitting({ items: sitting.items, index: 0, remaining: sitting.remaining });
@@ -265,13 +263,6 @@ export default function PracticeHubScreen() {
         source: "revision",
       },
     });
-  };
-
-  const requestDownload = async (allowCellular = false) => {
-    const result = await quranListenerStore
-      .getState()
-      .download(prefs.engineChoice, { wifiOnly: prefs.wifiOnlyDownload, allowCellular });
-    if (result === "needs-cellular-confirm") setCellularConfirm(true);
   };
 
   const chooseRange = (id: RangeChoice) => {
@@ -297,8 +288,8 @@ export default function PracticeHubScreen() {
       listener={listener}
       online={online}
       sizeMb={sizeMb}
-      onDownload={() => void requestDownload()}
-      onCancel={() => quranListenerStore.getState().cancel()}
+      onDownload={() => void download.request()}
+      onCancel={download.cancel}
     />
   );
   const reviseCard =
@@ -328,6 +319,7 @@ export default function PracticeHubScreen() {
             icon={{ ios: "play.fill", android: "play_arrow", web: "play_arrow" }}
             variant="secondary"
             onPress={startRevision}
+            disabled={!usable}
             style={styles.flex}
           />
           <Button
@@ -446,7 +438,7 @@ export default function PracticeHubScreen() {
         accessibilityLabel={t("quranCompanion.view.title")}
       />
 
-      {manualOnly && !unsupported ? (
+      {usable ? null : (
         <View
           style={[
             styles.note,
@@ -455,6 +447,7 @@ export default function PracticeHubScreen() {
               borderColor: tokens.status.warning.border,
             },
           ]}
+          accessibilityRole="alert"
         >
           <SymbolView
             name={{ ios: "exclamationmark.triangle", android: "warning", web: "warning" }}
@@ -463,23 +456,38 @@ export default function PracticeHubScreen() {
             style={styles.calloutIcon}
           />
           <ThemedText type="caption" style={[styles.flex, { color: tokens.status.warning.text }]}>
-            {t("quranCompanion.hub.captionManualMode")}
+            {unsupported
+              ? t("quranCompanion.hub.practiceUnsupported")
+              : t("quranCompanion.hub.downloadRequired", { size: sizeMb })}
           </ThemedText>
         </View>
-      ) : null}
+      )}
 
-      <Button
-        label={
-          unsupported && Platform.OS === "web"
-            ? t("quranCompanion.hub.listen")
-            : t("quranCompanion.hub.startPassage", { passage: passageLabel })
-        }
-        onPress={startSession}
-        disabled={!passage}
-        fullWidth
-        icon={{ ios: "play.fill", android: "play_arrow", web: "play_arrow" }}
-        style={styles.startButton}
-      />
+      {usable || unsupported ? (
+        <Button
+          label={t("quranCompanion.hub.startPassage", { passage: passageLabel })}
+          onPress={startSession}
+          disabled={!passage || !usable}
+          fullWidth
+          icon={{ ios: "play.fill", android: "play_arrow", web: "play_arrow" }}
+          style={styles.startButton}
+        />
+      ) : (
+        <Button
+          label={
+            downloading
+              ? t("quranCompanion.listenerStatus.downloading", {
+                  percent: downloadPercent(listener),
+                })
+              : t("quranCompanion.hub.downloadToStart", { size: sizeMb })
+          }
+          onPress={() => void download.request()}
+          disabled={downloading || !online}
+          fullWidth
+          icon={{ ios: "arrow.down.circle", android: "download", web: "download" }}
+          style={styles.startButton}
+        />
+      )}
       {passage && isPronunciationCheckPlatformAvailable() ? (
         <Button
           label={t("quranPronunciation.entry.hub")}
@@ -524,6 +532,7 @@ export default function PracticeHubScreen() {
                 accessibilityLabel={`${label}, ${modeLabel}`}
                 accessibilityHint={t("quranCompanion.hub.recentHint")}
                 onPress={() => openSession(r.passage, r.mode)}
+                disabled={!usable}
                 style={[styles.recentRow, { backgroundColor: colors.muted }]}
               >
                 <View style={[styles.recentIcon, { backgroundColor: tokens.accentSoft }]}>
@@ -613,15 +622,12 @@ export default function PracticeHubScreen() {
       />
 
       <ConfirmDialog
-        visible={cellularConfirm}
+        visible={download.cellularConfirm}
         title={t("quranCompanion.listener.cellularTitle")}
         message={t("quranCompanion.listener.cellularBody", { size: sizeMb })}
         confirmLabel={t("quranCompanion.listener.useMobileData")}
-        onConfirm={() => {
-          setCellularConfirm(false);
-          void requestDownload(true);
-        }}
-        onClose={() => setCellularConfirm(false)}
+        onConfirm={download.confirmCellular}
+        onClose={download.dismissCellular}
       />
     </ScreenLayout>
   );

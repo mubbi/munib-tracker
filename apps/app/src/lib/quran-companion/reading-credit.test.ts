@@ -295,3 +295,46 @@ describe("khatm conversion", () => {
     ).toBe(1);
   });
 });
+
+describe("reading credit edge cases", () => {
+  it("ignores empty word slots and words from another surah", () => {
+    const summary = buildPracticeSummary({
+      pronunciation: {
+        words: [
+          null as never,
+          { surah: 2, ayah: 1, word: 0, state: "clear" },
+          { surah: 1, ayah: 4, word: 0, state: "clear" },
+        ],
+      },
+    });
+    expect(creditablePronunciationAyahs(summary)).toEqual([4]);
+  });
+
+  it("has no global position past the last ayah of the mushaf", () => {
+    expect(globalAyah(114, 6)).toBe(6236);
+    expect(globalAyah(114, 7)).toBeNull();
+  });
+
+  it("drops logged ayahs that have no global position", () => {
+    const row = buildPracticeSummary({ id: "a", surah: 114, endedAt: ENDED, loggedAyahs: [6, 99] });
+    expect([...loggedAyahsOn(history([row]), DAY)]).toEqual([6236]);
+  });
+
+  it("treats a missing duration as zero seconds", () => {
+    const plan = planReadingCredit({
+      summary: buildPracticeSummary({
+        id: "s-x",
+        endedAt: ENDED,
+        durationMs: undefined as never,
+        heardAyahs: [1],
+      }),
+      history: history(),
+      enabled: true,
+    });
+    expect(plan).toMatchObject({ ayahs: [1], seconds: 0 });
+  });
+
+  it("ignores fresh ayahs that fall on no mushaf page", () => {
+    expect(pagesCompleted([0, 99_999], new Set([0, 99_999]))).toBe(0);
+  });
+});

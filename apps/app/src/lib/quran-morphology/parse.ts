@@ -48,17 +48,24 @@ type ParsedRow = {
 export function parseMorphologyRow(line: string): ParsedRow | null {
   if (line?.charCodeAt(0) !== 40 /* ( */) return null;
   const clean = line.endsWith("\r") ? line.slice(0, -1) : line;
-  const parts = clean.split("\t");
-  if (parts.length < 4) return null;
-  const match = LOCATION.exec(parts[0]);
+  const [location, form, tag, featureText] = clean.split("\t");
+  if (
+    location === undefined ||
+    form === undefined ||
+    tag === undefined ||
+    featureText === undefined
+  ) {
+    return null;
+  }
+  const match = LOCATION.exec(location);
   if (!match) return null;
   return {
     surah: Number(match[1]),
     ayah: Number(match[2]),
     word: Number(match[3]),
-    form: parts[1],
-    tag: parts[2],
-    features: parts[3].split("|"),
+    form,
+    tag,
+    features: featureText.split("|"),
   };
 }
 

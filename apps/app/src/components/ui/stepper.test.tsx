@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
+import { useState } from "react";
 import type { TestInstance } from "test-renderer";
 
 import { Stepper } from "@/components/ui/stepper";
@@ -193,5 +194,64 @@ describe("Stepper on TV", () => {
     expect(decrease().props.accessibilityState).toEqual({ disabled: true });
     expect(hostStyle(decrease()).opacity).toBe(Opacity.disabled);
     expect(queryHostsByRole("adjustable")).toHaveLength(0);
+  });
+});
+
+/** A stepper that owns its value, so a press moves it to (or off) a bound. */
+function Controlled({ initial }: { initial: number }) {
+  const [value, setValue] = useState(initial);
+  return <Stepper value={value} label="Fajr" min={0} max={2} onChange={setValue} />;
+}
+
+describe("Stepper on web: keyboard focus at a bound", () => {
+  usePlatform({ OS: "web" });
+
+  /** Replaces `focus()` on the native view instance the button's ref points at. */
+  const spyFocus = (host: TestInstance) => {
+    let fiber = host.unstable_fiber;
+    while (fiber && typeof fiber.stateNode?.focus !== "function") fiber = fiber.return;
+    if (!fiber) throw new Error("no focusable instance");
+    const focus = jest.fn();
+    (fiber.stateNode as { focus: () => void }).focus = focus;
+    return focus;
+  };
+
+  it("moves focus to + when − reaches the minimum", async () => {
+    await renderWithTheme(<Controlled initial={1} />);
+    const focusInc = spyFocus(increase());
+    const focusDec = spyFocus(decrease());
+
+    await fireEvent.press(decrease());
+
+    expect(screen.getByText("0")).toBeTruthy();
+    expect(focusInc).toHaveBeenCalledTimes(1);
+    expect(focusDec).not.toHaveBeenCalled();
+  });
+
+  it("moves focus to − when + reaches the maximum", async () => {
+    await renderWithTheme(<Controlled initial={1} />);
+    const focusInc = spyFocus(increase());
+    const focusDec = spyFocus(decrease());
+
+    await fireEvent.press(increase());
+
+    expect(screen.getByText("2")).toBeTruthy();
+    expect(focusDec).toHaveBeenCalledTimes(1);
+    expect(focusInc).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["− leaves the maximum", 2, decrease, "1"],
+    ["+ leaves the minimum", 0, increase, "1"],
+  ] as const)("keeps focus where it is when %s", async (_label, initial, button, shown) => {
+    await renderWithTheme(<Controlled initial={initial} />);
+    const focusInc = spyFocus(increase());
+    const focusDec = spyFocus(decrease());
+
+    await fireEvent.press(button());
+
+    expect(screen.getByText(shown)).toBeTruthy();
+    expect(focusInc).not.toHaveBeenCalled();
+    expect(focusDec).not.toHaveBeenCalled();
   });
 });

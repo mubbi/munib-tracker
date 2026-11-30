@@ -23,6 +23,7 @@ import { preferencesStore } from "@/stores/preferences-store";
  * ru). Other locales fall back to English at display time.
  */
 
+/** `@1` = the maintained v1 branch (no tags upstream); see {@link isRemoteHadithEdition}. */
 const HADITH_CDN = "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions";
 const SOURCE_PROVIDER = "fawazahmed0/hadith-api";
 
@@ -84,19 +85,51 @@ async function fetchEdition(
   },
 ): Promise<RemoteEdition> {
   const url = `${HADITH_CDN}/${name}.min.json`;
-  return fetchStaticJson<RemoteEdition>(url, {
-    contentKind: "hadith_collection",
-    contentKey: `hadith_collection:${context.collectionId}:${context.translationLocale}:${name}`,
-    sourceProvider: SOURCE_PROVIDER,
-    contentMeta: {
-      collectionId: context.collectionId,
-      contentId: context.collectionId,
-      sourceSlug: name,
-      translationLocale: context.translationLocale,
-      editionSlugs: context.editionSlugs,
-      decisionId: "D6",
+  return fetchStaticJson<RemoteEdition>(
+    url,
+    {
+      contentKind: "hadith_collection",
+      contentKey: `hadith_collection:${context.collectionId}:${context.translationLocale}:${name}`,
+      sourceProvider: SOURCE_PROVIDER,
+      contentMeta: {
+        collectionId: context.collectionId,
+        contentId: context.collectionId,
+        sourceSlug: name,
+        translationLocale: context.translationLocale,
+        editionSlugs: context.editionSlugs,
+        decisionId: "D6",
+      },
     },
-  });
+    // A whole collection is several MB (Bengali Bukhari ~15 MB): a longer
+    // per-attempt budget than a single surah, same default size cap.
+    { validate: isRemoteHadithEdition, timeoutMs: HADITH_EDITION_TIMEOUT_MS },
+  );
+}
+
+const HADITH_EDITION_TIMEOUT_MS = 120_000;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Structural check for a fawazahmed0 hadith edition before it is cached
+ * (`fetchStaticJson` `validate`): `hadiths` must be `{ hadithnumber: number,
+ * text?: string }` rows and `metadata`, when present, an object. The CDN ref
+ * stays on the maintained `@1` branch (no tags upstream), so this and the size
+ * cap are what keep a malformed file out of the offline cache.
+ */
+export function isRemoteHadithEdition(data: unknown): boolean {
+  if (!isRecord(data) || !Array.isArray(data.hadiths)) return false;
+  if (data.metadata !== undefined && !isRecord(data.metadata)) return false;
+  return data.hadiths.every(
+    (row) =>
+      isRecord(row) &&
+      typeof row.hadithnumber === "number" &&
+      Number.isFinite(row.hadithnumber) &&
+      (row.text === undefined || row.text === null || typeof row.text === "string") &&
+      (row.grades === undefined || Array.isArray(row.grades)),
+  );
 }
 
 function cacheKeyFor(collectionId: string, translationLocale: string): string {
@@ -142,13 +175,11 @@ export async function fetchRemoteCollection(id: string): Promise<HadithCollectio
   const editionSlugs = [`eng-${id}`, `ara-${id}`, ...(localeEdition ? [localeEdition] : [])];
   const editionContext = { collectionId: id, translationLocale, editionSlugs };
 
-  const fetches: Promise<RemoteEdition>[] = [
+  const [english, arabic, localized] = await Promise.all([
     fetchEdition(`eng-${id}`, editionContext),
     fetchEdition(`ara-${id}`, editionContext),
-  ];
-  if (localeEdition) fetches.push(fetchEdition(localeEdition, editionContext));
-
-  const [english, arabic, localized] = await Promise.all(fetches);
+    localeEdition ? fetchEdition(localeEdition, editionContext) : null,
+  ]);
   const arabicByNumber = new Map(arabic.hadiths.map((h) => [h.hadithnumber, h.text]));
   const localizedByNumber = localized
     ? new Map(localized.hadiths.map((h) => [h.hadithnumber, h.text]))

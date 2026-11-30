@@ -402,7 +402,14 @@ function getHadithFuse(): Fuse<FuseDoc<HadithItem>> {
 }
 
 /** Fuse doc plus `haystack`: every field, normalized and joined (not a Fuse key). */
-type HadithSearchDoc = FuseDoc<HadithItem>;
+type HadithSearchDoc = FuseDoc<HadithItem> & { haystack: string };
+
+/**
+ * Shortest query (tokens joined) that may fall through to the typo-tolerant Fuse
+ * pass. Shorter input is mid-word typing: a Bitap scan over thousands of long
+ * hadith would cost far more than the noise it could match.
+ */
+const HADITH_FUZZY_MIN_QUERY_LENGTH = 3;
 
 /**
  * In-collection hadith search for bundled highlights and downloaded full books.
@@ -418,13 +425,14 @@ type HadithSearchDoc = FuseDoc<HadithItem>;
 export function createHadithSearch(items: HadithItem[]): FuzzyIndex<HadithItem> {
   const fields = hadithFields(currentTranslationLocale());
   // One pre-normalized haystack per item, in field order, for the fast path.
-  const docs: HadithSearchDoc[] = toFuseDocs(items, fields);
-  for (const doc of docs) {
-    doc.haystack = fields
-      .map((field) => doc[field.key])
-      .filter(Boolean)
-      .join(" ");
-  }
+  const docs: HadithSearchDoc[] = toFuseDocs(items, fields).map((doc) =>
+    Object.assign(doc, {
+      haystack: fields
+        .map((field) => doc[field.key])
+        .filter(Boolean)
+        .join(" "),
+    }),
+  );
 
   let fuse: Fuse<HadithSearchDoc> | null = null;
   const getFuse = (): Fuse<HadithSearchDoc> => {
@@ -459,6 +467,7 @@ export function createHadithSearch(items: HadithItem[]): FuzzyIndex<HadithItem> 
 
       // Typo-tolerant fallback (e.g. "mesenger" → "messenger").
       const pattern = tokens.join(" ");
+      if (pattern.length < HADITH_FUZZY_MIN_QUERY_LENGTH) return fast;
       const matches = getFuse().search(pattern, limit ? { limit } : undefined);
       return matches.map((match) => match.item.item);
     },
@@ -470,7 +479,9 @@ export function createHadithSearch(items: HadithItem[]): FuzzyIndex<HadithItem> 
         if (tokens.every((token) => doc.haystack.includes(token))) n += 1;
       }
       if (n > 0) return n;
-      return getFuse().search(tokens.join(" ")).length;
+      const pattern = tokens.join(" ");
+      if (pattern.length < HADITH_FUZZY_MIN_QUERY_LENGTH) return 0;
+      return getFuse().search(pattern).length;
     },
   };
 }

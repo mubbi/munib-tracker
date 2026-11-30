@@ -5,6 +5,7 @@ import { handleExternalCommand } from "@/lib/external-commands";
 import {
   nativeActivateWatchSession,
   nativeDrainCommands,
+  nativeEnqueueCommand,
   subscribeNativeCommands,
 } from "@/lib/external-commands/native-bridge";
 import type { ExternalCommand } from "@/lib/external-commands/types";
@@ -15,7 +16,11 @@ import { mockRouter, resetExpoRouterMock } from "@/test-support/mocks/expo-route
 import { mockToast } from "@/test-support/mocks/toast-provider";
 import { setPlatform } from "@/test-support/platform";
 
-import { useExternalCommandProcessor } from "./use-external-command-processor";
+import {
+  isRefusedWhileAppLocked,
+  shouldHoldExternalCommands,
+  useExternalCommandProcessor,
+} from "./use-external-command-processor";
 
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
 jest.mock(
@@ -23,16 +28,25 @@ jest.mock(
   () => require("@/test-support/mocks/toast-provider").toastProviderMock,
 );
 jest.mock("@/features/pin-lock", () => ({
-  usePinLock: () => ({ deferActionsUntilPinUnlock: mockPinLocked.current }),
+  usePinLock: () => ({
+    deferActionsUntilPinUnlock: mockPinLocked.current,
+    isReady: true,
+    isPinEnabled: mockAppLockOn.current,
+    hasStoredPin: mockAppLockOn.current,
+  }),
 }));
 jest.mock("@/lib/external-commands", () => ({ handleExternalCommand: jest.fn() }));
 jest.mock("@/lib/external-commands/native-bridge", () => ({
+  isExternalCommandsSupported: jest.fn(() => true),
   nativeActivateWatchSession: jest.fn(async () => undefined),
   nativeDrainCommands: jest.fn(async () => []),
+  nativeEnqueueCommand: jest.fn(async () => undefined),
   subscribeNativeCommands: jest.fn(() => mockUnsubscribe),
 }));
 
 const mockPinLocked = { current: false };
+/** App Lock (enabled + stored PIN). Off by default: every older test is the "App Lock off" path. */
+const mockAppLockOn = { current: false };
 const mockUnsubscribe = jest.fn();
 
 const handleMock = handleExternalCommand as jest.Mock;
@@ -61,6 +75,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   resetExpoRouterMock();
   mockPinLocked.current = false;
+  mockAppLockOn.current = false;
 });
 
 afterEach(() => {
@@ -105,6 +120,7 @@ describe("useExternalCommandProcessor", () => {
     [{ ok: false, reason: "excused" }, "info", "externalCommands.excused"],
     [{ ok: false, reason: "already_done" }, "info", "externalCommands.allDone"],
     [{ ok: false, reason: "locked" }, "info", "externalCommands.locked"],
+    [{ ok: false, reason: "not_started" }, "info", "widgets.watch.notYet"],
     [{ ok: false, reason: "no_prayer" }, "info", "externalCommands.failed"],
   ] as const)("toasts the result %j", async (result, kind, key) => {
     handleMock.mockResolvedValueOnce(result);
@@ -137,6 +153,74 @@ describe("useExternalCommandProcessor", () => {
     } finally {
       trackerStore.setState(original);
     }
+  });
+
+  it("Undo reverts the day the handler marked — last night's Isha after midnight (MOB-Q-1)", async () => {
+    const { trackerStore } =
+      require("@/stores/tracker-store") as typeof import("@/stores/tracker-store");
+    const setPrayerStatus = jest.fn(async () => undefined);
+    const setPrayerStatusOnDate = jest.fn(async () => undefined);
+    const original = trackerStore.getState();
+    // Today's Isha is still ahead; the handler reports yesterday's previous status.
+    trackerStore.setState({
+      isReady: true,
+      prayerStatus: { isha: "completed" },
+      setPrayerStatus,
+      setPrayerStatusOnDate,
+    } as never);
+    try {
+      handleMock.mockResolvedValueOnce({
+        ok: true,
+        prayerId: "isha",
+        date: "2026-07-02",
+        previous: "delayed",
+      });
+      await drainWith([{ type: "mark-prayer", prayerId: "isha", date: "2026-07-02" }]);
+
+      const [title, options] = mockToast.show.mock.calls[0];
+      expect(title).toBe("Isha marked as prayed");
+      await act(async () => options.action.onPress());
+      expect(setPrayerStatusOnDate).toHaveBeenCalledWith("2026-07-02", "isha", "delayed");
+      expect(setPrayerStatus).not.toHaveBeenCalled();
+    } finally {
+      trackerStore.setState(original);
+    }
+  });
+
+  describe("Undo edge cases", () => {
+    const { trackerStore } =
+      require("@/stores/tracker-store") as typeof import("@/stores/tracker-store");
+    let original: ReturnType<typeof trackerStore.getState>;
+    beforeEach(() => {
+      original = trackerStore.getState();
+    });
+    afterEach(() => trackerStore.setState(original));
+
+    it("treats a Salah with no logged status as pending and undoes only once", async () => {
+      const setPrayerStatus = jest.fn(async () => undefined);
+      trackerStore.setState({ isReady: true, prayerStatus: {}, setPrayerStatus } as never);
+      handleMock.mockResolvedValueOnce({ ok: true, prayerId: "maghrib" });
+      await drainWith([MARK]);
+
+      const [title, options] = mockToast.show.mock.calls[0];
+      expect(title).toBe("Maghrib marked as prayed");
+      await act(async () => options.action.onPress());
+      await act(async () => options.action.onPress());
+      expect(setPrayerStatus).toHaveBeenCalledTimes(1);
+      expect(setPrayerStatus).toHaveBeenCalledWith("maghrib", "pending");
+    });
+
+    it("skips Undo when the tracker never loaded (PIN lock) and the handler gave no previous", async () => {
+      mockPinLocked.current = true;
+      const load = jest.fn(async () => undefined);
+      trackerStore.setState({ isReady: false, prayerStatus: {}, load } as never);
+      handleMock.mockResolvedValueOnce({ ok: true, prayerId: "asr" });
+      await drainWith([MARK]);
+
+      expect(load).not.toHaveBeenCalled();
+      expect(mockToast.show).not.toHaveBeenCalled();
+      expect(mockToast.success).toHaveBeenCalledWith(i18n.t("externalCommands.marked"));
+    });
   });
 
   describe("Undo after a cold start (B-21)", () => {
@@ -236,6 +320,129 @@ describe("useExternalCommandProcessor", () => {
     });
     expect(handleMock).toHaveBeenLastCalledWith(MARK, { defer: false });
     expect(mockToast.success).toHaveBeenCalled();
+  });
+
+  describe("App Lock backstop (MOB-SEC-15)", () => {
+    const WATCH_MARK: ExternalCommand = {
+      type: "mark-prayer",
+      prayerId: "asr",
+      date: "2026-07-03",
+      source: "watch",
+      enqueuedAt: 1,
+    };
+
+    it("leaves the native queue untouched while the PIN gate is up, then applies after unlock", async () => {
+      mockAppLockOn.current = true;
+      mockPinLocked.current = true;
+      const hook = await setup();
+      const onCommands = (subscribeNativeCommands as jest.Mock).mock.calls[0][0] as () => void;
+      await act(async () => {
+        onCommands();
+        appState.emit("active");
+      });
+      expect(drainMock).not.toHaveBeenCalled();
+      expect(handleMock).not.toHaveBeenCalled();
+
+      // PIN entered: the held mark (still in the native queue) is applied.
+      mockPinLocked.current = false;
+      drainMock.mockResolvedValueOnce([MARK]);
+      handleMock.mockResolvedValueOnce({ ok: true });
+      await hook.rerender({});
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(drainMock).toHaveBeenCalledTimes(1);
+      expect(handleMock).toHaveBeenCalledWith(MARK, { defer: false });
+    });
+
+    it("holds while the app is in the background (the PIN re-locks on foreground)", async () => {
+      mockAppLockOn.current = true;
+      await setup();
+      expect(drainMock).toHaveBeenCalledTimes(1); // unlocked + foreground: drains on mount
+      const onCommands = (subscribeNativeCommands as jest.Mock).mock.calls[0][0] as () => void;
+      await act(async () => {
+        appState.emit("background");
+      });
+      await act(async () => {
+        onCommands();
+      });
+      expect(drainMock).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        appState.emit("active");
+      });
+      expect(drainMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not drain on foreground when the PIN lock engages in the same event", async () => {
+      mockAppLockOn.current = true;
+      const hook = await setup();
+      await act(async () => {
+        appState.emit("background");
+      });
+      // The provider locks on 'active'; the re-render carries both changes at once.
+      mockPinLocked.current = true;
+      await act(async () => {
+        appState.emit("active");
+        await hook.rerender({});
+      });
+      expect(drainMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("puts a command deferred by the handler back in the native queue (survives a kill)", async () => {
+      mockAppLockOn.current = true;
+      handleMock.mockResolvedValueOnce("deferred");
+      await drainWith([MARK]);
+      expect(nativeEnqueueCommand).toHaveBeenCalledWith(MARK);
+    });
+
+    it("keeps App Lock off exactly as before: a deferred command waits in memory", async () => {
+      mockPinLocked.current = true;
+      handleMock.mockResolvedValueOnce("deferred");
+      await drainWith([MARK]);
+      expect(nativeEnqueueCommand).not.toHaveBeenCalled();
+    });
+
+    it.each(["watch", "wear"] as const)(
+      "refuses a %s mark while App Lock is on, applies it when off",
+      async (source) => {
+        const command = { ...WATCH_MARK, source };
+        mockAppLockOn.current = true;
+        await drainWith([command]);
+        expect(handleMock).not.toHaveBeenCalled();
+
+        mockAppLockOn.current = false;
+        handleMock.mockResolvedValueOnce({ ok: true });
+        await drainWith([command]);
+        expect(handleMock).toHaveBeenCalledWith(command, { defer: false });
+      },
+    );
+
+    it("still applies phone-side marks after unlock with App Lock on", async () => {
+      mockAppLockOn.current = true;
+      handleMock.mockResolvedValueOnce({ ok: true });
+      await drainWith([{ ...MARK, source: "widget" }]);
+      expect(handleMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("hold rules", () => {
+    it.each([
+      [{ pinReady: true, appLockOn: false, pinGateUp: true, foreground: false }, false],
+      [{ pinReady: true, appLockOn: true, pinGateUp: false, foreground: true }, false],
+      [{ pinReady: true, appLockOn: true, pinGateUp: true, foreground: true }, true],
+      [{ pinReady: true, appLockOn: true, pinGateUp: false, foreground: false }, true],
+      [{ pinReady: false, appLockOn: false, pinGateUp: true, foreground: true }, true],
+    ])("shouldHoldExternalCommands(%j) → %p", (input, expected) => {
+      expect(shouldHoldExternalCommands(input)).toBe(expected);
+    });
+
+    it("refuses only watch / wear marks", () => {
+      expect(isRefusedWhileAppLocked({ ...MARK, source: "watch" })).toBe(true);
+      expect(isRefusedWhileAppLocked({ ...MARK, source: "siri" })).toBe(false);
+      expect(isRefusedWhileAppLocked({ type: "open-route", href: "/", source: "wear" })).toBe(
+        false,
+      );
+    });
   });
 
   describe("failures", () => {

@@ -56,9 +56,12 @@ import {
   buildDailySchedule,
   currentPrayer,
   formatDuration,
+  formatMarkedPrayerTime,
   formatPrayerTime,
   hasValidPrayerTimes,
+  isValidPrayerTime,
   nextPrayer,
+  PRAYER_TIME_ESTIMATED_MARK,
 } from "@/lib/prayer-times";
 import { getRamadanInfo } from "@/lib/ramadan";
 import { sequenceSteps } from "@/lib/tasbeeh/after-salah-sequence";
@@ -104,6 +107,8 @@ export type BuildWidgetSnapshotInput = {
    * `useAdhkarClock`). Omitted: every set counts as not started.
    */
   adhkarCounts?: Record<string, number>;
+  /** App Lock is on (enabled with a stored PIN): the watches offer no Mark (MOB-SEC-15). */
+  appLocked?: boolean;
   now?: Date;
   t: TFunction;
 };
@@ -251,15 +256,19 @@ function buildDayRows(
       const status = prayerStatus[entry.id];
       const rowStatus: WidgetScheduleRow["status"] =
         status === "completed" ? "completed" : entry.id === nextId ? "active" : "pending";
+      // A Salah with no time here today (Invalid Date, e.g. no Maghrib under the
+      // midnight sun) is "—" / atMs 0: the native decoders' untimed row.
+      const at = isValidPrayerTime(entry.at) ? entry.at : null;
+      const estimated = at !== null && entry.estimated === true;
       return {
         id: entry.id,
         name: input.t(`prayers.${entry.id}`, entry.id),
-        time: entry.at
-          ? formatPrayerTime(entry.at, input.timeFormat, input.location?.timeZone)
-          : "—",
+        // A polar-region estimate reads "≈20:34" on every surface that shows this string.
+        time: formatMarkedPrayerTime(at, input.timeFormat, input.location?.timeZone, estimated),
         status: rowStatus,
         statusLabel: statusLabel(rowStatus, input.t),
-        atMs: entry.at ? entry.at.getTime() : 0,
+        atMs: at ? at.getTime() : 0,
+        ...(estimated ? { estimated: true } : null),
       };
     });
 }
@@ -850,6 +859,7 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
       date: getLocalDateString(now),
       updatedAgoLabel: formatUpdatedAgo(updatedAt, input.t),
       locationDenied: true,
+      appLocked: input.appLocked === true,
       locale: input.locale,
       isRtl: isRtlLocale(input.locale),
       strings,
@@ -890,8 +900,19 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
   );
   const currentPrayerName = currentIsObligatory ? input.t(`prayers.${current.id}`, current.id) : "";
   const currentPrayerTime = currentIsObligatory
-    ? formatPrayerTime(current.date, input.timeFormat, location.timeZone)
+    ? formatMarkedPrayerTime(
+        current.date,
+        input.timeFormat,
+        location.timeZone,
+        current.estimated === true,
+      )
     : "";
+  // Spoken form of an estimated next time: the word, not the "≈" mark.
+  const nextPrayerSpokenTime = payload.nextPrayerEstimated
+    ? input.t("polar.timeEstimated", "{{time}} (estimated)", {
+        time: payload.nextPrayerTime.replace(PRAYER_TIME_ESTIMATED_MARK, ""),
+      })
+    : payload.nextPrayerTime;
   const currentPrayerTimeLabel = currentIsObligatory
     ? input.t("widgets.atTime", "at {{time}}", { time: currentPrayerTime })
     : "";
@@ -902,28 +923,39 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
   const following = activeIdx >= 0 ? scheduleRows[activeIdx + 1] : undefined;
 
   const ramadan = getRamadanInfo(location, now);
-  const suhoorTime = formatPrayerTime(ramadan.suhoorEnds, input.timeFormat, location.timeZone);
-  const iftarTime = formatPrayerTime(ramadan.iftar, input.timeFormat, location.timeZone);
-  const beforeIftar = now.getTime() < ramadan.iftar.getTime();
-  const beforeSuhoor = now.getTime() < ramadan.suhoorEnds.getTime();
-  const ramadanTarget = beforeSuhoor
-    ? ramadan.suhoorEnds
-    : beforeIftar
-      ? ramadan.iftar
-      : ramadan.iftar;
-  const ramadanMinutes = Math.max(
-    0,
-    Math.round((ramadanTarget.getTime() - now.getTime()) / 60_000),
+  const suhoorTime = formatMarkedPrayerTime(
+    ramadan.suhoorEnds,
+    input.timeFormat,
+    location.timeZone,
+    ramadan.suhoorEstimated,
   );
-  const ramadanCountdown = beforeSuhoor
-    ? input.t("ramadan.countdownSuhoor", "Suhoor ends in {{time}}", {
-        time: formatDuration(ramadanMinutes, input.t),
-      })
-    : beforeIftar
-      ? input.t("ramadan.countdownIftar", "Iftar in {{time}}", {
+  const iftarTime = formatMarkedPrayerTime(
+    ramadan.iftar,
+    input.timeFormat,
+    location.timeZone,
+    ramadan.iftarEstimated,
+  );
+  const nowMs = now.getTime();
+  const beforeSuhoor = ramadan.suhoorEnds !== null && nowMs < ramadan.suhoorEnds.getTime();
+  const beforeIftar = ramadan.iftar !== null && nowMs < ramadan.iftar.getTime();
+  // Without both instants there is no honest countdown (polar day / night): no
+  // target (0, the native "no countdown" value) and no "fast complete" claim.
+  const hasFastTimes = ramadan.suhoorEnds !== null && ramadan.iftar !== null;
+  const ramadanTarget = !hasFastTimes ? null : beforeSuhoor ? ramadan.suhoorEnds : ramadan.iftar;
+  const ramadanMinutes = ramadanTarget
+    ? Math.max(0, Math.round((ramadanTarget.getTime() - nowMs) / 60_000))
+    : 0;
+  const ramadanCountdown = !hasFastTimes
+    ? ""
+    : beforeSuhoor
+      ? input.t("ramadan.countdownSuhoor", "Suhoor ends in {{time}}", {
           time: formatDuration(ramadanMinutes, input.t),
         })
-      : input.t("ramadan.afterIftar", "Fast complete for today");
+      : beforeIftar
+        ? input.t("ramadan.countdownIftar", "Iftar in {{time}}", {
+            time: formatDuration(ramadanMinutes, input.t),
+          })
+        : input.t("ramadan.afterIftar", "Fast complete for today");
   const ramadanDayLabel = ramadan.isRamadan
     ? input.t("ramadan.dayOf", "Day {{day}} of {{total}}", {
         day: ramadan.day,
@@ -944,6 +976,7 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
     date: getLocalDateString(now),
     updatedAgoLabel: formatUpdatedAgo(updatedAt, input.t),
     locationDenied: false,
+    appLocked: input.appLocked === true,
     locale: input.locale,
     isRtl: isRtlLocale(input.locale),
     strings,
@@ -955,7 +988,7 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
       lockScreenLine: `${prayerName} · ${payload.nextPrayerTime}`,
       lockScreenDetail: countdownLabel,
       ctaLabel: input.t("actions.checklist", "Checklist"),
-      accessibilityLabel: `${prayerName}, ${payload.nextPrayerTime}, ${countdownLabel}`,
+      accessibilityLabel: `${prayerName}, ${nextPrayerSpokenTime}, ${countdownLabel}`,
       prayerId: payload.nextPrayerId,
       prayerName,
       prayerTime: payload.nextPrayerTime,
@@ -974,6 +1007,7 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
       followingName: following?.name ?? "",
       followingTime: following?.time ?? "",
       markLabel,
+      ...(payload.nextPrayerEstimated ? { estimated: true } : null),
     },
     schedule: {
       title: input.t("widgets.schedule", "Today's schedule"),
@@ -1012,7 +1046,7 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
       iftarTime,
       countdownLabel: ramadanCountdown,
       minutesUntil: ramadanMinutes,
-      targetTimeMs: ramadanTarget.getTime(),
+      targetTimeMs: ramadanTarget ? ramadanTarget.getTime() : 0,
     },
     qibla: {
       title: input.t("widgets.qibla", "Qibla"),

@@ -1,6 +1,7 @@
 import { OFFICIAL_APP_WEB_ORIGIN } from "@munib-tracker/shared/constants";
 
 import {
+  deviceTimeZone,
   engageServerInApp,
   fetchInAppNotifications,
   mapServerInAppNotification,
@@ -123,16 +124,61 @@ describe("server calls", () => {
     ],
     [
       "upserts a push token",
-      () => upsertPushToken(TOKEN, { token: "ExpoPushToken[x]", platform: "expo" }),
+      () =>
+        upsertPushToken(TOKEN, {
+          token: "ExpoPushToken[x]",
+          platform: "expo",
+          timeZone: "Asia/Karachi",
+        }),
       {
         url: "/notifications/push-token",
         method: "PUT",
-        body: '{"token":"ExpoPushToken[x]","platform":"expo"}',
+        body: '{"token":"ExpoPushToken[x]","platform":"expo","timeZone":"Asia/Karachi"}',
       },
     ],
   ])("%s", async (_label, call, request) => {
     await call();
     expect(mockApiFetch).toHaveBeenCalledWith(request, AUTH);
+  });
+
+  describe("device time zone on push-token registration", () => {
+    const sentBody = () =>
+      JSON.parse(String((mockApiFetch.mock.calls[0]?.[0] as { body?: string } | undefined)?.body));
+    const stubZone = (impl: () => { timeZone?: unknown }) =>
+      jest
+        .spyOn(Intl, "DateTimeFormat")
+        .mockImplementation(() => ({ resolvedOptions: impl }) as unknown as Intl.DateTimeFormat);
+    afterEach(() => jest.restoreAllMocks());
+
+    it("sends the device's IANA zone by default", async () => {
+      stubZone(() => ({ timeZone: "Europe/London" }));
+
+      await upsertPushToken(TOKEN, { token: "ExpoPushToken[x]", platform: "expo" });
+
+      expect(sentBody()).toEqual({
+        token: "ExpoPushToken[x]",
+        platform: "expo",
+        timeZone: "Europe/London",
+      });
+    });
+
+    it.each([
+      [
+        "Intl throws",
+        () => {
+          throw new RangeError("no tz data");
+        },
+      ],
+      ["the zone is empty", () => ({ timeZone: "  " })],
+      ["the zone is missing", () => ({})],
+    ])("omits the zone when %s", async (_label, impl) => {
+      stubZone(impl as () => { timeZone?: unknown });
+
+      expect(deviceTimeZone()).toBeUndefined();
+      await upsertPushToken(TOKEN, { token: "ExpoPushToken[x]", platform: "expo" });
+
+      expect(sentBody()).toEqual({ token: "ExpoPushToken[x]", platform: "expo" });
+    });
   });
 
   it("omits the bearer token for web cookie sessions", async () => {
@@ -168,7 +214,47 @@ describe("resolveInAppOpenTarget", () => {
     ],
     ["a non-string href", buildInAppNotification({ routeData: { href: 1 } }), { type: "none" }],
     ["no target", buildInAppNotification(), { type: "none" }],
+    [
+      "an allow-listed broadcast screen",
+      buildInAppNotification({
+        kind: "admin_announcement",
+        broadcastId: 7,
+        route: "/dua",
+        routeData: { broadcastId: 7, href: "/dua" },
+      }),
+      { type: "route", value: "/dua" },
+    ],
+    [
+      "a broadcast route outside the screen allowlist",
+      buildInAppNotification({ kind: "admin_announcement", route: "/settings/delete-account" }),
+      { type: "none" },
+    ],
+    [
+      "a broadcast href outside the screen allowlist",
+      buildInAppNotification({ routeData: { broadcastId: 7, href: "/qibla" } }),
+      { type: "none" },
+    ],
+    [
+      "a broadcast id with an unlisted route",
+      buildInAppNotification({ broadcastId: 3, route: "/qibla" }),
+      { type: "none" },
+    ],
   ])("resolves %s", (_label, item, expected) => {
     expect(resolveInAppOpenTarget(item)).toEqual(expected);
+  });
+
+  // MOB-SEC-14: inbox rows go through the same `toInAppPath` check as push taps.
+  it.each([
+    "https://evil.example/phish",
+    "//evil.example/x",
+    "javascript:alert(1)",
+    "/\\evil.example",
+    "/ok\u0000",
+    "relative/path",
+  ])("refuses the non-in-app route %j", (route) => {
+    expect(resolveInAppOpenTarget(buildInAppNotification({ route }))).toEqual({ type: "none" });
+    expect(resolveInAppOpenTarget(buildInAppNotification({ routeData: { href: route } }))).toEqual({
+      type: "none",
+    });
   });
 });

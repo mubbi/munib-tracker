@@ -5,6 +5,7 @@ import { ModuleTopicAside } from "@/components/jannah/module-topic-aside";
 import { JannahDuaBlock } from "@/components/jannah/primitives";
 import { JannahTopicContent } from "@/components/jannah/topic-content";
 import { LearnTopicArticle } from "@/components/learn-guide/learn-topic-article";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useGuideContentReportRef } from "@/hooks/use-guide-content-report-ref";
 import {
@@ -22,19 +23,19 @@ export async function generateStaticParams(): Promise<Array<{ topic: string }>> 
 }
 
 export default function JannahTopicScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const {
     version: contentVersion,
     ready,
     error,
     retry,
   } = useEnsureContent(ensureJannahContent, isJannahContentReady);
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
   const { topic: topicId } = useLocalSearchParams<{ topic: string }>();
-  const topic = getJannahTopic(topicId);
+  const topic = read(() => getJannahTopic(topicId));
   const reportRef = useGuideContentReportRef("jannah", topic, "/jannah");
-  // Recompute per locale so the localized du'a text renders on language switch.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize / content ready
-  const firdawsDua = useMemo(() => getJannahFirdawsDua(), [i18n.language, contentVersion]);
+  const firdawsDua = useMemo(() => read(getJannahFirdawsDua), [read]);
 
   return (
     <LearnTopicArticle
@@ -50,7 +51,7 @@ export default function JannahTopicScreen() {
         <ModuleTopicAside
           title={t("jannah.title")}
           basePath="/jannah"
-          topics={getJannahTopics()}
+          topics={read(getJannahTopics)}
           currentId={current.id}
         />
       )}

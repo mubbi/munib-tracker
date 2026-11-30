@@ -13,6 +13,7 @@ import { Pill } from "@/components/ui/pill";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { IconSize, Radius, Spacing } from "@/constants/theme";
 import { tvDp } from "@/constants/tv-density";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import {
@@ -60,12 +61,12 @@ function HistoryEventCard({ event, flex }: { event: HistoryEvent; flex: boolean 
 }
 
 export default function HistoryScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
   const content = useEnsureContent(ensureIslamicHistoryContent, isIslamicHistoryContentReady);
-  const contentVersion = content.version;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when the app language changes or content finishes loading
-  const events = useMemo(() => getIslamicHistoryEvents(), [i18n.language, contentVersion]);
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(content.version);
+  const events = useMemo(() => read(getIslamicHistoryEvents), [read]);
   // Desktop: staggered two-column timeline across the wide canvas.
   const twoColumn = useLearnTimelineTwoColumn();
   const listenText = useMemo(

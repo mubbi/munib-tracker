@@ -69,8 +69,9 @@ jest.mock("@/lib/platform/storeReview", () => ({
   openStoreWriteReview: (options?: unknown) => mockStore.openWriteReview(options),
 }));
 
+const mockAchievements = jest.fn(async (): Promise<string[]> => ["first-salah"]);
 jest.mock("@/lib/achievements-persistence", () => ({
-  readPersistedAchievementIds: async () => ["first-salah"],
+  readPersistedAchievementIds: () => mockAchievements(),
 }));
 
 jest.mock("@/lib/app/resolve-app-version", () => ({
@@ -186,6 +187,7 @@ describe("ReviewPromptProvider", () => {
     mockStore.request.mockClear();
     mockStore.openWriteReview.mockClear();
     mockGate.mockClear();
+    mockAchievements.mockReset().mockResolvedValue(["first-salah"]);
     mockSubmit.mockReset().mockResolvedValue(undefined);
     clearPendingReviewTrigger();
     // The RN jest preset mocks `currentState`; the provider reads it as the real string.
@@ -387,6 +389,127 @@ describe("ReviewPromptProvider", () => {
       expect(textOf("sheet-error")).not.toBe("");
       expect(textOf("sheet-visible")).toBe("true");
       expect(mockToast.success).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("edge cases", () => {
+    it("treats unreadable achievements as none", async () => {
+      mockAchievements.mockRejectedValue(new Error("corrupt"));
+      await setup();
+      await valueMoment();
+      expect(mockGate).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ achievementsUnlocked: 0 }),
+      );
+      expect(mockStore.request).toHaveBeenCalledTimes(1);
+    });
+
+    it("logs a refused gate only in development", async () => {
+      const info = jest.spyOn(console, "info").mockImplementation(() => {});
+      const globals = globalThis as unknown as { __DEV__: boolean };
+      const dev = globals.__DEV__;
+      try {
+        globals.__DEV__ = true;
+        await setup({ gateAllowed: false });
+        await valueMoment();
+        expect(info).toHaveBeenCalledWith("[reviews] automatic review skipped:", "min_sessions");
+        await screen.unmount();
+        info.mockClear();
+
+        globals.__DEV__ = false;
+        await setup({ gateAllowed: false });
+        await valueMoment();
+        expect(mockGate).toHaveBeenCalled();
+        expect(info).not.toHaveBeenCalled();
+      } finally {
+        globals.__DEV__ = dev;
+      }
+    });
+
+    it("ignores a second value moment while one is settling", async () => {
+      await setup();
+      await act(async () => {
+        emitReviewTrigger(APP_FEEDBACK_TRIGGER_IDS.perfect_day, { deferRoute: "tracker" });
+        flushReviewTriggerForRoute("tracker");
+        emitReviewTrigger(APP_FEEDBACK_TRIGGER_IDS.perfect_day, { deferRoute: "tracker" });
+        flushReviewTriggerForRoute("tracker");
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(REVIEW_PROMPT_SETTLE_MS);
+      });
+      await settle();
+      expect(mockStore.request).toHaveBeenCalledTimes(1);
+    });
+
+    it("skips the request when the app is no longer active when the delay ends", async () => {
+      await setup();
+      AppState.currentState = "background";
+      await valueMoment();
+      expect(mockGate).not.toHaveBeenCalled();
+      expect(mockStore.request).not.toHaveBeenCalled();
+    });
+
+    it("skips the request when something blocks it during the delay", async () => {
+      const { rerender } = await setup();
+      await act(async () => {
+        emitReviewTrigger(APP_FEEDBACK_TRIGGER_IDS.perfect_day, { deferRoute: "tracker" });
+        flushReviewTriggerForRoute("tracker");
+      });
+      mockEnv.blocked = true;
+      await rerender(
+        <ReviewPromptProvider>
+          <Consumer />
+        </ReviewPromptProvider>,
+      );
+      await act(async () => {
+        jest.advanceTimersByTime(REVIEW_PROMPT_SETTLE_MS);
+      });
+      await settle();
+      expect(mockGate).not.toHaveBeenCalled();
+      expect(mockStore.request).not.toHaveBeenCalled();
+    });
+
+    it("re-checks the app state after the gate reads storage", async () => {
+      mockGate.mockImplementationOnce(() => {
+        AppState.currentState = "background";
+        return { allowed: true };
+      });
+      await setup();
+      await valueMoment();
+      expect(mockGate).toHaveBeenCalledTimes(1);
+      expect(mockStore.request).not.toHaveBeenCalled();
+    });
+
+    it("treats an inactive app (no timer pending) as neither a new session nor a heartbeat", async () => {
+      const { appState } = await setup();
+      const before = await loadReviewGating();
+      await act(async () => appState.emit("inactive"));
+      await settle();
+      const after = await loadReviewGating();
+      expect(after.sessionCount).toBe(before.sessionCount);
+      expect(after.lastForegroundAt).toBe(before.lastForegroundAt);
+    });
+
+    it("cancels a pending request when unmounted", async () => {
+      const { unmount } = await setup();
+      await act(async () => {
+        emitReviewTrigger(APP_FEEDBACK_TRIGGER_IDS.perfect_day, { deferRoute: "tracker" });
+        flushReviewTriggerForRoute("tracker");
+      });
+      await unmount();
+      await act(async () => {
+        jest.advanceTimersByTime(REVIEW_PROMPT_SETTLE_MS);
+      });
+      await settle();
+      expect(mockStore.request).not.toHaveBeenCalled();
+    });
+
+    it("requires the provider", async () => {
+      const error = jest.spyOn(console, "error").mockImplementation(() => {});
+      await expect(render(<Consumer />)).rejects.toThrow(
+        "useReviewPrompt must be used within ReviewPromptProvider",
+      );
+      error.mockRestore();
     });
   });
 });

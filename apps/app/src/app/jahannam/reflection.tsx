@@ -1,6 +1,7 @@
 import type { JahannamReflectionEntry } from "@munib-tracker/shared/types";
 import { type Href, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
@@ -22,6 +23,7 @@ import { Stagger } from "@/components/ui/stagger";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { useCategoryHue } from "@/components/ui/use-category-hue";
 import { Radius, Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { tTv } from "@/lib/i18n/t-tv";
@@ -90,11 +92,14 @@ export default function JahannamReflectionScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const {
+    version: contentVersion,
     ready: contentReady,
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureJahannamContent, isJahannamContentReady);
-  const reflections = getJahannamReflections();
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const reflections = useMemo(() => read(getJahannamReflections), [read]);
   const wide = useLearnHubLayout();
   // Wide web / tablets: reflection prompts flow into 2 columns.
   const columns = learnColumnsFor(wide.contentWidth - Spacing.three * 2, { minCell: 340, max: 2 });

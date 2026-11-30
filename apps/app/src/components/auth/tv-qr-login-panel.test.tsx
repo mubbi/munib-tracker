@@ -9,7 +9,7 @@ const mockPollPairing = jest.fn();
 
 jest.mock("@/api/endpoints", () => ({
   createTvPairing: () => mockCreatePairing(),
-  pollTvPairing: (code: string) => mockPollPairing(code),
+  pollTvPairing: (code: string, pollSecret?: string) => mockPollPairing(code, pollSecret),
 }));
 jest.mock(
   "@/components/share/brand-qr-code",
@@ -50,6 +50,19 @@ describe("TvQrLoginPanel", () => {
     expect(screen.getByText(/^qr:200:.*\/tv-pair\?code=abc%20123$/)).toBeTruthy();
     expect(screen.getByText("ABC-123")).toBeTruthy();
     expect(screen.getByText("Waiting for your phone…")).toBeTruthy();
+  });
+
+  it("polls with the poll secret but never shows it or puts it in the QR", async () => {
+    mockCreatePairing.mockResolvedValue({ ...pairing, pollSecret: "tv-only-secret" });
+    await renderPanel();
+    expect(mockPollPairing).toHaveBeenCalledWith("abc 123", "tv-only-secret");
+    expect(screen.queryByText(/tv-only-secret/)).toBeNull();
+    expect(screen.getByText(/^qr:200:.*\/tv-pair\?code=abc%20123$/)).toBeTruthy();
+  });
+
+  it("falls back to code-only polling when the API returns no poll secret", async () => {
+    await renderPanel();
+    expect(mockPollPairing).toHaveBeenCalledWith("abc 123", undefined);
   });
 
   it("hands the session over once the phone signs in", async () => {

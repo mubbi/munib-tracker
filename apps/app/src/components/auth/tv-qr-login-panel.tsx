@@ -70,7 +70,8 @@ export function TvQrLoginPanel({ onSession, preferredFocus }: TvQrLoginPanelProp
 
     const tick = async () => {
       try {
-        const status = await pollTvPairing(pairing.code);
+        // The poll secret stays in memory only: never rendered, never in the QR.
+        const status = await pollTvPairing(pairing.code, pairing.pollSecret);
         if (status.status === "expired") {
           setError(t("tv.qrExpired"));
           setPairing(null);

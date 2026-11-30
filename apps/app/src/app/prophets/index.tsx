@@ -7,6 +7,7 @@ import {
   LearnHubScreen,
   type LearnHubSection,
 } from "@/components/learn-guide/learn-hub-screen";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import type { AppIcon } from "@/lib/names-of-allah-ui";
 import {
@@ -38,18 +39,16 @@ const TOPIC_ICONS: Record<string, AppIcon> = {
  * (C-16) and the "V1" pill (C-15) are gone.
  */
 export default function ProphetsScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   useEnsureProphetsProgressLoaded();
   const content = useEnsureContent(ensureProphetsContent, isProphetsContentReady);
-  const contentVersion = content.version;
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(content.version);
   const completedCount = useProphetsCompletedCount();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when content finishes loading
-  const lessonTotal = useMemo(() => getProphetsLessonCount(), [contentVersion]);
+  const lessonTotal = useMemo(() => read(getProphetsLessonCount), [read]);
 
-  // Recompute per locale so translated topic titles/summaries render on switch.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when the app language changes or content finishes loading
   const sections = useMemo<LearnHubSection[]>(() => {
-    const bySection = getProphetsTopicsBySection();
+    const bySection = read(getProphetsTopicsBySection);
     return (Object.keys(bySection) as Array<keyof typeof bySection>).map((section) => ({
       id: String(section),
       title: t(`prophets.section.${section}`),
@@ -63,7 +62,7 @@ export default function ProphetsScreen() {
         href: { pathname: "/prophets/[topic]", params: { topic: topic.id } } as Href,
       })),
     }));
-  }, [i18n.language, contentVersion, t]);
+  }, [read, t]);
 
   const tools = useMemo<LearnHubItem[]>(
     () => [

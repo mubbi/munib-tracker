@@ -18,7 +18,7 @@ import {
 } from "@/lib/chart-rtl";
 import { triggerHaptic } from "@/lib/haptics";
 import { isTV } from "@/lib/platform/is-tv";
-import { isRTL, ltrControlViewProps } from "@/lib/rtl";
+import { ltrControlViewProps, useIsRTL } from "@/lib/rtl";
 
 type SegmentOption<T extends string> = {
   id: T;
@@ -78,7 +78,7 @@ export function SegmentedControl<T extends string>({
   // segment order — the same double-flip that breaks chart knobs. Lock an LTR
   // coordinate plane, mirror segment order explicitly, and anchor the thumb to
   // the reading-direction start (right in RTL, left in LTR).
-  const rtl = isRTL();
+  const rtl = useIsRTL();
   const thumbTravel = segmentedThumbOffset(selectedIndex, segmentWidth, GAP, rtl);
 
   const translateX = useSharedValue(0);

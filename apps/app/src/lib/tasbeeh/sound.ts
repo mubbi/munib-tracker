@@ -184,6 +184,7 @@ export function createTasbeehSoundEngine(
     const pool = pools[kind];
     if (released || pool.length === 0) return false;
     const slot = pool[cursor[kind] % pool.length];
+    if (slot === undefined) return false;
     cursor[kind] = (cursor[kind] + 1) % pool.length;
     if (slot.armed) {
       slot.armed = false;

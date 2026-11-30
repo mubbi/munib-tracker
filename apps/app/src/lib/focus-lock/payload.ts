@@ -3,7 +3,11 @@ import type { NativeFocusConfig, NativeFocusTheme, NativeFocusWindow } from "./n
 import type { FocusWindow } from "./plan";
 import { FOCUS_LOCK_BOUNDS } from "./prefs";
 
-/** Deep link the shield / overlay "I've prayed" action opens (route `mark-current.tsx`). */
+/**
+ * Deep link the shield / overlay "I've prayed" action opens while App Lock is on
+ * (route `mark-current.tsx`, PIN first). With App Lock off the native side queues
+ * the mark itself (source `focus_lock`) and opens the tracker instead.
+ */
 export const FOCUS_CONFIRM_URL = "munib-tracker://mark-current";
 
 /** Minimal translate signature (adapts `useTranslation().t` and `i18n.t`, whose typed resources differ). */

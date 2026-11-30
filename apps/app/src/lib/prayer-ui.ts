@@ -108,6 +108,13 @@ export const PRAYER_COMBINED_ICON: SymbolName = {
   web: "merge",
 };
 
+/** "Added to Qaza automatically" hint on auto-qaza rows. A clock concept glyph (no RTL flip). */
+export const PRAYER_AUTO_QAZA_ICON: SymbolName = {
+  ios: "clock.arrow.circlepath",
+  android: "history",
+  web: "history",
+};
+
 export const PRAYER_ICONS: Record<PrayerId, SymbolName> = {
   fajr: { ios: "sunrise.fill", android: "wb_twilight", web: "wb_twilight" },
   dhuhr: { ios: "sun.max.fill", android: "light_mode", web: "light_mode" },
@@ -134,14 +141,4 @@ export const PRAYER_ICONS: Record<PrayerId, SymbolName> = {
   maghrib_after: { ios: "sunset.fill", android: "wb_twilight", web: "wb_twilight" },
   isha_before: { ios: "moon.stars.fill", android: "nightlight", web: "nightlight" },
   isha_after: { ios: "moon.stars.fill", android: "nightlight", web: "nightlight" },
-};
-
-/** Approximate times used only for non-scheduling UI hints. Reminders use computed adhan times. */
-export const PRAYER_TIME_HINTS: Partial<Record<PrayerId, string>> = {
-  fajr: "4:50",
-  dhuhr: "11:48",
-  asr: "15:05",
-  maghrib: "17:06",
-  isha: "18:28",
-  witr: "20:00",
 };

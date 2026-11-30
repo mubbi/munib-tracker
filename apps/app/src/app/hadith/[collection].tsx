@@ -23,6 +23,7 @@ import { useCollectionName } from "@/components/hadith/collection-name";
 import { HadithIsnadChain } from "@/components/hadith/hadith-isnad-chain";
 import { HadithSharhBlock } from "@/components/hadith/hadith-sharh-block";
 import { HadithReadingToolbar } from "@/components/hadith/reading-toolbar";
+import { useHadithCollectionSearch } from "@/components/hadith/use-collection-search";
 import { ReadingFontControls } from "@/components/reading-font-controls";
 import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
@@ -67,8 +68,6 @@ import { isTV } from "@/lib/platform/is-tv";
 import { arabicReadingLayout, resolveReadingFontSizes } from "@/lib/reading-typography";
 import { classifyRequestFailure } from "@/lib/request-error";
 import { isRTL, useChevronBackward, useChevronForward } from "@/lib/rtl";
-import { runWhenIdle } from "@/lib/run-when-idle";
-import { createHadithSearch, type FuzzyIndex } from "@/lib/search";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { collectionPageSchema } from "@/lib/seo/structured-data";
 import { setSetting } from "@/lib/settings/shortcuts";
@@ -86,6 +85,9 @@ const EMPTY_SECTIONS: HadithSection[] = [];
 
 /** Hadith display toggles + the app-wide translation visibility (D13). */
 type HadithDisplayPrefs = HadithPrefs & { showTranslation: boolean };
+
+/** Cap mapped TV cards to avoid OOM on ~1GB TV AVDs when a collection has thousands. */
+const TV_MAPPED_PAGE_SIZE = 40;
 
 /** Extra width so the hadith list and filters pane can sit side by side. */
 const LIST_DETAIL_MAX_WIDTH = 1280;
@@ -201,7 +203,7 @@ export default function HadithCollectionScreen() {
       setToolbarVisible((prev) => (prev === nextToolbar ? prev : nextToolbar));
 
       const range = contentSize.height - layoutMeasurement.height;
-      readingProgress.value = range > 0 ? Math.min(1, Math.max(0, y / range)) : 0;
+      readingProgress.set(range > 0 ? Math.min(1, Math.max(0, y / range)) : 0);
     },
     [readingProgress],
   );
@@ -309,9 +311,15 @@ export default function HadithCollectionScreen() {
     [collection, share, t, translationLocale],
   );
 
-  // Seed the in-collection search from a `q` param (e.g. arriving from universal
-  // search) so the matched hadith is already filtered into view.
-  const [query, setQuery] = useState(params.q ?? "");
+  // In-collection search, seeded from a `q` param (e.g. arriving from universal
+  // search) so the matched hadith is already filtered into view. Debounced and
+  // paged (MOB-Q-15).
+  const search = useHadithCollectionSearch({
+    items: allItems,
+    translationLocale,
+    initialQuery: params.q ?? "",
+  });
+  const { query, setQuery, searchQuery, searching } = search;
   // The open book lives in the URL (`?book=`) so web Back / deep links work; the
   // route file stays the same (P5-34, C-18).
   const sectionId = typeof params.book === "string" && params.book ? params.book : null;
@@ -319,55 +327,11 @@ export default function HadithCollectionScreen() {
     (id: string | null) => router.setParams({ book: id ?? undefined }),
     [router],
   );
-  const searching = query.trim().length > 0;
-  // Cap mapped TV cards to avoid OOM on ~1GB TV AVDs when a collection has thousands.
-  const TV_MAPPED_PAGE_SIZE = 40;
   const [tvVisibleCount, setTvVisibleCount] = useState(TV_MAPPED_PAGE_SIZE);
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset page window when collection/book/search changes
   useEffect(() => {
     setTvVisibleCount(TV_MAPPED_PAGE_SIZE);
-  }, [collectionId, sectionId, query]);
-
-  // Fuzzy index over this collection's hadith. Building it is O(n) over every
-  // item (a remote collection can hold thousands), so we never do it in a
-  // render-blocking useMemo. Instead we keep it in state and build it lazily:
-  // deferred until idle once data has loaded, or immediately
-  // (synchronously) the moment the user starts searching if that deferred build
-  // hasn't landed yet. Keyed to the item list so it rebuilds only when the data
-  // changes — never per keystroke.
-  const [hadithIndex, setHadithIndex] = useState<{
-    key: HadithItem[];
-    locale: string;
-    index: FuzzyIndex<HadithItem>;
-  } | null>(null);
-  const activeIndex =
-    hadithIndex?.key === allItems && hadithIndex.locale === translationLocale
-      ? hadithIndex.index
-      : null;
-  useEffect(() => {
-    // Already have an index for exactly this item list + translation — nothing to do.
-    if (hadithIndex?.key === allItems && hadithIndex.locale === translationLocale) return;
-    if (allItems.length === 0) {
-      if (hadithIndex) setHadithIndex(null);
-      return;
-    }
-    const build = () =>
-      setHadithIndex({
-        key: allItems,
-        locale: translationLocale,
-        index: createHadithSearch(allItems),
-      });
-    // Searching now: build synchronously so results aren't stalled behind a
-    // pending interaction (also covers the `q`-seeded arrival case).
-    if (searching) {
-      build();
-      return;
-    }
-    // Idle: defer the build so it doesn't compete with mount/nav animations.
-    const handle = runWhenIdle(build);
-    return () => handle.cancel();
-  }, [allItems, searching, hadithIndex, translationLocale]);
-
+  }, [collectionId, sectionId, searchQuery]);
   const [bookmarked, setBookmarked] = useState<Set<string>>(new Set());
   const reloadBookmarks = useCallback(() => {
     let active = true;
@@ -397,12 +361,13 @@ export default function HadithCollectionScreen() {
   const showSectionList = sections.length > 0 && !sectionId && !searching;
 
   const listItems = useMemo(() => {
-    // `activeIndex` is null only for the single frame between a search starting
-    // and the synchronous build effect landing — treat that as "no results yet".
-    if (searching) return activeIndex ? activeIndex.search(query) : [];
+    if (searching) return search.hits;
     if (sectionId) return allItems.filter((h) => h.chapterId === sectionId);
     return allItems;
-  }, [allItems, activeIndex, query, sectionId, searching]);
+  }, [allItems, search.hits, sectionId, searching]);
+  const listTotal = searching ? search.total : listItems.length;
+  const hasMoreSearchHits = search.hasMore;
+  const loadMoreSearchHits = search.loadMore;
 
   const activeSection = sections.find((s) => s.id === sectionId);
   const activeSectionIndex = activeSection ? sections.indexOf(activeSection) : -1;
@@ -414,7 +379,7 @@ export default function HadithCollectionScreen() {
       setQuery("");
       listRef.current?.scrollToOffset({ offset: 0, animated: false });
     },
-    [setSectionId],
+    [setQuery, setSectionId],
   );
 
   const stepSection = useCallback(
@@ -451,7 +416,7 @@ export default function HadithCollectionScreen() {
         return true;
       });
       return () => sub.remove();
-    }, [tv, hasActiveSection, setSectionId]),
+    }, [tv, hasActiveSection, setQuery, setSectionId]),
   );
 
   const collectionName = collection?.nameEnglish ?? "";
@@ -697,7 +662,7 @@ export default function HadithCollectionScreen() {
       {searchCard(
         awaitingBook
           ? t("hadith.bookCount", { count: sections.length })
-          : t("hadith.hadithCount", { count: listItems.length }),
+          : t("hadith.hadithCount", { count: listTotal }),
       )}
       {!showSideFilters ? readerFilters : null}
     </View>
@@ -856,13 +821,22 @@ export default function HadithCollectionScreen() {
                   {renderHadithCard(item)}
                 </View>
               ))}
-              {tvVisibleCount < listItems.length ? (
+              {tvVisibleCount < listItems.length || hasMoreSearchHits ? (
                 <PressableScale
                   haptic="light"
                   accessibilityRole="button"
                   accessibilityLabel={t("hadith.loadMore")}
-                  onPress={() => setTvVisibleCount((n) => n + TV_MAPPED_PAGE_SIZE)}
-                  style={[styles.tvLoadMore, { borderColor: tokens.hairline }]}
+                  onPress={() => {
+                    // Fetch the next page of hits once the TV window reaches the fetched ones.
+                    if (
+                      hasMoreSearchHits &&
+                      tvVisibleCount + TV_MAPPED_PAGE_SIZE >= listItems.length
+                    ) {
+                      loadMoreSearchHits();
+                    }
+                    setTvVisibleCount((n) => n + TV_MAPPED_PAGE_SIZE);
+                  }}
+                  style={[styles.loadMore, { borderColor: tokens.hairline }]}
                 >
                   <ThemedText type="smallBold">{t("hadith.loadMore")}</ThemedText>
                 </PressableScale>
@@ -920,6 +894,21 @@ export default function HadithCollectionScreen() {
             scrollEventThrottle={16}
             ListHeaderComponent={readingListHeader}
             ListEmptyComponent={listEmpty}
+            ListFooterComponent={
+              hasMoreSearchHits && !awaitingBook ? (
+                <View style={styles.readingColumn}>
+                  <PressableScale
+                    haptic="light"
+                    accessibilityRole="button"
+                    accessibilityLabel={t("hadith.loadMore")}
+                    onPress={loadMoreSearchHits}
+                    style={[styles.loadMore, { borderColor: tokens.hairline }]}
+                  >
+                    <ThemedText type="smallBold">{t("hadith.loadMore")}</ThemedText>
+                  </PressableScale>
+                </View>
+              ) : undefined
+            }
           />
         </View>
       )}
@@ -1284,7 +1273,7 @@ const HadithReadingMaxWidth = 720;
 
 const styles = StyleSheet.create({
   contentStack: { gap: Spacing.four, width: "100%" },
-  tvLoadMore: {
+  loadMore: {
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: Spacing.four,

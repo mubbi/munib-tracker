@@ -128,9 +128,12 @@ export function buildMasjidMapHtml(input: MasjidMapInput): string {
 <body>
 <div id="map"></div>
 <script src="${MAPLIBRE_JS}" integrity="${MAPLIBRE_JS_SRI}" crossorigin="anonymous"></script>
+<script type="application/json" id="map-data">${data}</script>
 <script>
 (function () {
-  var D = ${data};
+  // Data rides in the JSON block above so this script is the same for every map
+  // (the web srcdoc iframe inherits the app CSP, which allows it by hash).
+  var D = JSON.parse(document.getElementById("map-data").textContent);
   function post(message) {
     var text = JSON.stringify(message);
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(text);

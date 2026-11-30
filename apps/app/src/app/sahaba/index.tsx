@@ -13,6 +13,7 @@ import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import type { AppIcon } from "@/lib/names-of-allah-ui";
 import { isTV } from "@/lib/platform/is-tv";
@@ -56,17 +57,15 @@ function sahabaSubtitle(profile: SahabaProfile, t: TFunction): string {
  * fake navigation row (G-57).
  */
 export default function SahabaScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{ category?: string }>();
   const content = useEnsureContent(ensureSahabaContent, isSahabaContentReady);
-  const contentVersion = content.version;
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(content.version);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when language or content changes
-  const profiles = useMemo(() => getSahabaProfiles(), [i18n.language, contentVersion]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when language or content changes
-  const categoryOrder = useMemo(() => getSahabaCategoryOrder(), [i18n.language, contentVersion]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when language or content changes
-  const byCategory = useMemo(() => getSahabaProfilesByCategory(), [i18n.language, contentVersion]);
+  const profiles = useMemo(() => read(getSahabaProfiles), [read]);
+  const categoryOrder = useMemo(() => read(getSahabaCategoryOrder), [read]);
+  const byCategory = useMemo(() => read(getSahabaProfilesByCategory), [read]);
 
   const initialCategory = categoryOrder.includes(params.category as SahabaCategory)
     ? (params.category as SahabaCategory)

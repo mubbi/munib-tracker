@@ -1,10 +1,14 @@
+import { masjidKey } from "@munib-tracker/shared/masjid";
 import type { UserPreferences } from "@munib-tracker/shared/types";
 import { fireEvent, screen } from "@testing-library/react-native";
 
+import { PrayerCombinePicker } from "@/components/prayer-combine-picker";
 import { PrayerStatusSheet } from "@/components/prayer-status-sheet";
 import { PreferencesRepository } from "@/db";
 import { afterSalahAdhkarRoute } from "@/lib/after-salah-adhkar-reminder";
 import { triggerHaptic } from "@/lib/haptics";
+import { defined } from "@/test-support/assert";
+import { lastProps } from "@/test-support/mock-calls";
 import { mockRouter, resetExpoRouterMock } from "@/test-support/mocks/expo-router";
 import { usePlatform } from "@/test-support/platform";
 import { resetPreferences, setPreferences } from "@/test-support/preferences";
@@ -13,6 +17,9 @@ import { renderWithTheme } from "@/test-support/render";
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
 jest.mock("@/components/ui/sheet", () => require("@/test-support/mocks/sheet").sheetMock);
 jest.mock("@/lib/haptics", () => require("@/test-support/mocks/haptics").hapticsMock);
+jest.mock("@/components/prayer-combine-picker", () => ({
+  PrayerCombinePicker: jest.fn(() => null),
+}));
 
 type Props = Parameters<typeof PrayerStatusSheet>[0];
 
@@ -291,5 +298,94 @@ describe("PrayerStatusSheet on TV", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
 
     expect(undo).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("PrayerStatusSheet prayed-at-masjid toggle (NF-3.11)", () => {
+  const HOME = {
+    osmType: "node" as const,
+    osmId: "42",
+    name: "Central Masjid",
+    lat: 51.5,
+    lon: -0.1,
+  };
+  const toggle = () => screen.queryByRole("switch", { name: /Prayed at the masjid/ });
+
+  afterEach(async () => {
+    await seedPrefs({ homeMasjid: null });
+    await resetPreferences();
+  });
+
+  it("hides the toggle with no home masjid and no existing flag", async () => {
+    await renderSheet({ onToggleAtMasjid: jest.fn() });
+    expect(toggle()).toBeNull();
+  });
+
+  it("logs the home masjid when switched on", async () => {
+    await seedPrefs({ homeMasjid: HOME });
+    const onToggleAtMasjid = jest.fn();
+    await renderSheet({ onToggleAtMasjid });
+
+    expect(defined(toggle(), "masjid toggle").props.accessibilityHint).toBe("Central Masjid");
+    await fireEvent.press(defined(toggle(), "masjid toggle"));
+    expect(onToggleAtMasjid).toHaveBeenCalledWith(masjidKey(HOME));
+  });
+
+  it("clears an existing flag when switched off", async () => {
+    await seedPrefs({ homeMasjid: HOME });
+    const onToggleAtMasjid = jest.fn();
+    await renderSheet({ onToggleAtMasjid, atMasjid: true });
+
+    await fireEvent.press(defined(toggle(), "masjid toggle"));
+    expect(onToggleAtMasjid).toHaveBeenCalledWith(null);
+  });
+
+  it("still offers to clear a flag after the home masjid was removed", async () => {
+    const onToggleAtMasjid = jest.fn();
+    await renderSheet({ onToggleAtMasjid, atMasjid: true });
+
+    expect(defined(toggle(), "masjid toggle").props.accessibilityHint).toBeUndefined();
+    await fireEvent.press(defined(toggle(), "masjid toggle"));
+    expect(onToggleAtMasjid).toHaveBeenCalledWith(null);
+  });
+
+  it("is never shown for a Sunnah prayer", async () => {
+    await seedPrefs({ homeMasjid: HOME });
+    await renderSheet({ prayerId: "duha", prayerLabel: "Duha", onToggleAtMasjid: jest.fn() });
+    expect(toggle()).toBeNull();
+  });
+});
+
+describe("PrayerStatusSheet combine picker (NF-3.0a)", () => {
+  beforeEach(() => jest.mocked(PrayerCombinePicker).mockClear());
+
+  it("passes a null flag when the Salah is not combined", async () => {
+    const onSetCombined = jest.fn();
+    await renderSheet({ prayerId: "dhuhr", prayerLabel: "Dhuhr", onSetCombined });
+    expect(lastProps(jest.mocked(PrayerCombinePicker))).toEqual({
+      prayerId: "dhuhr",
+      combined: null,
+      onChange: onSetCombined,
+    });
+  });
+
+  it("passes the recorded combine flag through", async () => {
+    const combined = { mode: "taqdim" } as NonNullable<Props["combined"]>;
+    await renderSheet({ prayerId: "asr", prayerLabel: "Asr", onSetCombined: jest.fn(), combined });
+    expect(lastProps(jest.mocked(PrayerCombinePicker)).combined).toBe(combined);
+  });
+
+  it("is skipped for Sunnah prayers and without a handler", async () => {
+    await renderSheet({ prayerId: "duha", prayerLabel: "Duha", onSetCombined: jest.fn() });
+    await renderSheet();
+    expect(PrayerCombinePicker).not.toHaveBeenCalled();
+  });
+});
+
+describe("PrayerStatusSheet rawatib", () => {
+  it("skips the info button for a rawatib chip without a prayer-info entry", async () => {
+    await renderSheet({ prayerId: "fajr_before", prayerLabel: "Fajr Sunnah" });
+    expect(screen.queryByLabelText(/^Learn about/)).toBeNull();
+    expect(screen.getByText("How did this Salah go today?")).toBeTruthy();
   });
 });

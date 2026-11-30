@@ -32,20 +32,30 @@ export function useIsOnline(): boolean {
       };
     }
 
-    let subscription: { remove: () => void } | undefined;
+    // Subscribe first, synchronously: cleanup can then always remove it, even when the
+    // hook unmounts before the initial read resolves (MOB-Q-23). A change event that
+    // lands before that read wins over the (older) read result.
+    let disposed = false;
+    let heardChange = false;
+    const subscription = Network.addNetworkStateListener((state) => {
+      heardChange = true;
+      setOnline(isReachable(state));
+    });
     void (async () => {
+      let next = true;
       try {
-        const state = await Network.getNetworkStateAsync();
-        setOnline(isReachable(state));
+        next = isReachable(await Network.getNetworkStateAsync());
       } catch {
-        setOnline(true);
+        // Unknown — assume online so sync still tries.
       }
-      subscription = Network.addNetworkStateListener((state) => {
-        setOnline(isReachable(state));
-      });
+      if (!disposed && !heardChange) setOnline(next);
     })();
 
-    return () => subscription?.remove();
+    return () => {
+      disposed = true;
+      // Optional: a stubbed or unavailable native module may hand back no subscription.
+      subscription?.remove?.();
+    };
   }, []);
 
   return online;

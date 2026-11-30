@@ -62,11 +62,135 @@ class StaticJsonHttpError extends Error {
   }
 }
 
-async function fetchJsonOnce<T>(url: string): Promise<T> {
-  const init: RequestInit = Platform.OS === "web" ? { cache: "force-cache" } : {};
-  const res = await fetch(url, init);
-  if (!res.ok) throw new StaticJsonHttpError(res.status, url);
-  return (await res.json()) as T;
+/**
+ * Default body cap. The largest payload the app fetches today is a full
+ * Bengali Sahih al-Bukhari edition (~14.7 MB); a Qur'an / tafsir surah is
+ * at most a few MB. 32 MiB leaves headroom without letting a broken or hostile
+ * mirror fill memory and the AsyncStorage content cache.
+ */
+export const STATIC_JSON_MAX_BYTES = 32 * 1024 * 1024;
+
+/**
+ * Default time budget per candidate URL. On native the global `fetch` resolves
+ * only once the whole body has arrived, so this bounds the full download; a
+ * blackholed jsDelivr then moves on to the GitHub raw mirror instead of
+ * spinning forever. Whole hadith collections pass a longer budget.
+ */
+export const STATIC_JSON_TIMEOUT_MS = 30_000;
+
+export type StaticJsonFetchOptions = {
+  /** Body cap in bytes (default {@link STATIC_JSON_MAX_BYTES}). */
+  maxBytes?: number;
+  /** Per-candidate time budget in ms (default {@link STATIC_JSON_TIMEOUT_MS}). */
+  timeoutMs?: number;
+  /** Caller cancellation: aborts the current attempt and skips the mirrors. */
+  signal?: AbortSignal;
+  /**
+   * Structural check run before the payload is returned or cached. A payload
+   * that fails it is never cached; the next mirror is tried.
+   */
+  validate?: (data: unknown) => boolean;
+};
+
+class StaticJsonTooLargeError extends Error {
+  constructor(bytes: number, maxBytes: number, url: string) {
+    super(`Response too large (${bytes} bytes, cap ${maxBytes}) for ${url}`);
+    this.name = "StaticJsonTooLargeError";
+  }
+}
+
+class StaticJsonShapeError extends Error {
+  constructor(url: string) {
+    super(`Unexpected JSON shape for ${url}`);
+    this.name = "StaticJsonShapeError";
+  }
+}
+
+/** Message matches the connectivity classifier ("timed out"), so it stays out of Sentry. */
+class StaticJsonTimeoutError extends Error {
+  constructor(ms: number, url: string) {
+    super(`Request timed out after ${ms} ms for ${url}`);
+    this.name = "StaticJsonTimeoutError";
+  }
+}
+
+/**
+ * UTF-8 byte length of `text`, as `TextEncoder` would encode it, without
+ * needing `TextEncoder` (absent on some runtimes) or allocating the bytes:
+ * a surrogate pair is 4 bytes and a lone surrogate 3 (it encodes as U+FFFD).
+ */
+export function utf8ByteLength(text: string): number {
+  let bytes = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const unit = text.charCodeAt(i);
+    if (unit < 0x80) bytes += 1;
+    else if (unit < 0x800) bytes += 2;
+    else if (unit >= 0xd800 && unit <= 0xdbff) {
+      const next = text.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        bytes += 4;
+        i += 1;
+      } else bytes += 3;
+    } else bytes += 3;
+  }
+  return bytes;
+}
+
+/** UTF-8 size of `text` when over `maxBytes`; only counted when the cheap bound can't decide. */
+function exceedsBytes(text: string, maxBytes: number): number | null {
+  // Every UTF-16 code unit is 1–3 UTF-8 bytes (a 4-byte pair is two units).
+  if (text.length * 3 <= maxBytes) return null;
+  // Already over on the 1-byte lower bound: refuse without walking the body.
+  if (text.length > maxBytes) return text.length;
+  const bytes = utf8ByteLength(text);
+  return bytes > maxBytes ? bytes : null;
+}
+
+async function fetchJsonOnce<T>(url: string, options: StaticJsonFetchOptions): Promise<T> {
+  const maxBytes = options.maxBytes ?? STATIC_JSON_MAX_BYTES;
+  const timeoutMs = options.timeoutMs ?? STATIC_JSON_TIMEOUT_MS;
+  const controller = typeof AbortController === "undefined" ? null : new AbortController();
+  const onCallerAbort = () => controller?.abort();
+  options.signal?.addEventListener("abort", onCallerAbort);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Raced rather than relying on `fetch` honouring the signal, so even a
+  // transport that ignores aborts lets the mirror loop move on.
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller?.abort();
+      reject(new StaticJsonTimeoutError(timeoutMs, url));
+    }, timeoutMs);
+  });
+  const attempt = async (): Promise<T> => {
+    const init: RequestInit = {
+      ...(Platform.OS === "web" ? { cache: "force-cache" as const } : {}),
+      ...(controller ? { signal: controller.signal } : {}),
+    };
+    const res = await fetch(url, init);
+    if (!res.ok) throw new StaticJsonHttpError(res.status, url);
+    // A compressed transfer reports the smaller encoded size, so this can only
+    // under-count: a declared length over the cap is always really too large.
+    const declared = Number(res.headers?.get?.("content-length") ?? Number.NaN);
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      throw new StaticJsonTooLargeError(declared, maxBytes, url);
+    }
+    const text = await res.text();
+    const tooLarge = exceedsBytes(text, maxBytes);
+    if (tooLarge != null) throw new StaticJsonTooLargeError(tooLarge, maxBytes, url);
+    const data: unknown = JSON.parse(text);
+    if (options.validate && !options.validate(data)) throw new StaticJsonShapeError(url);
+    return data as T;
+  };
+  try {
+    return await Promise.race([attempt(), timeout]);
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener("abort", onCallerAbort);
+  }
+}
+
+function callerAborted(options: StaticJsonFetchOptions): boolean {
+  return options.signal?.aborted === true;
 }
 
 /**
@@ -75,14 +199,17 @@ async function fetchJsonOnce<T>(url: string): Promise<T> {
  * to reuse prior responses (`cache: "force-cache"`).
  *
  * jsDelivr GitHub URLs fall back to GitHub raw ({@link staticJsonMirrorUrls})
- * on any HTTP / network failure, so a transient jsDelivr 403/404 is invisible.
+ * on any HTTP / network failure, a timeout ({@link StaticJsonFetchOptions.timeoutMs})
+ * or a payload that fails `validate`, so a transient or hung jsDelivr is invisible.
+ * Bodies over {@link StaticJsonFetchOptions.maxBytes} are refused.
  *
  * When `context` is provided, failures (after every mirror) are reported
- * (deduped) to Sentry and the API.
+ * (deduped) to Sentry and the API. A caller abort is rethrown unreported.
  */
 export async function fetchStaticJson<T>(
   url: string,
   context?: StaticJsonFetchContext,
+  options: StaticJsonFetchOptions = {},
 ): Promise<T> {
   const hit = memory.get(url);
   if (hit !== undefined) return hit as T;
@@ -90,18 +217,23 @@ export async function fetchStaticJson<T>(
   const candidates = [url, ...staticJsonMirrorUrls(url)];
   let firstError: unknown;
   for (const candidate of candidates) {
+    if (callerAborted(options)) break;
     try {
-      const data = await fetchJsonOnce<T>(candidate);
+      const data = await fetchJsonOnce<T>(candidate, options);
       memory.set(url, data);
       return data;
     } catch (error) {
+      if (callerAborted(options)) throw error;
       firstError ??= error;
-      // A 2xx body that isn't JSON is a content problem — the mirror serves the
-      // same bytes, so don't bother retrying it.
-      if (error instanceof SyntaxError) break;
+      // A 2xx body that isn't JSON (or is over the cap) is a content problem —
+      // the mirror serves the same bytes, so don't bother retrying it.
+      if (error instanceof SyntaxError || error instanceof StaticJsonTooLargeError) break;
     }
   }
 
+  if (callerAborted(options)) {
+    throw firstError ?? options.signal?.reason ?? new Error(`Aborted: ${url}`);
+  }
   const error = firstError;
   if (context) {
     if (error instanceof StaticJsonHttpError) {
@@ -116,10 +248,16 @@ export async function fetchStaticJson<T>(
     } else {
       const classified = classifyFetchError(error);
       // Prefer parse_error when JSON body is unreadable after a successful HTTP status.
+      // An over-cap body is a download problem, a wrong shape a parse problem
+      // (decided here: their messages embed the `.json` URL).
       const errorCode =
-        classified.errorCode === "download_failed" && error instanceof SyntaxError
-          ? "parse_error"
-          : classified.errorCode;
+        error instanceof StaticJsonTooLargeError
+          ? "download_failed"
+          : error instanceof StaticJsonShapeError
+            ? "parse_error"
+            : classified.errorCode === "download_failed" && error instanceof SyntaxError
+              ? "parse_error"
+              : classified.errorCode;
       reportOssContentDownloadFailure({
         ...context,
         sourceUrl: url,

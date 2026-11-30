@@ -7,6 +7,7 @@ import {
   LearnHubScreen,
   type LearnHubSection,
 } from "@/components/learn-guide/learn-hub-screen";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { tTv } from "@/lib/i18n/t-tv";
 import {
@@ -52,19 +53,14 @@ const TOPIC_ICONS: Record<string, AppIcon> = {
 };
 
 export default function LastDayScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   useEnsureLastDayProgressLoaded();
   const content = useEnsureContent(ensureLastDayContent, isLastDayContentReady);
-  const contentVersion = content.version;
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(content.version);
   const completedCount = useLastDayCompletedCount();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when content finishes loading
-  const lessonTotal = useMemo(() => getLastDayLessonCount(), [contentVersion]);
-  // Recompute per locale so translated topic titles/summaries render on switch.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when the app language changes or content finishes loading
-  const topicsBySection = useMemo(
-    () => getLastDayTopicsBySection(),
-    [i18n.language, contentVersion],
-  );
+  const lessonTotal = useMemo(() => read(getLastDayLessonCount), [read]);
+  const topicsBySection = useMemo(() => read(getLastDayTopicsBySection), [read]);
 
   const sections = useMemo<LearnHubSection[]>(
     () =>

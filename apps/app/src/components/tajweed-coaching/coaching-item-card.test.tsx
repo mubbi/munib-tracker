@@ -101,6 +101,58 @@ describe("CoachingItemCard", () => {
   });
 });
 
+describe("CoachingItemCard — variants", () => {
+  beforeEach(() => {
+    resetExpoRouterMock();
+    resetAudioPlayerMock();
+  });
+
+  it("renders nothing for a plan item it doesn't recognise", async () => {
+    await renderWithTheme(
+      <CoachingItemCard
+        item={{ head: "listen:unknown" as never, words: [] }}
+        state={coachingState()}
+        canPractise
+      />,
+    );
+    expect(screen.toJSON()).toBeNull();
+  });
+
+  it("opens listen-and-repeat for a listen item", async () => {
+    await renderWithTheme(
+      <CoachingItemCard
+        item={{ head: "listen:madd", words: [] }}
+        state={coachingState()}
+        canPractise
+      />,
+    );
+    expect(screen.getByText("Listen and repeat · Ready to practice today")).toBeTruthy();
+    expect(screen.getByText(/^About /)).toBeTruthy();
+    await fireEvent.press(screen.getByText("Listen and repeat", { exact: true }));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: "/learn-quran/tajweed/coach/[item]",
+      params: { item: "madd" },
+    });
+  });
+
+  it("drops the rule explanation in the compact summary card", async () => {
+    await renderWithTheme(
+      <CoachingItemCard
+        item={{ head: "qalqalah", words: [] }}
+        state={coachingState()}
+        canPractise
+        compact
+      />,
+    );
+    expect(screen.queryByText(/^About /)).toBeNull();
+    await fireEvent.press(screen.getByText("Practice this sound"));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: "/learn-quran/tajweed/coach/[item]",
+      params: { item: "qalqalah" },
+    });
+  });
+});
+
 describe("WordCoachingCard (Phase B)", () => {
   it("names the rule the word contains, never a broken rule", async () => {
     await renderWithTheme(

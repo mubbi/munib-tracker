@@ -7,6 +7,7 @@ import { LearnProgressSummary } from "@/components/learn-guide/learn-hub-screen"
 import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
 import { Stagger } from "@/components/ui/stagger";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { ensureBattlesContent, getBattlesLessonCount, isBattlesContentReady } from "@/lib/battles";
 import { buildBattlesProgress } from "@/lib/battles-progress";
@@ -29,15 +30,15 @@ export default function BattlesProgressScreen() {
   const completedCount = useBattlesCompletedCount();
 
   const content = useEnsureContent(ensureBattlesContent, isBattlesContentReady);
-  const contentVersion = content.version;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when content finishes loading
+  // Re-read once the corpus lands.
+  const read = useContentRead(content.version);
   const snapshot = useMemo(
     () =>
       buildBattlesProgress({
         lessonsCompleted: completedCount,
-        lessonsTotal: getBattlesLessonCount(),
+        lessonsTotal: read(getBattlesLessonCount),
       }),
-    [completedCount, contentVersion],
+    [completedCount, read],
   );
 
   return (

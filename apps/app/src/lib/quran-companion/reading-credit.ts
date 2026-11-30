@@ -206,6 +206,7 @@ function pageIndexOf(g: number): number {
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
     const r = ranges[mid];
+    if (r === undefined) return -1;
     if (g < r.first) hi = mid - 1;
     else if (g > r.last) lo = mid + 1;
     else return mid;
@@ -229,6 +230,8 @@ export function pagesCompleted(fresh: readonly number[], creditedAfter: Readonly
   let complete = 0;
   for (const idx of touched) {
     const r = ranges[idx];
+    // `idx` came from pageIndexOf over the same ranges; a miss credits no page.
+    if (r === undefined) continue;
     let full = true;
     for (let g = r.first; g <= r.last; g++) {
       if (!creditedAfter.has(g)) {

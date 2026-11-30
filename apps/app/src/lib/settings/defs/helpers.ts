@@ -27,30 +27,6 @@ export function setNotificationPrefs(patch: Partial<NotificationPreferences>): P
   return preferencesStore.getState().setNotificationPrefs(patch);
 }
 
-type BooleanPrefKey = {
-  [K in keyof UserPreferences]-?: NonNullable<UserPreferences[K]> extends boolean ? K : never;
-}[keyof UserPreferences];
-
-/** Toggle backed by a top-level boolean in `UserPreferences`. */
-export function prefToggle(
-  def: Omit<SettingDef<boolean>, "control" | "read" | "write" | "defaultValue" | "fields"> & {
-    key: BooleanPrefKey;
-    /** Value when the optional field is unset. */
-    fallback: boolean;
-  },
-): SettingDef<boolean> {
-  const { key, fallback, ...rest } = def;
-  return {
-    summary: onOff,
-    ...rest,
-    control: { kind: "toggle" },
-    read: (s: SettingsSnapshot) => (s.prefs[key] as boolean | undefined) ?? fallback,
-    write: (v) => updatePrefs({ [key]: v } as Partial<UserPreferences>),
-    defaultValue: fallback,
-    fields: [`prefs.${key}`],
-  };
-}
-
 type NotificationToggleKey = {
   [K in keyof NotificationPreferences]-?: NonNullable<NotificationPreferences[K]> extends boolean
     ? K

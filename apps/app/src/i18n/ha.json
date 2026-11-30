@@ -154,7 +154,8 @@
       "learn": "Koyi",
       "notes": "Bayanaina",
       "roots": "Tushen kalmomi",
-      "library": "Laburare"
+      "library": "Laburare",
+      "settings": "Saituna"
     },
     "stt": {
       "dictate": "Bincika da murya",
@@ -371,7 +372,8 @@
       "tapToCount": "Taɓa don ƙirga",
       "sequenceDone": "An kammala tasbihi",
       "undo": "Mayar",
-      "markedUndoHint": "An yi alama — taɓa Mayar don canzawa"
+      "markedUndoHint": "An yi alama — taɓa Mayar don canzawa",
+      "appLocked": "Buɗe manhajar a wayarka don yin alama"
     },
     "adhkar": "Azkar",
     "voiceNextSalah": "Sallah ta gaba ita ce {{prayer}} da ƙarfe {{time}}.",
@@ -887,7 +889,11 @@
     "moreRemindersHint": "Yana nuna sauran tunatarwar yau",
     "moreReminders": "+{{count}} ƙari",
     "moreReminders_one": "+{{count}} ƙari",
-    "moreReminders_other": "+{{count}} ƙari"
+    "moreReminders_other": "+{{count}} ƙari",
+    "excusedShortHint": "Haila, rashin lafiya ko tafiya? Dakatar da bibiya — jerenka zai kasance a tsare.",
+    "excusedChoose": "Zaɓi",
+    "excusedChooseA11y": "Yana buɗe dalilan dakatar da bibiyar farilla",
+    "excusedResume": "Ci gaba"
   },
   "update": {
     "title": "Akwai sabuntawa",
@@ -2957,7 +2963,7 @@
     "locationError": "Ba a iya gano wurinka ba. Sake gwadawa a waje.",
     "locating": "Ana ganowa…",
     "distanceKm": "{{km}} km zuwa Ka'aba",
-    "webHint": "Burauza ba ta da na'urar kamfas. Kibiyar tana nuna kusurwar alƙibla daga arewa — yi amfani da kamfas na zahiri don daidaitawa.",
+    "webHint": "Ba a sami kamfas a wannan burauzar ba. Buɗe wannan shafin a wayarka don amfani da kamfas ɗinta, ko ka daidaita alkiblar qibla daga arewa da kamfas na gaske.",
     "noCompassHint": "Ba a gano na'urar kamfas ba. Kibiyar tana nuna kusurwar alƙibla da aka auna bisa jujjuyawar agogo daga ainihin arewa.",
     "calibrateHint": "Don daidaito, riƙe na'urarka a kwance ka motsa ta kamar lamba takwas (8) don daidaita kamfas, nesa da ƙarfe da maganaɗisu.",
     "tryAgain": "Sake gwadawa",
@@ -2989,7 +2995,10 @@
       "medium": "matsakaici",
       "low": "maras kyau",
       "unreliable": "ba abin dogaro ba"
-    }
+    },
+    "webEnableHint": "Yi amfani da kamfas na wayarka don fuskantar qibla. Taɓa «Kunna kamfas», sannan ka ba da izinin motsi da fuskanta.",
+    "webEnableCompass": "Kunna kamfas",
+    "webCompassDenied": "An toshe samun damar kamfas. Ba wannan shafin izinin motsi da fuskanta a saitunan burauzarka, sannan ka sake loda shafin."
   },
   "profile": {
     "eyebrow": "Asusu",
@@ -3004,7 +3013,7 @@
     "deleteMsgAccount": "Wannan zai goge asusunka da dukkan bayanan da aka daidaita daga sabobinmu har abada, kuma zai share wannan na'urar. Ba za a iya mayar da wannan ba.",
     "deleteFailed": "An kasa goge asusunka. Duba haɗin intanet ɗinka ka sake gwadawa.",
     "signOutTitle": "Fita?",
-    "signOutMsg": "Za ka koma zaman baƙo a wannan na'urar. Asusunka da bayanan da aka daidaita suna nan lafiya — sake shiga a kowane lokaci don ci gaba da daidaitawa.",
+    "signOutMsg": "Za ka koma zaman baƙo a wannan na'urar. Asusunka da bayanan da aka daidaita suna nan lafiya — sake shiga a kowane lokaci don ci gaba da daidaitawa. Idan wani asusu daban ya shiga a nan, za a fara goge bayanan wannan na'urar.",
     "deleteAccountSuccess": "An goge asusunka da bayananka",
     "deleteAccountStep1Title": "Kafin ka tafi",
     "deleteAccountStep1Body": "Goge asusunka yana cire dukkan bayanan Sallah, zikiri da Qaza da aka daidaita daga sabobinmu kuma yana share wannan na'urar. Za a 'yantar da imel ɗin shigarka domin ka iya ƙirƙirar sabon asusu daga baya, amma ba za a iya mayar da wannan mataki ba.",
@@ -3061,7 +3070,9 @@
     "eraseFailed": "Ba a iya goge bayananka ba. Sake gwadawa.",
     "eraseStep3Title": "Tabbatar da gogewa",
     "eraseStep3Body": "Rubuta DELETE a ƙasa don tabbatar da cewa kana son goge duk bayanan wannan na'urar har abada.",
-    "eraseAcknowledge": "Na fahimci cewa wannan zai goge duk bayanan wannan na'urar har abada."
+    "eraseAcknowledge": "Na fahimci cewa wannan zai goge duk bayanan wannan na'urar har abada.",
+    "handoffTitle": "Sabon farawa don wannan asusu",
+    "handoffBody": "Wannan na'urar tana ɗauke da bayanan wani asusu, don haka an goge su. Ana loda bayananka da aka daidaita."
   },
   "sync": {
     "title": "Daidaitawa ta gajimare",
@@ -3264,7 +3275,9 @@
     "error": {
       "invalid_json": "Wannan bai yi kama da ingantaccen fayil ɗin madadi ba.",
       "wrong_format": "Wannan fayil ɗin ba madadin Munib Tracker ba ne.",
-      "unsupported_version": "An yi wannan madadin da sabuwar sigar manhajar."
+      "unsupported_version": "An yi wannan madadin da sabuwar sigar manhajar.",
+      "corrupt": "Wannan madadin ya lalace ko bai cika ba. Ba a maido da komai ba.",
+      "wrong_passphrase": "Wannan kalmar sirri ba ta buɗe wannan madadin. Ba a maido da komai ba."
     },
     "saveFile": "Ajiye fayil ɗin madadi",
     "saveDialogTitle": "Ajiye madadinka",
@@ -3296,7 +3309,19 @@
     "chooseAnother": "Zaɓi wani",
     "restoreFailed": "Ba a iya maido da madadin ba. Sake gwadawa.",
     "copyFallbackHint": "Ba a iya kwafa zuwa allo ba. Zaɓi rubutun da ke ƙasa ka kwafa da kanka.",
-    "copyFallbackLabel": "Rubutun madadi"
+    "copyFallbackLabel": "Rubutun madadi",
+    "encrypt": {
+      "label": "Kare da kalmar sirri",
+      "description": "Yana ɓoye madadin. Za ka buƙaci wannan kalmar sirri don maido shi — ba za a iya dawo da ita ba.",
+      "plainWarning": "Ba tare da kalmar sirri ba, duk wanda ya buɗe fayil ɗin zai iya karanta shi, har da bayanan sallah, littattafan tunani, bayanan lokacin uzuri da ainihin wurinka."
+    },
+    "copyWarningPlain": "Kowa zai iya karanta wannan rubutu. Rubutun da aka kwafa ko aka raba zai iya isa wasu manhajoji da allon kwafi da ake daidaitawa — adana fayil ya fi aminci.",
+    "copyWarningEncrypted": "An ɓoye rubutun, amma rubutun da aka kwafa ko aka raba zai iya isa wasu manhajoji da allon kwafi da ake daidaitawa. Ajiye kalmar sirri a wani wuri daban.",
+    "encryptedTitle": "Madadi da aka ɓoye",
+    "encryptedHint": "Wannan madadin yana da kariyar kalmar sirri. Shigar da ita don ganin abin da ke ciki — babu abin da zai canza har sai ka tabbatar da maidowa.",
+    "unlockLabel": "Kalmar sirrin madadi",
+    "unlockAction": "Buɗe madadin",
+    "unlockFailed": "Ba a iya buɗe madadin a wannan na'urar ba. Sake gwadawa."
   },
   "reminderOffsets": {
     "title": "Lokacin tunatarwa",
@@ -4276,7 +4301,12 @@
       "recommended": "An so"
     },
     "occasionsIntroTv": "Zaɓi wani lokaci don buɗe darasi ko ka duba cikakken laburaren addu'o'i.",
-    "relatedTitle": "Jagorori masu alaƙa"
+    "relatedTitle": "Jagorori masu alaƙa",
+    "occasionsCategory": {
+      "daily": "Na kullum",
+      "situational": "Yanayi daban-daban",
+      "quranic": "Daga Alƙur'ani"
+    }
   },
   "learnQuran": {
     "eyebrow": "Koyi",
@@ -5701,7 +5731,15 @@
     "sayPhraseEnglish": "Ka ce da Turanci: “{{phrase}}”",
     "openShortcuts": "Buɗe manhajar Shortcuts",
     "markedAsPrayed": "An alamta {{salah}} a matsayin an yi ta",
-    "marking": "Ana alamta sallarka…"
+    "marking": "Ana alamta sallarka…",
+    "markConfirm": {
+      "title": "A alamta {{salah}} a matsayin an yi ta?",
+      "body": "An buɗe wannan daga mahaɗi ko wata manhaja. Ba za a alamta komai ba sai kun tabbatar.",
+      "confirm": "Alamta {{salah}}",
+      "confirmHint": "Yana alamta {{salah}} a matsayin an yi ta a jerinku",
+      "cancelHint": "Yana fita ba tare da alamta komai ba",
+      "checking": "Ana duba sallar da lokacinta ya yi…"
+    }
   },
   "pinLock": {
     "title": "Kullen manhaja",
@@ -5756,7 +5794,27 @@
     "digitsEntered_one": "An shigar da lamba {{count}} cikin {{total}}",
     "digitsEntered_other": "An shigar da lambobi {{count}} cikin {{total}}",
     "wrongPinAttemptsRemaining_one": "PIN ba daidai ba ne. Ƙoƙari {{count}} ya rage kafin kullewa.",
-    "wrongPinAttemptsRemaining_other": "PIN ba daidai ba ne. Ƙoƙari {{count}} sun rage kafin kullewa."
+    "wrongPinAttemptsRemaining_other": "PIN ba daidai ba ne. Ƙoƙari {{count}} sun rage kafin kullewa.",
+    "limits": {
+      "title": "Abin da ke canzawa da kullen manhaja",
+      "intro": "Kullen manhaja yana kiyaye sirrin Munib Tracker. Yayin da yake kunne:",
+      "pinOnOpen": "Munib Tracker yana neman PIN ɗinka idan ka buɗe shi.",
+      "hiddenInSwitcher": "Ana ɓoye manhajar a mai sauya manhajoji.",
+      "hiddenInRecentsNoScreenshots": "Ana ɓoye manhajar a manhajojin kwanan nan, kuma an hana ɗaukar hoton allo da rikodin allo nata.",
+      "markOpensAppIos": "Yin alamar Sallah daga widget, Live Activity, tunatarwar Sallah ko maɓallin “Na yi Sallah” na kullen mayar da hankali yana buɗe manhajar. Bayan PIN, kana tabbatar da alamar.",
+      "markOpensAppAndroid": "Yin alamar Sallah daga widget na allon gida ko allon kulle, sanarwa mai ci gaba, tunatarwar Sallah, gajeriyar hanyar alamar manhaja ko maɓallin “Na yi Sallah” na kullen mayar da hankali yana buɗe manhajar. Bayan PIN, kana tabbatar da alamar.",
+      "reminderNeedsDeviceUnlock": "Maɓallin “Yi alama an yi sallah” na tunatarwa yana kuma neman ka buɗe iPhone ɗinka da farko.",
+      "siriCantMark": "Siri da Shortcuts ba za su iya yin alamar Sallah ba. Suna neman ka buɗe manhajar.",
+      "watchCantMark": "Apple Watch ba za ta iya yin alamar Sallah ba. Tana nuna “Buɗe manhajar a wayarka don yin alama”.",
+      "wearCantMark": "Agogon Wear OS ba za su iya yin alamar Sallah ba. Suna nuna “Buɗe manhajar a wayarka don yin alama”.",
+      "heldUntilUnlock": "Idan alama ta zo yayin da manhajar ke kulle, tana jira kuma ana ƙara ta bayan ka shigar da PIN.",
+      "continue": "Ci gaba",
+      "continueHint": "Yana zuwa zaɓar PIN ɗinka",
+      "cancelHint": "Yana rufewa ba tare da kunna kullen manhaja ba",
+      "gotIt": "Na gane",
+      "rowTitle": "Abin da kullen manhaja ke canzawa",
+      "rowSubtitle": "Widget, tunatarwa, agogo da sauransu"
+    }
   },
   "notifications": {
     "adminAnnouncement": "Sanarwa"
@@ -5974,7 +6032,12 @@
       "duas": "Addu'o'i",
       "janazah": "Janaza",
       "fidyah": "Fidiya",
-      "whiteDays": "Fararen Ranaku"
+      "whiteDays": "Fararen Ranaku",
+      "friday": "Juma'a",
+      "finance": "Harkokin kuɗi a Musulunci",
+      "zikr": "Zikiri",
+      "duroods": "Salatin Annabi",
+      "zakat": "Zakka"
     },
     "skipHint": "Tsallake wannan kati ka ga wata tambaya.",
     "skipDisabledHint": "Amsa wannan kati na ƙarshe da ya rage don fara sabon cakuɗa.",
@@ -6211,7 +6274,6 @@
       "subtitle": "Karanta, ɓoye ka bayyana, ka maimaita abin da kake haddacewa",
       "continue": "Ci gaba",
       "start": "Fara",
-      "listen": "Saurara",
       "manage": "Sarrafa",
       "rangeTitle": "Iyaka",
       "modeTitle": "Yanayi",
@@ -6223,7 +6285,6 @@
       "captionFailed": "Mai sauraron bai fara ba. Za ka iya sauraro duk da haka.",
       "captionWebUnsupported": "Wannan burauza ba zai iya gudanar da mai sauraron ba.",
       "captionUnsupported": "Babu mai sauraron a wannan na'urar. Sauraro yana aiki har yanzu.",
-      "captionManualMode": "Ba tare da mai sauraro ba, wannan yanayi yana nuna rubutu don ka bayyana da kanka, kuma ba ya yi wa kalmomi alama.",
       "downloadListener": "Sauke mai sauraro ({{size}} MB)",
       "reviseTitle_other": "Ayoyi {{count}} don maimaitawa",
       "reviseTitle_one": "Aya {{count}} don maimaitawa",
@@ -6235,7 +6296,10 @@
       "ayahCount_one": "aya {{count}}",
       "ayahCount_other": "ayoyi {{count}}",
       "recentTitle": "Na kwanan nan",
-      "recentHint": "Yana sake fara wannan sashe a yanayi ɗaya"
+      "recentHint": "Yana sake fara wannan sashe a yanayi ɗaya",
+      "downloadRequired": "Atisaye yana bukatar mai sauraro a na'ura don ya ji karatunka. Sauke shi sau ɗaya ({{size}} MB) don farawa — bayan haka yana aiki ba tare da intanet ba.",
+      "practiceUnsupported": "Wannan na'ura ba za ta iya gudanar da mai sauraro ba, don haka babu atisaye a nan. Har yanzu kana iya saurara a mai karanta Alƙur'ani.",
+      "downloadToStart": "Sauke mai sauraro · {{size}} MB"
     },
     "session": {
       "loading": "Ana ɗora ayar…",
@@ -6543,9 +6607,9 @@
       "downloading": "Ana sauke mai sauraro · {{percent}}%",
       "failed": "Saukewar ba ta ƙare ba",
       "missing": "Bi muryarka",
-      "missingSub": "Sauke mai sauraro na na'ura ({{size}} MB). Za ka iya saurare da bayyanawa ba tare da shi ba.",
-      "offlineSub": "Haɗa sau ɗaya don sauke mai sauraro. Sauraro yana aiki ba tare da intanet ba.",
-      "stillListen": "Har yanzu za ka iya saurare da bayyana kalmomi."
+      "missingSub": "Atisaye yana bukatar mai sauraro a na'ura ({{size}} MB). Sauke shi sau ɗaya don farawa.",
+      "offlineSub": "Haɗa da intanet sau ɗaya don sauke mai sauraro. Atisaye yana bukatarsa don ya ji ka.",
+      "neededSub": "Atisaye yana bukatar mai sauraro don ya ji karatunka."
     },
     "picker": {
       "title": "Zaɓi abin da za ka yi atisaye",
@@ -6580,11 +6644,22 @@
       "moveOn": "Je zuwa aya ta gaba",
       "finish": "Gama ka ga taƙaitawa",
       "headNothingHeard": "Mai sauraro bai ji ko kalma ɗaya ba",
-      "nothingHeardTip": "Karanta da ɗan ƙara murya, kusa da makirufo, kuma fara daga kalma ta farko."
+      "nothingHeardTip": "Karanta da ɗan ƙara murya, kusa da makirufo, kuma fara daga kalma ta farko.",
+      "pronTitle": "Furuci",
+      "pronChecking": "Ana duba furuci…",
+      "pronClear": "Babu kalmar da ta yi kamar an tsallake ta ko ba a bayyane take ba.",
+      "pronOpen": "Duba furuci kalma bayan kalma"
     },
     "view": {
       "title": "Kallo",
       "mushafCoarse": "Alamomin kalmomi a mushafi suna buƙatar jerin kalmomi. Haɗa sau ɗaya don sauke shi — ayoyi za su ci gaba da bayyana."
+    },
+    "gate": {
+      "title": "Sauke mai sauraro don yin atisaye",
+      "body": "Atisaye yana bin karatunka kuma yana alamta kowace kalma, don haka yana bukatar mai sauraro a na'ura ({{size}} MB). Sauke shi sau ɗaya — bayan haka yana aiki ba tare da intanet ba, kuma muryarka ba ta taɓa barin wannan na'ura.",
+      "unsupportedTitle": "Babu atisaye a wannan na'ura",
+      "unsupportedBody": "Wannan na'ura ba za ta iya gudanar da mai sauraron da atisaye ke bukata don ya ji ka ba. Har yanzu kana iya sauraron karatun a mai karanta Alƙur'ani.",
+      "openReader": "Buɗe a mai karatu"
     }
   },
   "zikrSession": {
@@ -10012,8 +10087,8 @@
       "done": "An gama"
     },
     "confirm": {
-      "title": "Taɓa don tabbatar da Sallarka",
-      "body": "Buɗe Munib Tracker don yi mata alama. Lokacin mayar da hankali zai ƙare da zarar ka yi haka."
+      "title": "Jerin sallolinka",
+      "body": "Buɗe Munib Tracker don ganin sa. Lokacin mayar da hankali yana ƙarewa da zarar an yi alamar sallarka."
     },
     "ongoing": {
       "title": "Mayar da hankali na Sallah yana kunne",
@@ -10140,7 +10215,8 @@
         "body": "Fara lokacin gwaji na minti 1 don ganin abin da zai faru.",
         "start": "Fara gwajin minti 1",
         "running": "Gwaji yana gudana: buɗe ɗaya daga cikin manhajojin da ka zaɓa.",
-        "callsNote": "Kira da saƙonni suna ci gaba da shigowa yayin gwajin, da kuma a kowane lokacin Sallah."
+        "callsNote": "Kira da saƙonni suna ci gaba da shigowa yayin gwajin, da kuma a kowane lokacin Sallah.",
+        "failed": "Ba a iya fara gwajin ba. Duba izini, sannan a sake gwadawa."
       },
       "confirmAlert": "Faɗakarwar “Taɓa don tabbatarwa”",
       "confirmAlertHint": "Bayan ka taɓa “Na yi Sallah” a allon toshewa, sanarwa tana buɗe Munib Tracker don yi wa Sallarka alama.",
@@ -10178,6 +10254,27 @@
       "family_digest": {
         "title": "Makon iyalinka",
         "body": "An rubuta Sallah {{prayed}} cikin {{possible}} a wannan mako — mashaAllah."
+      },
+      "circle_removed": {
+        "title": "An cire ka daga da'ira",
+        "body": "Ba ka cikin mambobin ɗaya daga cikin da'irorinka yanzu.",
+        "bodyNamed": "An cire ka daga \"{{circle}}\"."
+      },
+      "circle_role_changed": {
+        "title": "Matsayinka ya canza",
+        "body": "Matsayinka a ɗaya daga cikin da'irorinka ya canza.",
+        "bodyNamedRole": "Matsayinka a \"{{circle}}\" yanzu: {{role}}.",
+        "bodyNamed": "Matsayinka a \"{{circle}}\" ya canza."
+      },
+      "circle_ownership_offer": {
+        "title": "An ba ka tayin mallakar da'ira",
+        "body": "An ba ka tayin mallakar ɗaya daga cikin da'irorinka. Buɗe ta don karɓa ko ƙi.",
+        "bodyNamed": "An roƙe ka ka zama mai \"{{circle}}\". Buɗe ta don karɓa ko ƙi."
+      },
+      "circle_ownership_changed": {
+        "title": "Mai da'ira ya canza",
+        "body": "Ɗaya daga cikin da'irorinka tana da sabon mai shi.",
+        "bodyNamed": "\"{{circle}}\" tana da sabon mai shi."
       }
     },
     "common": {
@@ -10294,6 +10391,195 @@
         "server": "Sabar ba ta iya fara zamanku yanzu ba. Ku sake gwadawa nan ba da jimawa ba.",
         "rateLimited": "An yi ƙoƙari da yawa daga wannan na'ura. Ku jira 'yan mintuna, sannan ku sake gwadawa."
       }
+    },
+    "manage": {
+      "entry": "Sarrafa da'ira",
+      "entrySubtitle": "Suna, mambobi da gayyata",
+      "entrySubtitleKhatm": "Suna, mambobi, gayyata da sauke-sauke",
+      "loading": "Ana loda da'ira…",
+      "back": "Koma baya",
+      "goneTitle": "Babu wannan da'ira",
+      "goneBody": "Wataƙila an goge ta, ko kuma ba ka cikin mambobinta yanzu.",
+      "notManagerTitle": "Masu kula da da'ira kaɗai za su iya canza wannan",
+      "notManagerBody": "Ka tambayi mai da'irar idan wani abu yana buƙatar canji.",
+      "tvTitle": "Sarrafa wannan da'ira daga wayarka",
+      "tvBody": "Ana sarrafa suna, mambobi da gayyata a manhajar wayarka ko a yanar gizo.",
+      "offline": "Ba ka da intanet. Canje-canjen wannan da'ira suna buƙatar haɗin intanet.",
+      "rename": {
+        "title": "Sunan da'ira",
+        "label": "Suna",
+        "hint": "Kowa a cikin wannan da'ira yana ganin wannan suna.",
+        "save": "Ajiye suna",
+        "saveHint": "Yana canza sunan wannan da'ira ga kowa",
+        "saved": "An canza sunan da'ira",
+        "empty": "Shigar da suna don wannan da'ira.",
+        "tooLong": "Yi amfani da haruffa {{max}} ko ƙasa da haka."
+      },
+      "roles": {
+        "owner": "Mai shi",
+        "admin": "Mai kula",
+        "parent": "Mahaifi",
+        "member": "Mamba",
+        "child": "Yaro"
+      },
+      "members": {
+        "title": "Mambobi",
+        "you": "Kai",
+        "unnamed": "Mamba marar suna",
+        "empty": "Babu wani da ya shiga tukuna. Gayyaci wani daga allon da'ira.",
+        "note": {
+          "self": "Don barin wannan da'ira, yi amfani da Bar da'ira a allon da'ira.",
+          "owner": "Ba za a iya cire mai shi ba.",
+          "child": "Sarrafa wannan yaro daga bayanansa.",
+          "ownerOnlyParent": "Mai shi kaɗai zai iya cire mahaifi.",
+          "ownerOnlyPartner": "Mai shi kaɗai zai iya cire wani daga wannan da'ira.",
+          "ownerOnlyAdmin": "Mai shi kaɗai zai iya cire mai kula ko canza matsayinsa."
+        },
+        "makeRole": {
+          "admin": "Mai da shi mai kula",
+          "parent": "Mai da shi mahaifi",
+          "member": "Mai da shi mamba"
+        },
+        "makeRoleHint": "Yana canza matsayin {{name}} a wannan da'ira",
+        "remove": "Cire",
+        "removeHint": "Yana cire {{name}} daga wannan da'ira",
+        "openChild": "Buɗe bayanai",
+        "openChildHint": "Yana buɗe bayanan {{name}}",
+        "roleChanged": "An canza matsayi",
+        "removed": "An cire mamba",
+        "confirm": {
+          "roleTitle": {
+            "admin": "A mai da {{name}} mai kula?",
+            "parent": "A mai da {{name}} mahaifi?",
+            "member": "A mai da {{name}} mamba?"
+          },
+          "removeTitle": "A cire {{name}}?",
+          "removeButton": "Cire mamba",
+          "role": {
+            "family": {
+              "parent": "Zai ga sallar waɗannan yara: {{children}}. Zai kuma iya ƙara yara da sarrafa su da gayyatar mambobi.",
+              "member": "Ba zai ƙara ganin sallar yara ba. Yaran da ya ƙara za su koma ga wani mahaifi, wanda ke da kwana 30 don sake tabbatar da izini.",
+              "parentNoChildren": "Babu yara a wannan iyali tukuna. Zai ga sallar kowane yaro da aka ƙara daga baya, kuma ya iya ƙara yara da sarrafa su da gayyatar mambobi."
+            },
+            "khatm_group": {
+              "admin": "Zai iya canza sunan rukuni, raba sassa, gayyatar mutane, cire mambobi da goge sauke-sauke.",
+              "member": "Ba zai ƙara kula da rukunin ba. Sassan da yake karantawa suna nan a hannunsa."
+            }
+          },
+          "remove": {
+            "family": "Zai rasa damar shiga wannan iyali nan take. Ba za a sanar da shi ba.",
+            "familyParent": "Zai rasa damar shiga wannan iyali da sallar yara nan take. Yaran da ya ƙara za su koma ga wani mahaifi, wanda ke da kwana 30 don sake tabbatar da izini.",
+            "partner": "Ba zai ƙara ganin wannan da'ira da abin da ake rabawa a ciki ba. Ba za a sanar da shi ba.",
+            "khatm_group": "Zai bar rukunin nan take. Sassan da bai gama ba za su koma ga rukunin don wasu su ɗauka."
+          },
+          "typeName": "Rubuta sunansa, {{name}}, don tabbatarwa",
+          "typeFallback": "Wannan mamba ba shi da suna a wannan da'ira. Rubuta {{word}} don tabbatarwa",
+          "typeFallbackWord": "mahaifi",
+          "typeHint": "Maɓallin zai kunna idan ya dace. Manyan haruffa da alamomi ba su da muhimmanci."
+        },
+        "listSeparator": ", "
+      },
+      "invites": {
+        "title": "Gayyata masu jira",
+        "subtitle": "Ba a yi amfani da su ba kuma ba su ƙare ba",
+        "loading": "Ana loda gayyata…",
+        "loadError": "Ba a iya loda gayyata masu jira ba.",
+        "emptyTitle": "Babu gayyata mai jira",
+        "emptyBody": "Gayyatar da ka ƙirƙira suna bayyana a nan har sai an yi amfani da su ko sun ƙare.",
+        "role": {
+          "parent": "Gayyatar mahaifi",
+          "member": "Gayyatar mamba",
+          "admin": "Gayyatar mai kula"
+        },
+        "uses": "An yi amfani {{used}} cikin {{max}}",
+        "expires": "Zai ƙare {{when}}",
+        "revoke": "Janye",
+        "revokeHint": "Yana dakatar da lamba da mahaɗin wannan gayyata",
+        "confirmTitle": "A janye wannan gayyata?",
+        "confirmBody": "Lambarta da mahaɗinta za su daina aiki nan take. Waɗanda suka riga suka shiga za su ci gaba a da'ira.",
+        "confirmButton": "Janye gayyata",
+        "revoked": "An janye gayyata"
+      },
+      "khatms": {
+        "title": "Sauke-sauke",
+        "loading": "Ana loda sauke-sauke…",
+        "loadError": "Ba a iya loda sauke-sauken wannan rukuni ba.",
+        "emptyTitle": "Babu sauka tukuna",
+        "emptyBody": "Sauke-sauken da aka fara a wannan rukuni suna bayyana a nan.",
+        "delete": "Goge",
+        "deleteHint": "Yana goge {{title}} da duk ci gabanta",
+        "confirmTitle": "A goge {{title}}?",
+        "confirmBody": "Za a goge duk sassa da duk ci gaban wannan sauka ga kowa a rukunin. Ba za a iya mayar da wannan ba.",
+        "confirmButton": "Goge sauka",
+        "deleted": "An goge sauka"
+      },
+      "error": {
+        "forbidden": "Ba a iya yin wannan canji ba. Mai da'irar kaɗai zai iya yin haka, ko kuma matsayinka a wannan da'ira ya canza.",
+        "notFound": "Ba a iya yin wannan canji ba. Wataƙila wani ya riga ya canza shi.",
+        "rejected": "Ba a iya yin wannan canji ba. Ba a yarda da shi a wannan da'ira ba.",
+        "unknown": "Ba a iya yin wannan canji ba. Sake gwadawa."
+      }
+    },
+    "removed": {
+      "title": "Ba ka cikin wannan da'ira yanzu",
+      "body": "An cire ka daga ciki, ko kuma ka bar ta daga wata na'ura. Ba a sake raba maka komai daga ciki.",
+      "back": "Koma ga da'irori"
+    },
+    "ownership": {
+      "title": "Mallaka",
+      "intro": "Ba wani babban mamba tayin mallaka. Babu abin da zai canza sai ya karɓa cikin kwana 7.",
+      "lastOfferExpired": "Tayinka na ƙarshe ya ƙare ba tare da amsa ba.",
+      "noCandidates": "Babu wani babban mamba da za a ba mallaka tukuna.",
+      "transfer": "Miƙa mallaka",
+      "transferHint": "Yana nuna mambobin da za ka iya ba tayin mallaka",
+      "pickTitle": "Zaɓi sabon mai shi",
+      "choose": "Zaɓi",
+      "chooseHint": "Yana ba {{name}} tayin mallaka",
+      "confirmTitle": "A ba {{name}} tayin mallaka?",
+      "confirmButton": "Ba da tayin mallaka",
+      "offered": "An ba da tayin mallaka",
+      "consequence": {
+        "family": "Idan ya karɓa, {{name}} zai zama mai shi, da cikakken damar ganin bayanan yara: {{children}}. Kai za ka zama mahaifi kuma ba za ka iya cire iyaye ko canza matsayi ba.",
+        "familyNoChildren": "Idan ya karɓa, {{name}} zai zama mai shi, da cikakken damar ganin bayanan kowane yaro da aka ƙara a wannan iyali. Kai za ka zama mahaifi kuma ba za ka iya cire iyaye ko canza matsayi ba.",
+        "khatm_group": "Idan ya karɓa, {{name}} zai zama mai wannan rukuni. Kai za ka zama mai kula kuma ba za ka iya cire masu kula ko canza matsayi ba.",
+        "partner": "Idan ya karɓa, {{name}} zai zama mai wannan da'ira. Za ka ci gaba da zama mamba kuma ba za ka iya cire kowa ba."
+      },
+      "pendingTitle": "Ana jiran amsar {{name}}",
+      "pendingBody": "Ka ba shi tayin mallakar wannan da'ira. Babu abin da zai canza sai ya karɓa.",
+      "expiresSoon": "Zai ƙare cikin kwana ɗaya",
+      "cancel": "Soke miƙawa",
+      "cancelHint": "Yana janye tayin mallakarka",
+      "cancelled": "An soke miƙawa",
+      "typeFallbackWord": "mai shi",
+      "offerTitle": "An ba ka tayin mallaka",
+      "offerBody": {
+        "family": "{{name}} yana so ka zama mai wannan iyali. Za ka sami cikakken damar ganin bayanan yara: {{children}}. {{name}} zai zama mahaifi.",
+        "familyNoChildren": "{{name}} yana so ka zama mai wannan iyali. Za ka sami cikakken damar ganin bayanan kowane yaro da aka ƙara. {{name}} zai zama mahaifi.",
+        "khatm_group": "{{name}} yana so ka zama mai wannan rukuni. Za ka kula da masu kula, mambobi da sauke-saukensa. {{name}} zai zama mai kula.",
+        "partner": "{{name}} yana so ka zama mai wannan da'ira. Kai za ka yanke wanda zai zauna a ciki. {{name}} zai ci gaba da zama mamba."
+      },
+      "offerExpired": "Wannan tayin mallaka ya ƙare. Ka roƙi mai shi ya aiko da sabo idan kana so ka karɓi ragamar.",
+      "accept": "Karɓi mallaka",
+      "acceptHint": "Yana neman tabbatarwa kafin ka zama mai shi",
+      "decline": "Ƙi",
+      "declineHint": "Yana ƙin tayin; babu abin da zai canza",
+      "acceptTitle": "Ka zama mai {{circle}}?",
+      "acceptButton": "Zama mai shi",
+      "accepted": "Yanzu kai ne mai shi",
+      "declined": "An ƙi tayin",
+      "ownerFallback": "Mai shi na yanzu",
+      "pendingBlocksLeave": "Ba za a iya yin haka yanzu ba. Ka soke miƙa mallakar da ke jira tukuna, ko ka jira amsa.",
+      "error": {
+        "notOwner": "Mai shi kaɗai zai iya yin haka. Wataƙila mallaka ta canza.",
+        "invalidTarget": "Mallaka za ta iya komawa ga wani babban mamba kaɗai.",
+        "noPending": "Babu tayin mallaka da ke jira yanzu.",
+        "notTarget": "Wannan tayin mallaka na wani ne.",
+        "expired": "Wannan tayin mallaka ya ƙare.",
+        "notPending": "An amsa wannan tayin yanzu ko an janye shi.",
+        "tooMany": "Ka ba da tayin mallaka da yawa yau. Ka sake gwadawa gobe."
+      },
+      "expiresIn_one": "Zai ƙare cikin kwana {{count}}",
+      "expiresIn_other": "Zai ƙare cikin kwanaki {{count}}"
     }
   },
   "circleMembership": {
@@ -11008,7 +11294,12 @@
       "rateLimited": "Gwaji ya yi yawa. Da fatan a jira 'yan mintuna.",
       "already": "An riga an haɗa wannan na'urar da bayanan martabar yaro.",
       "open": "Buɗe yanayin yara",
-      "privacy": "Ba a amfani da imel ko kalmar sirri. Iyaye za su iya cire haɗin wannan na'urar a kowane lokaci."
+      "privacy": "Ba a amfani da imel ko kalmar sirri. Iyaye za su iya cire haɗin wannan na'urar a kowane lokaci.",
+      "confirmTitle": "A haɗa wannan na'ura da bayanan martabar yaro?",
+      "confirmBody": "Wannan na'ura za ta zama na'urar yaro da aka haɗa da da'irar iyali. Har sai an cire haɗin, manhajar za ta buɗe a yanayin yara kawai, kuma za a raba Sallolin da aka yi wa alama a nan da wannan iyali.",
+      "confirmSignedIn": "Kun shiga a wannan na'ura. Ba za ku iya amfani da asusunku a nan ba har sai an cire haɗin wannan na'ura.",
+      "confirmTrust": "Ku ci gaba kawai idan wannan mahaɗi ko lambar QR ta fito daga iyalinku.",
+      "confirmCta": "Haɗa wannan na'ura"
     },
     "salahPath": {
       "title": "Hanyar sallah",
@@ -11179,13 +11470,10 @@
   },
   "quranPronunciation": {
     "title": "Duba furuci",
-    "intro": "Karanta ayar da ke kan allo da ƙarfi, sannan ka taɓa An gama. Kowace kalma tana dawowa a matsayin A bayyane, Sake saurare ko Ban tabbata ba. Komai yana zama a na'urarka.",
     "start": "Fara karatu",
     "again": "Sake karantawa",
     "done": "An gama",
     "previous": "Ayar da ta gabata",
-    "listening": "Ana saurare… karanta a hankalinka, sannan ka taɓa An gama.",
-    "assessing": "Ana duba karatunka…",
     "unavailable": "Duba furuci ba ya samuwa a wannan na'urar.",
     "micDenied": "Makirufo a kashe yake ga wannan manhaja. Kunna shi a Saituna don duba karatunka.",
     "openSettings": "Buɗe Saituna",
@@ -11206,13 +11494,19 @@
       "notSureNote": "Kalmomin da aka yi wa alamar Ban tabbata ba ba za a iya yanke hukunci a kansu ba — hakan ba matsala ba ce.",
       "announceListen_one": "Kalma {{count}} don sake saurare",
       "announceListen_other": "Kalmomi {{count}} don sake saurare",
-      "announceDone": "An duba karatu"
+      "announceDone": "An duba karatu",
+      "headMostly": "Yawancin kalmomi ba a ji su sosai ba",
+      "mostlyHint": "Sake karanta ayar a hankali kaɗan, a wuri mafi shiru kuma kusa da wayar. Taɓa kalmar da aka yi wa alama don jin mai karatu.",
+      "headPartial": "Ka tsaya a kalma ta {{n}} cikin {{total}}",
+      "partialHint": "Kalmomin da ba ka kai gare su ba suna zama a dushe. Karanta ayar gaba ɗaya don a duba su ma."
     },
     "noFit": {
       "too-short": "Hakan ya yi gajere da yawa don bi. Karanta dukan ayar, sannan ka taɓa An gama.",
       "different-passage": "Ba a iya bin wannan aya ba. Tabbatar ita ce ayar da ke kan allo kuma ka sake gwadawa.",
       "too-many-flags": "Ba a iya bin wannan aya a bayyane ba. Sake gwadawa a wuri mafi shiru, kusa da wayar kaɗan.",
-      "no-text": "Ba za a iya duba wannan aya da mai saurare da aka shigar ba tukuna."
+      "no-text": "Ba za a iya duba wannan aya da mai saurare da aka shigar ba tukuna.",
+      "no-speech": "Ba a ji wani karatu ba. Tabbatar ba a kashe makirufo ko a rufe shi ba, sannan ka karanta ayar da ƙarfi.",
+      "not-heard": "Ba a ji ko kalma ɗaya ta wannan aya ba. Tabbatar ita ce ayar da ke kan allo, sannan ka karanta ta da ƙarfi daga kalmarta ta farko."
     },
     "calibrate": {
       "cta": "Karanta aya ɗaya don daidaitawa da muryarka",
@@ -11263,7 +11557,18 @@
       "calibrationSub": "Manta daidaitawar murya da aka adana a wannan na'urar.",
       "calibrationResetConfirm": "Sake saita daidaitawar furuci a wannan na'urar?"
     },
-    "introSkipped": "Karanta ayar da ke kan allo da ƙarfi, sannan ka taɓa An gama. Kalmomin da suka yi kamar an tsallake su ko ba su bayyana ba ana yi musu alama don ka sake saurarensu. Komai yana zama a na'urarka."
+    "live": {
+      "intro": "Karanta ayar da ƙarfi. Ana duba kowace kalma yayin da kake karanta ta, kuma dubawar tana ƙarewa da kanta idan ka tsaya a ƙarshen ayar. Komai yana zama a na'urarka.",
+      "introSkipped": "Karanta ayar da ƙarfi. Yayin karatu, ana yi wa kalmomin da suke kamar an tsallake su ko ba a bayyane suke ba alama, kuma dubawar tana ƙarewa da kanta idan ka tsaya a ƙarshen ayar. Komai yana zama a na'urarka.",
+      "preparing": "Ana shirya mai sauraro…",
+      "listening": "Ana saurare — karanta a hankalinka",
+      "checking": "Ana duba ayar gaba ɗaya…",
+      "autoDone": "Ka kai ƙarshe — ana duba ayar gaba ɗaya…",
+      "progress": "Kalma ta {{n}} cikin {{total}}",
+      "progressA11y": "Kalmomin da aka karanta zuwa yanzu",
+      "lost": "Ba a sami kalmomin wannan aya ba tukuna. Tabbatar ita ce ayar da ke kan allo kuma ka fara daga kalmarta ta farko.",
+      "doneHint": "Ka tsaya a ƙarshen ayar don gamawa, ko ka taɓa An gama."
+    }
   },
   "settingsWiring": {
     "section": {
@@ -11921,5 +12226,24 @@
     "paste": "Liƙa mahaɗin gayyata",
     "notNow": "Ba yanzu ba",
     "notALink": "Wannan ba mahaɗin gayyata na Munib Tracker ba ne."
+  },
+  "autoQaza": {
+    "setting": {
+      "title": "Ƙara sallar da aka rasa cikin Qaza kai tsaye",
+      "subtitle": "Idan lokacin salla ya ƙare ba a yi mata alama ba, za a yi mata alamar an rasa, a ƙara ta cikin ƙidayar Qaza, kuma za ka sami sanarwa."
+    },
+    "notice": {
+      "title": "An ƙara {{prayer}} cikin Qaza",
+      "body": "Ba a yi wa {{prayer}} alama ba kafin {{next}}, don haka an yi mata alamar an rasa kuma an ƙara ta cikin ƙidayar Qaza. Idan ka yi ta, canza a Mai bin diddigi.",
+      "titleWithWitr": "An ƙara {{prayer}} da Wutiri cikin Qaza",
+      "bodyWithWitr": "Ba a yi wa {{prayer}} da Wutiri alama ba kafin {{next}}, don haka an yi musu alamar an rasa kuma an ƙara su cikin ƙidayar Qaza. Idan ka yi su, canza a Mai bin diddigi."
+    },
+    "rowLabel": "An ƙara cikin Qaza kai tsaye",
+    "witr": {
+      "title": "Haɗa da Wutiri",
+      "subtitle": "Ka ƙara Wutirin da ba a yi masa alama ba idan Asuba ta shiga. \"Bi mazhabata\" na bin zaɓinka na Qazar Wutiri ko mazhabarka (a kunne ga Hanafiyya). Idan babu ko ɗaya, za a tambaye ka.",
+      "askTitle": "Qaza ta kai tsaye ta haɗa da Wutiri?",
+      "askBody": "Ba a yi wa Wutiri alama ba kafin Asuba. Ba a saita mazhabarka ba, don haka ba a ƙara shi cikin Qaza ba. Taɓa don zaɓar ko Qaza ta kai tsaye ta haɗa da Wutiri."
+    }
   }
 }

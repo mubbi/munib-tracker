@@ -154,7 +154,8 @@
       "learn": "Okuw",
       "notes": "Belliklerim",
       "roots": "Kökler",
-      "library": "Kitaphana"
+      "library": "Kitaphana",
+      "settings": "Sazlamalar"
     },
     "stt": {
       "dictate": "Ses bilen gözläň",
@@ -371,7 +372,8 @@
       "tapToCount": "Sanamak üçin basyň",
       "sequenceDone": "Tesbih tamamlandy",
       "undo": "Yzyna al",
-      "markedUndoHint": "Bellendi — üýtgetmek üçin «Yzyna al» düwmesine basyň"
+      "markedUndoHint": "Bellendi — üýtgetmek üçin «Yzyna al» düwmesine basyň",
+      "appLocked": "Bellemek üçin telefonyňyzdaky programmany açyň"
     },
     "adhkar": "Zikirler",
     "voiceNextSalah": "Indiki namaz {{prayer}}, sagat {{time}}.",
@@ -887,7 +889,11 @@
     "moreRemindersHint": "Şu günüň beýleki ýatlatmalaryny görkezýär",
     "moreReminders": "Ýene +{{count}}",
     "moreReminders_one": "Ýene +{{count}}",
-    "moreReminders_other": "Ýene +{{count}}"
+    "moreReminders_other": "Ýene +{{count}}",
+    "excusedShortHint": "Haýyz, kesel ýa-da syýahat? Yzarlaýşy togtadyň — yzygiderliligiňiz saklanýar.",
+    "excusedChoose": "Saýla",
+    "excusedChooseA11y": "Hökmany yzarlaýşy togtatmagyň sebäplerini açýar",
+    "excusedResume": "Dowam et"
   },
   "update": {
     "title": "Täzelenme elýeterli",
@@ -2957,7 +2963,7 @@
     "locationError": "Ýerleşişiňizi kesgitläp bolmady. Açyk howada täzeden synanyşyň.",
     "locating": "Ýerleşiş kesgitlenýär…",
     "distanceKm": "Kagba çenli {{km}} km",
-    "webHint": "Brauzerde kompas datçikleri elýeterli däl. Ok demirgazykdan kybla ugruny görkezýär — ugrukdyrmak üçin hakyky kompas ulanyň.",
+    "webHint": "Bu brauzerde kompas tapylmady. Kompasy ulanmak üçin bu sahypany telefonyňyzda açyň ýa-da kyblanyň ugruny demirgazykdan hakyky kompas bilen deňläň.",
     "noCompassHint": "Kompas datçigi tapylmady. Ok hakyky demirgazykdan sagat diliniň ugruna ölçenen kybla ugruny görkezýär.",
     "calibrateHint": "Takyklyk üçin enjamyňyzy tekiz tutuň we kompasy sazlamak üçin ony metaldan we magnitlerden uzakda sekiz şekilinde hereketlendiriň.",
     "tryAgain": "Gaýtalaň",
@@ -2989,7 +2995,10 @@
       "medium": "orta",
       "low": "pes",
       "unreliable": "ynamsyz"
-    }
+    },
+    "webEnableHint": "Kybla ýüzlenmek üçin telefonyňyzyň kompasyny ulanyň. «Kompasy işjeňleşdir» düwmesine basyň, soňra hereket we ugur rugsadyny beriň.",
+    "webEnableCompass": "Kompasy işjeňleşdir",
+    "webCompassDenied": "Kompasa girmek petiklendi. Brauzer sazlamalarynda bu saýta hereket we ugur rugsadyny beriň, soňra sahypany täzeden ýükläň."
   },
   "profile": {
     "eyebrow": "Hasap",
@@ -3004,7 +3013,7 @@
     "deleteMsgAccount": "Bu hasabyňyzy we serwerlerimizdäki ähli sinhronlanan maglumatlaryňyzy hemişelik pozýar hem-de bu enjamy arassalaýar. Muny yzyna gaýtaryp bolmaýar.",
     "deleteFailed": "Hasabyňyzy pozup bolmady. Baglanyşygyňyzy barlaň we täzeden synanyşyň.",
     "signOutTitle": "Çykylsynmy?",
-    "signOutMsg": "Bu enjamda myhman sessiýasyna gaýdyp gidersiňiz. Hasabyňyz we sinhronlanan maglumatlaryňyz howpsuz galar — sinhronlamany dowam etdirmek üçin islendik wagt täzeden giriň.",
+    "signOutMsg": "Bu enjamda myhman sessiýasyna gaýdyp gidersiňiz. Hasabyňyz we sinhronlanan maglumatlaryňyz howpsuz galar — sinhronlamany dowam etdirmek üçin islendik wagt täzeden giriň. Bu ýerde başga hasap girse, ilki bilen bu enjamyň maglumatlary pozulýar.",
     "deleteAccountSuccess": "Hasabyňyz we maglumatlaryňyz pozuldy",
     "deleteAccountStep1Title": "Gitmezden öň",
     "deleteAccountStep1Body": "Hasaby pozmak serwerlerimizden ähli sinhronlanan Namaz, Zikir we Kaza maglumatlaryny aýyrýar we bu enjamy arassalaýar. Giriş emaili boşadylar, soň täze hasap döredip bilersiňiz, ýöne bu hereket yzyna gaýtarylmaýar.",
@@ -3061,7 +3070,9 @@
     "eraseFailed": "Maglumatlaryňyzy pozup bolmady. Täzeden synanyşyň.",
     "eraseStep3Title": "Pozmagy tassykla",
     "eraseStep3Body": "Bu enjamdaky ähli maglumatlary hemişelik pozmak isleýändigiňizi tassyklamak üçin aşakda DELETE ýazyň.",
-    "eraseAcknowledge": "Munuň bu enjamdaky ähli maglumatlary hemişelik pozýandygyna düşünýärin."
+    "eraseAcknowledge": "Munuň bu enjamdaky ähli maglumatlary hemişelik pozýandygyna düşünýärin.",
+    "handoffTitle": "Bu hasap üçin täze başlangyç",
+    "handoffBody": "Bu enjamda başga hasabyň maglumatlary bardy, şonuň üçin olar pozuldy. Sinhronlanan maglumatlaryňyz ýüklenýär."
   },
   "sync": {
     "title": "Bulut sinhronizasiýasy",
@@ -3264,7 +3275,9 @@
     "error": {
       "invalid_json": "Bu dogry ätiýaçlyk faýlyna meňzänok.",
       "wrong_format": "Bu faýl Munib Tracker ätiýaçlyk nusgasy däl.",
-      "unsupported_version": "Bu ätiýaçlyk nusga programmanyň has täze wersiýasynda döredilipdir."
+      "unsupported_version": "Bu ätiýaçlyk nusga programmanyň has täze wersiýasynda döredilipdir.",
+      "corrupt": "Bu ätiýaçlyk nusga zaýalanan ýa-da doly däl. Hiç zat dikeldilmedi.",
+      "wrong_passphrase": "Bu parol sözlemi bu ätiýaçlyk nusgany açmaýar. Hiç zat dikeldilmedi."
     },
     "saveFile": "Ätiýaçlyk faýlyny sakla",
     "saveDialogTitle": "Ätiýaçlyk nusgaňyzy saklaň",
@@ -3296,7 +3309,19 @@
     "chooseAnother": "Başgasyny saýla",
     "restoreFailed": "Ätiýaçlyk nusgany dikeldip bolmady. Gaýtadan synanyşyň.",
     "copyFallbackHint": "Alyş-çalyş buferine göçürip bolmady. Aşakdaky teksti saýlap, özüňiz göçüriň.",
-    "copyFallbackLabel": "Ätiýaçlyk nusganyň teksti"
+    "copyFallbackLabel": "Ätiýaçlyk nusganyň teksti",
+    "encrypt": {
+      "label": "Parol sözlemi bilen gora",
+      "description": "Ätiýaçlyk nusgany şifrleýär. Ony dikeltmek üçin şu parol sözlemi gerek bolar — ony dikeldip bolmaýar.",
+      "plainWarning": "Parol sözlemi bolmasa, faýly açan islendik adam ony okap biler, şol sanda namaz ýazgylaryňyz, gündelikleriňiz, özür döwrüniň bellikleri we takyk ýerleşýän ýeriňiz."
+    },
+    "copyWarningPlain": "Bu teksti islendik adam okap biler. Göçürilen ýa-da paýlaşylan tekst beýleki programmalara we sinhronlanýan alyş-çalyş buferine ýetip biler — faýl saklamak has howpsuz.",
+    "copyWarningEncrypted": "Tekst şifrlenen, ýöne göçürilen ýa-da paýlaşylan tekst beýleki programmalara we sinhronlanýan alyş-çalyş buferine ýetip biler. Parol sözlemini aýratyn saklaň.",
+    "encryptedTitle": "Şifrlenen ätiýaçlyk nusga",
+    "encryptedHint": "Bu ätiýaçlyk nusga parol sözlemi bilen goralýar. Içindäkini görmek üçin ony giriziň — dikeltmegi tassyklaýançaňyz hiç zat üýtgemeýär.",
+    "unlockLabel": "Ätiýaçlyk nusganyň parol sözlemi",
+    "unlockAction": "Ätiýaçlyk nusgany aç",
+    "unlockFailed": "Ätiýaçlyk nusgany bu enjamda açyp bolmady. Gaýtadan synanyşyň."
   },
   "reminderOffsets": {
     "title": "Ýatlatma wagty",
@@ -4276,7 +4301,12 @@
       "recommended": "Maslahat berilýär"
     },
     "occasionsIntroTv": "Sapagy açmak ýa-da doly doga kitaphanasyny görmek üçin ýagdaýy saýlaň.",
-    "relatedTitle": "Degişli gollanmalar"
+    "relatedTitle": "Degişli gollanmalar",
+    "occasionsCategory": {
+      "daily": "Gündelik",
+      "situational": "Ýagdaýlar",
+      "quranic": "Kurandan"
+    }
   },
   "learnQuran": {
     "eyebrow": "Öwren",
@@ -5701,7 +5731,15 @@
     "sayPhraseEnglish": "Iňlisçe aýdyň: “{{phrase}}”",
     "openShortcuts": "Gysga ýollar programmasyny aç",
     "markedAsPrayed": "{{salah}} okaldy diýip bellendi",
-    "marking": "Namazyňyz bellenýär…"
+    "marking": "Namazyňyz bellenýär…",
+    "markConfirm": {
+      "title": "{{salah}} okaldy diýip bellensinmi?",
+      "body": "Bu baglanyşykdan ýa-da başga programmadan açyldy. Siz tassyklamasaňyz, hiç zat bellenmez.",
+      "confirm": "{{salah}} belle",
+      "confirmHint": "{{salah}} sanawyňyzda okaldy diýip bellenýär",
+      "cancelHint": "Hiç zat bellemän çykýar",
+      "checking": "Haýsy namazyň wagty bolandygy barlanýar…"
+    }
   },
   "pinLock": {
     "title": "Programma gulpy",
@@ -5756,7 +5794,27 @@
     "digitsEntered_one": "{{total}} sanydan {{count}} girizildi",
     "digitsEntered_other": "{{total}} sanydan {{count}} girizildi",
     "wrongPinAttemptsRemaining_one": "Ýalňyş PIN. Gulplanmazdan öň {{count}} synanyşyk galdy.",
-    "wrongPinAttemptsRemaining_other": "Ýalňyş PIN. Gulplanmazdan öň {{count}} synanyşyk galdy."
+    "wrongPinAttemptsRemaining_other": "Ýalňyş PIN. Gulplanmazdan öň {{count}} synanyşyk galdy.",
+    "limits": {
+      "title": "Programma gulpy bilen näme üýtgeýär",
+      "intro": "Programma gulpy Munib Tracker-i şahsy saklaýar. Ol açyk wagty:",
+      "pinOnOpen": "Munib Tracker açylanda PIN koduňyzy soraýar.",
+      "hiddenInSwitcher": "Programma programmalary çalşyjyda gizlenýär.",
+      "hiddenInRecentsNoScreenshots": "Programma soňky programmalarda gizlenýär, onuň ekran suratlary we ekran ýazgylary petiklenýär.",
+      "markOpensAppIos": "Namazy widjetden, göni hereketden, namaz ýatlatmasyndan ýa-da fokus gulpunyň «Namazymy okadym» düwmesinden bellemek programmany açýar. PIN-den soň belgini tassyklaýarsyňyz.",
+      "markOpensAppAndroid": "Namazy baş ekran ýa-da gulp ekrany widjetinden, dowamly bildirişden, namaz ýatlatmasyndan, programma nyşanynyň gysga ýolundan ýa-da fokus gulpunyň «Namazymy okadym» düwmesinden bellemek programmany açýar. PIN-den soň belgini tassyklaýarsyňyz.",
+      "reminderNeedsDeviceUnlock": "Ýatlatmanyň «Okaldy diýip belle» düwmesi ilki iPhone gulpuny açmagy hem soraýar.",
+      "siriCantMark": "Siri we Shortcuts namazy belläp bilmeýär. Olar programmany açmagyňyzy soraýar.",
+      "watchCantMark": "Apple Watch namazy belläp bilmeýär. Ol «Bellemek üçin telefonyňyzdaky programmany açyň» görkezýär.",
+      "wearCantMark": "Wear OS sagatlary namazy belläp bilmeýär. Olar «Bellemek üçin telefonyňyzdaky programmany açyň» görkezýär.",
+      "heldUntilUnlock": "Programma gulply wagty bellik gelse, ol garaşýar we PIN girizeniňizden soň goşulýar.",
+      "continue": "Dowam et",
+      "continueHint": "PIN saýlamaga geçýär",
+      "cancelHint": "Programma gulpuny açman ýapýar",
+      "gotIt": "Düşündim",
+      "rowTitle": "Programma gulpy nämäni üýtgedýär",
+      "rowSubtitle": "Widjetler, ýatlatmalar, sagat we başgalar"
+    }
   },
   "notifications": {
     "adminAnnouncement": "Bildiriş"
@@ -5974,7 +6032,12 @@
       "duas": "Dogalar",
       "janazah": "Jynaza",
       "fidyah": "Fidýe",
-      "whiteDays": "Ak günler"
+      "whiteDays": "Ak günler",
+      "friday": "Juma",
+      "finance": "Yslam maliýesi",
+      "zikr": "Zikir",
+      "duroods": "Salawatlar",
+      "zakat": "Zekat"
     },
     "skipHint": "Bu karty geçiň we başga soragy görüň.",
     "skipDisabledHint": "Täze garyşdyrmak üçin bu soňky karta jogap beriň.",
@@ -6211,7 +6274,6 @@
       "subtitle": "Okaň, gizläp açyň we ýatlaýan zadyňyzy gaýtalaň",
       "continue": "Dowam et",
       "start": "Başla",
-      "listen": "Diňle",
       "manage": "Dolandyr",
       "rangeTitle": "Aralyk",
       "modeTitle": "Tertip",
@@ -6223,7 +6285,6 @@
       "captionFailed": "Diňleýji başlamady. Ýöne diňläp bilersiňiz.",
       "captionWebUnsupported": "Bu brauzer diňleýjini işledip bilmeýär.",
       "captionUnsupported": "Bu enjamda diňleýji ýok. Diňlemek henizem işleýär.",
-      "captionManualMode": "Diňleýjisiz bu tertip teksti özüňiz açar ýaly görkezýär we sözleri bellemeýär.",
       "downloadListener": "Diňleýjini ýükle ({{size}} MB)",
       "reviseTitle_other": "Gaýtalamaly {{count}} aýat",
       "reviseTitle_one": "Gaýtalamaly {{count}} aýat",
@@ -6235,7 +6296,10 @@
       "ayahCount_one": "{{count}} aýat",
       "ayahCount_other": "{{count}} aýat",
       "recentTitle": "Soňky",
-      "recentHint": "Bu bölegi şol tertipde täzeden başlaýar"
+      "recentHint": "Bu bölegi şol tertipde täzeden başlaýar",
+      "downloadRequired": "Türgenleşik okaýşyňyzy eşitmek üçin enjamdaky diňleýjä mätäç. Başlamak üçin ony bir gezek ýükläň ({{size}} MB) — ondan soň ol internetsiz işleýär.",
+      "practiceUnsupported": "Bu enjam diňleýjini işledip bilmeýär, şonuň üçin bu ýerde türgenleşik elýeterli däl. Kuran okaýjysynda henizem diňläp bilersiňiz.",
+      "downloadToStart": "Diňleýjini ýükle · {{size}} MB"
     },
     "session": {
       "loading": "Aýat ýüklenýär…",
@@ -6543,9 +6607,9 @@
       "downloading": "Diňleýji ýüklenýär · {{percent}}%",
       "failed": "Ýükleme tamamlanmady",
       "missing": "Sesiňizi yzarlasyn",
-      "missingSub": "Enjamdaky diňleýjini ýükläň ({{size}} MB). Onsuz hem diňläp, açyp bilersiňiz.",
-      "offlineSub": "Diňleýjini ýüklemek üçin bir gezek birigiň. Diňlemek internetsiz hem işleýär.",
-      "stillListen": "Ýene-de diňläp, sözleri açyp bilersiňiz."
+      "missingSub": "Türgenleşik üçin enjamdaky diňleýji gerek ({{size}} MB). Başlamak üçin ony bir gezek ýükläň.",
+      "offlineSub": "Diňleýjini ýüklemek üçin bir gezek internete birigiň. Türgenleşik sizi eşitmek üçin oňa mätäç.",
+      "neededSub": "Türgenleşik okaýşyňyzy eşitmek üçin diňleýjä mätäç."
     },
     "picker": {
       "title": "Nämäni türgenleşjekdigiňizi saýlaň",
@@ -6580,11 +6644,22 @@
       "moveOn": "Indiki aýata geç",
       "finish": "Tamamla we jemlemä seret",
       "headNothingHeard": "Diňleýji hiç bir söz eşitmedi",
-      "nothingHeardTip": "Biraz gaty sesde, mikrofona ýakyn okaň we ilkinji sözden başlaň."
+      "nothingHeardTip": "Biraz gaty sesde, mikrofona ýakyn okaň we ilkinji sözden başlaň.",
+      "pronTitle": "Aýdylyş",
+      "pronChecking": "Aýdylyş barlanýar…",
+      "pronClear": "Hiç bir söz galdyrylan ýa-da düşnüksiz bolup eşidilmedi.",
+      "pronOpen": "Aýdylyşy sözme-söz barla"
     },
     "view": {
       "title": "Görnüş",
       "mushafCoarse": "Mushafdaky söz bellikleri üçin sözler sanawy gerek. Ony ýüklemek üçin bir gezek internete birikiň — aýatlar şonda-da görkezilýär."
+    },
+    "gate": {
+      "title": "Türgenleşmek üçin diňleýjini ýükläň",
+      "body": "Türgenleşik okaýşyňyzy yzarlaýar we her sözi belleýär, şonuň üçin enjamdaky diňleýjä ({{size}} MB) mätäç. Ony bir gezek ýükläň — ondan soň ol internetsiz işleýär we sesiňiz hiç haçan bu enjamdan çykmaýar.",
+      "unsupportedTitle": "Bu enjamda türgenleşik elýeterli däl",
+      "unsupportedBody": "Bu enjam türgenleşigiň sizi eşitmek üçin zerur diňleýjisini işledip bilmeýär. Okaýşy Kuran okaýjysynda henizem diňläp bilersiňiz.",
+      "openReader": "Okaýjyda aç"
     }
   },
   "zikrSession": {
@@ -10012,8 +10087,8 @@
       "done": "Taýýar"
     },
     "confirm": {
-      "title": "Namazyňyzy tassyklamak üçin basyň",
-      "body": "Bellemek üçin Munib Tracker-i açyň. Üns wagty şol pursat gutarýar."
+      "title": "Namaz sanawyňyz",
+      "body": "Görmek üçin Munib Tracker-i açyň. Namazyňyz bellenenden soň fokus wagty gutarýar."
     },
     "ongoing": {
       "title": "Namaz ünsi açyk",
@@ -10140,7 +10215,8 @@
         "body": "Näme bolýandygyny görmek üçin 1 minutlyk synag wagtyny başlaň.",
         "start": "1 minutlyk synagy başla",
         "running": "Synag dowam edýär: saýlan programmalaryňyzyň birini açyň.",
-        "callsNote": "Synag wagtynda hem, her namaz wagtynda hem jaňlar we SMS-ler gelmegini dowam edýär."
+        "callsNote": "Synag wagtynda hem, her namaz wagtynda hem jaňlar we SMS-ler gelmegini dowam edýär.",
+        "failed": "Synagy başlatmak başartmady. Rugsatlary barlaň, soňra gaýtalaň."
       },
       "confirmAlert": "“Tassyklamak üçin basyň” duýduryşy",
       "confirmAlertHint": "Blok ekranynda “Namazymy okadym” basanyňyzdan soň bildiriş namazyňyzy bellemek üçin Munib Tracker-i açýar.",
@@ -10178,6 +10254,27 @@
       "family_digest": {
         "title": "Maşgalaňyzyň hepdesi",
         "body": "Şu hepde {{possible}} namazdan {{prayed}} bellendi — maşallah."
+      },
+      "circle_removed": {
+        "title": "Topardan aýryldyňyz",
+        "body": "Siz indi toparlaryňyzyň biriniň agzasy däl.",
+        "bodyNamed": "Sizi «{{circle}}» toparyndan aýyrdylar."
+      },
+      "circle_role_changed": {
+        "title": "Rolyňyz üýtgedi",
+        "body": "Toparlaryňyzyň birinde rolyňyz üýtgedi.",
+        "bodyNamedRole": "«{{circle}}» toparyndaky rolyňyz indi: {{role}}.",
+        "bodyNamed": "«{{circle}}» toparyndaky rolyňyz üýtgedi."
+      },
+      "circle_ownership_offer": {
+        "title": "Topar eýeçiligi teklip edildi",
+        "body": "Size toparlaryňyzyň biriniň eýeçiligi teklip edildi. Kabul etmek ýa-da ret etmek üçin açyň.",
+        "bodyNamed": "Sizden «{{circle}}» toparynyň eýesi bolmagyňyz soraldy. Kabul etmek ýa-da ret etmek üçin açyň."
+      },
+      "circle_ownership_changed": {
+        "title": "Toparyň eýesi üýtgedi",
+        "body": "Toparlaryňyzyň biriniň täze eýesi bar.",
+        "bodyNamed": "«{{circle}}» toparynyň täze eýesi bar."
       }
     },
     "common": {
@@ -10294,6 +10391,195 @@
         "server": "Serwer häzir sessiýaňyzy başlap bilmedi. Biraz wagtdan gaýtadan synanyşyň.",
         "rateLimited": "Bu enjamdan gaty köp synanyşyk edildi. Birnäçe minut garaşyň, soňra gaýtadan synanyşyň."
       }
+    },
+    "manage": {
+      "entry": "Topary dolandyr",
+      "entrySubtitle": "Ady, agzalar we çakylyklar",
+      "entrySubtitleKhatm": "Ady, agzalar, çakylyklar we hatymlar",
+      "loading": "Topar ýüklenýär…",
+      "back": "Yza",
+      "goneTitle": "Bu topar elýeterli däl",
+      "goneBody": "Ol pozulan bolup biler ýa-da siz indi agza däl.",
+      "notManagerTitle": "Muny diňe topar dolandyryjylary üýtgedip biler",
+      "notManagerBody": "Bir zat üýtgemeli bolsa, toparyň eýesinden soraň.",
+      "tvTitle": "Bu topary telefonyňyzdan dolandyryň",
+      "tvBody": "Ady, agzalar we çakylyklar telefonyňyzdaky programmada ýa-da internetde dolandyrylýar.",
+      "offline": "Siz awtonom ýagdaýda. Bu topardaky üýtgeşmeler üçin internet gerek.",
+      "rename": {
+        "title": "Toparyň ady",
+        "label": "Ady",
+        "hint": "Bu topardaky hemmeler bu ady görýär.",
+        "save": "Ady ýatda sakla",
+        "saveHint": "Bu toparyň adyny hemmeler üçin üýtgedýär",
+        "saved": "Toparyň ady üýtgedildi",
+        "empty": "Bu topar üçin at giriziň.",
+        "tooLong": "Iň köp {{max}} nyşan ulanyň."
+      },
+      "roles": {
+        "owner": "Eýesi",
+        "admin": "Dolandyryjy",
+        "parent": "Ene-ata",
+        "member": "Agza",
+        "child": "Çaga"
+      },
+      "members": {
+        "title": "Agzalar",
+        "you": "Siz",
+        "unnamed": "Atsyz agza",
+        "empty": "Entek başga hiç kim goşulmady. Topar ekranyndan birini çagyryň.",
+        "note": {
+          "self": "Bu topardan çykmak üçin topar ekranynda «Topardan çyk» saýlaň.",
+          "owner": "Eýesini aýyryp bolmaýar.",
+          "child": "Bu çagany öz profilinden dolandyryň.",
+          "ownerOnlyParent": "Ene-atany diňe eýesi aýyryp biler.",
+          "ownerOnlyPartner": "Bu topardan birini diňe eýesi aýyryp biler.",
+          "ownerOnlyAdmin": "Dolandyryjyny diňe eýesi aýyryp ýa-da roluny üýtgedip biler."
+        },
+        "makeRole": {
+          "admin": "Dolandyryjy et",
+          "parent": "Ene-ata et",
+          "member": "Agza et"
+        },
+        "makeRoleHint": "{{name}} atly adamyň bu topardaky roluny üýtgedýär",
+        "remove": "Aýyr",
+        "removeHint": "{{name}} atly adamy bu topardan aýyrýar",
+        "openChild": "Profili aç",
+        "openChildHint": "{{name}} profilini açýar",
+        "roleChanged": "Rol üýtgedildi",
+        "removed": "Agza aýryldy",
+        "confirm": {
+          "roleTitle": {
+            "admin": "{{name}} dolandyryjy edilsinmi?",
+            "parent": "{{name}} ene-ata edilsinmi?",
+            "member": "{{name}} agza edilsinmi?"
+          },
+          "removeTitle": "{{name}} aýrylsynmy?",
+          "removeButton": "Agzany aýyr",
+          "role": {
+            "family": {
+              "parent": "Ol şu çagalaryň namazyny görer: {{children}}. Şeýle hem çaga goşup we dolandyryp, agza çagyryp biler.",
+              "member": "Ol indi çagalaryň namazyny görmez. Onuň goşan çagalary başga ene-ata geçer; onuň razylygy täzeden tassyklamak üçin 30 güni bolar.",
+              "parentNoChildren": "Bu maşgalada entek çaga ýok. Ol soňra goşulan her çaganyň namazyny görer, çaga goşup we dolandyryp, agza çagyryp biler."
+            },
+            "khatm_group": {
+              "admin": "Ol toparyň adyny üýtgedip, bölekleri paýlap, adamlary çagyryp, agzalary aýyryp we hatymlary pozup biler.",
+              "member": "Ol indi topary dolandyrmaz. Okaýan bölekleri özünde galar."
+            }
+          },
+          "remove": {
+            "family": "Ol bu maşgala girmek mümkinçiligini derrew ýitirer. Oňa habar berilmez.",
+            "familyParent": "Ol bu maşgala we çagalaryň namazyna girmek mümkinçiligini derrew ýitirer. Onuň goşan çagalary başga ene-ata geçer; onuň razylygy täzeden tassyklamak üçin 30 güni bolar.",
+            "partner": "Ol indi bu topary we onda paýlaşylanlary görmez. Oňa habar berilmez.",
+            "khatm_group": "Ol topardan derrew çykar. Gutarmadyk bölekleri beýlekiler alar ýaly topara gaýdar."
+          },
+          "typeName": "Tassyklamak üçin adyny ýazyň: {{name}}",
+          "typeFallback": "Bu agzanyň bu toparda ady ýok. Tassyklamak üçin {{word}} ýazyň",
+          "typeFallbackWord": "ene-ata",
+          "typeHint": "Gabat gelende düwme işjeňleşýär. Baş harplar we belgiler möhüm däl."
+        },
+        "listSeparator": ", "
+      },
+      "invites": {
+        "title": "Garaşylýan çakylyklar",
+        "subtitle": "Entek ulanylmadyk we möhleti geçmedik",
+        "loading": "Çakylyklar ýüklenýär…",
+        "loadError": "Garaşylýan çakylyklary ýükläp bolmady.",
+        "emptyTitle": "Garaşylýan çakylyk ýok",
+        "emptyBody": "Döreden çakylyklaryňyz ulanylýança ýa-da möhleti geçýänçä şu ýerde görünýär.",
+        "role": {
+          "parent": "Ene-ata çakylygy",
+          "member": "Agza çakylygy",
+          "admin": "Dolandyryjy çakylygy"
+        },
+        "uses": "{{max}} gezekden {{used}} gezek ulanyldy",
+        "expires": "Möhleti: {{when}}",
+        "revoke": "Yzyna al",
+        "revokeHint": "Bu çakylygyň koduny we baglanyşygyny öçürýär",
+        "confirmTitle": "Bu çakylyk yzyna alynsynmy?",
+        "confirmBody": "Kody we baglanyşygy derrew işlemesini bes eder. Eýýäm goşulanlar toparda galar.",
+        "confirmButton": "Çakylygy yzyna al",
+        "revoked": "Çakylyk yzyna alyndy"
+      },
+      "khatms": {
+        "title": "Hatymlar",
+        "loading": "Hatymlar ýüklenýär…",
+        "loadError": "Bu toparyň hatymlaryny ýükläp bolmady.",
+        "emptyTitle": "Entek hatym ýok",
+        "emptyBody": "Bu toparda başlanan hatymlar şu ýerde görünýär.",
+        "delete": "Poz",
+        "deleteHint": "{{title}} we onuň ähli öňegidişligini pozýar",
+        "confirmTitle": "{{title}} pozulsynmy?",
+        "confirmBody": "Bu hatymyň ähli bölekleri we ähli öňegidişligi topardaky hemmeler üçin pozulýar. Muny yzyna gaýtaryp bolmaýar.",
+        "confirmButton": "Hatymy poz",
+        "deleted": "Hatym pozuldy"
+      },
+      "error": {
+        "forbidden": "Bu üýtgeşmäni edip bolmady. Muny diňe toparyň eýesi edip biler ýa-da bu topardaky rolyňyz üýtgedi.",
+        "notFound": "Bu üýtgeşmäni edip bolmady. Muny başga biri eýýäm üýtgeden bolmagy mümkin.",
+        "rejected": "Bu üýtgeşmäni edip bolmady. Bu toparda oňa rugsat ýok.",
+        "unknown": "Bu üýtgeşmäni edip bolmady. Täzeden synanyşyň."
+      }
+    },
+    "removed": {
+      "title": "Siz indi bu toparda däl",
+      "body": "Sizi ondan aýyrdylar ýa-da başga enjamdan çykdyňyz. Ondan size indi hiç zat paýlaşylmaýar.",
+      "back": "Toparlara gaýt"
+    },
+    "ownership": {
+      "title": "Eýeçilik",
+      "intro": "Eýeçiligi başga uly agza teklip ediň. Ol 7 günüň içinde kabul etmese, hiç zat üýtgemeýär.",
+      "lastOfferExpired": "Soňky teklibiňiz jogapsyz tamamlandy.",
+      "noCandidates": "Eýeçiligi berer ýaly başga uly agza entek ýok.",
+      "transfer": "Eýeçiligi geçir",
+      "transferHint": "Eýeçilik teklip edip boljak agzalary görkezýär",
+      "pickTitle": "Täze eýäni saýlaň",
+      "choose": "Saýla",
+      "chooseHint": "Eýeçiligi {{name}} atly agza teklip edýär",
+      "confirmTitle": "Eýeçilik {{name}} atly agza teklip edilsinmi?",
+      "confirmButton": "Eýeçilik teklip et",
+      "offered": "Eýeçilik teklip edildi",
+      "consequence": {
+        "family": "Kabul etse, {{name}} eýe bolar we çagalaryň maglumatlaryna doly elýeterlilik alar: {{children}}. Siz ene-ata bolarsyňyz we indi ene-atalary aýyryp ýa-da rollary üýtgedip bilmersiňiz.",
+        "familyNoChildren": "Kabul etse, {{name}} eýe bolar we bu maşgala goşulan her çaganyň maglumatlaryna doly elýeterlilik alar. Siz ene-ata bolarsyňyz we indi ene-atalary aýyryp ýa-da rollary üýtgedip bilmersiňiz.",
+        "khatm_group": "Kabul etse, {{name}} bu toparyň eýesi bolar. Siz dolandyryjy bolarsyňyz we indi dolandyryjylary aýyryp ýa-da rollary üýtgedip bilmersiňiz.",
+        "partner": "Kabul etse, {{name}} bu toparyň eýesi bolar. Siz agza bolup galarsyňyz we indi hiç kimi aýyryp bilmersiňiz."
+      },
+      "pendingTitle": "{{name}} jogabyna garaşylýar",
+      "pendingBody": "Siz oňa bu toparyň eýeçiligini teklip etdiňiz. Ol kabul etmese, hiç zat üýtgemeýär.",
+      "expiresSoon": "Bir günüň içinde möhleti geçýär",
+      "cancel": "Geçirmegi ýatyr",
+      "cancelHint": "Eýeçilik teklibiňizi yzyna alýar",
+      "cancelled": "Geçirmek ýatyryldy",
+      "typeFallbackWord": "eýe",
+      "offerTitle": "Size eýeçilik teklip edildi",
+      "offerBody": {
+        "family": "{{name}} siziň bu maşgalanyň eýesi bolmagyňyzy isleýär. Çagalaryň maglumatlaryna doly elýeterliligiňiz bolar: {{children}}. {{name}} ene-ata bolar.",
+        "familyNoChildren": "{{name}} siziň bu maşgalanyň eýesi bolmagyňyzy isleýär. Oňa goşulan her çaganyň maglumatlaryna doly elýeterliligiňiz bolar. {{name}} ene-ata bolar.",
+        "khatm_group": "{{name}} siziň bu toparyň eýesi bolmagyňyzy isleýär. Onuň dolandyryjylaryny, agzalaryny we hatymlaryny siz dolandyrarsyňyz. {{name}} dolandyryjy bolar.",
+        "partner": "{{name}} siziň bu toparyň eýesi bolmagyňyzy isleýär. Onda kimiň galjakdygyny siz çözersiňiz. {{name}} agza bolup galar."
+      },
+      "offerExpired": "Bu eýeçilik teklibiniň möhleti geçdi. Dolandyrmagy almak isleseňiz, eýeden täze teklip ibermegini haýyş ediň.",
+      "accept": "Eýeçiligi kabul et",
+      "acceptHint": "Eýe bolmazdan öň tassyklama soraýar",
+      "decline": "Ret et",
+      "declineHint": "Teklibi ret edýär; hiç zat üýtgemeýär",
+      "acceptTitle": "{{circle}} toparynyň eýesi bolmalymy?",
+      "acceptButton": "Eýe bol",
+      "accepted": "Indi eýe siz",
+      "declined": "Teklip ret edildi",
+      "ownerFallback": "Häzirki eýe",
+      "pendingBlocksLeave": "Muny häzir edip bolmady. Ilki garaşylýan eýeçilik geçirmesini ýatyryň ýa-da jogaba garaşyň.",
+      "error": {
+        "notOwner": "Muny diňe eýesi edip biler. Eýeçilik üýtgän bolmagy mümkin.",
+        "invalidTarget": "Eýeçilik diňe başga uly agza geçip biler.",
+        "noPending": "Garaşylýan eýeçilik teklibi indi ýok.",
+        "notTarget": "Bu eýeçilik teklibi başga biri üçin.",
+        "expired": "Bu eýeçilik teklibiniň möhleti geçdi.",
+        "notPending": "Bu teklibe ýaňy jogap berildi ýa-da ol yzyna alyndy.",
+        "tooMany": "Şu gün gaty köp eýeçilik teklibini etdiňiz. Ertir täzeden synanyşyň."
+      },
+      "expiresIn_one": "{{count}} günden möhleti geçýär",
+      "expiresIn_other": "{{count}} günden möhleti geçýär"
     }
   },
   "circleMembership": {
@@ -11008,7 +11294,12 @@
       "rateLimited": "Synanyşyk gaty köp. Birnäçe minut garaşyň.",
       "already": "Bu enjam eýýäm çaga profiline baglanan.",
       "open": "Çagalar tertibini aç",
-      "privacy": "E-poçta ýa-da açar sözi ulanylmaýar. Ene-ata bu enjamy islän wagty aýryp biler."
+      "privacy": "E-poçta ýa-da açar sözi ulanylmaýar. Ene-ata bu enjamy islän wagty aýryp biler.",
+      "confirmTitle": "Bu enjam çaga profiline baglansynmy?",
+      "confirmBody": "Bu enjam maşgala toparyna baglanan çaganyň enjamyna öwrüler. Baglanyşygy aýrylýança programma diňe çagalar tertibinde açylar we şu ýerde bellenen namazlar şol maşgala bilen paýlaşylar.",
+      "confirmSignedIn": "Siz bu enjamda hasabyňyza girdiňiz. Bu enjamyň baglanyşygy aýrylýança şu ýerde öz hasabyňyzy ulanyp bilmersiňiz.",
+      "confirmTrust": "Bu baglanyşyk ýa-da QR kod öz maşgalaňyzdan gelen bolsa, diňe şonda dowam ediň.",
+      "confirmCta": "Bu enjamy bagla"
     },
     "salahPath": {
       "title": "Namaz ýoly",
@@ -11179,13 +11470,10 @@
   },
   "quranPronunciation": {
     "title": "Aýdylyşy barla",
-    "intro": "Ekrandaky aýaty sesli okaň, soňra «Taýýar» düwmesine basyň. Her söz «Aýdyň», «Ýene diňläň» ýa-da «Anyk däl» bolup gaýdyp gelýär. Hemme zat enjamyňyzda galýar.",
     "start": "Okap başla",
     "again": "Ýene oka",
     "done": "Taýýar",
     "previous": "Öňki aýat",
-    "listening": "Diňlenýär… öz depgiňizde okaň, soňra «Taýýar» düwmesine basyň.",
-    "assessing": "Okaýşyňyz seljerilýär…",
     "unavailable": "Bu enjamda aýdylyşy barlamak elýeter däl.",
     "micDenied": "Bu programma üçin mikrofon öçük. Okaýşyňyzy barlamak üçin ony Sazlamalarda açyň.",
     "openSettings": "Sazlamalary aç",
@@ -11206,13 +11494,19 @@
       "notSureNote": "«Anyk däl» diýlip bellenen sözler hiç tarapa-da kesgitlenip bilinmedi — bu mesele däl.",
       "announceListen_one": "Ýene diňlemeli {{count}} söz",
       "announceListen_other": "Ýene diňlemeli {{count}} söz",
-      "announceDone": "Okaýyş barlandy"
+      "announceDone": "Okaýyş barlandy",
+      "headMostly": "Sözleriň köpüsi zordan eşidildi",
+      "mostlyHint": "Aýaty ýene azajyk haýal, has asuda ýerde we telefona has ýakyn okaň. Kärini diňlemek üçin bellenen söze basyň.",
+      "headPartial": "{{total}} sözüň {{n}}-njisinde togtadyňyz",
+      "partialHint": "Ýetmedik sözleriňiz solgun bolup galýar. Olary hem barlamak üçin tutuş aýaty okaň."
     },
     "noFit": {
       "too-short": "Yzarlamak üçin bu gaty gysga boldy. Aýaty doly okaň, soňra «Taýýar» düwmesine basyň.",
       "different-passage": "Bu aýaty yzarlap bolmady. Ekrandaky aýatdygyna göz ýetiriň we täzeden synanyşyň.",
       "too-many-flags": "Bu aýaty aýdyň yzarlap bolmady. Has asuda ýerde, telefona birneme ýakyn durup täzeden synanyşyň.",
-      "no-text": "Bu aýaty gurnalan diňleýji bilen heniz barlap bolmaýar."
+      "no-text": "Bu aýaty gurnalan diňleýji bilen heniz barlap bolmaýar.",
+      "no-speech": "Hiç hili okalyş eşidilmedi. Mikrofonyň sesiniň öçürilmändigine ýa-da ýapylmandygyna göz ýetiriň, soňra aýaty sesli okaň.",
+      "not-heard": "Bu aýatyň hiç bir sözi eşidilmedi. Ekrandaky aýatdygyna göz ýetiriň, soňra ony ilkinji sözünden başlap sesli okaň."
     },
     "calibrate": {
       "cta": "Sesiňize sazlamak üçin bir aýat okaň",
@@ -11263,7 +11557,18 @@
       "calibrationSub": "Şu enjamda saklanan ses sazlamasyny ýatdan çykar.",
       "calibrationResetConfirm": "Şu enjamdaky aýdylyş sazlamasy täzeden başlansynmy?"
     },
-    "introSkipped": "Ekrandaky aýaty sesli okaň, soňra «Taýýar» düwmesine basyň. Taşlanan ýa-da aýdyň däl ýaly görünýän sözler bellenýär, şeýlelik bilen olary ýene diňläp bilersiňiz. Hemme zat enjamyňyzda galýar."
+    "live": {
+      "intro": "Aýaty sesli okaň. Her söz siz ony okan badyňyza barlanýar, aýatyň ahyrynda togtasaňyz, barlag özi tamamlanýar. Hemme zat enjamyňyzda galýar.",
+      "introSkipped": "Aýaty sesli okaň. Okaýarkaňyz, galdyrylan ýa-da düşnüksiz ýaly görünýän sözler bellenýär, aýatyň ahyrynda togtasaňyz, barlag özi tamamlanýar. Hemme zat enjamyňyzda galýar.",
+      "preparing": "Diňleýji taýýarlanýar…",
+      "listening": "Diňleýär — öz depgiňizde okaň",
+      "checking": "Tutuş aýat barlanýar…",
+      "autoDone": "Ahyryna ýetdiňiz — tutuş aýat barlanýar…",
+      "progress": "{{total}} sözüň {{n}}-njisi",
+      "progressA11y": "Şu wagta çenli okalan sözler",
+      "lost": "Bu aýatyň sözleri entek tapylmady. Ekrandaky aýatdygyna göz ýetiriň we onuň ilkinji sözünden başlaň.",
+      "doneHint": "Tamamlamak üçin aýatyň ahyrynda togtaň ýa-da «Taýýar» düwmesine basyň."
+    }
   },
   "settingsWiring": {
     "section": {
@@ -11921,5 +12226,24 @@
     "paste": "Çakylyk baglanyşygyny goý",
     "notNow": "Häzir däl",
     "notALink": "Bu Munib Tracker çakylyk baglanyşygy däl."
+  },
+  "autoQaza": {
+    "setting": {
+      "title": "Galdyrylan namazy awtomatik kaza goş",
+      "subtitle": "Namazyň wagty gutaranda ol bellenmedik bolsa, okalmady hökmünde bellenýär, kaza sanyňyza goşulýar we size bildiriş gelýär."
+    },
+    "notice": {
+      "title": "{{prayer}} kaza goşuldy",
+      "body": "{{prayer}} {{next}} wagtyndan öň bellenmedi, şonuň üçin okalmady hökmünde bellendi we kaza sanyňyza goşuldy. Okan bolsaňyz, Yzarlaýjyda üýtgediň.",
+      "titleWithWitr": "{{prayer}} we Witr kaza goşuldy",
+      "bodyWithWitr": "{{prayer}} we Witr {{next}} wagtyndan öň bellenmedi, şonuň üçin okalmady hökmünde bellendi we kaza sanyňyza goşuldy. Okan bolsaňyz, Yzarlaýjyda üýtgediň."
+    },
+    "rowLabel": "Awtomatik kaza goşuldy",
+    "witr": {
+      "title": "Witri hem goş",
+      "subtitle": "Ertir girende bellenmedik Witri hem goş. \"Mezhebime eýer\" Witr kazasy boýunça saýlawyňyza ýa-da mezhebiňize (Hanafy üçin açyk) esaslanýar. Ikisi hem ýok bolsa, sizden soralar.",
+      "askTitle": "Awtomatik kaza Witri hem öz içine alsynmy?",
+      "askBody": "Witr Ertirden öň bellenmedi. Mezhebiňiz saýlanmandyr, şonuň üçin kaza goşulmady. Awtomatik kazanyň Witri öz içine alýandygyny saýlamak üçin basyň."
+    }
   }
 }

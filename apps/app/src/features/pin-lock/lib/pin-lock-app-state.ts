@@ -8,6 +8,16 @@ export function shouldRecordBackgroundTransition(nextState: AppStateStatus): boo
   return nextState === "background";
 }
 
+/**
+ * MOB-SEC-9: the app-switcher snapshot is taken while the app is `inactive`
+ * (iOS) or on its way to `background`, so with App Lock on the UI is covered in
+ * both states. Unlike locking, `inactive` counts here: a system sheet or
+ * Control Center briefly showing the cover is the price of a blank snapshot.
+ */
+export function shouldShowPrivacyCover(state: AppStateStatus | null | undefined): boolean {
+  return state === "inactive" || state === "background";
+}
+
 /** Lock when returning to foreground after a real background stint and timeout elapsed. */
 export function shouldLockOnForeground(options: {
   wasBackgrounded: boolean;

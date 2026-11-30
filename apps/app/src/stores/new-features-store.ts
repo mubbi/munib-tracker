@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 
 import { DB_KEYS } from "@/db/keys";
 import { readJSON, writeJSON } from "@/db/store";
+import { useToday } from "@/hooks/use-today";
 import {
   introduceToHomeOrder,
   isWithinNewWindow,
@@ -9,7 +10,6 @@ import {
   type NewFeaturesSeenMap,
   stampFirstSeen,
 } from "@/lib/new-features";
-
 import { createStore, useStore } from "./create-store";
 import { preferencesStore } from "./preferences-store";
 
@@ -74,13 +74,15 @@ export function useEnsureNewFeaturesLoaded(prefsReady: boolean): void {
 export function useNewFeatureIds(): ReadonlySet<string> {
   const seen = useStore(newFeaturesStore, (s) => s.seen);
   const ready = useStore(newFeaturesStore, (s) => s.isReady);
+  // Badges expire by the day — re-evaluated when the local day rolls over.
+  const today = useToday();
   return useMemo(() => {
     const ids = new Set<string>();
     if (!ready) return ids;
-    const now = new Date();
+    const now = new Date(`${today}T12:00:00`);
     for (const feature of NEW_FEATURES) {
       if (isWithinNewWindow(seen[feature.id]?.firstSeenAt, now)) ids.add(feature.id);
     }
     return ids;
-  }, [ready, seen]);
+  }, [ready, seen, today]);
 }

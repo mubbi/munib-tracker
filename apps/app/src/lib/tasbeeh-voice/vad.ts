@@ -50,7 +50,7 @@ export const DEFAULT_WINDOWING: WindowOptions = { windowMs: 3000, hopMs: 1000 };
 /** RMS of a frame in dBFS (−100 for digital silence). */
 export function frameDb(samples: Float32Array, start = 0, length = samples.length): number {
   let sum = 0;
-  for (let i = start; i < start + length; i++) sum += samples[i] * samples[i];
+  for (const s of samples.subarray(start, start + length)) sum += s * s;
   const rms = Math.sqrt(sum / Math.max(1, length));
   return rms > 0 ? Math.max(-100, 20 * Math.log10(rms)) : -100;
 }

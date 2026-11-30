@@ -1,7 +1,15 @@
 import { SUNNAH_HABITS } from "@munib-tracker/shared/content/sunnah-habits";
 
 import { EMPTY_SUNNAH_HABITS, habitCheckKey } from "./sunnah-habits";
-import { canOfferHabitDone, habitLinkHref, habitRecitePassage } from "./sunnah-habits-ui";
+import {
+  canOfferHabitDone,
+  HABIT_TIME_GROUPS,
+  habitIcon,
+  habitLinkHref,
+  habitRecitePassage,
+  habitSourceLabelKey,
+  habitTimeGroup,
+} from "./sunnah-habits-ui";
 
 const def = (id: string) => SUNNAH_HABITS.find((h) => h.id === id);
 
@@ -44,6 +52,18 @@ describe("habitLinkHref", () => {
     });
   });
 
+  it("opens adhkar sets, duas and hub routes", () => {
+    expect(habitLinkHref({ kind: "zikrCategory", category: "before_sleep" })).toEqual({
+      pathname: "/zikr/[category]",
+      params: { category: "before_sleep" },
+    });
+    expect(habitLinkHref({ kind: "dua", duaId: "daily-before-eating" })).toEqual({
+      pathname: "/dua/detail/[id]",
+      params: { id: "daily-before-eating" },
+    });
+    expect(habitLinkHref({ kind: "route", route: "/sadaqah" })).toBe("/sadaqah");
+  });
+
   it("opens the tasbeeh for a tasbeeh-linked habit", () => {
     expect(habitLinkHref({ kind: "tasbeeh", zikrId: "after_azan-salawat" })).toEqual({
       pathname: "/tasbeeh/[zikrId]",
@@ -77,5 +97,35 @@ describe("canOfferHabitDone (D74)", () => {
     expect(
       canOfferHabitDone({ ...base, state: ticked, date: "2026-11-26", creditedAyahs: 1 }),
     ).toBe(true);
+  });
+});
+
+describe("habitSourceLabelKey", () => {
+  it("labels sadaqah, tasbeeh and adhkar sources", () => {
+    expect(habitSourceLabelKey("sadaqah")).toBe("sunnahHabits.from.sadaqah");
+    expect(habitSourceLabelKey("zikr:anytime-istighfar")).toBe("sunnahHabits.from.tasbeeh");
+    expect(habitSourceLabelKey("adhkar:morning")).toBe("sunnahHabits.from.adhkar");
+  });
+});
+
+describe("habitTimeGroup", () => {
+  it("groups bedtime, morning / evening adhkar and daytime habits", () => {
+    expect(HABIT_TIME_GROUPS).toEqual(["morningEvening", "day", "bedtime"]);
+    expect(habitTimeGroup({ bedtime: true })).toBe("bedtime");
+    expect(habitTimeGroup({ source: "adhkar:morning" })).toBe("morningEvening");
+    expect(habitTimeGroup({ source: "adhkar:evening" })).toBe("morningEvening");
+    expect(habitTimeGroup({ source: "sadaqah" })).toBe("day");
+    expect(habitTimeGroup({})).toBe("day");
+  });
+});
+
+describe("habitIcon", () => {
+  it("uses the catalog icon, else the custom star", () => {
+    expect(habitIcon("miswak")).toEqual({
+      ios: "mouth.fill",
+      android: "clean_hands",
+      web: "clean_hands",
+    });
+    expect(habitIcon("custom:abc")).toEqual({ ios: "star.fill", android: "star", web: "star" });
   });
 });

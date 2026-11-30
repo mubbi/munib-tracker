@@ -21,8 +21,8 @@ jest.mock("@/hooks/use-tab-screen", () => ({
   getNativeTabBarOffset: (bottom: number) => 49 + bottom,
   useIsTabScreen: () => mockChrome.inTabs,
 }));
-jest.mock("@/hooks/use-web-tab-layout", () => ({
-  useWebTabLayout: () => ({ bottomTabBarOffset: 64 }),
+jest.mock("@/hooks/use-large-screen-layout", () => ({
+  useLargeScreenLayout: () => ({ bottomTabBarOffset: 64 }),
 }));
 
 const mockChrome: { inTabs: boolean; verticalBarEdge: string | null } = {

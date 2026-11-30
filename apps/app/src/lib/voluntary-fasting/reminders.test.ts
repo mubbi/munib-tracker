@@ -148,3 +148,96 @@ describe("pushVoluntaryFastingReminders", () => {
     expect(suhoor?.body).not.toMatch(/hayd|qaza/i);
   });
 });
+
+describe("pushVoluntaryFastingReminders edge cases", () => {
+  const arafah = key(1448, 12, 9);
+  const whiteDaysOn = (overrides: Partial<UserPreferences["notificationPrefs"]> = {}) =>
+    prefsWith({
+      notificationPrefs: {
+        ...DEFAULT_USER_PREFERENCES.notificationPrefs,
+        whiteDays: true,
+        ...overrides,
+      },
+    });
+  const intentIds = (reminders: BuiltReminder[]) =>
+    reminders.filter((r) => r.id.startsWith("fastIntent:")).map((r) => r.id);
+
+  it("falls back to 21:00 for an Isha-relative time without a real location", () => {
+    const prefs = prefsWith({
+      voluntaryFasting: { ...resolveVoluntaryFastingPrefs(null), intentReminderTime: "isha+30" },
+    });
+    const reminders: BuiltReminder[] = [];
+    pushVoluntaryFastingReminders(
+      reminders,
+      prefs,
+      DEFAULT_LOCATION,
+      morningOf(addDays(arafah, -1)),
+      1,
+      {
+        voluntaryFastingEntries: {},
+      },
+    );
+    const intent = reminders.find((r) => r.id === `fastIntent:${arafah}`);
+    expect(intent?.fireAt.getHours()).toBe(21);
+    expect(intent?.fireAt.getMinutes()).toBe(0);
+  });
+
+  it("treats a missing input as an empty log", () => {
+    const reminders: BuiltReminder[] = [];
+    pushVoluntaryFastingReminders(
+      reminders,
+      prefsWith(),
+      LOCATION,
+      morningOf(addDays(arafah, -1)),
+      1,
+    );
+    expect(intentIds(reminders)).toEqual([`fastIntent:${arafah}`]);
+  });
+
+  it("leaves a White Day to its own nudge when White Days notifications are on", () => {
+    // 13 Rabi al-Awwal: a White Day (possibly also Mon/Thu), no other seasonal kind.
+    const whiteDay = key(1448, 3, 13);
+    const evening = morningOf(addDays(whiteDay, -1));
+    expect(intentIds(build(prefsWith(), evening))).toContain(`fastIntent:${whiteDay}`);
+    expect(intentIds(build(whiteDaysOn(), evening))).not.toContain(`fastIntent:${whiteDay}`);
+  });
+
+  it("still sends the Arafah intent when White Days notifications are on", () => {
+    const reminders = build(whiteDaysOn(), morningOf(addDays(arafah, -1)));
+    expect(intentIds(reminders)).toContain(`fastIntent:${arafah}`);
+  });
+
+  it("a weekly-only day with White Days on still follows the weekly toggle", () => {
+    let monday = key(1448, 3, 1);
+    while (weekdayOfDateKey(monday) !== 1) monday = addDays(monday, 1);
+    const prefs = whiteDaysOn({ voluntaryFasting: { weekly: true, seasonal: true } });
+    const reminders = build(prefs, morningOf(addDays(monday, -1)));
+    expect(intentIds(reminders)).toContain(`fastIntent:${monday}`);
+  });
+
+  it("drops the Arafah two-days-ahead nudge once its fire time has passed", () => {
+    const lateEvening = new Date(`${addDays(arafah, -2)}T23:30:00`);
+    const reminders = build(prefsWith(), lateEvening);
+    expect(reminders.some((r) => r.id === `fastSeasonal:${arafah}`)).toBe(false);
+    // The next evening still gets its nudge horizon.
+    expect(
+      build(prefsWith(), morningOf(addDays(arafah, -2))).some(
+        (r) => r.id === `fastSeasonal:${arafah}`,
+      ),
+    ).toBe(true);
+  });
+
+  it("skips today's suhoor alarm once Fajr − 45 min has passed but keeps tomorrow's", () => {
+    const today = "2026-07-08";
+    const tomorrow = addDays(today, 1);
+    const prefs = prefsWith({
+      voluntaryFasting: { ...resolveVoluntaryFastingPrefs(null), suhoorAlarm: true },
+    });
+    const reminders = build(prefs, new Date(`${today}T12:00:00`), {
+      [today]: makeFastEntry("intended"),
+      [tomorrow]: makeFastEntry("intended"),
+    });
+    const ids = reminders.filter((r) => r.id.startsWith("suhoor:")).map((r) => r.id);
+    expect(ids).toEqual([`suhoor:${tomorrow}`]);
+  });
+});

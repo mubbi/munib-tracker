@@ -108,3 +108,49 @@ describe("taught voice pattern storage (D48)", () => {
     expect(many.learned).toHaveLength(5);
   });
 });
+
+describe("taught voice pattern storage — malformed input", () => {
+  const at = "2026-11-24T00:00:00Z";
+  const good = () => encodePattern({ templates: [matrix(20)], threshold: 0.5 }, at);
+
+  it("rejects base64 of an impossible length or with non-ASCII characters", () => {
+    expect(base64ToBytes("A")).toBeNull();
+    expect(base64ToBytes("AAAAA")).toBeNull();
+    expect(base64ToBytes("AAé=")).toBeNull();
+  });
+
+  it("reads nothing from a missing pattern", () => {
+    expect(decodePattern(undefined)).toBeNull();
+  });
+
+  it("skips entries that are not pattern objects", () => {
+    const file = { ...toStoredFile({ "zikr:a": good() }), zikrs: { "zikr:a": good() } };
+    (file.zikrs as Record<string, unknown>)["zikr:null"] = null;
+    (file.zikrs as Record<string, unknown>)["zikr:text"] = "pattern";
+    expect(Object.keys(sanitizeStoredPatterns(file))).toEqual(["zikr:a"]);
+  });
+
+  it("drops a learned value that is not a list", () => {
+    const stored = good();
+    const broken = { ...stored, learned: "x" } as never;
+    expect(sanitizeStoredPatterns(toStoredFile({ "zikr:a": broken }))).toEqual({
+      "zikr:a": stored,
+    });
+  });
+
+  it("keeps a valid learned list (newest last), and drops an empty one", () => {
+    const stored = good();
+    const learned = encodePattern(
+      { templates: [matrix(20)], threshold: 0.5, learned: [matrix(12, 5), matrix(13, 6)] },
+      at,
+    ).learned;
+    expect(learned).toHaveLength(2);
+    const withLearned = { ...stored, learned };
+    expect(sanitizeStoredPatterns(toStoredFile({ "zikr:a": withLearned }))).toEqual({
+      "zikr:a": withLearned,
+    });
+    expect(sanitizeStoredPatterns(toStoredFile({ "zikr:a": { ...stored, learned: [] } }))).toEqual({
+      "zikr:a": stored,
+    });
+  });
+});

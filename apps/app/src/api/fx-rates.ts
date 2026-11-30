@@ -97,7 +97,7 @@ export function usdQuoteRate(snapshot: FxRatesSnapshot, quote: string): number |
   if (!code) return null;
   if (code === snapshot.base) return 1;
   const rate = snapshot.rates[code];
-  return Number.isFinite(rate) && rate > 0 ? rate : null;
+  return rate !== undefined && Number.isFinite(rate) && rate > 0 ? rate : null;
 }
 
 /** Test helper — clears in-memory FX cache. */

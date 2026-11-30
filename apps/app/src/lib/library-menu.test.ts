@@ -13,6 +13,7 @@ import {
   libraryPreviewLimit,
   librarySectionColumns,
   libraryTileColumns,
+  sortLibraryEntriesByLabel,
   TV_FINANCE_TOOL_IDS,
   useDestinationScope,
 } from "@/lib/library-menu";
@@ -166,6 +167,33 @@ describe("TV lean-back scope (D-UX5)", () => {
       );
       expect(result.current).toEqual(TV_FINANCE_ON);
     });
+  });
+});
+
+describe("sortLibraryEntriesByLabel", () => {
+  it("sorts case- and accent-insensitively without mutating the input", () => {
+    const input = [
+      { label: "zakat" },
+      { label: "Ádhan" },
+      { label: "Bookmarks" },
+      { label: "achievements" },
+    ];
+    const sorted = sortLibraryEntriesByLabel(input, "en");
+    expect(sorted.map((entry) => entry.label)).toEqual([
+      "achievements",
+      "Ádhan",
+      "Bookmarks",
+      "zakat",
+    ]);
+    expect(input[0]?.label).toBe("zakat");
+  });
+
+  it("uses the locale's collation (Arabic script)", () => {
+    const sorted = sortLibraryEntriesByLabel(
+      [{ label: "قبلة" }, { label: "أذكار" }, { label: "زكاة" }],
+      "ar",
+    );
+    expect(sorted.map((entry) => entry.label)).toEqual(["أذكار", "زكاة", "قبلة"]);
   });
 });
 

@@ -51,10 +51,6 @@ export function publishTvHomeChannel(payloadJson: string): Promise<boolean> {
     : Promise.resolve(false);
 }
 
-export function clearTvHomeChannel(): Promise<void> {
-  return native ? safeAsync(() => native.clearChannel(), undefined) : Promise.resolve();
-}
-
 export function isTopShelfSupported(): boolean {
   return native ? safe(() => native.isTopShelfSupported(), false) : false;
 }

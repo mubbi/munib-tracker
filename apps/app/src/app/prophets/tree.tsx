@@ -20,8 +20,8 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TvScrollView } from "@/components/ui/tv-scroll-view";
 import { Radius, Spacing } from "@/constants/theme";
 import { TvLayout } from "@/constants/tv-layout";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
-import { getContentOverlaysReadyVersion } from "@/lib/content-overlay-registry";
 import { tTv } from "@/lib/i18n/t-tv";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
@@ -98,7 +98,7 @@ function HorizontalChipRow({
 
 export default function ProphetsTreeScreen() {
   const router = useRouter();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
   const { height: windowH } = useWindowDimensions();
   const [query, setQuery] = useState("");
@@ -108,11 +108,10 @@ export default function ProphetsTreeScreen() {
   // Phone / tablet / web: the map or the accessible list of people (G-33). TV
   // always shows both (list beside the map).
   const [view, setView] = useState<"map" | "list">("map");
-  const overlayVersion = getContentOverlaysReadyVersion();
   const tv = isTV();
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when language or overlays change
-  const allNodes = useMemo(() => getProphetsGenealogyNodes(), [i18n.language, overlayVersion]);
+  // Re-read when the language changes or an overlay pack lands.
+  const read = useContentRead();
+  const allNodes = useMemo(() => read(getProphetsGenealogyNodes), [read]);
   const branchOrder = getProphetsGenealogyBranchOrder();
 
   const filtered = useMemo(() => searchProphetsGenealogy(query, 40, allNodes), [query, allNodes]);

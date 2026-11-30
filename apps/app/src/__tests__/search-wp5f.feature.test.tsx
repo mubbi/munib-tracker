@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 
 import SearchScreen from "@/app/search";
 import * as search from "@/lib/search";
-import { resetExpoRouterMock } from "@/test-support/mocks/expo-router";
+import { mockRouter, resetExpoRouterMock } from "@/test-support/mocks/expo-router";
 import { renderWithProviders } from "@/test-support/render";
 
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
@@ -30,6 +30,18 @@ describe("Universal search (P5-33)", () => {
     await typeQuery("zakat");
     await waitFor(() => expect(screen.getAllByText("Library").length).toBeGreaterThan(0), {
       timeout: 5_000,
+    });
+  });
+
+  it("opens a White Days guide hit on its topic, not the bare route pattern", async () => {
+    await renderWithProviders(<SearchScreen />);
+    // The topic's own title, so it leads the Learn group's preview rows.
+    await typeQuery("What are the White Days");
+    const row = await screen.findByLabelText("What are the White Days?", {}, { timeout: 5_000 });
+    await fireEvent.press(row);
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: "/white-days/[topic]",
+      params: { topic: "what-are-the-white-days" },
     });
   });
 

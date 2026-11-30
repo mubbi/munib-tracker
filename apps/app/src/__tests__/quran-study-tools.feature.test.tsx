@@ -3,13 +3,16 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import type { UsePracticeSessionResult } from "@/hooks/use-practice-session";
 import i18n from "@/i18n";
 import { dailyTargetForPlan } from "@/lib/khatm";
+import { initialListenerState, listenerReducer } from "@/lib/quran-companion/model/download-job";
 import { DEFAULT_COMPANION_PREFS } from "@/lib/quran-companion/prefs";
 import { createAyahState, createSessionState } from "@/lib/quran-companion/reduce-session";
 import { hifzStore } from "@/stores/hifz-store";
 import { khatmStore } from "@/stores/khatm-store";
 import { quranCompanionPrefsStore } from "@/stores/quran-companion-prefs-store";
+import { quranListenerStore } from "@/stores/quran-listener-store";
 import { quranStore } from "@/stores/quran-store";
 import { buildKhatmPlan } from "@/test-support/fixtures/khatm";
+import { buildRecitationManifest } from "@/test-support/fixtures/quran-companion";
 import { seedKhatm } from "@/test-support/khatm-store";
 import { lastCallArgs } from "@/test-support/mock-calls";
 import {
@@ -230,11 +233,33 @@ describe("Hifz list (G-23)", () => {
 
 describe("Practice session — mic denied (G-05)", () => {
   const WORDS = ["قُلْ", "هُوَ", "ٱللَّهُ", "أَحَدٌ"];
+  const initialListener = quranListenerStore.getState();
+
+  afterEach(() => {
+    quranListenerStore.setState({
+      listener: initialListener.listener,
+      isReady: initialListener.isReady,
+      bytesOnDisk: initialListener.bytesOnDisk,
+    });
+  });
 
   beforeEach(async () => {
     setMockSearchParams({ surah: "112", from: "1", to: "1", mode: "follow" });
+    // The mic-denied state lives inside a session, and a session only opens once
+    // the on-device listener is installed (else the route shows the download
+    // gate): load an installed model through the store's own reducer.
+    const manifest = buildRecitationManifest(DEFAULT_COMPANION_PREFS.engineChoice);
     await act(async () => {
       quranCompanionPrefsStore.setState({ prefs: { ...DEFAULT_COMPANION_PREFS }, isReady: true });
+      quranListenerStore.setState({
+        listener: listenerReducer(initialListenerState(manifest.engine), {
+          type: "loaded",
+          manifest,
+          present: true,
+          engine: manifest.engine,
+        }),
+        isReady: true,
+      });
     });
     const row = {
       ayah: 1,

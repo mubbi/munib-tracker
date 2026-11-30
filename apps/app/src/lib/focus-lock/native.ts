@@ -60,7 +60,7 @@ export interface NativeFocusConfig {
   emergencyPerDay: number;
   /** Post "Tap to confirm your salah" when "I've prayed" is tapped on the shield. */
   confirmNotification: boolean;
-  /** Deep link the confirm action opens (`munib-tracker://mark-current`). */
+  /** Deep link the confirm action opens with App Lock on (`munib-tracker://mark-current`). */
   confirmUrl: string;
   labels: NativeFocusLabels;
   theme: NativeFocusTheme;

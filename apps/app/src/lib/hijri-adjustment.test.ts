@@ -21,8 +21,10 @@ import {
   hijriMonthKey,
   isoDateToJDN,
   jdnToIsoDate,
+  jdnToLocalDate,
   monthStartChoices,
   normalizeHijriAdjustment,
+  parseHijriMonthKey,
   withHijriBasis,
   withHijriMonthStart,
   withHijriOffset,
@@ -589,5 +591,66 @@ describe("editing helpers and basis", () => {
     expect(affected[0]).toMatchObject({ year: 1445, month: 8 });
     expect(affected.some((m) => m.year === 1445 && m.month === 9 && m.corrected)).toBe(true);
     for (const month of affected) expect([29, 30]).toContain(month.length);
+  });
+});
+
+describe("parsing and editing edge cases", () => {
+  it("rejects malformed month keys and out-of-range months", () => {
+    expect(parseHijriMonthKey("1445-9")).toBeNull();
+    expect(parseHijriMonthKey("1445-00")).toBeNull();
+    expect(parseHijriMonthKey("1445-13")).toBeNull();
+    expect(parseHijriMonthKey("1445-12")).toEqual({ year: 1445, month: 12 });
+  });
+
+  it("returns null for a malformed ISO date", () => {
+    expect(isoDateToJDN("2024-3-11")).toBeNull();
+  });
+
+  it("drops a stored basis when the edit has none", () => {
+    const stored = { ...adjustment(1), basis: "sighting:32,74", basisPlace: "Lahore" };
+    expect(withHijriOffset(stored, 2, { basis: "", updatedAt: UPDATED_AT })).toEqual({
+      offsetDays: 2,
+      updatedAt: UPDATED_AT,
+    });
+  });
+
+  it("clears this month's correction when the date is null", () => {
+    const stored = adjustment(1, { "1445-09": "2024-03-13" });
+    expect(withHijriMonthStart(UMALQURA_BASE, stored, 1445, 9, null, META)).toEqual({
+      offsetDays: 1,
+      basis: "umalqura",
+      updatedAt: UPDATED_AT,
+    });
+  });
+
+  it.each([
+    ["a malformed date", "12/03/2024"],
+    ["a date outside the valid choices", "2024-04-30"],
+  ])("keeps the stored value unchanged for %s", (_label, date) => {
+    const stored = adjustment(1);
+    expect(withHijriMonthStart(UMALQURA_BASE, stored, 1445, 9, date, META)).toEqual(stored);
+    expect(withHijriMonthStart(UMALQURA_BASE, null, 1445, 9, date, META)).toBeUndefined();
+  });
+
+  it("returns undefined when there is nothing stored to clear or re-stamp", () => {
+    expect(withoutHijriMonthStarts(undefined, META)).toBeUndefined();
+    expect(withHijriBasis(null, META)).toBeUndefined();
+  });
+
+  it("lists a correction that matches the prediction as corrected", () => {
+    const cal = createAdjustedCalendar(UMALQURA_BASE, adjustment(0, { "1445-09": "2024-03-11" }));
+    expect(cal.affectedMonths()).toEqual([
+      expect.objectContaining({ year: 1445, month: 9, corrected: true }),
+    ]);
+  });
+
+  it("lists no affected months when only an offset is stored", () => {
+    expect(createAdjustedCalendar(UMALQURA_BASE, adjustment(1)).affectedMonths()).toEqual([]);
+  });
+
+  it("converts a JDN to a local-midnight date", () => {
+    const jdn = isoDateToJDN("2024-03-11");
+    expect(jdn).not.toBeNull();
+    expect(jdnToLocalDate(jdn as number)).toEqual(new Date(2024, 2, 11));
   });
 });

@@ -1,5 +1,6 @@
 import type { JahannamGateEntry } from "@munib-tracker/shared/types";
 import { type Href, useRouter } from "expo-router";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
@@ -20,6 +21,7 @@ import { Stagger } from "@/components/ui/stagger";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { useCategoryHue } from "@/components/ui/use-category-hue";
 import { BorderWidth, Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { ensureJahannamContent, getJahannamGates, isJahannamContentReady } from "@/lib/jahannam";
@@ -72,6 +74,7 @@ export default function JahannamGatesScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const {
+    version: contentVersion,
     ready: contentReady,
     error: contentError,
     retry: retryContent,
@@ -79,7 +82,9 @@ export default function JahannamGatesScreen() {
   const wide = useLearnHubLayout();
   // Wide web / tablets: gate cards flow into 2–3 columns.
   const columns = learnColumnsFor(wide.contentWidth - Spacing.three * 2, { minCell: 340, max: 3 });
-  const gates = getJahannamGates();
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const gates = useMemo(() => read(getJahannamGates), [read]);
 
   return (
     <ScreenLayout

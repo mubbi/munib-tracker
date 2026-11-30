@@ -19,6 +19,7 @@ import { Card } from "@/components/ui/card";
 import { Pill } from "@/components/ui/pill";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Spacing } from "@/constants/theme";
+import { useNow } from "@/hooks/use-now";
 import { openExternalLink } from "@/lib/open-external-link";
 
 /** One-line address from `addr:*`, or undefined when OSM has none. */
@@ -90,7 +91,7 @@ export function MasjidDetailView({
   distanceMeters,
   isHome,
   privateTimetable,
-  now = new Date(),
+  now: nowProp,
 }: {
   detail: MasjidDetail;
   distanceMeters?: number;
@@ -101,6 +102,9 @@ export function MasjidDetailView({
 }) {
   const { t, i18n } = useTranslation();
   const format = useMasjidFormat();
+  // "Open now" follows a live clock unless a caller pins the time.
+  const clock = useNow();
+  const now = nowProp ?? clock;
   const name = masjidDisplayName(detail, i18n.language) ?? t("masjids.unnamed");
   const address = formatMasjidAddress(detail.address);
   const open = isOpenAt(detail.openingHours, now.getDay(), now.getHours() * 60 + now.getMinutes());

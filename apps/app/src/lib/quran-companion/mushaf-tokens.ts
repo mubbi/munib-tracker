@@ -38,6 +38,7 @@ function parseRange(range: string | undefined): { start: Ref; end: Ref } | null 
   const parse = (ref: string | undefined): Ref | null => {
     if (!ref) return null;
     const [s, y] = ref.split(":").map(Number);
+    if (s === undefined || y === undefined) return null;
     return Number.isFinite(s) && Number.isFinite(y) ? { surah: s, ayah: y } : null;
   };
   const start = parse(a);
@@ -89,40 +90,37 @@ export function mapMushafTokens(
   next: MushafPageLayout | null,
 ): MushafPageTokens {
   const lines: Record<number, MushafToken[]> = {};
-  const all = textLines(layout);
   // Every text line gets plain tokens first; the surah block is then placed.
-  for (const { index, line } of all) {
-    lines[index] = splitGlyphTokens(line.glyphs).map((text) => ({
-      text,
-      ayah: null,
-      word: null,
-      end: false,
-    }));
-  }
+  const all = textLines(layout).map((entry) => ({
+    ...entry,
+    tokens: splitGlyphTokens(entry.line.glyphs).map(
+      (text): MushafToken => ({ text, ayah: null, word: null, end: false }),
+    ),
+  }));
+  for (const { index, tokens } of all) lines[index] = tokens;
 
   const block = all
     .map((entry) => ({ ...entry, range: parseRange(entry.line.verseRange) }))
     .filter(
-      (e) => e.range && e.range.start.surah === surah && e.range.end.surah === surah,
-    ) as Array<{
-    index: number;
-    line: MushafLine & { type: "text" };
-    range: { start: Ref; end: Ref };
-  }>;
-  if (!block.length) return { lines, mapped: true };
+      (e): e is typeof e & { range: { start: Ref; end: Ref } } =>
+        !!e.range && e.range.start.surah === surah && e.range.end.surah === surah,
+    );
+  const blockHead = block[0];
+  const blockTail = block.at(-1);
+  if (!blockHead || !blockTail) return { lines, mapped: true };
 
-  const first = block[0].range.start.ayah;
-  const last = block[block.length - 1].range.end.ayah;
-  const blockIsLastOnPage = block[block.length - 1].index === all.at(-1)?.index;
-  const blockIsFirstOnPage = block[0].index === all[0]?.index && layout.lines[0]?.type === "text";
+  const first = blockHead.range.start.ayah;
+  const last = blockTail.range.end.ayah;
+  const blockIsLastOnPage = blockTail.index === all.at(-1)?.index;
+  const blockIsFirstOnPage = blockHead.index === all[0]?.index && layout.lines[0]?.type === "text";
   const contStart = blockIsFirstOnPage && pageEndsWith(prev, { surah, ayah: first });
   const contEnd = blockIsLastOnPage && pageStartsWith(next, { surah, ayah: last });
 
   // Single-ayah lines are always known, even when word counts are missing.
   const placeByLineOnly = () => {
-    for (const { index, range } of block) {
+    for (const { tokens, range } of block) {
       if (range.start.ayah !== range.end.ayah) continue;
-      for (const token of lines[index]) token.ayah = range.start.ayah;
+      for (const token of tokens) token.ayah = range.start.ayah;
     }
     return { lines, mapped: false };
   };
@@ -135,7 +133,7 @@ export function mapMushafTokens(
     for (let w = 0; w < count; w++) items.push({ ayah: a, word: w, end: false });
     items.push({ ayah: a, word: null, end: true });
   }
-  const tokenCount = block.reduce((n, e) => n + lines[e.index].length, 0);
+  const tokenCount = block.reduce((n, e) => n + e.tokens.length, 0);
   const missing = items.length - tokenCount;
   if (missing < 0) return placeByLineOnly();
 
@@ -149,8 +147,8 @@ export function mapMushafTokens(
 
   const fits = (offset: number): boolean => {
     let k = offset;
-    for (const { index, range } of block) {
-      const n = lines[index].length;
+    for (const { tokens, range } of block) {
+      const n = tokens.length;
       const head = items[k];
       const tail = items[k + n - 1];
       if (!head || !tail) return false;
@@ -160,12 +158,15 @@ export function mapMushafTokens(
     return true;
   };
   const valid = offsets.filter(fits);
-  if (valid.length !== 1) return placeByLineOnly();
+  const [offset] = valid;
+  if (valid.length !== 1 || offset === undefined) return placeByLineOnly();
 
-  let k = valid[0];
-  for (const { index } of block) {
-    for (const token of lines[index]) {
+  let k = offset;
+  for (const { tokens } of block) {
+    for (const token of tokens) {
       const item = items[k++];
+      // `fits(offset)` checked every line's last token against `items`.
+      if (!item) throw new RangeError("mapMushafTokens: token past the ayah word list");
       token.ayah = item.ayah;
       token.word = item.word;
       token.end = item.end;

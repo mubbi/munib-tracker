@@ -29,7 +29,9 @@ import {
 import type { WidgetScheduleRow, WidgetSnapshot } from "@/lib/appSurfaces/widgets/types";
 import {
   readSnapshotForWidget,
+  readWidgetAppLock,
   renderCompactOrCard,
+  widgetMarkControl,
 } from "@/lib/appSurfaces/widgets/widgetRenderUtils";
 
 /**
@@ -66,7 +68,7 @@ function liveUpdatedAgo(updatedAt: string): string | undefined {
 }
 
 export async function renderNextPrayerWidget(info: WidgetInfo): Promise<WidgetRepresentation> {
-  const snapshot = await readSnapshotForWidget();
+  const [snapshot, appLocked] = await Promise.all([readSnapshotForWidget(), readWidgetAppLock()]);
   const { nextPrayer, theme } = snapshot;
   const small = isSmallHomeWidgetSurface(info);
   const medium = isMediumWidgetSurface(info);
@@ -82,8 +84,9 @@ export async function renderNextPrayerWidget(info: WidgetInfo): Promise<WidgetRe
         accessibilityLabel={nextPrayer.accessibilityLabel}
         theme={cardTheme}
         markLabel={small ? undefined : markLabelFor(snapshot, nextPrayer.markLabel)}
-        markClickAction={WIDGET_MARK_CLICK_ACTIONS.markCurrent}
-        markClickActionData={{ source: "widget" }}
+        {...widgetMarkControl(appLocked, WIDGET_MARK_CLICK_ACTIONS.markCurrent, {
+          source: "widget",
+        })}
         compact={small}
       >
         <WidgetHeroAmount
@@ -126,7 +129,7 @@ export async function renderNextPrayerWidget(info: WidgetInfo): Promise<WidgetRe
 }
 
 export async function renderPrayerScheduleWidget(info: WidgetInfo): Promise<WidgetRepresentation> {
-  const snapshot = await readSnapshotForWidget();
+  const [snapshot, appLocked] = await Promise.all([readSnapshotForWidget(), readWidgetAppLock()]);
   const { schedule, theme } = snapshot;
   const large = isLargeWidgetSurface(info);
   const small = isSmallHomeWidgetSurface(info);
@@ -152,8 +155,10 @@ export async function renderPrayerScheduleWidget(info: WidgetInfo): Promise<Widg
         updatedAgo={large ? liveUpdatedAgo(snapshot.updatedAt) : undefined}
         compact={small}
         markLabel={small ? undefined : markLabelFor(snapshot, schedule.markLabel)}
-        markClickAction={WIDGET_MARK_CLICK_ACTIONS.markPrayer}
-        markClickActionData={{ prayerId: markable?.id, source: "widget" }}
+        {...widgetMarkControl(appLocked, WIDGET_MARK_CLICK_ACTIONS.markPrayer, {
+          prayerId: markable?.id,
+          source: "widget",
+        })}
       >
         {visible.length === 0 ? (
           <WidgetBodyText text={schedule.summary} color={colors.textSecondary} maxLines={3} />
@@ -195,7 +200,7 @@ export async function renderPrayerScheduleWidget(info: WidgetInfo): Promise<Widg
 }
 
 export async function renderPrayerProgressWidget(info: WidgetInfo): Promise<WidgetRepresentation> {
-  const snapshot = await readSnapshotForWidget();
+  const [snapshot, appLocked] = await Promise.all([readSnapshotForWidget(), readWidgetAppLock()]);
   const { progress, theme } = snapshot;
   const small = isSmallHomeWidgetSurface(info);
 
@@ -210,8 +215,9 @@ export async function renderPrayerProgressWidget(info: WidgetInfo): Promise<Widg
         accessibilityLabel={progress.accessibilityLabel}
         theme={cardTheme}
         markLabel={small ? undefined : markLabelFor(snapshot, progress.markLabel)}
-        markClickAction={WIDGET_MARK_CLICK_ACTIONS.markCurrent}
-        markClickActionData={{ source: "widget" }}
+        {...widgetMarkControl(appLocked, WIDGET_MARK_CLICK_ACTIONS.markCurrent, {
+          source: "widget",
+        })}
         compact={small}
       >
         <WidgetBodyText

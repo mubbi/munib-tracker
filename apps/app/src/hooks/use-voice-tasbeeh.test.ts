@@ -6,7 +6,7 @@ import { tasbeehVoiceTemplatesStore } from "@/stores/tasbeeh-voice-templates-sto
 import { captureAppStateListener } from "@/test-support/app-state";
 import { syntheticPhrase, withPauses } from "@/test-support/tasbeeh-voice";
 
-import { RETEACH_NUDGE_AFTER, useVoiceTasbeeh } from "./use-voice-tasbeeh";
+import { NO_VOICE, RETEACH_NUDGE_AFTER, useVoiceTasbeeh } from "./use-voice-tasbeeh";
 import { useVoiceTasbeehSteps } from "./use-voice-tasbeeh-steps";
 
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
@@ -34,8 +34,9 @@ jest.mock("@/lib/tasbeeh-voice/mode", () => ({
   ...jest.requireActual("@/lib/tasbeeh-voice/mode"),
   usesModel: () => mockUsesModel,
 }));
+let mockPlatformAvailable = true;
 jest.mock("@/lib/tasbeeh-voice/availability", () => ({
-  isVoiceTasbeehPlatformAvailable: () => true,
+  isVoiceTasbeehPlatformAvailable: () => mockPlatformAvailable,
   isVoiceTasbeehAvailable: (zikr: unknown) => zikr != null,
 }));
 
@@ -101,6 +102,7 @@ const hit = { startMs: 0, endMs: 600, score: -0.1 };
 
 beforeEach(async () => {
   mockUsesModel = true;
+  mockPlatformAvailable = true;
   pipelineOptions = null;
   pipelineModes.length = 0;
   jest.clearAllMocks();
@@ -465,5 +467,495 @@ describe("re-teach while counting in a step flow (live race, D69)", () => {
     await act(async () => {
       view.unmount();
     });
+  });
+});
+
+describe("NO_VOICE", () => {
+  it("is an inert stand-in that never starts anything", async () => {
+    await expect(NO_VOICE.requestPermission()).resolves.toBe("denied");
+    await expect(NO_VOICE.start()).resolves.toBe("unavailable");
+    await expect(NO_VOICE.startTeaching()).resolves.toBe("unavailable");
+    await expect(NO_VOICE.finishTeaching()).resolves.toBe("unavailable");
+  });
+});
+
+describe("useVoiceTasbeeh — edge cases", () => {
+  const pipelineMock = jest.requireMock("@/lib/tasbeeh-voice/pipeline") as {
+    startVoicePipeline: jest.Mock;
+  };
+  const { deferred } = require("@/test-support/async") as typeof import("@/test-support/async");
+  const { AudioContext, SSR_AUDIO_CONTEXT } =
+    require("@/providers/audio-player-context") as typeof import("@/providers/audio-player-context");
+  const React = require("react") as typeof import("react");
+
+  /** Captures the pipeline's options but resolves it only when `release()` runs. */
+  function holdNextPipeline() {
+    const gate = deferred<typeof mockPipeline>();
+    pipelineMock.startVoicePipeline.mockImplementationOnce((options: VoicePipelineOptions) => {
+      pipelineOptions = options;
+      pipelineModes.push(options.mode);
+      return gate.promise;
+    });
+    return { release: () => gate.resolve(mockPipeline) };
+  }
+
+  async function startCounting(result: { current: ReturnType<typeof useVoiceTasbeeh> }) {
+    let outcome = "";
+    await act(async () => {
+      outcome = await result.current.start();
+    });
+    return outcome;
+  }
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("is unavailable without a zikr", async () => {
+    const view = await renderHook(() =>
+      useVoiceTasbeeh({ zikr: null, atLimit: false, onVoiceCount: jest.fn() }),
+    );
+    expect(view.result.current.available).toBe(false);
+    expect(view.result.current.taught).toBe(false);
+    let counting = "";
+    let teaching = "";
+    await act(async () => {
+      counting = await view.result.current.start();
+      teaching = await view.result.current.startTeaching();
+    });
+    expect(counting).toBe("unavailable");
+    expect(teaching).toBe("unavailable");
+    expect(pipelineOptions).toBeNull();
+  });
+
+  it("does not ask for the microphone where the platform cannot listen", async () => {
+    mockPlatformAvailable = false;
+    const { result } = await setup();
+    expect(result.current.platformAvailable).toBe(false);
+    expect(result.current.permission).toBeNull();
+    expect(mockCapture.getPermission).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the installed engine", "tilawa-fastconformer"],
+    ["FastConformer when none is recorded", null],
+  ])("loads the listener store with %s", async (_label, engine) => {
+    const load = jest.fn(async () => undefined);
+    quranListenerStore.setState({
+      isReady: false,
+      load,
+      listener: { ...quranListenerStore.getState().listener, engine: engine as never },
+    });
+    await setup();
+    expect(load).toHaveBeenCalledWith("tilawa-fastconformer");
+  });
+
+  it("requests the microphone only when it is not granted yet", async () => {
+    const { result } = await setup();
+    let granted = "";
+    await act(async () => {
+      granted = await result.current.requestPermission();
+    });
+    expect(granted).toBe("granted");
+    expect(mockCapture.requestPermission).not.toHaveBeenCalled();
+
+    mockCapture.getPermission.mockResolvedValueOnce("undetermined");
+    mockCapture.requestPermission.mockResolvedValueOnce("denied");
+    let next = "";
+    await act(async () => {
+      next = await result.current.requestPermission();
+    });
+    expect(next).toBe("denied");
+    expect(result.current.permission).toBe("denied");
+  });
+
+  it("reports a refused microphone as denied", async () => {
+    const { result } = await setup();
+    mockCapture.getPermission.mockResolvedValueOnce("denied");
+    expect(await startCounting(result)).toBe("denied");
+    expect(pipelineOptions).toBeNull();
+  });
+
+  it("treats a second start while starting or listening as already started", async () => {
+    const { result } = await setup();
+    let first: Promise<string> = Promise.resolve("");
+    let second = "";
+    await act(async () => {
+      first = result.current.start();
+      second = await result.current.start();
+      await first;
+    });
+    expect(second).toBe("started");
+    await expect(first).resolves.toBe("started");
+    expect(await startCounting(result)).toBe("started");
+    expect(pipelineModes).toEqual(["spotter"]);
+  });
+
+  it("stops with the user reason by default and does not report it as an auto-stop", async () => {
+    const { result, onAutoStop } = await setup();
+    await startCounting(result);
+    await act(async () => result.current.stop());
+    expect(result.current.session.stopReason).toBe("user");
+    expect(onAutoStop).not.toHaveBeenCalled();
+  });
+
+  it("pauses the app's audio player while it listens or teaches", async () => {
+    const audio = { ...SSR_AUDIO_CONTEXT, isPlaying: true, toggle: jest.fn() };
+    const view = await renderHook(
+      () => useVoiceTasbeeh({ zikr: SUBHANALLAH, atLimit: false, onVoiceCount: jest.fn() }),
+      {
+        wrapper: ({ children }: { children: React.ReactNode }) =>
+          React.createElement(AudioContext.Provider, { value: audio }, children),
+      },
+    );
+    await startCounting(view.result);
+    expect(audio.toggle).toHaveBeenCalledTimes(1);
+    await act(async () => view.result.current.stop());
+    await act(async () => {
+      await view.result.current.startTeaching();
+    });
+    expect(audio.toggle).toHaveBeenCalledTimes(2);
+  });
+
+  it("forwards speech, level, failures and the spotter threshold from the counting pipeline", async () => {
+    const { result, onAutoStop } = await setup();
+    await startCounting(result);
+    // The spotter phrase has a calibrated (log-score) threshold; phrase-less counting uses 0.
+    expect(pipelineOptions?.threshold?.()).not.toBe(0);
+    await act(async () => {
+      pipelineOptions?.onSpeech?.(true);
+      pipelineOptions?.onLevel?.(-10);
+    });
+    expect(result.current.speaking).toBe(true);
+    expect(result.current.level).toBe(1);
+    await act(async () => {
+      pipelineOptions?.onSpeech?.(false);
+      pipelineOptions?.onLevel?.(-100);
+    });
+    expect(result.current.speaking).toBe(false);
+    expect(result.current.level).toBe(0);
+    await act(async () => {
+      pipelineOptions?.onFailure?.("capture-failed");
+    });
+    expect(result.current.session.stopReason).toBe("error");
+    expect(onAutoStop).toHaveBeenCalledWith("error", "capture-failed");
+  });
+
+  it("uses no spotter threshold for a zikr without a catalog phrase", async () => {
+    mockUsesModel = false;
+    const { result } = await setup(false, SOMETHING_ELSE);
+    await act(async () => {
+      await result.current.start({ skipTeaching: true });
+    });
+    expect(pipelineOptions?.threshold?.()).toBe(0);
+  });
+
+  it("gives up when listening is stopped while the microphone is starting", async () => {
+    const held = holdNextPipeline();
+    const { result } = await setup();
+    let outcome: Promise<string> = Promise.resolve("");
+    await act(async () => {
+      outcome = result.current.start();
+    });
+    await act(async () => result.current.stop());
+    held.release();
+    await act(async () => {
+      await outcome;
+    });
+    await expect(outcome).resolves.toBe("error");
+    expect(result.current.listening).toBe(false);
+    expect(mockPipeline.stop).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a refused microphone", new Error("Permission denied"), "denied", "mic-denied"],
+    ["an engine failure", new Error("init crashed"), "error", "engine-init-failed"],
+  ])(
+    "stops with an error when the pipeline fails to start (%s)",
+    async (_l, error, outcome, code) => {
+      pipelineMock.startVoicePipeline.mockImplementationOnce(() => Promise.reject(error));
+      const { result, onAutoStop } = await setup();
+      expect(await startCounting(result)).toBe(outcome);
+      expect(result.current.session.stopReason).toBe("error");
+      expect(onAutoStop).toHaveBeenCalledWith("error", code);
+    },
+  );
+
+  it("returns busy when teaching starts while the start waits for the microphone permission", async () => {
+    mockUsesModel = false;
+    const { result } = await setup();
+    const permission = deferred<string>();
+    mockCapture.getPermission.mockImplementationOnce(() => permission.promise as never);
+    let outcome: Promise<string> = Promise.resolve("");
+    await act(async () => {
+      outcome = result.current.start();
+    });
+    await act(async () => {
+      await result.current.startTeaching();
+    });
+    permission.resolve("granted");
+    await act(async () => {
+      await outcome;
+    });
+    await expect(outcome).resolves.toBe("busy");
+    expect(pipelineModes).toEqual(["teach"]);
+    expect(result.current.teach.status).toBe("recording");
+  });
+
+  it("ignores learned templates while teaching, and keeps a session pattern up to date", async () => {
+    mockUsesModel = false;
+    const { result } = await setup(false, SOMETHING_ELSE);
+    // Count by pauses first: a "Something else" without a pattern learns nothing.
+    await act(async () => {
+      await result.current.start({ skipTeaching: true });
+    });
+    const countingOptions = pipelineOptions;
+    const stray = { templates: [], learned: [], threshold: 1, at: 1 } as never;
+    await act(async () => {
+      countingOptions?.onPatternLearned?.(stray);
+    });
+    expect(result.current.taught).toBe(false);
+
+    // While teaching, a late learned template from counting is ignored.
+    await act(async () => {
+      await result.current.startTeaching();
+    });
+    await act(async () => {
+      countingOptions?.onPatternLearned?.(stray);
+    });
+    expect(result.current.taught).toBe(false);
+    await act(async () => {
+      pipelineOptions?.onSample?.(take(1));
+    });
+    await act(async () => {
+      await result.current.finishTeaching();
+    });
+    expect(result.current.taught).toBe(true);
+
+    // Counting by the session pattern keeps what it learns for the next start.
+    const pattern = pipelineOptions?.pattern as NonNullable<VoicePipelineOptions["pattern"]>;
+    const learned = { ...pattern, learned: [pattern.templates[0]] };
+    await act(async () => {
+      pipelineOptions?.onPatternLearned?.(learned);
+    });
+    await act(async () => result.current.stop());
+    await startCounting(result);
+    expect(pipelineOptions?.pattern).toEqual(learned);
+    expect(tasbeehVoiceTemplatesStore.getState().patterns).toEqual({});
+  });
+
+  it("resumes pause counting when a re-teach is cancelled", async () => {
+    mockUsesModel = false;
+    const { result } = await setup();
+    await act(async () => {
+      await result.current.start({ skipTeaching: true });
+    });
+    await act(async () => {
+      await result.current.startTeaching();
+    });
+    await act(async () => {
+      result.current.cancelTeaching({ resume: true });
+    });
+    expect(pipelineModes).toEqual(["pause", "teach", "pause"]);
+    expect(result.current.countingMode).toBe("pause");
+  });
+
+  it("fails to finish teaching without any accepted sample", async () => {
+    mockUsesModel = false;
+    const { result } = await setup();
+    await act(async () => {
+      await result.current.startTeaching();
+    });
+    let outcome = "";
+    await act(async () => {
+      outcome = await result.current.finishTeaching();
+    });
+    expect(outcome).toBe("error");
+    expect(result.current.teach.status).toBe("idle");
+  });
+
+  it("does not restart teaching that is already recording", async () => {
+    mockUsesModel = false;
+    const { result } = await setup();
+    await act(async () => {
+      await result.current.startTeaching();
+    });
+    let again = "";
+    await act(async () => {
+      again = await result.current.startTeaching();
+    });
+    expect(again).toBe("started");
+    expect(pipelineModes).toEqual(["teach"]);
+  });
+
+  it("ends teaching when the microphone is not allowed", async () => {
+    mockUsesModel = false;
+    const { result } = await setup();
+    mockCapture.getPermission.mockResolvedValueOnce("undetermined");
+    let outcome = "";
+    await act(async () => {
+      outcome = await result.current.startTeaching();
+    });
+    expect(outcome).toBe("needs-permission");
+    expect(result.current.teach.status).toBe("idle");
+    expect(pipelineOptions).toBeNull();
+  });
+
+  it("fails teaching cancelled while the permission check is pending", async () => {
+    mockUsesModel = false;
+    const { result } = await setup();
+    const permission = deferred<string>();
+    mockCapture.getPermission.mockImplementationOnce(() => permission.promise as never);
+    let outcome: Promise<string> = Promise.resolve("");
+    await act(async () => {
+      outcome = result.current.startTeaching();
+    });
+    await act(async () => result.current.cancelTeaching());
+    permission.resolve("granted");
+    await act(async () => {
+      await outcome;
+    });
+    await expect(outcome).resolves.toBe("error");
+    expect(pipelineOptions).toBeNull();
+  });
+
+  it("fails teaching cancelled while the counting microphone is closing", async () => {
+    mockUsesModel = false;
+    const { result } = await setup();
+    await act(async () => {
+      await result.current.start({ skipTeaching: true });
+    });
+    const closing = deferred<void>();
+    mockPipeline.stop.mockImplementationOnce(() => closing.promise);
+    let outcome: Promise<string> = Promise.resolve("");
+    await act(async () => {
+      outcome = result.current.startTeaching();
+    });
+    await act(async () => result.current.cancelTeaching());
+    closing.resolve();
+    await act(async () => {
+      await outcome;
+    });
+    await expect(outcome).resolves.toBe("error");
+    expect(pipelineModes).toEqual(["pause"]);
+  });
+
+  it("releases a teaching microphone that opened after teaching was cancelled", async () => {
+    mockUsesModel = false;
+    const held = holdNextPipeline();
+    const { result } = await setup();
+    let outcome: Promise<string> = Promise.resolve("");
+    await act(async () => {
+      outcome = result.current.startTeaching();
+    });
+    await act(async () => result.current.cancelTeaching());
+    held.release();
+    await act(async () => {
+      await outcome;
+    });
+    await expect(outcome).resolves.toBe("error");
+    expect(mockPipeline.stop).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a refused microphone", new Error("NotAllowedError"), "denied"],
+    ["a capture failure", new Error("capture crashed"), "error"],
+  ])("cancels teaching when its microphone fails to open (%s)", async (_l, error, outcome) => {
+    mockUsesModel = false;
+    pipelineMock.startVoicePipeline.mockImplementationOnce(() => Promise.reject(error));
+    const { result } = await setup();
+    let got = "";
+    await act(async () => {
+      got = await result.current.startTeaching();
+    });
+    expect(got).toBe(outcome);
+    expect(result.current.teach.status).toBe("idle");
+  });
+
+  it("handles teaching pipeline events", async () => {
+    mockUsesModel = false;
+    const { result } = await setup();
+    await act(async () => {
+      await result.current.startTeaching();
+    });
+    await act(async () => {
+      pipelineOptions?.onTooLong?.();
+      pipelineOptions?.onLevel?.(-35);
+    });
+    expect(result.current.teach.issue).toBe("too-long");
+    expect(result.current.level).toBeCloseTo(0.5);
+    await act(async () => {
+      pipelineOptions?.onFailure?.("capture-failed");
+    });
+    expect(result.current.teach.status).toBe("idle");
+
+    await act(async () => {
+      await result.current.startTeaching();
+    });
+    expect(result.current.teach.status).toBe("recording");
+    const teachOptions = pipelineOptions;
+    await act(async () => {
+      teachOptions?.onInterrupted?.();
+    });
+    expect(result.current.teach.status).toBe("idle");
+    // A late sample after teaching ended is ignored.
+    await act(async () => {
+      teachOptions?.onSample?.(take(1));
+    });
+    expect(result.current.teach.accepted).toBe(0);
+  });
+
+  it("ignores corrections when not listening", async () => {
+    mockUsesModel = false;
+    await teachThreeTakes();
+    const { result } = await setup();
+    for (let i = 0; i < RETEACH_NUDGE_AFTER; i++) {
+      await act(async () => result.current.noteCorrection());
+    }
+    await startCounting(result);
+    await act(async () => result.current.noteCorrection());
+    expect(result.current.suggestReteach).toBe(false);
+  });
+
+  it("drops teaching in progress when the zikr changes", async () => {
+    mockUsesModel = false;
+    const view = await renderHook(
+      ({ zikr }: { zikr: VoiceZikr }) =>
+        useVoiceTasbeeh({ zikr, atLimit: false, onVoiceCount: jest.fn() }),
+      { initialProps: { zikr: SUBHANALLAH } },
+    );
+    await act(async () => {
+      await view.result.current.startTeaching();
+    });
+    expect(view.result.current.teach.status).toBe("recording");
+    await view.rerender({
+      zikr: { ...SUBHANALLAH, key: "zikr:after_prayer-tahmid", label: "Alhamdulillah" },
+    });
+    expect(view.result.current.teach.status).toBe("idle");
+  });
+
+  it("switches off after the configured silence", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 30, 12, 0) });
+    const { result, onAutoStop } = await setup();
+    await startCounting(result);
+    expect(result.current.listening).toBe(true);
+    await act(async () => {
+      jest.advanceTimersByTime(30_000);
+    });
+    expect(result.current.listening).toBe(true);
+    await act(async () => {
+      jest.advanceTimersByTime(31_000);
+    });
+    expect(result.current.listening).toBe(false);
+    expect(onAutoStop).toHaveBeenCalledWith("silence", null);
+  });
+
+  it("keeps listening when the app returns to the foreground", async () => {
+    const { result } = await setup();
+    await startCounting(result);
+    await act(async () => {
+      appState.emit("active");
+    });
+    expect(result.current.listening).toBe(true);
   });
 });

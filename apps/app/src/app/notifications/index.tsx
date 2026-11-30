@@ -18,7 +18,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Stagger } from "@/components/ui/stagger";
 import { Spacing } from "@/constants/theme";
 import { useLargeScreenLayout } from "@/hooks/use-large-screen-layout";
-import { localizeCircleInboxItem } from "@/lib/circles/inbox";
+import { localizeCircleInboxItem, parseCircleRouteData } from "@/lib/circles/inbox";
 import { goBackOrReplace } from "@/lib/navigation";
 import { extractReminderKey } from "@/lib/notifications/notification-visuals";
 import { isWeb } from "@/lib/notifications/platform";
@@ -50,6 +50,7 @@ function mapInboxItems(
       inboxId: item.id,
       kind: item.kind,
       reminderKey: extractReminderKey(`inbox:${item.id}`, item.id),
+      circleEvent: item.kind === "circle" ? parseCircleRouteData(item.routeData)?.event : undefined,
     };
   });
 }

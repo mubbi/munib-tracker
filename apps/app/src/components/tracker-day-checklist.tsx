@@ -83,6 +83,8 @@ export type TrackerDayChecklistProps = {
   atMasjid?: Record<string, boolean>;
   /** Jam' (combined) flags keyed by prayer id (NF-3.0a); shown on the fard rows. */
   combined?: Record<string, PrayerCombined>;
+  /** Fard auto-qaza marked missed + added to Qaza, keyed by prayer id; shown on the row. */
+  autoQaza?: Record<string, boolean>;
   /** Pre-localized preferred-time hints keyed by prayer id (today only, NF-3.0a). */
   preferredHints?: Record<string, string>;
   zikrCounts: Record<string, number>;
@@ -123,6 +125,7 @@ export function TrackerDayChecklist({
   jama,
   atMasjid,
   combined,
+  autoQaza,
   preferredHints,
   zikrCounts,
   excusedReason,
@@ -339,6 +342,7 @@ export function TrackerDayChecklist({
                   isJama={jama[prayerId] ?? false}
                   atMasjid={atMasjid?.[prayerId] ?? false}
                   combinedWith={combined?.[prayerId]?.with}
+                  autoQaza={autoQaza?.[prayerId] ?? false}
                   preferredHint={preferredHints?.[prayerId]}
                   afterSalahProgress={afterSalahProgress}
                   onPressAfterSalah={
@@ -425,6 +429,7 @@ export function TrackerDayChecklist({
             status={status[WITR_PRAYER] ?? "pending"}
             time={prayerTimes[WITR_PRAYER]}
             hasNotes={!!notes[WITR_PRAYER]}
+            autoQaza={autoQaza?.[WITR_PRAYER] ?? false}
             afterSalahProgress={afterSalahProgressForPrayer(WITR_PRAYER, zikrCounts)}
             onPressAfterSalah={isToday ? () => openAfterSalah(WITR_PRAYER) : undefined}
             onPress={() => onPrayerPress(WITR_PRAYER)}

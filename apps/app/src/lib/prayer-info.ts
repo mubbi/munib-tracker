@@ -88,7 +88,8 @@ export const PRAYER_INFO: Record<PrayerInfoId, PrayerInfoEntry> = {
 };
 
 export function resolveHadithItem(hadithId: string): HadithItem | undefined {
-  const collectionId = hadithId.split(":")[0];
+  const [collectionId] = hadithId.split(":");
+  if (!collectionId) return undefined;
   const bundled = getBundledCollection(collectionId);
   return bundled?.items.find((item) => item.id === hadithId);
 }

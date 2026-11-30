@@ -82,6 +82,8 @@ describe("App lock settings (P5-49)", () => {
     mockPinLock.isPinEnabled = false;
     await renderWithProviders(<AppLockScreen />);
     await fireEvent.press(screen.getByRole("button", { name: "Enable app lock" }));
+    // The enable flow now starts with what App Lock changes (app-lock-limits.feature.test.tsx).
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     expect(screen.getByText("Choose a 6-digit PIN to lock the app")).toBeTruthy();
   });
 });

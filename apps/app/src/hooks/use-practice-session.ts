@@ -1,9 +1,12 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
-
 import { RECITATION_MODELS } from "@/constants/recitation-models";
 import { quranComRecitationId } from "@/constants/tajweed";
+import {
+  type PracticePronunciation,
+  usePracticePronunciation,
+} from "@/hooks/use-practice-pronunciation";
 import { useAyahWordSegments } from "@/hooks/use-quran";
 import { setTaggedKeepAwake } from "@/lib/audio-keep-awake";
 import { triggerHaptic } from "@/lib/haptics";
@@ -95,6 +98,13 @@ export type UsePracticeSessionResult = {
   hearWordIndex: number | null;
   isHearing: boolean;
   tryAgain: number[];
+  /**
+   * NF-3.24 / D77 pronunciation pass of the current ayah's last take (null = none:
+   * no take yet, or the installed listener can't run it).
+   */
+  pronunciation: PracticePronunciation | null;
+  /** The installed listener can run the pronunciation pass. */
+  pronunciationAvailable: boolean;
   toggleMic: () => Promise<void>;
   hear: () => Promise<void>;
   hearWord: (index: number) => Promise<void>;
@@ -161,6 +171,13 @@ export function usePracticeSession(input: {
   const [index, setIndex] = useState(0);
   const ayah = ayahs[Math.min(index, ayahs.length - 1)] ?? passage.ayahStart;
   const row = rows[ayah];
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+
+  // D77: the same take also gets the calibrated pronunciation pass (memory only).
+  const pronunciation = usePracticePronunciation(passage.surah);
+  const pronunciationRef = useRef(pronunciation);
+  pronunciationRef.current = pronunciation;
 
   // ── Engine ────────────────────────────────────────────────────────────────
   const engineRef = useRef<RecitationEngine | null>(null);
@@ -267,9 +284,9 @@ export function usePracticeSession(input: {
       return;
     }
     setHidden((current) => {
-      const sorted = [...current].sort((a, b) => a - b);
+      const [lowest] = [...current].sort((a, b) => a - b);
       const next = new Set(current);
-      if (sorted.length) next.delete(sorted[0]);
+      if (lowest !== undefined) next.delete(lowest);
       return next;
     });
   }, [displayMode, setHidden]);
@@ -383,6 +400,13 @@ export function usePracticeSession(input: {
       const taken = takeAyahRef.current;
       takeAyahRef.current = null;
       if (taken != null && reason !== "leave") {
+        const r = rowsRef.current[taken];
+        pronunciationRef.current.finishTake(
+          taken,
+          r ? { arabic: r.arabic, words: r.words } : undefined,
+        );
+      } else pronunciationRef.current.cancelTake();
+      if (taken != null && reason !== "leave") {
         setSettledAyahs((prev) => new Set(prev).add(taken));
         if (displayMode === "hide-ayahs") {
           setHiddenByAyah((prev) => ({ ...prev, [taken]: new Set() }));
@@ -419,11 +443,16 @@ export function usePracticeSession(input: {
       return next;
     });
     apply((s) => beginTake(s, ayah));
+    pronunciationRef.current.clear(ayah);
+    pronunciationRef.current.beginTake();
     const engineMode = modeNeedsListener(displayMode) ? "correction" : "tracking";
     try {
       await engine.start({ surah: passage.surah, ayahStart: ayah, ayahEnd: ayah }, engineMode);
       await capture.start(
-        (pcm) => engine.feed(pcm),
+        (pcm) => {
+          engine.feed(pcm);
+          pronunciationRef.current.feed(pcm);
+        },
         (status) => {
           if (status.interrupted) void stopTake("interrupted");
         },
@@ -442,6 +471,7 @@ export function usePracticeSession(input: {
         setMicPermission("denied");
       reportPracticeError(error, code, "take-start");
       takeAyahRef.current = null;
+      pronunciationRef.current.cancelTake();
       releaseMicrophone(onMicPreempted);
       await capture.stop().catch(() => {});
       await restorePlaybackMode();
@@ -601,6 +631,7 @@ export function usePracticeSession(input: {
   const next = useCallback(() => goTo(index + 1), [goTo, index]);
   const previous = useCallback(() => goTo(index - 1), [goTo, index]);
   const retry = useCallback(() => {
+    pronunciationRef.current.clear(ayah);
     setHiddenByAyah((prev) => {
       const copy = { ...prev };
       delete copy[ayah];
@@ -628,10 +659,17 @@ export function usePracticeSession(input: {
   // The result card stays up long enough to read before moving on.
   const cleanAyah =
     !!ayahState && ayahState.states.every((st) => st === "matched" || st === "corrected");
+  // The pronunciation pass can hold the result up: wait for it, and stay on words to listen to.
+  const ayahPronunciation = pronunciation.results[ayah] ?? null;
+  const pronunciationHolds =
+    ayahPronunciation?.status === "checking" ||
+    (ayahPronunciation?.status === "ok" &&
+      ayahPronunciation.verdicts.some((v) => v.state === "listen-again"));
   useEffect(() => {
     if (!prefs.autoAdvance || displayMode !== "follow" || mode === "revision") return;
     if (!settledAyahs.has(ayah) || tryAgain.length || !cleanAyah || index >= ayahs.length - 1)
       return;
+    if (pronunciationHolds) return;
     const timer = setTimeout(() => goTo(index + 1), AUTO_ADVANCE_DELAY_MS);
     return () => clearTimeout(timer);
   }, [
@@ -643,6 +681,7 @@ export function usePracticeSession(input: {
     index,
     mode,
     prefs.autoAdvance,
+    pronunciationHolds,
     settledAyahs,
     tryAgain.length,
   ]);
@@ -707,6 +746,8 @@ export function usePracticeSession(input: {
     hearWordIndex,
     isHearing,
     tryAgain,
+    pronunciation: ayahPronunciation,
+    pronunciationAvailable: pronunciation.available,
     toggleMic,
     hear,
     hearWord,

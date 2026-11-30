@@ -409,6 +409,16 @@
     "description": "Your family, accountability partner and group khatm circles. Private by design: no leaderboards, no comparisons.",
     "index": false
   },
+  "/circles/manage": {
+    "title": "Manage Circle",
+    "description": "Rename a circle, change member roles, remove members, revoke pending invites and delete a group khatm.",
+    "index": false
+  },
+  "/circles/open": {
+    "title": "Open Circle",
+    "description": "Opens one of your family, partner or group khatm circles from a notification.",
+    "index": false
+  },
   "/circle/join": {
     "title": "Join a Circle",
     "description": "Join a family, partner or group khatm circle with an invite code.",

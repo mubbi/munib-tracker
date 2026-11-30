@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { DefaultLocationBanner } from "@/components/default-location-banner";
+import { PolarTimesNote } from "@/components/polar/polar-times-note";
 import { PrayerInfoButton } from "@/components/prayer-info-button";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
@@ -258,6 +259,7 @@ function ScheduleTimelineRow({
   const visuals = rowVisuals(item.status, item.kind, colors, tokens);
   const icon = scheduleEntryIcon(item.id as Parameters<typeof scheduleEntryIcon>[0]);
   const railColor = kindRailColor(item.kind, colors, tokens);
+  const spokenTime = item.estimated ? t("polar.timeEstimated", { time: item.time }) : item.time;
 
   return (
     <View style={[styles.rowWrap, { opacity: visuals.opacity }]}>
@@ -287,8 +289,8 @@ function ScheduleTimelineRow({
                 ? "home.scheduleNextA11y"
                 : "hero.prayerItem",
             isNext
-              ? { name: item.name, time: item.time, countdown: nextIn ?? "" }
-              : { name: item.name, time: item.time },
+              ? { name: item.name, time: spokenTime, countdown: nextIn ?? "" }
+              : { name: item.name, time: spokenTime },
           ),
           item.preferred && item.status !== "past" ? item.preferred : null,
         ]
@@ -365,6 +367,11 @@ function ScheduleTimelineRow({
           >
             {item.time}
           </ThemedText>
+          {item.estimated ? (
+            <ThemedText type="caption" themeColor="mutedForeground" testID="schedule-estimated">
+              {t("polar.estimated")}
+            </ThemedText>
+          ) : null}
           <PrayerInfoButton
             prayerId={item.id as PrayerInfoId}
             tintColor={visuals.iconTint}
@@ -387,6 +394,26 @@ function isLastTimelineItem(
   return true;
 }
 
+/**
+ * Indexes of the item segments that start a new group (a collapse bar resets the
+ * run). Computed up front — reassigning a render-local from inside the `map`
+ * callback made the compiler skip ScheduleTimeline.
+ */
+function groupHeaderIndexes(segments: ScheduleTimelineSegment<ScheduleItem>[]): Set<number> {
+  const starts = new Set<number>();
+  let lastGroup: ScheduleGroupId | null = null;
+  segments.forEach((segment, index) => {
+    if (segment.type !== "item") {
+      lastGroup = null;
+      return;
+    }
+    const group = scheduleGroupFor(segment.item.id as Parameters<typeof scheduleGroupFor>[0]);
+    if (group !== lastGroup) starts.add(index);
+    lastGroup = group;
+  });
+  return starts;
+}
+
 function ScheduleTimeline({
   segments,
   nextScheduleId,
@@ -405,13 +432,12 @@ function ScheduleTimeline({
   onToggleFuture: () => void;
 }) {
   const { t } = useTranslation();
-  let lastGroup: ScheduleGroupId | null = null;
+  const headerAt = groupHeaderIndexes(segments);
 
   return (
     <>
       {segments.map((segment, index) => {
         if (segment.type === "collapse-past") {
-          lastGroup = null;
           return (
             <ScheduleCollapseBar
               key="collapse-past"
@@ -424,7 +450,6 @@ function ScheduleTimeline({
         }
 
         if (segment.type === "collapse-future") {
-          lastGroup = null;
           return (
             <ScheduleCollapseBar
               key="collapse-future"
@@ -437,8 +462,7 @@ function ScheduleTimeline({
         }
 
         const group = scheduleGroupFor(segment.item.id as Parameters<typeof scheduleGroupFor>[0]);
-        const showHeader = group !== lastGroup;
-        lastGroup = group;
+        const showHeader = headerAt.has(index);
         const compact = segment.item.status === "past" && !segment.item.active;
         const isLastInTimeline = isLastTimelineItem(segments, index);
 
@@ -652,6 +676,7 @@ export function PrayerScheduleCard({
           ) : null}
         </View>
         <ScheduleLegend />
+        <PolarTimesNote />
       </View>
 
       <View style={split ? styles.groupsSplit : styles.groups}>

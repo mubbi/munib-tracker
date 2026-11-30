@@ -14,8 +14,7 @@ export function activeWordIndexAt(
   if (segments?.length) {
     const ms = Math.max(0, currentTimeSec * 1000);
     let lastStarted = -1;
-    for (let i = 0; i < segments.length; i++) {
-      const [wordSeq, start, end] = segments[i];
+    for (const [i, [wordSeq, start, end]] of segments.entries()) {
       if (ms >= start) lastStarted = Math.max(0, (wordSeq ?? i + 1) - 1);
       if (ms >= start && ms < end) {
         return Math.max(0, (wordSeq ?? i + 1) - 1);

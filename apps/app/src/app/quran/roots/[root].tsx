@@ -288,6 +288,7 @@ function OccurrenceRow({ loc }: { loc: WordLocation }) {
   }, [index, loc]);
   const meta = getSurahByNumber(loc.surah);
   const ref = t("quran.ayahRef", { surah: loc.surah, ayah: loc.ayah });
+  const [firstStudy] = study;
   const open = () =>
     router.push({
       pathname: "/quran/[surah]",
@@ -295,7 +296,7 @@ function OccurrenceRow({ loc }: { loc: WordLocation }) {
         surah: String(loc.surah),
         ayah: String(loc.ayah),
         // 1-based bundled word to highlight in word-by-word view (absent = ayah only).
-        ...(study.length ? { word: String(study[0] + 1) } : {}),
+        ...(firstStudy !== undefined ? { word: String(firstStudy + 1) } : {}),
       },
     });
   return (

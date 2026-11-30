@@ -25,8 +25,9 @@ import { trackReviewInteraction } from "@/features/reviews/lib/reviewEngagementB
 import { useAdhkarClock } from "@/hooks/use-adhkar-clock";
 import { useAdhkarDayCounts } from "@/hooks/use-adhkar-day-counts";
 import { useContentBottomInset } from "@/hooks/use-content-bottom-inset";
+import { useKeyedRead } from "@/hooks/use-keyed-read";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
-import { goBackOrReplace } from "@/lib/navigation";
+import { firstParam, goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import {
@@ -63,10 +64,6 @@ const STEP_PHRASE: Record<string, PhraseKey> = {
   [SEQUENCE_ZIKR.takbir]: "allahu_akbar",
   [SEQUENCE_ZIKR.tahlil]: "tahlil",
 };
-
-function paramValue(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
-}
 
 function isObligatory(value: string | undefined): value is ObligatoryPrayer {
   return value != null && (OBLIGATORY_PRAYERS as readonly string[]).includes(value);
@@ -121,16 +118,20 @@ export default function TasbeehSequenceScreen() {
     };
   }, [attempt]);
 
-  const prayerParam = paramValue(params.prayer);
+  const prayerParam = firstParam(params.prayer);
   const [prayer, setPrayer] = useState<ObligatoryPrayer>(() =>
     isObligatory(prayerParam) ? prayerParam : fardFor(clock.currentAfterSalah),
   );
   const [ending, setEnding] = useState<SequenceEnding>(() =>
-    parseSequenceEnding(paramValue(params.ending)),
+    parseSequenceEnding(firstParam(params.ending)),
   );
   const steps = useMemo(() => sequenceSteps(ending), [ending]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: corpusReady gates the sync corpus read
-  const items = useMemo(() => steps.map((step) => getZikrById(step.zikrId)), [steps, corpusReady]);
+  // Re-read the sync corpus once it has loaded.
+  const read = useKeyedRead(corpusReady);
+  const items = useMemo(
+    () => read(() => steps.map((step) => getZikrById(step.zikrId))),
+    [read, steps],
+  );
 
   const dayCounts = day.counts;
   const dayCountsRef = useRef(dayCounts);
@@ -292,6 +293,11 @@ export default function TasbeehSequenceScreen() {
 
   const safeIndex = Math.min(index, steps.length - 1);
   const step = steps[safeIndex];
+  // `sequenceSteps()` never returns an empty list; if that ever changed there
+  // is nothing to count — show the error state rather than a blank counter.
+  if (step === undefined) {
+    return <TasbeehLoadingScreen onBack={back} failed onRetry={() => setAttempt((n) => n + 1)} />;
+  }
   const item = items[safeIndex];
   const count = Math.min(counts[safeIndex] ?? 0, step.target);
   const done = sequenceCount(steps, counts);

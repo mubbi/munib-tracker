@@ -233,3 +233,43 @@ describe("rankCandidates", () => {
     expect(strengthOf(0.4)).toBe("possible");
   });
 });
+
+describe("reciteReducer — edge cases", () => {
+  it("finish outside a take changes nothing", () => {
+    const idle = createReciteState();
+    expect(reciteReducer(idle, { type: "finish" })).toBe(idle);
+  });
+
+  it("an unknown action changes nothing", () => {
+    const s = listening();
+    expect(reciteReducer(s, { type: "unknown" } as never)).toBe(s);
+  });
+
+  it("ignores observations with a non-integer surah, a non-integer ayah or ayah 0", () => {
+    const s = listening();
+    expect(
+      feed(s, [
+        { type: "verseMatch", surah: 1.5, ayah: 1, confidence: 0.9 },
+        { type: "verseMatch", surah: 1, ayah: 1.5, confidence: 0.9 },
+        { type: "verseMatch", surah: 1, ayah: 0, confidence: 0.9 },
+      ]),
+    ).toBe(s);
+  });
+
+  it("a position on an ayah with no word count still counts as heard, with no coverage", () => {
+    const s = feed(listening(), [pos(112, 2, [0], 0)]);
+    expect(s.candidates.map((c) => c.key)).toEqual(["112:2"]);
+    expect(s.live).toMatchObject({ surah: 112, ayah: 2, totalWords: 0 });
+  });
+});
+
+describe("rankCandidates — tie-breaks", () => {
+  it("orders equal candidates by surah, then ayah", () => {
+    const out = rankCandidates({
+      "5:3": { surah: 5, ayah: 3, score: 0.9, confirmed: true, firstSeen: 0 },
+      "3:9": { surah: 3, ayah: 9, score: 0.9, confirmed: true, firstSeen: 0 },
+      "3:1": { surah: 3, ayah: 1, score: 0.9, confirmed: true, firstSeen: 0 },
+    });
+    expect(out.map((c) => c.key)).toEqual(["3:1", "3:9", "5:3"]);
+  });
+});

@@ -38,7 +38,8 @@ export function isRemoteUri(uri: string): boolean {
 
 function originOf(uri: string): string | null {
   const match = /^(https?:\/\/[^/?#\\]+)/i.exec(uri);
-  return match ? match[1].toLowerCase() : null;
+  const origin = match?.[1];
+  return origin ? origin.toLowerCase() : null;
 }
 
 /** True when `uri` points at our API — the only host a fresh session token may go to. */

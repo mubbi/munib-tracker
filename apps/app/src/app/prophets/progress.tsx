@@ -9,6 +9,7 @@ import { ProphetsTopicAside } from "@/components/prophets/prophets-aside";
 import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
 import { Stagger } from "@/components/ui/stagger";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { goBackOrReplace } from "@/lib/navigation";
 import {
@@ -36,15 +37,15 @@ export default function ProphetsProgressScreen() {
   const completedCount = useProphetsCompletedCount();
 
   const content = useEnsureContent(ensureProphetsContent, isProphetsContentReady);
-  const contentVersion = content.version;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when content finishes loading
+  // Re-read once the corpus lands.
+  const read = useContentRead(content.version);
   const snapshot = useMemo(
     () =>
       buildProphetsProgress({
         lessonsCompleted: completedCount,
-        lessonsTotal: getProphetsLessonCount(),
+        lessonsTotal: read(getProphetsLessonCount),
       }),
-    [completedCount, contentVersion],
+    [completedCount, read],
   );
 
   return (

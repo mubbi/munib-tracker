@@ -45,7 +45,7 @@ import {
 } from "@/lib/adhkar-session";
 import { afterSalahApplicablePrayers } from "@/lib/after-salah-adhkar-progress";
 import { chartCoordinateStyle } from "@/lib/chart-rtl";
-import { goBackOrReplace } from "@/lib/navigation";
+import { firstParam, goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { createZikrSearch } from "@/lib/search";
 import { routeMetadata } from "@/lib/seo/route-metadata";
@@ -53,12 +53,6 @@ import { collectionPageSchema } from "@/lib/seo/structured-data";
 import { ZIKR_CORPUS, zikrByCategory } from "@/lib/zikr";
 import { zikrListRowProgress } from "@/lib/zikr-list-progress";
 import { useFavoriteZikrIds, usePreferencesActions } from "@/stores/preferences-store";
-
-/** Expo Router may pass dynamic segments as `string | string[]` on deep links. */
-function paramValue(value: string | string[] | undefined): string | undefined {
-  if (Array.isArray(value)) return value[0];
-  return value;
-}
 
 /** Pre-render a static HTML page for each fixed zikr category at web export time. */
 export function generateStaticParams(): Array<{ category: string }> {
@@ -112,7 +106,7 @@ export default function ZikrCategoryScreen() {
     retry: retryCorpus,
   } = useContentCorpus(ZIKR_CORPUS);
 
-  const categoryParam = paramValue(params.category);
+  const categoryParam = firstParam(params.category);
   const isKnownCategory = isZikrCategoryId(categoryParam ?? "");
   const categoryId = (isKnownCategory ? categoryParam : "anytime") as ZikrCategoryId;
   // Memoized: a fresh array each render rebuilt the search index on every keystroke.
@@ -129,7 +123,7 @@ export default function ZikrCategoryScreen() {
   // first paint, or update while this screen is already mounted.
   const linkedPrayer = useMemo((): AfterSalahPrayer | null => {
     if (!showPrayerFilter) return null;
-    const raw = paramValue(params.prayer);
+    const raw = firstParam(params.prayer);
     return raw && isAfterSalahPrayer(raw) ? raw : null;
   }, [showPrayerFilter, params.prayer]);
   const [prayerFilter, setPrayerFilter] = useState<AfterSalahPrayer>(

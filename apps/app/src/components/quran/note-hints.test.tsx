@@ -4,7 +4,7 @@ import { act, fireEvent, screen } from "@testing-library/react-native";
 import { AyahActionSheet } from "@/components/quran/ayah-action-sheet";
 import { AnnotatedAyahText, AyahNoteMarker } from "@/components/quran/ayah-annotations";
 import { MushafLineRenderer } from "@/components/quran/mushaf-line-renderer";
-import { TvNoteFocusPreview } from "@/components/quran/note-hints";
+import { TvNoteFocusPreview, useNoteHintLabel } from "@/components/quran/note-hints";
 import { PageLayoutRenderer } from "@/components/quran/page-layout-renderer";
 import { QuranNotesSheetHost } from "@/components/quran/quran-notes-sheet-host";
 import { panelWindow, QuranNotesSidePanel } from "@/components/quran/quran-notes-side-panel";
@@ -21,7 +21,7 @@ import {
 } from "@/stores/quran-notes-store";
 import { pressWebKey, resetWebKeyHandlerMock } from "@/test-support/mocks/web-key-handler";
 import { setPlatform, usePlatform } from "@/test-support/platform";
-import { renderWithTheme } from "@/test-support/render";
+import { renderHookWithTheme, renderWithTheme } from "@/test-support/render";
 import { flattenStyle } from "@/test-support/style";
 
 jest.mock("@/components/ui/sheet", () => require("@/test-support/mocks/sheet").sheetMock);
@@ -437,5 +437,19 @@ describe("wide-screen notes panel", () => {
     expect(panelWindow(items, 12, 20)).toEqual(items.slice(10, 30));
     expect(panelWindow(items, 3, 20)).toEqual(items.slice(1, 21));
     expect(panelWindow(items.slice(0, 5), 4, 20)).toEqual(items.slice(0, 5));
+  });
+});
+
+describe("useNoteHintLabel", () => {
+  it("is null for an ayah without a written note", async () => {
+    const { result } = await renderHookWithTheme(() => useNoteHintLabel(1, 2));
+    expect(result.current).toBeNull();
+  });
+
+  it("names the ayah and the note's title once a note exists", async () => {
+    await saveNote({ body: "Patience" });
+    const { result } = await renderHookWithTheme(() => useNoteHintLabel(1, 2));
+    expect(result.current).toContain("1:2");
+    expect(result.current).toContain("Patience");
   });
 });

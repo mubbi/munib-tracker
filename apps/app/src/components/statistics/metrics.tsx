@@ -1,5 +1,7 @@
+import { parseLocalDateString } from "@munib-tracker/shared/utils";
 import { SymbolView } from "expo-symbols";
 import { type ReactNode, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { ThemedText } from "@/components/themed-text";
 import { Pill } from "@/components/ui/pill";
@@ -183,6 +185,39 @@ export function StatsGroup({
   );
 }
 
+/** Number / date formatting shared by the Statistics cards (UI language). */
+export function useStatisticsFormat() {
+  const { i18n } = useTranslation();
+  const locale = i18n.language?.split("-")[0];
+  return {
+    locale,
+    formatCount: (value: number) => value.toLocaleString(locale),
+    formatPercent: (value: number) => `${Math.round(value * 100)}%`,
+    /** "Mar 4" — period range ends and month-view ticks. */
+    formatShortDate: (date: string) =>
+      parseLocalDateString(date).toLocaleDateString(locale, { month: "short", day: "numeric" }),
+  };
+}
+
+/** Section label inside a Statistics card, with an optional hint and window tag. */
+export function BlockTitle({ title, hint, tag }: { title: string; hint?: string; tag?: string }) {
+  return (
+    <View style={statsCardStyles.blockTitle}>
+      <View style={statsCardStyles.blockTitleRow}>
+        <ThemedText type="label" themeColor="mutedForeground" style={statsCardStyles.flex}>
+          {title}
+        </ThemedText>
+        {tag ? <Pill label={tag} tone="neutral" compact /> : null}
+      </View>
+      {hint ? (
+        <ThemedText type="caption" themeColor="mutedForeground">
+          {hint}
+        </ThemedText>
+      ) : null}
+    </View>
+  );
+}
+
 export function CardDivider() {
   const { tokens } = useThemeTokens();
   return <View style={[styles.cardDivider, { backgroundColor: tokens.hairline }]} />;
@@ -314,5 +349,69 @@ const styles = StyleSheet.create({
     paddingTop: 0,
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.md,
+  },
+});
+
+/** Layout shared by the Statistics screen and its cards. */
+export const statsCardStyles = StyleSheet.create({
+  /** A card: title, blocks and link rows stacked. */
+  card: {
+    gap: Spacing.three,
+  },
+  /** Wide grid cell: stretch the card to the row height. */
+  fill: {
+    flexGrow: 1,
+  },
+  /** Pushes the link row to the bottom of a stretched card. */
+  spacer: {
+    flexGrow: 1,
+  },
+  flex: {
+    flex: 1,
+  },
+  block: {
+    gap: Spacing.two,
+  },
+  blockTitle: {
+    gap: Spacing.half,
+  },
+  blockTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+  },
+  metricShell: {
+    borderRadius: Radius.md,
+    borderCurve: "continuous",
+    overflow: "hidden",
+  },
+  detailList: {
+    borderRadius: Radius.md,
+    borderCurve: "continuous",
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.one,
+  },
+  listDivider: {
+    height: StyleSheet.hairlineWidth,
+  },
+  progressHeader: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: Spacing.two,
+  },
+  cardHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: Spacing.two,
+  },
+  cardHeaderCopy: {
+    flex: 1,
+    gap: Spacing.half,
+  },
+  pill: {
+    paddingHorizontal: Spacing.twoHalf,
+    paddingVertical: Spacing.oneHalf,
+    borderRadius: Radius.pill,
   },
 });

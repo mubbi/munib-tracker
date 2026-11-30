@@ -37,6 +37,11 @@ import {
 } from "@/lib/notifications/reminder-actions";
 import { JUST_MISSED_WINDOW_MS } from "@/lib/notifications/reminder-clock";
 import { collectReminderOptions } from "@/lib/notifications/reminder-options";
+import {
+  readSnoozeRestoreContext,
+  type SnoozedPrayer,
+  shouldRestoreSnooze,
+} from "@/lib/notifications/snooze-restore";
 import { captureAppException } from "@/lib/sentry";
 import { formatDisplayHhMm } from "@/lib/time";
 
@@ -302,6 +307,49 @@ export function osTriggerForReminder(
 }
 
 /**
+ * MOB-SEC-15: while App Lock is on, "Mark prayed" opens the app (the PIN, then the
+ * `/mark-current` confirm screen) instead of running in the background; iOS also
+ * asks for the device unlock first. Snooze is unaffected. Kept here so a locale
+ * re-registration (`configureNotifications`) keeps the current choice.
+ */
+let markActionOpensApp = false;
+
+/** The Mark action's options for the current App Lock state. */
+export function markActionOptions(opensApp: boolean): Notifications.NotificationAction["options"] {
+  // `isAuthenticationRequired` is iOS-only (expo-notifications 58.1); Android ignores it.
+  return opensApp
+    ? { opensAppToForeground: true, isAuthenticationRequired: true }
+    : { opensAppToForeground: false };
+}
+
+async function registerPrayerNowCategory(): Promise<void> {
+  await Notifications.setNotificationCategoryAsync(PRAYER_NOW_CATEGORY, [
+    {
+      identifier: MARK_ACTION_IDENTIFIER,
+      buttonTitle: i18n.t("notif.markPrayed"),
+      options: markActionOptions(markActionOpensApp),
+    },
+    {
+      identifier: SNOOZE_ACTION_IDENTIFIER,
+      buttonTitle: i18n.t("notif.snooze", { minutes: SNOOZE_MINUTES }),
+      options: { opensAppToForeground: false },
+    },
+  ]);
+}
+
+/**
+ * Re-registers the Salah reminder category when App Lock turns on or off
+ * (`AppLockNativeSync`). A no-op when nothing changed. Notifications already in
+ * the tray take the category's current actions when shown/acted on (iOS) or keep
+ * the ones they were posted with (Android — see NATIVE_CHANGES_UNTESTED.md).
+ */
+export async function setReminderMarkActionOpensApp(opensApp: boolean): Promise<void> {
+  if (!isLocalNotificationSupported() || opensApp === markActionOpensApp) return;
+  markActionOpensApp = opensApp;
+  await registerPrayerNowCategory();
+}
+
+/**
  * Sets the foreground handler and Android channels. Call at startup and on locale
  * change (channel names are localised). `adhanStyleId` picks the adhan channel.
  */
@@ -315,18 +363,7 @@ export async function configureNotifications(adhanStyleId?: string | null): Prom
       shouldSetBadge: false,
     }),
   });
-  await Notifications.setNotificationCategoryAsync(PRAYER_NOW_CATEGORY, [
-    {
-      identifier: MARK_ACTION_IDENTIFIER,
-      buttonTitle: i18n.t("notif.markPrayed"),
-      options: { opensAppToForeground: false },
-    },
-    {
-      identifier: SNOOZE_ACTION_IDENTIFIER,
-      buttonTitle: i18n.t("notif.snooze", { minutes: SNOOZE_MINUTES }),
-      options: { opensAppToForeground: false },
-    },
-  ]);
+  await registerPrayerNowCategory();
   if (Platform.OS === "android") {
     // Non-adhan channels keep the default notification tone.
     for (const id of STATIC_CHANNEL_IDS) {
@@ -348,9 +385,20 @@ export async function getPermissionStatus(): Promise<"granted" | "denied" | "und
 
 export { requestNotificationPermission as requestPermission };
 
-export async function cancelAll(): Promise<void> {
+async function cancelAllNow(): Promise<void> {
   if (!isLocalNotificationSupported()) return;
   await Notifications.cancelAllScheduledNotificationsAsync();
+}
+
+/**
+ * Drops every pending local notification (reminders and snoozes) — used by the
+ * local data wipe (Reset app data / account deletion / remote reset). Queued
+ * behind any reschedule pass in flight, so a pass that read the pre-wipe prefs
+ * can't re-arm reminders after this cancel.
+ */
+export async function cancelAll(): Promise<void> {
+  if (!isLocalNotificationSupported()) return;
+  return enqueueReschedule(cancelAllNow);
 }
 
 async function scheduleReminder(
@@ -407,17 +455,27 @@ export async function rescheduleAll(
     // erase an intentional deferral.
     const pending = await readPendingOsState();
     const now = new Date();
-    const nextReminders =
-      prefs.notificationPrefs.masterEnabled && (await getPermissionStatus()) === "granted"
-        ? buildReminders(prefs, location, now, await collectReminderOptions())
-        : [];
+    const armReminders =
+      prefs.notificationPrefs.masterEnabled && (await getPermissionStatus()) === "granted";
+    const nextReminders = armReminders
+      ? buildReminders(prefs, location, now, await collectReminderOptions())
+      : [];
     const preciseAdhan = prefs.notificationPrefs.preciseAdhan === true;
+    // Snoozes survive only a pass that arms reminders — never once the master switch
+    // is off or permission is revoked — and a Salah snooze is dropped once an excused
+    // period starts or that Salah is marked (MOB-Q-18).
+    const restoreContext = readSnoozeRestoreContext(prefs);
+    const snoozes = armReminders
+      ? pending.snoozes.filter((snooze) =>
+          shouldRestoreSnooze(snooze.content.data as SnoozedPrayer | undefined, restoreContext),
+        )
+      : [];
 
     // Cancel only after we know what to arm. Schedule each reminder independently —
     // one iOS DATE reject must not leave the user with an empty pending set.
     // (`buildReminders` already dropped anything past the just-missed window;
     // `shouldArmReminder` skips the ones that window holds but the OS already showed.)
-    await cancelAll();
+    await cancelAllNow();
     const nowMs = Date.now();
     for (const reminder of nextReminders) {
       if (!shouldArmReminder(reminder, pending, nowMs)) continue;
@@ -430,7 +488,7 @@ export async function rescheduleAll(
         });
       }
     }
-    await restoreSnoozes(pending.snoozes);
+    await restoreSnoozes(snoozes);
   });
 }
 

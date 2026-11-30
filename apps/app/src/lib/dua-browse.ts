@@ -134,7 +134,7 @@ export interface DuaCategoryGroup {
  * apps use): people look for "what do I say when…", not for a flat A–Z list.
  * Every category appears in exactly one group (asserted in tests).
  */
-export const DUA_CATEGORY_GROUPS: readonly DuaCategoryGroup[] = [
+export const DUA_CATEGORY_GROUPS: readonly [DuaCategoryGroup, ...DuaCategoryGroup[]] = [
   {
     id: "daily",
     hue: "dawn",
@@ -258,13 +258,14 @@ export function groupDuasByOccasion(items: readonly DuaItem[]): DuaSection[] {
   const sections: DuaSection[] = [];
   let run: DuaItem[] = [];
   const flushRun = () => {
-    if (run.length === 0) return;
-    sections.push({ key: `run:${run[0].id}`, title: null, items: run });
+    const [head] = run;
+    if (head === undefined) return;
+    sections.push({ key: `run:${head.id}`, title: null, items: run });
     run = [];
   };
   for (const [occasion, bucket] of byOccasion) {
     if (bucket.length === 1) {
-      run.push(bucket[0]);
+      run.push(...bucket);
       continue;
     }
     flushRun();

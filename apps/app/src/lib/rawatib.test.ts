@@ -1,8 +1,20 @@
 import { RAWATIB_IDS } from "@munib-tracker/shared/constants";
+import type { RawatibExtraPrayer } from "@munib-tracker/shared/types";
 import { rawatibRowState, rawatibWindow } from "@munib-tracker/shared/utils";
 
-import { nextRawatibPreferences, rawatibDayTimes, rawatibRakahsDone } from "@/lib/rawatib";
+import {
+  isRawatibExtra,
+  nextRawatibPreferences,
+  rawatibChipKey,
+  rawatibDayTimes,
+  rawatibRakahsDone,
+  setWitrQazaPreference,
+  startRawatib,
+  updateRawatibPreferences,
+} from "@/lib/rawatib";
+import { preferencesStore } from "@/stores/preferences-store";
 import { buildStoredLocation } from "@/test-support/fixtures/location";
+import { resetPreferences, setPreferences } from "@/test-support/preferences";
 
 describe("rawatibDayTimes (visibility windows from real prayer times)", () => {
   it("returns null for the default display location (every row stays visible)", () => {
@@ -102,5 +114,64 @@ describe("rawatibRakahsDone (home card, tracker header and hub agree)", () => {
     expect(
       rawatibRakahsDone({ asr_before: "completed", maghrib_before: "completed" }, {}, 12),
     ).toBe(0);
+  });
+});
+
+describe("rawatib preference writes", () => {
+  beforeEach(() => setPreferences());
+  afterEach(resetPreferences);
+
+  const config = { enabled: false, extras: [] as RawatibExtraPrayer[] };
+
+  it("updateRawatibPreferences stores the next preference", async () => {
+    await updateRawatibPreferences(config, { extra: "isha_before", on: true });
+    expect(preferencesStore.getState().prefs.rawatib).toEqual({
+      enabled: false,
+      extras: ["isha_before"],
+    });
+  });
+
+  it("startRawatib turns tracking on with the preset and keeps stored extras", async () => {
+    await setPreferences({ rawatib: { enabled: false, extras: ["asr_before"] } });
+    await startRawatib(10);
+    expect(preferencesStore.getState().prefs.rawatib).toEqual({
+      enabled: true,
+      preset: 10,
+      extras: ["asr_before"],
+    });
+  });
+
+  it("startRawatib starts with no extras when nothing is stored", async () => {
+    await startRawatib(12);
+    expect(preferencesStore.getState().prefs.rawatib).toEqual({
+      enabled: true,
+      preset: 12,
+      extras: [],
+    });
+  });
+
+  it("setWitrQazaPreference stores an explicit choice and clears it with null", async () => {
+    await setWitrQazaPreference(true);
+    expect(preferencesStore.getState().prefs.witrQaza).toBe(true);
+    await setWitrQazaPreference(null);
+    expect(preferencesStore.getState().prefs.witrQaza).toBeUndefined();
+  });
+});
+
+describe("rawatib labels", () => {
+  it("picks the chip key for each position", () => {
+    expect(rawatibChipKey("before")).toBe("rawatib.chip.before");
+    expect(rawatibChipKey("after")).toBe("rawatib.chip.after");
+  });
+
+  it.each([
+    ["asr_before", true],
+    ["maghrib_before", true],
+    ["isha_before", true],
+    ["dhuhr_after_extra", true],
+    ["fajr_before", false],
+    ["dhuhr_after", false],
+  ] as const)("isRawatibExtra(%s) → %s", (id, expected) => {
+    expect(isRawatibExtra(id)).toBe(expected);
   });
 });

@@ -155,4 +155,46 @@ describe("speech session cache", () => {
     );
     expect(speechSessionKey({ json: {} })).toBeNull();
   });
+  it("ignores app-state changes other than going to the background", async () => {
+    const session = fakeSession();
+    const lease = await acquireSpeechSession("fc", async () => session);
+    await lease.release?.();
+    changeListener?.("inactive");
+    await jest.advanceTimersByTimeAsync(0);
+    expect(session.release).not.toHaveBeenCalled();
+    expect(speechSessionStats()).toEqual([{ key: "fc", refs: 0 }]);
+  });
+
+  it("frees the session at once when the last holder releases it in the background", async () => {
+    const session = fakeSession();
+    const lease = await acquireSpeechSession("fc", async () => session);
+    // The RN Jest preset stubs `currentState` with a mock function; the cache reads the string.
+    const original = AppState.currentState;
+    Object.defineProperty(AppState, "currentState", { configurable: true, value: "background" });
+    try {
+      await lease.release?.();
+      await jest.advanceTimersByTimeAsync(0);
+    } finally {
+      Object.defineProperty(AppState, "currentState", { configurable: true, value: original });
+    }
+    expect(session.release).toHaveBeenCalledTimes(1);
+    expect(speechSessionStats()).toEqual([]);
+  });
+
+  it("exposes the shared session's input and output names on the lease", async () => {
+    const lease = await acquireSpeechSession("fc", async () => fakeSession());
+    expect(lease.outputNames).toEqual(["out"]);
+    expect(lease.inputNames).toEqual(["in"]);
+    await lease.release?.();
+  });
+
+  it("swallows a release error from an already-released session", async () => {
+    const session = fakeSession();
+    session.release.mockRejectedValueOnce(new Error("gone"));
+    const lease = await acquireSpeechSession("fc", async () => session);
+    await lease.release?.();
+    await expect(releaseIdleSpeechSessions()).resolves.toBeUndefined();
+    expect(session.release).toHaveBeenCalledTimes(1);
+    expect(speechSessionStats()).toEqual([]);
+  });
 });

@@ -17,9 +17,9 @@ import { tvDp } from "@/constants/tv-density";
 import { TvLayout } from "@/constants/tv-layout";
 import { useAppSafeAreaInsets } from "@/hooks/use-app-safe-area-insets";
 import { useSetMiniPlayerInset } from "@/hooks/use-content-bottom-inset";
+import { useLargeScreenLayout } from "@/hooks/use-large-screen-layout";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { useWebKeyHandler } from "@/hooks/use-web-key-handler";
-import { useWebTabLayout } from "@/hooks/use-web-tab-layout";
 import { supportsProgrammaticVolume } from "@/lib/audio-volume";
 import { isTV } from "@/lib/platform/is-tv";
 import { ltrControlViewProps, useSkipNextIcon, useSkipPreviousIcon } from "@/lib/rtl";
@@ -43,7 +43,7 @@ import { VolumePopover } from "./volume-popover";
 
 export function ExpandedPlayer({ onCollapse }: { onCollapse: () => void }) {
   const insets = useAppSafeAreaInsets();
-  const { width: windowWidth } = useWebTabLayout();
+  const { width: windowWidth } = useLargeScreenLayout();
   // Web: Escape minimises the expanded player (before any early return).
   useWebKeyHandler((event) => {
     if (event.key !== "Escape") return undefined;

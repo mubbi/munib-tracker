@@ -222,3 +222,59 @@ describe("ConfirmDialog on TV", () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("ConfirmDialog confirm results", () => {
+  it("closes right away when onConfirm returns a plain value", async () => {
+    const { onClose } = await renderDialog({ onConfirm: jest.fn(() => "done") as never });
+    await fireEvent.press(button("Confirm"));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the inline failure and rethrows when onConfirm throws synchronously", async () => {
+    const error = new Error("sync boom");
+    const { onClose } = await renderDialog({
+      errorMessage: "Couldn't delete",
+      onConfirm: jest.fn(() => {
+        throw error;
+      }),
+    });
+    await expect(fireEvent.press(button("Confirm"))).rejects.toBe(error);
+    // The throw aborts that act scope; flush the queued failure state.
+    await act(async () => {});
+    expect(screen.getByText("Couldn't delete")).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["resolves", (work: ReturnType<typeof deferred<void>>) => work.resolve()],
+    ["rejects", (work: ReturnType<typeof deferred<void>>) => work.reject(new Error("late"))],
+  ])("ignores a confirm that %s after unmount", async (_label, settle) => {
+    const work = deferred<void>();
+    const onClose = jest.fn();
+    const view = await renderWithTheme(
+      <ConfirmDialog visible title="Delete?" onConfirm={() => work.promise} onClose={onClose} />,
+    );
+    await fireEvent.press(button("Confirm"));
+    await view.unmount();
+    await act(async () => {
+      settle(work);
+      await work.promise.catch(() => undefined);
+    });
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("ConfirmDialog visibility", () => {
+  it("renders nothing while hidden", async () => {
+    await renderDialog({ visible: false, message: "Hidden body" });
+    expect(screen.queryByText("Hidden body")).toBeNull();
+    expect(screen.queryByTestId("sheet")).toBeNull();
+  });
+
+  it("closes from the scrim when idle", async () => {
+    const { onClose, onConfirm } = await renderDialog();
+    await fireEvent.press(screen.getByTestId("sheet-close"));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+});

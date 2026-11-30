@@ -1,8 +1,8 @@
 import type { MadhhabRules } from "@munib-tracker/shared/fiqh";
-import { getLocalDateString } from "@munib-tracker/shared/utils";
 import { useMemo } from "react";
-
+import { useHijriRead } from "@/hooks/use-hijri-adjustment";
 import { useMadhhab } from "@/hooks/use-madhhab";
+import { useToday } from "@/hooks/use-today";
 import {
   DHUL_HIJJAH_MONTH,
   type DhulHijjahPhase,
@@ -41,13 +41,18 @@ export function useDhulHijjahSeason(): DhulHijjahSeason {
   const { rules } = useMadhhab();
   const salahRules = rules("salah");
   const udhiyahRules = rules("udhiyah");
-  const today = trackerDate || getLocalDateString();
+  const currentDay = useToday();
+  const today = trackerDate || currentDay;
+  // D14: re-keys on a Hijri correction / new sighting observer.
+  const readHijri = useHijriRead();
 
   return useMemo(() => {
     const [y, m, d] = today.split("-").map(Number);
-    const hijri = gregorianToHijri(
-      new Date(y as number, (m as number) - 1, d as number, 12),
-      location.timeZone,
+    const hijri = readHijri(() =>
+      gregorianToHijri(
+        new Date(y as number, (m as number) - 1, d as number, 12),
+        location.timeZone,
+      ),
     );
     const phase = phaseForHijri(hijri);
     // The teaser and the off-season both point at the next Dhul-Hijjah.
@@ -68,5 +73,5 @@ export function useDhulHijjahSeason(): DhulHijjahSeason {
       udhiyahRules,
       slots,
     };
-  }, [today, location.timeZone, salahRules, udhiyahRules]);
+  }, [readHijri, today, location.timeZone, salahRules, udhiyahRules]);
 }

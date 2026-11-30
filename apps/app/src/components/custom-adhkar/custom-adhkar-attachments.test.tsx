@@ -153,6 +153,22 @@ describe("CustomAdhkarAttachments", () => {
     expect(onChange).toHaveBeenCalledWith([local]);
   });
 
+  it("removes an attachment on long press too", async () => {
+    const onChange = await renderAttachments([remote, local]);
+    await fireEvent(screen.getAllByLabelText("Remove attachment")[1], "longPress");
+    expect(onChange).toHaveBeenCalledWith([remote]);
+  });
+
+  it("closes the inline source list without picking", async () => {
+    await renderAttachments();
+    await fireEvent.press(screen.getByLabelText("Add file"));
+    expect(screen.getByText("Add attachment")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Cancel"));
+    expect(screen.queryByText("Add attachment")).toBeNull();
+    expect(screen.getByLabelText("Add file")).toBeTruthy();
+    expect(mockPick).not.toHaveBeenCalled();
+  });
+
   it("asks guests to sign in", async () => {
     await renderAttachments([], false);
     expect(screen.getByText("Sign in to attach private files to your adhkar.")).toBeTruthy();

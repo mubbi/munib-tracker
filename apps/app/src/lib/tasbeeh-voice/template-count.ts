@@ -65,10 +65,12 @@ class PcmBuffer {
 
   /** Forget everything before absolute sample `at`. */
   dropBefore(at: number): void {
-    while (this.chunks.length > 0 && this.start + this.chunks[0].length <= at) {
-      this.start += this.chunks[0].length;
-      this.length -= this.chunks[0].length;
+    let head = this.chunks[0];
+    while (head !== undefined && this.start + head.length <= at) {
+      this.start += head.length;
+      this.length -= head.length;
       this.chunks.shift();
+      head = this.chunks[0];
     }
   }
 
@@ -152,7 +154,7 @@ export function createTemplateCounter(options: TemplateCounterOptions): VoiceLis
     const features = extractVoicedFeatures(pcm);
     if (!features) return from;
     let peak = -100;
-    for (let f = 0; f < features.frames; f++) peak = Math.max(peak, features.energyDb[f]);
+    for (const db of features.energyDb.subarray(0, features.frames)) peak = Math.max(peak, db);
     const threshold = noiseAdjustedThreshold(pattern.threshold, segmenter.noiseFloorDb, peak);
     let next = from;
     for (const match of matchFeatures(pattern, features, DEFAULT_TUNING, threshold)) {

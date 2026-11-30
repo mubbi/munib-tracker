@@ -9,7 +9,7 @@ import { BorderWidth, Radius, Spacing, withAlpha } from "@/constants/theme";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { chartCoordinateStyle } from "@/lib/chart-rtl";
 import { gradientBackground } from "@/lib/gradient";
-import { isRTL } from "@/lib/rtl";
+import { useIsRTL } from "@/lib/rtl";
 import {
   type Dish,
   PEBBLE_TONES,
@@ -58,7 +58,7 @@ export default function PebblesFace({
   preview = false,
 }: TasbeehFaceProps) {
   const { colors, tokens } = useThemeTokens();
-  const rtl = isRTL();
+  const rtl = useIsRTL();
   const item = appearance.pebbles.item;
   const roundSize = roundSizeFor("pebbles", target, appearance) ?? 33;
   const round = roundState(count, roundSize);

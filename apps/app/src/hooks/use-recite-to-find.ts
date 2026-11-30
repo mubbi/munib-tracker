@@ -122,7 +122,7 @@ export type UseReciteToFindResult = {
 export function chunkLevel(pcm: Float32Array): number {
   if (!pcm.length) return 0;
   let sum = 0;
-  for (let i = 0; i < pcm.length; i++) sum += pcm[i] * pcm[i];
+  for (const sample of pcm) sum += sample * sample;
   const rms = Math.sqrt(sum / pcm.length);
   return Math.min(1, Math.sqrt(rms) * 2);
 }

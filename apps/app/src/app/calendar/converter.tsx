@@ -56,22 +56,25 @@ export default function DateConverterScreen() {
   const { colors, tokens } = useThemeTokens();
   const locale: AppLocale = toAppLocale(i18n.language ?? "en");
   const location = useLocation();
-  const now = new Date();
+  // Fields start on today (read once at mount — a seed, not a live clock).
   // Shared Hijri engine (sighting / Umm al-Qura) + the stored location timezone.
-  const todayHijri = gregorianToHijri(now, location.timeZone);
+  const [seed] = useState(() => {
+    const now = new Date();
+    return { now, hijri: gregorianToHijri(now, location.timeZone) };
+  });
 
   const [direction, setDirection] = useState<ConverterDirection>("toHijri");
   const { width } = useWindowDimensions();
   /** Tablet / desktop web: inputs on the start side, the converted date beside them. */
   const twoPane = !isTV() && width >= Breakpoints.listDetail;
 
-  const [gYear, setGYear] = useState<number | undefined>(now.getFullYear());
-  const [gMonth, setGMonth] = useState(String(now.getMonth() + 1));
-  const [gDay, setGDay] = useState<number | undefined>(now.getDate());
+  const [gYear, setGYear] = useState<number | undefined>(seed.now.getFullYear());
+  const [gMonth, setGMonth] = useState(String(seed.now.getMonth() + 1));
+  const [gDay, setGDay] = useState<number | undefined>(seed.now.getDate());
 
-  const [hYear, setHYear] = useState<number | undefined>(todayHijri.year);
-  const [hMonth, setHMonth] = useState(String(todayHijri.month));
-  const [hDay, setHDay] = useState<number | undefined>(todayHijri.day);
+  const [hYear, setHYear] = useState<number | undefined>(seed.hijri.year);
+  const [hMonth, setHMonth] = useState(String(seed.hijri.month));
+  const [hDay, setHDay] = useState<number | undefined>(seed.hijri.day);
 
   function resetToToday() {
     const nowLocal = new Date();

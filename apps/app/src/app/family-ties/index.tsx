@@ -1,5 +1,4 @@
 import type { ContactKind } from "@munib-tracker/shared/types";
-import { getLocalDateString } from "@munib-tracker/shared/utils";
 import { type Href, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,6 +23,7 @@ import { SwitchRow } from "@/components/ui/switch-row";
 import { WallClockPicker } from "@/components/ui/wall-clock-picker";
 import { VaultLockGate } from "@/components/vault";
 import { Spacing } from "@/constants/theme";
+import { useToday } from "@/hooks/use-today";
 import { DUA_TOPICS } from "@/lib/dua-browse";
 import { familyTiesActions, useFamilyTies } from "@/lib/family-ties/family-ties-store";
 import { buildDueList, buildUpcomingList, CONTACT_KINDS } from "@/lib/family-ties/model";
@@ -63,7 +63,7 @@ function FamilyTiesContent() {
   const { relatives, settings, status, error } = useFamilyTies();
   const { open } = useContactActions();
   const [logFor, setLogFor] = useState<string | null>(null);
-  const today = getLocalDateString();
+  const today = useToday();
 
   const due = useMemo(() => buildDueList(relatives, today), [relatives, today]);
   const upcoming = useMemo(() => buildUpcomingList(relatives, today), [relatives, today]);

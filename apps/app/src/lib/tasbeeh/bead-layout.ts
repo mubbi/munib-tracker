@@ -149,7 +149,13 @@ export function itemProgress(
   const lap = Math.floor(whole / unitsPerLap);
   const unit = whole - lap * unitsPerLap;
   const frac = P - whole;
-  return lap * itemsPerLap + unitStart[unit] + frac * unitSize[unit];
+  const start = unitStart[unit];
+  const size = unitSize[unit];
+  // Only a non-finite P or an empty strand lands outside the unit tables; NaN
+  // (no position) is what that always produced, and throwing would take down
+  // the UI thread this worklet runs on.
+  if (start === undefined || size === undefined) return Number.NaN;
+  return lap * itemsPerLap + start + frac * size;
 }
 
 /** {@link itemProgress} for a built model (non-worklet convenience). */
@@ -346,8 +352,11 @@ export function visibleItems(
   }
   // Keep the items nearest the gap when the window is too wide.
   while (out.length > MAX_VISIBLE_ITEMS) {
-    const head = Math.abs(out[0] - q);
-    const tail = Math.abs(out[out.length - 1] - q);
+    const headItem = out[0];
+    const tailItem = out[out.length - 1];
+    if (headItem === undefined || tailItem === undefined) break;
+    const head = Math.abs(headItem - q);
+    const tail = Math.abs(tailItem - q);
     if (head >= tail) out.shift();
     else out.pop();
   }

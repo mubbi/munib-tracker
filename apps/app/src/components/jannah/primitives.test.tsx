@@ -4,7 +4,6 @@ import { Pressable, Text } from "react-native";
 import {
   HadithEvidence,
   HadithQuote,
-  JannahActionRow,
   JannahActionSteps,
   JannahBody,
   JannahCallout,
@@ -106,11 +105,11 @@ describe("JannahNavRow", () => {
   });
 });
 
-describe("JannahActionRow", () => {
+describe("LearnActionRow", () => {
   async function renderActionRow() {
     const onPress = jest.fn();
     await renderWithTheme(
-      <JannahActionRow
+      <LearnActionRow
         onPress={onPress}
         accessibilityLabel="Row"
         style={{ gap: 4, alignItems: "flex-start" }}
@@ -118,7 +117,7 @@ describe("JannahActionRow", () => {
         trailing={<Text>chevron</Text>}
       >
         <Text>body</Text>
-      </JannahActionRow>,
+      </LearnActionRow>,
     );
     return onPress;
   }
@@ -141,9 +140,9 @@ describe("JannahActionRow", () => {
   it("keeps a single pressable when there are no actions", async () => {
     const onPress = jest.fn();
     await renderWithTheme(
-      <JannahActionRow onPress={onPress} accessibilityLabel="Row" trailing={<Text>chevron</Text>}>
+      <LearnActionRow onPress={onPress} accessibilityLabel="Row" trailing={<Text>chevron</Text>}>
         <Text>body</Text>
-      </JannahActionRow>,
+      </LearnActionRow>,
     );
     expect(within(screen.getByLabelText("Row")).getByText("chevron")).toBeTruthy();
   });

@@ -78,8 +78,9 @@ export function parseReference(reference: string | undefined | null): ReferenceT
 
   // Qur'an by surah name: "QS. Al-Baqarah: 255".
   const byName = reference.match(/QS\.?\s*([A-Za-z'’ -]+?)\s*:\s*(\d{1,3})/i);
-  if (byName) {
-    const surah = getSurahByName(byName[1].trim());
+  const surahName = byName?.[1];
+  if (byName && surahName !== undefined) {
+    const surah = getSurahByName(surahName.trim());
     if (surah) {
       const target = quranTarget(surah, Number(byName[2]));
       if (target) return target;

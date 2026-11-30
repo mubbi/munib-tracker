@@ -20,7 +20,14 @@ let initialized = false;
  */
 const SENSITIVE_PARAM_RE =
   /([?&#](?:code|state|token|access_token|id_token|refresh_token|code_verifier)=)[^&#\s]*/gi;
-const SENSITIVE_PATH_RE = /(\/tv\/pairing\/)[^/?#\s]+/gi;
+/**
+ * Path segments that are bearer codes: TV pairing (`/auth/tv/pairing/<code>`)
+ * and circle invites — the app route `/circle/join/<CODE>` and the API's
+ * `/circles/join/<CODE>` preview.
+ */
+const SENSITIVE_PATH_RE = /(\/tv\/pairing\/|\/circles?\/join\/)[^/?#\s]+/gi;
+/** Kids link (`mtl_…`) and child-session (`mtc_…`) tokens wherever they appear. */
+const CHILD_TOKEN_RE = /\bmt[lc]_[A-Za-z0-9_-]+/g;
 const SENSITIVE_KEY_RE =
   /^(?:code|state|token|access_?token|id_?token|refresh_?token|authorization)$/i;
 const FILTERED = "[Filtered]";
@@ -29,19 +36,66 @@ const FILTERED = "[Filtered]";
 export function scrubSensitiveUrl(value: string): string {
   return value
     .replace(SENSITIVE_PARAM_RE, `$1${FILTERED}`)
-    .replace(SENSITIVE_PATH_RE, `$1${FILTERED}`);
+    .replace(SENSITIVE_PATH_RE, `$1${FILTERED}`)
+    .replace(CHILD_TOKEN_RE, FILTERED);
+}
+
+/** Nesting below this many levels is replaced, not walked. */
+const SCRUB_MAX_DEPTH = 8;
+/** Values visited per payload; the rest is dropped (a huge console arg). */
+const SCRUB_MAX_NODES = 2000;
+const TRUNCATED = "[Truncated]";
+const CIRCULAR = "[Circular]";
+
+type ScrubState = { nodes: number; ancestors: Set<object> };
+
+/**
+ * Scrub any breadcrumb / span value: strings through {@link scrubSensitiveUrl},
+ * sensitive keys filtered, arrays and objects (incl. objects inside arrays —
+ * console breadcrumbs keep their args in `data.arguments`) walked. Bounded by
+ * depth and node count, and cycles become `[Circular]`, so a huge or cyclic
+ * payload cannot hang the app. Anything not walked is replaced, never passed
+ * through raw.
+ */
+function scrubValue(value: unknown, depth: number, state: ScrubState): unknown {
+  if (typeof value === "string") return scrubSensitiveUrl(value);
+  if (!value || typeof value !== "object") return value;
+  if (depth >= SCRUB_MAX_DEPTH) return TRUNCATED;
+  if (state.ancestors.has(value)) return CIRCULAR;
+  state.ancestors.add(value);
+  try {
+    if (Array.isArray(value)) {
+      const out: unknown[] = [];
+      for (const item of value) {
+        if (++state.nodes > SCRUB_MAX_NODES) {
+          out.push(TRUNCATED);
+          break;
+        }
+        out.push(scrubValue(item, depth + 1, state));
+      }
+      return out;
+    }
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) {
+      if (++state.nodes > SCRUB_MAX_NODES) {
+        out[key] = TRUNCATED;
+        break;
+      }
+      out[key] = SENSITIVE_KEY_RE.test(key) ? FILTERED : scrubValue(item, depth + 1, state);
+    }
+    return out;
+  } finally {
+    state.ancestors.delete(value);
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function scrubData(data: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(data)) {
-    if (SENSITIVE_KEY_RE.test(key)) out[key] = FILTERED;
-    else if (typeof value === "string") out[key] = scrubSensitiveUrl(value);
-    else if (value && typeof value === "object" && !Array.isArray(value)) {
-      out[key] = scrubData(value as Record<string, unknown>);
-    } else out[key] = value;
-  }
-  return out;
+  const out = scrubValue(data, 0, { nodes: 0, ancestors: new Set() });
+  return isRecord(out) ? out : {};
 }
 
 export function scrubBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrumb {
@@ -60,6 +114,39 @@ export function scrubEvent<E extends Sentry.ErrorEvent>(event: E): E {
     request.query_string = scrubSensitiveUrl(`?${request.query_string}`).slice(1);
   }
   return { ...event, request };
+}
+
+type ScrubbableSpan = { description?: string; data?: Record<string, unknown> };
+
+function scrubSpan<S extends ScrubbableSpan>(span: S): S {
+  return {
+    ...span,
+    ...(span.description ? { description: scrubSensitiveUrl(span.description) } : {}),
+    ...(span.data ? { data: scrubData(span.data) } : {}),
+  };
+}
+
+/**
+ * Performance transactions carry full URLs too: HTTP span descriptions
+ * (`GET https://api…/circles/join/<CODE>`), span `data["http.url" | "url"]`,
+ * the trace context, the request and the transaction name.
+ */
+export function scrubTransaction<E extends Sentry.TransactionEvent>(event: E): E {
+  const out: E = { ...event };
+  if (out.transaction) out.transaction = scrubSensitiveUrl(out.transaction);
+  if (out.spans) out.spans = out.spans.map(scrubSpan);
+  const trace = out.contexts?.trace;
+  if (trace) out.contexts = { ...out.contexts, trace: scrubSpan(trace) };
+  if (out.request) {
+    const request = { ...out.request };
+    if (request.url) request.url = scrubSensitiveUrl(request.url);
+    if (typeof request.query_string === "string") {
+      request.query_string = scrubSensitiveUrl(`?${request.query_string}`).slice(1);
+    }
+    out.request = request;
+  }
+  if (out.breadcrumbs) out.breadcrumbs = out.breadcrumbs.map(scrubBreadcrumb);
+  return out;
 }
 
 /**
@@ -114,7 +201,7 @@ export function initSentry(): void {
       return rest;
     },
     beforeBreadcrumb: (breadcrumb) => (childSessionPrivacy ? null : scrubBreadcrumb(breadcrumb)),
-    beforeSendTransaction: (event) => (childSessionPrivacy ? null : event),
+    beforeSendTransaction: (event) => (childSessionPrivacy ? null : scrubTransaction(event)),
   });
 }
 

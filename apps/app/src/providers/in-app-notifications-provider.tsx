@@ -23,6 +23,7 @@ import {
   markInAppNotificationRead,
   mergeServerInAppNotifications,
 } from "@/lib/in-app-notifications/storage";
+import { toInAppPath } from "@/lib/in-app-path";
 import {
   engageServerInApp,
   fetchInAppNotifications,
@@ -167,7 +168,9 @@ export function InAppNotificationsProvider({ children }: { children: ReactNode }
         await Linking.openURL(target.value).catch(() => undefined);
         return;
       }
-      if (target.type === "route" && target.value) {
+      // Only an in-app path is pushed (same guard as push-notification taps).
+      const route = target.type === "route" ? toInAppPath(target.value) : null;
+      if (route) {
         if (
           item.kind === "admin_announcement" &&
           isAuthenticated &&
@@ -180,7 +183,7 @@ export function InAppNotificationsProvider({ children }: { children: ReactNode }
             // Best-effort.
           }
         }
-        router.push(target.value as never);
+        router.push(route as never);
       }
     },
     [isAuthenticated, items, markRead, router, session?.accessToken],

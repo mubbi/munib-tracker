@@ -10,7 +10,7 @@ import {
   isStandalonePwa,
 } from "@/lib/notifications/browser-capabilities";
 import { isLocalNotificationSupported, isWeb } from "@/lib/notifications/platform";
-import { removePushToken, upsertPushToken } from "@/lib/notifications-api";
+import { deviceTimeZone, removePushToken, upsertPushToken } from "@/lib/notifications-api";
 
 async function loadExpoNotifications() {
   return import("expo-notifications");
@@ -58,6 +58,9 @@ export async function registerExpoPushTokenWithApi(accessToken: string | undefin
       deviceId,
       i18n.language,
       Platform.OS,
+      // A zone change (travel, DST-region switch) makes the foreground refresh
+      // re-register, so local-time broadcasts follow the device.
+      deviceTimeZone() ?? "",
     ].join(":");
     if (registrationKey === lastRegisteredKey || pendingRegistrationKeys.has(registrationKey)) {
       return;
@@ -171,6 +174,7 @@ export async function registerWebPushSubscriptionWithApi(
       json.endpoint,
       deviceId,
       i18n.language,
+      deviceTimeZone() ?? "",
     ].join(":");
     if (registrationKey === lastWebSubscriptionKey) return json;
 

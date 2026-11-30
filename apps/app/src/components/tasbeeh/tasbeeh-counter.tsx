@@ -1,6 +1,14 @@
 import { useIsFocused } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   type AccessibilityActionEvent,
@@ -264,11 +272,16 @@ function CounterView({
   // Hands-free counting (NF-3.20): recognised phrases go through countOnce() too.
   const { tasbeehAnnouncements } = usePreferences();
   const [voiceSheetOpen, setVoiceSheetOpen] = useState(false);
-  voiceListeningRef.current = voice.listening;
   const voiceOffered = voice.platformAvailable && (voiceZikr != null || voiceChoosable);
   // Screen-reader speech must not be counted: the spotter ignores audio meanwhile.
   const muteVoiceRef = useRef<((durationMs: number) => void) | null>(null);
-  muteVoiceRef.current = voice.listening ? voice.muteFor : null;
+  // Refs read by feedback / announcements / voice callbacks, synced after commit
+  // (writing them during render made the compiler skip this component).
+  const muteFor = voice.listening ? voice.muteFor : null;
+  useLayoutEffect(() => {
+    voiceListeningRef.current = voice.listening;
+    muteVoiceRef.current = muteFor;
+  }, [voice.listening, muteFor]);
   const announce = useCallback((message: string) => {
     muteVoiceRef.current?.(ANNOUNCE_MUTE_MS);
     AccessibilityInfo.announceForAccessibility?.(message);
@@ -328,7 +341,9 @@ function CounterView({
     }
     onIncrement();
   };
-  if (countOnceRef) countOnceRef.current = countOnce;
+  useLayoutEffect(() => {
+    if (countOnceRef) countOnceRef.current = countOnce;
+  });
   // A count or undo by hand while listening corrects the voice count: several
   // of them offer "Re-teach for better accuracy?" (taught-pattern sessions).
   const noteManual = () => {

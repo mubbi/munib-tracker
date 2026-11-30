@@ -49,6 +49,11 @@ import { routeMetadata } from "@/lib/seo/route-metadata";
 import { faqSchema, webPageSchema } from "@/lib/seo/structured-data";
 import { useSetting } from "@/lib/settings/use-setting";
 import {
+  getWebCompassSupport,
+  requestWebCompassPermission,
+  watchWebCompass,
+} from "@/lib/web-compass";
+import {
   locationStore,
   useLocation,
   useLocationActions,
@@ -83,6 +88,14 @@ function turnChevron(kind: QiblaTurnKind): "left" | "right" | "checkmark" | null
   if (kind.endsWith("Left")) return "left";
   if (kind.endsWith("Right")) return "right";
   return null;
+}
+
+/** `listening` = subscribed (readings arrive only on a device with a compass). */
+type WebCompassState = "unsupported" | "needs-permission" | "denied" | "listening";
+
+function initialWebCompassState(): WebCompassState {
+  const support = getWebCompassSupport();
+  return support === "available" ? "listening" : support;
 }
 
 function magnetometerHeading(x: number, y: number): number {
@@ -250,6 +263,32 @@ export default function QiblaScreen() {
       magSub?.remove();
     };
   }, [applyHeading]);
+
+  // Web: the phone's compass through the DeviceOrientation API. iOS Safari needs a tap to grant
+  // motion access first ("Enable compass" in the hint card), so listening starts after that.
+  // Starts "unsupported" and is resolved after mount so the static web export hydrates cleanly.
+  const [webCompass, setWebCompass] = useState<WebCompassState>("unsupported");
+
+  useEffect(() => {
+    if (Platform.OS === "web") setWebCompass(initialWebCompassState());
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== "web" || webCompass !== "listening") return;
+    return watchWebCompass(({ heading: raw, accuracy }) => {
+      setHasCompass(true);
+      setHasTrueNorth(false);
+      setHeadingAccuracy((prev) => (prev === accuracy ? prev : accuracy));
+      applyHeading(raw);
+    });
+  }, [applyHeading, webCompass]);
+
+  const enableWebCompass = useCallback(() => {
+    // No await before the request: iOS only shows the prompt inside the tap gesture.
+    void requestWebCompassPermission().then((granted) => {
+      setWebCompass(granted ? "listening" : "denied");
+    });
+  }, []);
 
   // Distance is translated and uses the app language's digits and separators (no hard-coded "km").
   const distanceText = useMemo(
@@ -527,10 +566,26 @@ export default function QiblaScreen() {
         onPress={() => router.push("/location" as Href)}
       />
     </Card>
+  ) : !hasCompass && Platform.OS === "web" && webCompass === "needs-permission" ? (
+    <Card variant="muted" style={styles.webEnableCard}>
+      <ThemedText type="small" themeColor="mutedForeground">
+        {t("qibla.webEnableHint")}
+      </ThemedText>
+      <Button
+        label={t("qibla.webEnableCompass")}
+        variant="primary"
+        icon={{ ios: "safari.fill", android: "explore", web: "explore" }}
+        onPress={enableWebCompass}
+      />
+    </Card>
   ) : !hasCompass ? (
     <Card variant="muted">
       <ThemedText type="small" themeColor="mutedForeground">
-        {Platform.OS === "web" ? t("qibla.webHint") : t("qibla.noCompassHint")}
+        {Platform.OS !== "web"
+          ? t("qibla.noCompassHint")
+          : webCompass === "denied"
+            ? t("qibla.webCompassDenied")
+            : t("qibla.webHint")}
       </ThemedText>
     </Card>
   ) : (
@@ -724,6 +779,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
   },
   tvHintCard: {
+    gap: Spacing.three,
+  },
+  webEnableCard: {
     gap: Spacing.three,
   },
   statBlock: {

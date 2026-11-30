@@ -19,6 +19,7 @@ import { Pill } from "@/components/ui/pill";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { Stagger } from "@/components/ui/stagger";
 import { Radius, Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -38,11 +39,13 @@ export default function LearnQuranRevelationScreen() {
   const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
   const chevronForwardIcon = useChevronForward();
-  const { ready: contentReady } = useEnsureContent(
+  const { version: contentVersion, ready: contentReady } = useEnsureContent(
     ensureQuranGuideContent,
     isQuranGuideContentReady,
   );
-  const events = getQuranGuideTimeline();
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const events = useMemo(() => read(getQuranGuideTimeline), [read]);
   const tv = isTV();
   const { maxContentWidth } = useLearnWideLayout();
   // Desktop: staggered two-column timeline across the wide canvas.

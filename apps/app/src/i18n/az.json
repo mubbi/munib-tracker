@@ -154,7 +154,8 @@
       "learn": "Öyrən",
       "notes": "Qeydlərim",
       "roots": "Köklər",
-      "library": "Kitabxana"
+      "library": "Kitabxana",
+      "settings": "Parametrlər"
     },
     "stt": {
       "dictate": "Səslə axtarın",
@@ -371,7 +372,8 @@
       "tapToCount": "Saymaq üçün toxunun",
       "sequenceDone": "Təsbeh tamamlandı",
       "undo": "Geri al",
-      "markedUndoHint": "Qeyd edildi — dəyişmək üçün Geri al düyməsinə toxunun"
+      "markedUndoHint": "Qeyd edildi — dəyişmək üçün Geri al düyməsinə toxunun",
+      "appLocked": "Qeyd etmək üçün telefonunuzda tətbiqi açın"
     },
     "adhkar": "Zikrlər",
     "voiceNextSalah": "Növbəti namaz {{prayer}}, saat {{time}}.",
@@ -887,7 +889,11 @@
     "moreRemindersHint": "Bugünkü digər xatırlatmaları göstərir",
     "moreReminders": "+{{count}} daha",
     "moreReminders_one": "+{{count}} daha",
-    "moreReminders_other": "+{{count}} daha"
+    "moreReminders_other": "+{{count}} daha",
+    "excusedShortHint": "Hayd, xəstəlik və ya səyahət? İzləməni dayandırın — ardıcıllığınız qorunur.",
+    "excusedChoose": "Seçin",
+    "excusedChooseA11y": "Məcburi izləməni dayandırma səbəblərini açır",
+    "excusedResume": "Davam et"
   },
   "update": {
     "title": "Yeniləmə mövcuddur",
@@ -2957,7 +2963,7 @@
     "locationError": "Məkanınızı müəyyən etmək mümkün olmadı. Çöldə yenidən cəhd edin.",
     "locating": "Məkan müəyyən edilir…",
     "distanceKm": "Kəbəyə {{km}} km",
-    "webHint": "Kompas sensorları brauzerdə mövcud deyil. Ox şimaldan qiblə istiqamətini göstərir — istiqamətlənmək üçün adi kompasdan istifadə edin.",
+    "webHint": "Bu brauzerdə kompas tapılmadı. Kompasdan istifadə etmək üçün bu səhifəni telefonunuzda açın və ya qiblə istiqamətini şimaldan real kompasla tutuşdurun.",
     "noCompassHint": "Kompas sensoru aşkarlanmadı. Ox həqiqi şimaldan saat əqrəbi istiqamətində ölçülən qiblə istiqamətini göstərir.",
     "calibrateHint": "Dəqiqlik üçün cihazınızı düz tutun və kompası kalibrləmək üçün onu metal və maqnitlərdən uzaqda səkkiz rəqəmi şəklində hərəkət etdirin.",
     "tryAgain": "Yenidən cəhd edin",
@@ -2989,7 +2995,10 @@
       "medium": "orta",
       "low": "aşağı",
       "unreliable": "etibarsız"
-    }
+    },
+    "webEnableHint": "Qibləyə üz tutmaq üçün telefonunuzun kompasından istifadə edin. «Kompası aktivləşdir» düyməsinə toxunun, sonra hərəkət və istiqamət girişinə icazə verin.",
+    "webEnableCompass": "Kompası aktivləşdir",
+    "webCompassDenied": "Kompasa giriş bloklanıb. Brauzer ayarlarında bu sayt üçün hərəkət və istiqamət girişinə icazə verin, sonra səhifəni yeniləyin."
   },
   "profile": {
     "eyebrow": "Hesab",
@@ -3004,7 +3013,7 @@
     "deleteMsgAccount": "Bu, hesabınızı və bütün sinxronlaşdırılmış məlumatlarınızı serverlərimizdən həmişəlik silir və bu cihazı silir. Bu geri qaytarıla bilməz.",
     "deleteFailed": "Hesabınızı silmək mümkün olmadı. Bağlantınızı yoxlayın və yenidən cəhd edin.",
     "signOutTitle": "Çıxış?",
-    "signOutMsg": "Bu cihazda qonaq sessiyasına qayıdacaqsınız. Hesabınız və sinxronlaşdırılmış məlumatlarınız təhlükəsiz qalır — sinxronlaşdırmaya davam etmək üçün istənilən vaxt yenidən daxil olun.",
+    "signOutMsg": "Bu cihazda qonaq sessiyasına qayıdacaqsınız. Hesabınız və sinxronlaşdırılmış məlumatlarınız təhlükəsiz qalır — sinxronlaşdırmaya davam etmək üçün istənilən vaxt yenidən daxil olun. Burada başqa hesab daxil olarsa, əvvəlcə bu cihazın məlumatları silinir.",
     "deleteAccountSuccess": "Hesabınız və məlumatlarınız silindi",
     "deleteAccountStep1Title": "Getməzdən əvvəl",
     "deleteAccountStep1Body": "Hesabın silinməsi serverlərimizdən bütün sinxronlaşdırılmış Namaz, Zikr və Qəza məlumatlarını silir və bu cihazı təmizləyir. Giriş e-poçtunuz azad ediləcək ki, sonra yeni hesab yarada biləsiniz, lakin bu əməl geri qaytarıla bilməz.",
@@ -3061,7 +3070,9 @@
     "eraseFailed": "Məlumatlarınızı silmək mümkün olmadı. Yenidən cəhd edin.",
     "eraseStep3Title": "Silməni təsdiqlə",
     "eraseStep3Body": "Bu cihazdakı bütün məlumatları həmişəlik silmək istədiyinizi təsdiqləmək üçün aşağıda DELETE yazın.",
-    "eraseAcknowledge": "Başa düşürəm ki, bu, cihazdakı bütün məlumatları həmişəlik silir."
+    "eraseAcknowledge": "Başa düşürəm ki, bu, cihazdakı bütün məlumatları həmişəlik silir.",
+    "handoffTitle": "Bu hesab üçün yeni başlanğıc",
+    "handoffBody": "Bu cihazda başqa hesabın məlumatları var idi, ona görə də silindi. Sinxronlaşdırılmış məlumatlarınız yüklənir."
   },
   "sync": {
     "title": "Bulud sinxronizasiyası",
@@ -3264,7 +3275,9 @@
     "error": {
       "invalid_json": "Bu, etibarlı ehtiyat nüsxə faylına bənzəmir.",
       "wrong_format": "Bu fayl Munib Tracker ehtiyat nüsxəsi deyil.",
-      "unsupported_version": "Bu ehtiyat nüsxə tətbiqin daha yeni versiyası ilə yaradılıb."
+      "unsupported_version": "Bu ehtiyat nüsxə tətbiqin daha yeni versiyası ilə yaradılıb.",
+      "corrupt": "Bu ehtiyat nüsxə zədələnib və ya natamamdır. Heç nə bərpa olunmadı.",
+      "wrong_passphrase": "Bu parol ifadəsi bu ehtiyat nüsxəni açmır. Heç nə bərpa olunmadı."
     },
     "saveFile": "Ehtiyat faylını saxla",
     "saveDialogTitle": "Ehtiyat nüsxənizi saxlayın",
@@ -3296,7 +3309,19 @@
     "chooseAnother": "Başqasını seç",
     "restoreFailed": "Ehtiyat nüsxəni bərpa etmək olmadı. Yenidən cəhd edin.",
     "copyFallbackHint": "Mübadilə buferinə kopyalanmadı. Aşağıdakı mətni seçib özünüz kopyalayın.",
-    "copyFallbackLabel": "Ehtiyat nüsxə mətni"
+    "copyFallbackLabel": "Ehtiyat nüsxə mətni",
+    "encrypt": {
+      "label": "Parol ifadəsi ilə qoru",
+      "description": "Ehtiyat nüsxəni şifrələyir. Onu bərpa etmək üçün bu parol ifadəsi lazım olacaq — onu bərpa etmək mümkün deyil.",
+      "plainWarning": "Parol ifadəsi olmadan faylı açan hər kəs onu oxuya bilər, o cümlədən namaz qeydləriniz, gündəlikləriniz, üzr dövrü qeydləriniz və dəqiq yeriniz."
+    },
+    "copyWarningPlain": "Bu mətni hər kəs oxuya bilər. Kopyalanan və ya paylaşılan mətn başqa tətbiqlərə və sinxronlaşdırılan mübadilə buferinə çata bilər — fayl saxlamaq daha təhlükəsizdir.",
+    "copyWarningEncrypted": "Mətn şifrələnib, lakin kopyalanan və ya paylaşılan mətn başqa tətbiqlərə və sinxronlaşdırılan mübadilə buferinə çata bilər. Parol ifadəsini ayrıca saxlayın.",
+    "encryptedTitle": "Şifrələnmiş ehtiyat nüsxə",
+    "encryptedHint": "Bu ehtiyat nüsxə parol ifadəsi ilə qorunur. İçindəkiləri görmək üçün onu daxil edin — bərpanı təsdiqləyənə qədər heç nə dəyişmir.",
+    "unlockLabel": "Ehtiyat nüsxənin parol ifadəsi",
+    "unlockAction": "Ehtiyat nüsxəni aç",
+    "unlockFailed": "Ehtiyat nüsxəni bu cihazda açmaq mümkün olmadı. Yenidən cəhd edin."
   },
   "reminderOffsets": {
     "title": "Xatırlatma vaxtı",
@@ -4276,7 +4301,12 @@
       "recommended": "Tövsiyə olunur"
     },
     "occasionsIntroTv": "Dərsi açmaq və ya tam dua kitabxanasına baxmaq üçün bir münasibət seçin.",
-    "relatedTitle": "Əlaqədar təlimatlar"
+    "relatedTitle": "Əlaqədar təlimatlar",
+    "occasionsCategory": {
+      "daily": "Gündəlik",
+      "situational": "Vəziyyətlər",
+      "quranic": "Qurandan"
+    }
   },
   "learnQuran": {
     "eyebrow": "Öyrən",
@@ -5701,7 +5731,15 @@
     "sayPhraseEnglish": "İngiliscə deyin: “{{phrase}}”",
     "openShortcuts": "Qısayollar tətbiqini aç",
     "markedAsPrayed": "{{salah}} qılınmış kimi qeyd edildi",
-    "marking": "Namazınız qeyd olunur…"
+    "marking": "Namazınız qeyd olunur…",
+    "markConfirm": {
+      "title": "{{salah}} qılınmış kimi qeyd edilsin?",
+      "body": "Bu, keçiddən və ya başqa tətbiqdən açılıb. Siz təsdiq etməsəniz, heç nə qeyd olunmayacaq.",
+      "confirm": "{{salah}} qeyd et",
+      "confirmHint": "{{salah}} siyahınızda qılınmış kimi qeyd olunur",
+      "cancelHint": "Heç nə qeyd etmədən çıxır",
+      "checking": "Hansı namazın vaxtı olduğu yoxlanılır…"
+    }
   },
   "pinLock": {
     "title": "Tətbiq kilidi",
@@ -5756,7 +5794,27 @@
     "digitsEntered_one": "{{total}} rəqəmdən {{count}} daxil edildi",
     "digitsEntered_other": "{{total}} rəqəmdən {{count}} daxil edildi",
     "wrongPinAttemptsRemaining_one": "Yanlış PIN. Kilidlənməyə {{count}} cəhd qalıb.",
-    "wrongPinAttemptsRemaining_other": "Yanlış PIN. Kilidlənməyə {{count}} cəhd qalıb."
+    "wrongPinAttemptsRemaining_other": "Yanlış PIN. Kilidlənməyə {{count}} cəhd qalıb.",
+    "limits": {
+      "title": "Tətbiq kilidi ilə nə dəyişir",
+      "intro": "Tətbiq kilidi Munib Tracker-i məxfi saxlayır. O açıq olduqca:",
+      "pinOnOpen": "Munib Tracker açılanda PIN kodunuzu soruşur.",
+      "hiddenInSwitcher": "Tətbiq tətbiq dəyişdiricisində gizlədilir.",
+      "hiddenInRecentsNoScreenshots": "Tətbiq son tətbiqlərdə gizlədilir, onun ekran görüntüləri və ekran yazıları bloklanır.",
+      "markOpensAppIos": "Namazı vidcetdən, Canlı Fəaliyyətdən, namaz xatırlatmasından və ya fokus kilidinin «Namazımı qıldım» düyməsindən qeyd etmək tətbiqi açır. PIN-dən sonra qeydi təsdiq edirsiniz.",
+      "markOpensAppAndroid": "Namazı əsas ekran və ya kilid ekranı vidcetindən, davamlı bildirişdən, namaz xatırlatmasından, tətbiq ikonasının qısayolundan və ya fokus kilidinin «Namazımı qıldım» düyməsindən qeyd etmək tətbiqi açır. PIN-dən sonra qeydi təsdiq edirsiniz.",
+      "reminderNeedsDeviceUnlock": "Xatırlatmanın «Qılınmış kimi qeyd et» düyməsi əvvəlcə iPhone-un kilidini açmağı da istəyir.",
+      "siriCantMark": "Siri və Shortcuts namazı qeyd edə bilmir. Onlar tətbiqi açmağınızı istəyir.",
+      "watchCantMark": "Apple Watch namazı qeyd edə bilmir. O, «Qeyd etmək üçün telefonunuzda tətbiqi açın» göstərir.",
+      "wearCantMark": "Wear OS saatları namazı qeyd edə bilmir. Onlar «Qeyd etmək üçün telefonunuzda tətbiqi açın» göstərir.",
+      "heldUntilUnlock": "Tətbiq kilidli ikən bir qeyd gələrsə, o gözləyir və PIN-i daxil etdikdən sonra əlavə olunur.",
+      "continue": "Davam et",
+      "continueHint": "PIN seçiminə keçir",
+      "cancelHint": "Tətbiq kilidini açmadan bağlayır",
+      "gotIt": "Aydındır",
+      "rowTitle": "Tətbiq kilidi nəyi dəyişir",
+      "rowSubtitle": "Vidcetlər, xatırlatmalar, saat və s."
+    }
   },
   "notifications": {
     "adminAnnouncement": "Elan"
@@ -5974,7 +6032,12 @@
       "duas": "Dualar",
       "janazah": "Cənazə",
       "fidyah": "Fidyə",
-      "whiteDays": "Ağ günlər"
+      "whiteDays": "Ağ günlər",
+      "friday": "Cümə",
+      "finance": "İslam Maliyyəsi",
+      "zikr": "Zikrlər",
+      "duroods": "Salavat",
+      "zakat": "Zəkat"
     },
     "skipHint": "Bu kartı keçin və başqa sual görün.",
     "skipDisabledHint": "Yeni qarışdırma üçün bu son qalan karta cavab verin.",
@@ -6211,7 +6274,6 @@
       "subtitle": "Oxuyun, gizlədib açın və əzbərlədiklərinizi təkrarlayın",
       "continue": "Davam et",
       "start": "Başla",
-      "listen": "Dinlə",
       "manage": "İdarə et",
       "rangeTitle": "Aralıq",
       "modeTitle": "Rejim",
@@ -6223,7 +6285,6 @@
       "captionFailed": "Dinləyici başlamadı. Yenə də dinləyə bilərsiniz.",
       "captionWebUnsupported": "Bu brauzer dinləyicini işlədə bilmir.",
       "captionUnsupported": "Dinləyici bu cihazda mövcud deyil. Dinləmə yenə işləyir.",
-      "captionManualMode": "Dinləyici olmadan bu rejim mətni özünüz açmağınız üçün göstərir və sözləri işarələmir.",
       "downloadListener": "Dinləyicini yüklə ({{size}} MB)",
       "reviseTitle_other": "Təkrar üçün {{count}} ayə",
       "reviseTitle_one": "Təkrar üçün {{count}} ayə",
@@ -6235,7 +6296,10 @@
       "ayahCount_one": "{{count}} ayə",
       "ayahCount_other": "{{count}} ayə",
       "recentTitle": "Son",
-      "recentHint": "Bu hissəni eyni rejimdə yenidən başladır"
+      "recentHint": "Bu hissəni eyni rejimdə yenidən başladır",
+      "downloadRequired": "Məşq tilavətinizi eşitmək üçün cihazdakı dinləyiciyə ehtiyac duyur. Başlamaq üçün onu bir dəfə yükləyin ({{size}} MB) — sonra oflayn işləyir.",
+      "practiceUnsupported": "Bu cihaz dinləyicini işlədə bilmir, ona görə məşq burada mövcud deyil. Quran oxuyucusunda yenə də dinləyə bilərsiniz.",
+      "downloadToStart": "Dinləyicini yüklə · {{size}} MB"
     },
     "session": {
       "loading": "Ayə yüklənir…",
@@ -6543,9 +6607,9 @@
       "downloading": "Dinləyici yüklənir · {{percent}}%",
       "failed": "Yükləmə tamamlanmadı",
       "missing": "Səsinizi izləsin",
-      "missingSub": "Cihazdakı dinləyicini yükləyin ({{size}} MB). Onsuz da dinləyə və aça bilərsiniz.",
-      "offlineSub": "Dinləyicini yükləmək üçün bir dəfə qoşulun. Dinləmə oflayn işləyir.",
-      "stillListen": "Yenə də dinləyə və sözləri aça bilərsiniz."
+      "missingSub": "Məşq üçün cihazdakı dinləyici lazımdır ({{size}} MB). Başlamaq üçün onu bir dəfə yükləyin.",
+      "offlineSub": "Dinləyicini yükləmək üçün bir dəfə internetə qoşulun. Məşq sizi eşitmək üçün ona ehtiyac duyur.",
+      "neededSub": "Məşq tilavətinizi eşitmək üçün dinləyiciyə ehtiyac duyur."
     },
     "picker": {
       "title": "Nəyi məşq edəcəyinizi seçin",
@@ -6580,11 +6644,22 @@
       "moveOn": "Növbəti ayəyə keç",
       "finish": "Bitir və xülasəyə bax",
       "headNothingHeard": "Dinləyici heç bir söz eşitmədi",
-      "nothingHeardTip": "Bir az ucadan, mikrofona yaxın oxuyun və ilk sözdən başlayın."
+      "nothingHeardTip": "Bir az ucadan, mikrofona yaxın oxuyun və ilk sözdən başlayın.",
+      "pronTitle": "Tələffüz",
+      "pronChecking": "Tələffüz yoxlanılır…",
+      "pronClear": "Heç bir söz buraxılmış və ya aydın olmayan kimi səslənmədi.",
+      "pronOpen": "Tələffüzü söz-söz yoxla"
     },
     "view": {
       "title": "Görünüş",
       "mushafCoarse": "Mushafda söz işarələri üçün söz siyahısı lazımdır. Onu yükləmək üçün bir dəfə qoşulun — ayələr yenə göstərilir."
+    },
+    "gate": {
+      "title": "Məşq üçün dinləyicini yükləyin",
+      "body": "Məşq tilavətinizi izləyir və hər sözü qeyd edir, ona görə cihazdakı dinləyiciyə ehtiyac duyur ({{size}} MB). Onu bir dəfə yükləyin — sonra oflayn işləyir və səsiniz heç vaxt bu cihazdan çıxmır.",
+      "unsupportedTitle": "Bu cihazda məşq mövcud deyil",
+      "unsupportedBody": "Bu cihaz məşqin sizi eşitmək üçün ehtiyac duyduğu dinləyicini işlədə bilmir. Tilavəti Quran oxuyucusunda yenə də dinləyə bilərsiniz.",
+      "openReader": "Oxuyucuda aç"
     }
   },
   "zikrSession": {
@@ -10012,8 +10087,8 @@
       "done": "Hazır"
     },
     "confirm": {
-      "title": "Namazınızı təsdiqləmək üçün toxunun",
-      "body": "Qeyd etmək üçün Munib Tracker-i açın. Fokus vaxtı elə o an bitir."
+      "title": "Namaz siyahınız",
+      "body": "Görmək üçün Munib Tracker-i açın. Namazınız qeyd olunan kimi fokus müddəti bitir."
     },
     "ongoing": {
       "title": "Namaz fokusu aktivdir",
@@ -10140,7 +10215,8 @@
         "body": "Nə baş verdiyini görmək üçün 1 dəqiqəlik sınaq vaxtı başladın.",
         "start": "1 dəqiqəlik sınağı başlat",
         "running": "Sınaq gedir: seçdiyiniz tətbiqlərdən birini açın.",
-        "callsNote": "Sınaq zamanı və hər namaz pəncərəsində zənglər və mesajlar gəlməyə davam edir."
+        "callsNote": "Sınaq zamanı və hər namaz pəncərəsində zənglər və mesajlar gəlməyə davam edir.",
+        "failed": "Sınağı başlatmaq mümkün olmadı. İcazələri yoxlayın, sonra yenidən cəhd edin."
       },
       "confirmAlert": "“Təsdiq üçün toxunun” xəbərdarlığı",
       "confirmAlertHint": "Blok ekranında “Namazımı qıldım” toxunduqdan sonra bildiriş namazınızı qeyd etmək üçün Munib Tracker-i açır.",
@@ -10178,6 +10254,27 @@
       "family_digest": {
         "title": "Ailənizin həftəsi",
         "body": "Bu həftə {{possible}} namazdan {{prayed}} qeyd edilib — maşallah."
+      },
+      "circle_removed": {
+        "title": "Halqadan çıxarıldınız",
+        "body": "Artıq halqalarınızdan birinin üzvü deyilsiniz.",
+        "bodyNamed": "\"{{circle}}\" halqasından çıxarıldınız."
+      },
+      "circle_role_changed": {
+        "title": "Rolunuz dəyişdi",
+        "body": "Halqalarınızdan birində rolunuz dəyişdi.",
+        "bodyNamedRole": "\"{{circle}}\" halqasında rolunuz indi: {{role}}.",
+        "bodyNamed": "\"{{circle}}\" halqasında rolunuz dəyişdi."
+      },
+      "circle_ownership_offer": {
+        "title": "Halqanın sahibliyi təklif edildi",
+        "body": "Halqalarınızdan birinin sahibliyi sizə təklif edildi. Qəbul etmək və ya rədd etmək üçün açın.",
+        "bodyNamed": "Sizdən \"{{circle}}\" halqasının sahibi olmağınız istənildi. Qəbul etmək və ya rədd etmək üçün açın."
+      },
+      "circle_ownership_changed": {
+        "title": "Halqanın sahibi dəyişdi",
+        "body": "Halqalarınızdan birinin yeni sahibi var.",
+        "bodyNamed": "\"{{circle}}\" halqasının yeni sahibi var."
       }
     },
     "common": {
@@ -10294,6 +10391,195 @@
         "server": "Server hazırda sessiyanızı başlada bilmədi. Bir az sonra yenidən cəhd edin.",
         "rateLimited": "Bu cihazdan çox cəhd edilib. Bir neçə dəqiqə gözləyin, sonra yenidən cəhd edin."
       }
+    },
+    "manage": {
+      "entry": "Halqanı idarə et",
+      "entrySubtitle": "Ad, üzvlər və dəvətlər",
+      "entrySubtitleKhatm": "Ad, üzvlər, dəvətlər və xətmlər",
+      "loading": "Halqa yüklənir…",
+      "back": "Geri qayıt",
+      "goneTitle": "Bu halqa əlçatan deyil",
+      "goneBody": "Silinmiş ola bilər və ya artıq üzv deyilsiniz.",
+      "notManagerTitle": "Bunu yalnız halqa idarəçiləri dəyişə bilər",
+      "notManagerBody": "Nəyisə dəyişmək lazımdırsa, halqanın sahibinə müraciət edin.",
+      "tvTitle": "Bu halqanı telefonunuzdan idarə edin",
+      "tvBody": "Ad, üzvlər və dəvətlər telefonunuzdakı tətbiqdə və ya vebdə idarə olunur.",
+      "offline": "Oflaynsınız. Bu halqadakı dəyişikliklər üçün internet bağlantısı lazımdır.",
+      "rename": {
+        "title": "Halqanın adı",
+        "label": "Ad",
+        "hint": "Bu halqadakı hər kəs bu adı görür.",
+        "save": "Adı yadda saxla",
+        "saveHint": "Bu halqanın adını hamı üçün dəyişir",
+        "saved": "Halqanın adı dəyişdi",
+        "empty": "Bu halqa üçün ad daxil edin.",
+        "tooLong": "Ən çox {{max}} simvol istifadə edin."
+      },
+      "roles": {
+        "owner": "Sahib",
+        "admin": "İdarəçi",
+        "parent": "Valideyn",
+        "member": "Üzv",
+        "child": "Uşaq"
+      },
+      "members": {
+        "title": "Üzvlər",
+        "you": "Siz",
+        "unnamed": "Adsız üzv",
+        "empty": "Hələ başqa heç kim qoşulmayıb. Halqa ekranından kimisə dəvət edin.",
+        "note": {
+          "self": "Bu halqadan çıxmaq üçün halqa ekranında Halqadan çıx seçin.",
+          "owner": "Sahibi çıxarmaq olmaz.",
+          "child": "Bu uşağı öz profilindən idarə edin.",
+          "ownerOnlyParent": "Valideyni yalnız sahib çıxara bilər.",
+          "ownerOnlyPartner": "Bu halqadan kimisə yalnız sahib çıxara bilər.",
+          "ownerOnlyAdmin": "İdarəçini yalnız sahib çıxara və ya rolunu dəyişə bilər."
+        },
+        "makeRole": {
+          "admin": "İdarəçi et",
+          "parent": "Valideyn et",
+          "member": "Üzv et"
+        },
+        "makeRoleHint": "{{name}} adlı şəxsin bu halqadakı rolunu dəyişir",
+        "remove": "Çıxar",
+        "removeHint": "{{name}} adlı şəxsi bu halqadan çıxarır",
+        "openChild": "Profili aç",
+        "openChildHint": "{{name}} profilini açır",
+        "roleChanged": "Rol dəyişdi",
+        "removed": "Üzv çıxarıldı",
+        "confirm": {
+          "roleTitle": {
+            "admin": "{{name}} idarəçi edilsin?",
+            "parent": "{{name}} valideyn edilsin?",
+            "member": "{{name}} üzv edilsin?"
+          },
+          "removeTitle": "{{name}} çıxarılsın?",
+          "removeButton": "Üzvü çıxar",
+          "role": {
+            "family": {
+              "parent": "Bu uşaqların namazını görəcək: {{children}}. Həmçinin uşaq əlavə edib idarə edə və üzv dəvət edə biləcək.",
+              "member": "Artıq uşaqların namazını görməyəcək. Onun əlavə etdiyi uşaqlar başqa valideynə keçəcək; həmin valideynin razılığı yenidən təsdiqləmək üçün 30 günü olacaq.",
+              "parentNoChildren": "Bu ailədə hələ uşaq yoxdur. Sonra əlavə olunan hər uşağın namazını görəcək, uşaq əlavə edib idarə edə və üzv dəvət edə biləcək."
+            },
+            "khatm_group": {
+              "admin": "Qrupun adını dəyişə, hissələri bölə, insanları dəvət edə, üzvləri çıxara və xətmləri silə biləcək.",
+              "member": "Artıq qrupu idarə etməyəcək. Oxuduğu hissələr onda qalır."
+            }
+          },
+          "remove": {
+            "family": "Bu ailəyə girişini dərhal itirəcək. Ona bildirilməyəcək.",
+            "familyParent": "Bu ailəyə və uşaqların namazına girişini dərhal itirəcək. Onun əlavə etdiyi uşaqlar başqa valideynə keçəcək; həmin valideynin razılığı yenidən təsdiqləmək üçün 30 günü olacaq.",
+            "partner": "Artıq bu halqanı və orada paylaşılanları görməyəcək. Ona bildirilməyəcək.",
+            "khatm_group": "Qrupdan dərhal çıxacaq. Bitirmədiyi hissələr başqaları götürsün deyə qrupa qayıdacaq."
+          },
+          "typeName": "Təsdiqləmək üçün adını yazın: {{name}}",
+          "typeFallback": "Bu üzvün bu halqada adı yoxdur. Təsdiqləmək üçün {{word}} yazın",
+          "typeFallbackWord": "valideyn",
+          "typeHint": "Uyğun gələndə düymə aktivləşir. Böyük hərflər və diakritiklər önəmli deyil."
+        },
+        "listSeparator": ", "
+      },
+      "invites": {
+        "title": "Gözləyən dəvətlər",
+        "subtitle": "Hələ istifadə olunmayıb və müddəti bitməyib",
+        "loading": "Dəvətlər yüklənir…",
+        "loadError": "Gözləyən dəvətləri yükləmək alınmadı.",
+        "emptyTitle": "Gözləyən dəvət yoxdur",
+        "emptyBody": "Yaratdığınız dəvətlər istifadə olunana və ya müddəti bitənə qədər burada görünür.",
+        "role": {
+          "parent": "Valideyn dəvəti",
+          "member": "Üzv dəvəti",
+          "admin": "İdarəçi dəvəti"
+        },
+        "uses": "{{max}} istifadədən {{used}}",
+        "expires": "Bitir: {{when}}",
+        "revoke": "Ləğv et",
+        "revokeHint": "Bu dəvətin kodunu və keçidini işləməz edir",
+        "confirmTitle": "Bu dəvət ləğv edilsin?",
+        "confirmBody": "Kodu və keçidi dərhal işləməz olur. Artıq qoşulanlar halqada qalır.",
+        "confirmButton": "Dəvəti ləğv et",
+        "revoked": "Dəvət ləğv edildi"
+      },
+      "khatms": {
+        "title": "Xətmlər",
+        "loading": "Xətmlər yüklənir…",
+        "loadError": "Bu qrupun xətmlərini yükləmək alınmadı.",
+        "emptyTitle": "Hələ xətm yoxdur",
+        "emptyBody": "Bu qrupda başlanan xətmlər burada görünür.",
+        "delete": "Sil",
+        "deleteHint": "{{title}} və bütün irəliləyişini silir",
+        "confirmTitle": "{{title}} silinsin?",
+        "confirmBody": "Bu xətmin bütün hissələri və bütün irəliləyişi qrupdakı hər kəs üçün silinir. Bunu geri qaytarmaq olmaz.",
+        "confirmButton": "Xətmi sil",
+        "deleted": "Xətm silindi"
+      },
+      "error": {
+        "forbidden": "Bu dəyişikliyi etmək alınmadı. Bunu yalnız halqanın sahibi edə bilər və ya bu halqadakı rolunuz dəyişib.",
+        "notFound": "Bu dəyişikliyi etmək alınmadı. Başqası artıq dəyişmiş ola bilər.",
+        "rejected": "Bu dəyişikliyi etmək alınmadı. Bu halqada buna icazə verilmir.",
+        "unknown": "Bu dəyişikliyi etmək alınmadı. Yenidən cəhd edin."
+      }
+    },
+    "removed": {
+      "title": "Artıq bu halqada deyilsiniz",
+      "body": "Sizi çıxardılar və ya başqa cihazdan çıxdınız. Oradan sizinlə artıq heç nə paylaşılmır.",
+      "back": "Halqalara qayıt"
+    },
+    "ownership": {
+      "title": "Sahiblik",
+      "intro": "Sahibliyi başqa yetkin üzvə təklif edin. 7 gün ərzində qəbul etməsə, heç nə dəyişmir.",
+      "lastOfferExpired": "Son təklifiniz cavabsız bitdi.",
+      "noCandidates": "Hələ sahibliyi verə biləcəyiniz başqa yetkin üzv yoxdur.",
+      "transfer": "Sahibliyi ötür",
+      "transferHint": "Sahiblik təklif edə biləcəyiniz üzvləri göstərir",
+      "pickTitle": "Yeni sahibi seçin",
+      "choose": "Seç",
+      "chooseHint": "Sahibliyi {{name}} adlı şəxsə təklif edir",
+      "confirmTitle": "Sahiblik {{name}} adlı şəxsə təklif edilsin?",
+      "confirmButton": "Sahiblik təklif et",
+      "offered": "Sahiblik təklif edildi",
+      "consequence": {
+        "family": "Qəbul etsə, {{name}} sahib olur və uşaqların məlumatlarına tam çıxış əldə edir: {{children}}. Siz valideyn olursunuz və artıq valideynləri çıxara və rolları dəyişə bilməzsiniz.",
+        "familyNoChildren": "Qəbul etsə, {{name}} sahib olur və bu ailəyə əlavə olunan hər uşağın məlumatlarına tam çıxış əldə edir. Siz valideyn olursunuz və artıq valideynləri çıxara və rolları dəyişə bilməzsiniz.",
+        "khatm_group": "Qəbul etsə, {{name}} bu qrupun sahibi olur. Siz idarəçi olursunuz və artıq idarəçiləri çıxara və rolları dəyişə bilməzsiniz.",
+        "partner": "Qəbul etsə, {{name}} bu halqanın sahibi olur. Siz üzv olaraq qalırsınız və artıq heç kimi çıxara bilməzsiniz."
+      },
+      "pendingTitle": "{{name}} cavabı gözlənilir",
+      "pendingBody": "Bu halqanın sahibliyini ona təklif etdiniz. Qəbul etməsə, heç nə dəyişmir.",
+      "expiresSoon": "Bir gün ərzində bitir",
+      "cancel": "Ötürməni ləğv et",
+      "cancelHint": "Sahiblik təklifinizi geri götürür",
+      "cancelled": "Ötürmə ləğv edildi",
+      "typeFallbackWord": "sahib",
+      "offerTitle": "Sizə sahiblik təklif edildi",
+      "offerBody": {
+        "family": "{{name}} bu ailənin sahibi olmağınızı istəyir. Uşaqların məlumatlarına tam çıxışınız olacaq: {{children}}. {{name}} valideyn olacaq.",
+        "familyNoChildren": "{{name}} bu ailənin sahibi olmağınızı istəyir. Ona əlavə olunan hər uşağın məlumatlarına tam çıxışınız olacaq. {{name}} valideyn olacaq.",
+        "khatm_group": "{{name}} bu qrupun sahibi olmağınızı istəyir. İdarəçiləri, üzvləri və xətmləri siz idarə edəcəksiniz. {{name}} idarəçi olacaq.",
+        "partner": "{{name}} bu halqanın sahibi olmağınızı istəyir. Kimin qalacağına siz qərar verəcəksiniz. {{name}} üzv olaraq qalacaq."
+      },
+      "offerExpired": "Bu sahiblik təklifinin müddəti bitib. Halqanı götürmək istəsəniz, sahibdən yeni təklif göndərməsini xahiş edin.",
+      "accept": "Sahibliyi qəbul et",
+      "acceptHint": "Sahib olmazdan əvvəl təsdiq istəyir",
+      "decline": "Rədd et",
+      "declineHint": "Təklifi rədd edir; heç nə dəyişmir",
+      "acceptTitle": "{{circle}} halqasının sahibi olunsun?",
+      "acceptButton": "Sahib ol",
+      "accepted": "İndi sahib sizsiniz",
+      "declined": "Təklif rədd edildi",
+      "ownerFallback": "Hazırkı sahib",
+      "pendingBlocksLeave": "Bunu hələ etmək olmur. Əvvəlcə gözləyən sahiblik ötürməsini ləğv edin və ya cavab gözləyin.",
+      "error": {
+        "notOwner": "Bunu yalnız sahib edə bilər. Sahiblik dəyişmiş ola bilər.",
+        "invalidTarget": "Sahiblik yalnız başqa yetkin üzvə keçə bilər.",
+        "noPending": "Artıq gözləyən sahiblik təklifi yoxdur.",
+        "notTarget": "Bu sahiblik təklifi başqası üçündür.",
+        "expired": "Bu sahiblik təklifinin müddəti bitib.",
+        "notPending": "Bu təklifə indicə cavab verildi və ya geri götürüldü.",
+        "tooMany": "Bu gün çox sahiblik təklifi etdiniz. Sabah yenidən cəhd edin."
+      },
+      "expiresIn_one": "{{count}} gün sonra bitir",
+      "expiresIn_other": "{{count}} gün sonra bitir"
     }
   },
   "circleMembership": {
@@ -11008,7 +11294,12 @@
       "rateLimited": "Həddindən çox cəhd. Zəhmət olmasa bir neçə dəqiqə gözləyin.",
       "already": "Bu cihaz artıq uşaq profilinə bağlıdır.",
       "open": "Uşaq rejimini aç",
-      "privacy": "E-poçt və ya parol istifadə olunmur. Valideyn bu cihazı istənilən vaxt ayıra bilər."
+      "privacy": "E-poçt və ya parol istifadə olunmur. Valideyn bu cihazı istənilən vaxt ayıra bilər.",
+      "confirmTitle": "Bu cihaz uşaq profilinə bağlansın?",
+      "confirmBody": "Bu cihaz ailə dairəsinə bağlı uşaq cihazına çevriləcək. Bağlantı ləğv edilənə qədər tətbiq yalnız uşaq rejimində açılacaq və burada qeyd olunan namazlar həmin ailə ilə paylaşılacaq.",
+      "confirmSignedIn": "Bu cihazda hesabınıza daxil olmusunuz. Cihazın bağlantısı ləğv edilənə qədər burada öz hesabınızdan istifadə edə bilməyəcəksiniz.",
+      "confirmTrust": "Yalnız bu keçid və ya QR kod öz ailənizdəndirsə davam edin.",
+      "confirmCta": "Bu cihazı bağla"
     },
     "salahPath": {
       "title": "Namaz yolu",
@@ -11179,13 +11470,10 @@
   },
   "quranPronunciation": {
     "title": "Tələffüzü yoxla",
-    "intro": "Ekrandakı ayəni ucadan oxuyun, sonra Hazırdır düyməsinə toxunun. Hər söz Aydın, Yenidən dinlə və ya Əmin deyil kimi qayıdır. Hər şey cihazınızda qalır.",
     "start": "Oxumağa başla",
     "again": "Yenidən oxu",
     "done": "Hazırdır",
     "previous": "Əvvəlki ayə",
-    "listening": "Dinlənilir… öz tempinizlə oxuyun, sonra Hazırdır düyməsinə toxunun.",
-    "assessing": "Oxunuşunuz nəzərdən keçirilir…",
     "unavailable": "Tələffüz yoxlaması bu cihazda mövcud deyil.",
     "micDenied": "Bu tətbiq üçün mikrofon söndürülüb. Oxunuşunuzu yoxlamaq üçün onu Parametrlərdə açın.",
     "openSettings": "Parametrləri aç",
@@ -11206,13 +11494,19 @@
       "notSureNote": "Əmin deyil kimi işarələnən sözlər heç bir istiqamətdə qiymətləndirilə bilmədi — bu problem deyil.",
       "announceListen_one": "Yenidən dinləniləcək {{count}} söz",
       "announceListen_other": "Yenidən dinləniləcək {{count}} söz",
-      "announceDone": "Oxunuş yoxlanıldı"
+      "announceDone": "Oxunuş yoxlanıldı",
+      "headMostly": "Sözlərin çoxu çətin eşidildi",
+      "mostlyHint": "Ayəni bir az yavaş, daha sakit yerdə və telefona daha yaxın oxuyun. Qarini dinləmək üçün işarələnmiş sözə toxunun.",
+      "headPartial": "{{total}} sözdən {{n}}-cidə dayandınız",
+      "partialHint": "Çatmadığınız sözlər solğun qalır. Onları da yoxlamaq üçün bütün ayəni oxuyun."
     },
     "noFit": {
       "too-short": "İzləmək üçün çox qısa idi. Ayənin hamısını oxuyun, sonra Hazırdır düyməsinə toxunun.",
       "different-passage": "Bu ayəni izləmək mümkün olmadı. Ekrandakı ayəni oxuduğunuza əmin olun və yenidən cəhd edin.",
       "too-many-flags": "Bu ayəni aydın izləmək mümkün olmadı. Daha sakit yerdə, telefona bir az yaxın yenidən cəhd edin.",
-      "no-text": "Bu ayə quraşdırılmış dinləyici ilə hələ yoxlana bilməz."
+      "no-text": "Bu ayə quraşdırılmış dinləyici ilə hələ yoxlana bilməz.",
+      "no-speech": "Heç bir tilavət eşidilmədi. Mikrofonun səssizə alınmadığına və ya örtülmədiyinə əmin olun, sonra ayəni ucadan oxuyun.",
+      "not-heard": "Bu ayənin heç bir sözü eşidilmədi. Ekrandakı ayə olduğuna əmin olun, sonra onu ilk sözündən ucadan oxuyun."
     },
     "calibrate": {
       "cta": "Səsinizə kalibrləmək üçün bir ayə oxuyun",
@@ -11263,7 +11557,18 @@
       "calibrationSub": "Bu cihazda saxlanılan səs kalibrləməsini unut.",
       "calibrationResetConfirm": "Bu cihazda tələffüz kalibrləməsi sıfırlansın?"
     },
-    "introSkipped": "Ekrandakı ayəni ucadan oxuyun, sonra Hazırdır düyməsinə toxunun. Buraxılmış və ya aydın olmayan kimi görünən sözlər yenidən dinləyə bilməniz üçün işarələnir. Hər şey cihazınızda qalır."
+    "live": {
+      "intro": "Ayəni ucadan oxuyun. Hər söz siz onu oxuduqca yoxlanılır, ayənin sonunda dayandıqda isə yoxlama özü bitir. Hər şey cihazınızda qalır.",
+      "introSkipped": "Ayəni ucadan oxuyun. Oxuduqca buraxılmış və ya aydın olmayan kimi görünən sözlər işarələnir, ayənin sonunda dayandıqda isə yoxlama özü bitir. Hər şey cihazınızda qalır.",
+      "preparing": "Dinləyici hazırlanır…",
+      "listening": "Dinlənilir — öz sürətinizlə oxuyun",
+      "checking": "Bütün ayə yoxlanılır…",
+      "autoDone": "Sona çatdınız — bütün ayə yoxlanılır…",
+      "progress": "Söz {{n}} / {{total}}",
+      "progressA11y": "İndiyədək oxunan sözlər",
+      "lost": "Bu ayənin sözləri hələ tapılmadı. Ekrandakı ayə olduğuna əmin olun və onun ilk sözündən başlayın.",
+      "doneHint": "Bitirmək üçün ayənin sonunda dayanın və ya Hazırdır düyməsinə toxunun."
+    }
   },
   "settingsWiring": {
     "section": {
@@ -11921,5 +12226,24 @@
     "paste": "Dəvət keçidini yapışdırın",
     "notNow": "İndi yox",
     "notALink": "Bu, Munib Tracker dəvət keçidi deyil."
+  },
+  "autoQaza": {
+    "setting": {
+      "title": "Qaçırılan namazı avtomatik qəzaya əlavə et",
+      "subtitle": "Namazın vaxtı bitəndə o qeyd olunmayıbsa, qılınmayıb kimi qeyd olunur, qəza sayınıza əlavə edilir və sizə bildiriş gəlir."
+    },
+    "notice": {
+      "title": "{{prayer}} qəzaya əlavə edildi",
+      "body": "{{prayer}} {{next}} vaxtından əvvəl qeyd olunmadı, ona görə qılınmayıb kimi qeyd edildi və qəza sayınıza əlavə olundu. Qılmısınızsa, İzləyicidə dəyişin.",
+      "titleWithWitr": "{{prayer}} və Vitr qəzaya əlavə edildi",
+      "bodyWithWitr": "{{prayer}} və Vitr {{next}} vaxtından əvvəl qeyd olunmadı, ona görə qılınmayıb kimi qeyd edildi və qəza sayınıza əlavə olundu. Qılmısınızsa, İzləyicidə dəyişin."
+    },
+    "rowLabel": "Avtomatik qəzaya əlavə edildi",
+    "witr": {
+      "title": "Vitri də daxil et",
+      "subtitle": "Sübh daxil olanda qeyd olunmamış Vitri də əlavə et. \"Məzhəbimə tabe ol\" Vitr qəzası seçiminizə və ya məzhəbinizə (Hənəfi üçün aktiv) əsaslanır. Heç biri yoxdursa, sizdən soruşulacaq.",
+      "askTitle": "Avtomatik qəzaya Vitr də daxil edilsin?",
+      "askBody": "Vitr Sübhdən əvvəl qeyd olunmadı. Məzhəbiniz seçilməyib, ona görə qəzaya əlavə edilmədi. Avtomatik qəzaya Vitrin daxil olub-olmamasını seçmək üçün toxunun."
+    }
   }
 }

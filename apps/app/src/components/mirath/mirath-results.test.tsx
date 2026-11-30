@@ -1,6 +1,7 @@
 import { calculateMirath, type MirathInput } from "@munib-tracker/shared/mirath";
 import { screen } from "@testing-library/react-native";
 
+import { usePlatformSwitch } from "@/test-support/platform";
 import { renderWithTheme } from "@/test-support/render";
 
 import { MirathResultView } from "./mirath-results";
@@ -40,5 +41,81 @@ describe("MirathResultView", () => {
     await renderWithTheme(<MirathResultView result={result} school="hanafi" />);
     expect(screen.getByText("Base 3")).toBeTruthy();
     expect(screen.queryByText(/Corrected base/)).toBeNull();
+  });
+});
+
+describe("MirathResultView (outcomes, callouts and rows)", () => {
+  const onPlatform = usePlatformSwitch();
+  const run = (input: Partial<MirathInput> & Pick<MirathInput, "heirs">) =>
+    calculateMirath({ school: "hanafi", deceased: { gender: "male" }, ...input });
+
+  it("sends the estate to distant kindred when no listed heir is present", async () => {
+    await renderWithTheme(<MirathResultView result={run({ heirs: {} })} school="hanafi" />);
+    expect(screen.getByText(/None of the listed heirs is present/)).toBeTruthy();
+    expect(screen.queryByText(/^Base /)).toBeNull();
+  });
+
+  it("warns on the disputed Shibh al-Malikiyyah case and shows the result's own school", async () => {
+    const result = run({
+      school: "maliki",
+      deceased: { gender: "female" },
+      heirs: {
+        husband: 1,
+        mother: 1,
+        paternal_grandfather: 1,
+        maternal_brother: 2,
+        full_brother: 1,
+      },
+    });
+    expect(result.specialCases).toContain("shibh_malikiyyah");
+    await renderWithTheme(<MirathResultView result={result} school={null} />);
+    expect(screen.getByText(/Shibh al-Malikiyyah: Maliki scholars differ/)).toBeTruthy();
+    expect(screen.getByText("Shares — Maliki")).toBeTruthy();
+  });
+
+  it("explains radd when the surplus returns to the heirs", async () => {
+    await renderWithTheme(
+      <MirathResultView result={run({ heirs: { daughter: 1 } })} school="hanafi" />,
+    );
+    expect(screen.getByText("The surplus was returned to the heirs (radd).")).toBeTruthy();
+  });
+
+  it("notes bequests capped at one third with the distributable amount", async () => {
+    const result = run({ heirs: { son: 1 }, estate: { ...usd(900), bequests: 600 } });
+    await renderWithTheme(<MirathResultView result={result} school="hanafi" currency="USD" />);
+    expect(screen.getByText(/Bequests were capped at one third: \$300/)).toBeTruthy();
+    expect(screen.getByText(/Shared among the heirs: \$600/)).toBeTruthy();
+  });
+
+  it("names the unallocated part with its amount when amounts are shown", async () => {
+    const result = run({ school: "maliki", heirs: { wife: 1 }, estate: usd(100) });
+    expect(result.unallocated).toBeDefined();
+    await renderWithTheme(<MirathResultView result={result} school="maliki" currency="USD" />);
+    expect(screen.getByText(/^3\/4 .*\$75/)).toBeTruthy();
+  });
+
+  it("leaves the unallocated amount out in fractions-only mode", async () => {
+    const result = run({ school: "maliki", heirs: { wife: 1 } });
+    await renderWithTheme(<MirathResultView result={result} school="maliki" />);
+    expect(screen.getByText(/^3\/4 /)).toBeTruthy();
+    expect(screen.queryByText(/\$/)).toBeNull();
+  });
+
+  it("lists excluded heirs under No share and hints at highlighted heirs", async () => {
+    const result = run({ heirs: { son: 1, full_brother: 1 } });
+    await renderWithTheme(
+      <MirathResultView result={result} school="hanafi" highlight={["full_brother"]} />,
+    );
+    expect(
+      screen.getByText("Highlighted heirs receive a different share in another school."),
+    ).toBeTruthy();
+    expect(screen.getAllByText("No share").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("—")).toBeTruthy();
+  });
+
+  it("makes the results heading programmatically focusable on web", async () => {
+    onPlatform({ OS: "web" });
+    await renderWithTheme(<MirathResultView result={run({ heirs: { son: 1 } })} school="hanafi" />);
+    expect(screen.container.queryAll((node) => node.props.tabIndex === -1)).toHaveLength(1);
   });
 });

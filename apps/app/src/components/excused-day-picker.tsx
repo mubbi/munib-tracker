@@ -7,11 +7,15 @@ import { StyleSheet, View } from "react-native";
 import { BloodPeriodStatus } from "@/components/excused/blood-period-status";
 import { ThemedText } from "@/components/themed-text";
 import { TravelModeSheet } from "@/components/travel/travel-mode-sheet";
+import { Button } from "@/components/ui/button";
+import { IconWell } from "@/components/ui/icon-well";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { SectionHeader } from "@/components/ui/section-header";
-import { BorderWidth, Radius, Spacing } from "@/constants/theme";
+import { Sheet } from "@/components/ui/sheet";
+import { BorderWidth, Control, IconSize, Radius, Spacing } from "@/constants/theme";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { isTV } from "@/lib/platform/is-tv";
+import { useChevronForward } from "@/lib/rtl";
 import { useDayExcused, useTrackerActions } from "@/stores/tracker-store";
 
 /** Keep routes local — importing excused-guide content would pull guide copy into home `__common`. */
@@ -181,7 +185,193 @@ export function ExcusedDayPicker({
   );
 }
 
+const PAUSE_ICON: SymbolViewProps["name"] = {
+  ios: "pause.circle.fill",
+  android: "pause_circle",
+  web: "pause_circle",
+};
+
+/**
+ * Home's one-row excused day: a short hint plus a "Choose" button that opens the
+ * four reasons in a bottom sheet (each opens its guide to start the period). While
+ * a period is on, the row names it and offers Resume; the hayd / nifas counter and
+ * prompts stay right under it. Most days nobody needs the reasons, so they stay
+ * one tap away instead of taking a row of tiles on every home visit.
+ */
+export function ExcusedDayCompact() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { colors, tokens } = useThemeTokens();
+  const excusedReason = useDayExcused();
+  const { setDayExcused } = useTrackerActions();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const forward = useChevronForward();
+
+  const tile = [styles.compactRow, { backgroundColor: colors.muted, borderColor: tokens.hairline }];
+
+  if (excusedReason) {
+    const reasonLabel = t(`tracker.excusedReason.${excusedReason}`);
+    return (
+      <View style={styles.compact}>
+        <View style={tile}>
+          <IconWell
+            icon={EXCUSED_REASON_ICONS[excusedReason]}
+            size={IconSize.lg}
+            well={40}
+            tint={tokens.status.info.color}
+            background={tokens.status.info.soft}
+          />
+          <View style={styles.compactCopy}>
+            <ThemedText type="caption" themeColor="mutedForeground" numberOfLines={1}>
+              {t("tracker.excusedTitle")}
+            </ThemedText>
+            <ThemedText type="smallBold" numberOfLines={1}>
+              {reasonLabel}
+            </ThemedText>
+          </View>
+          <Button
+            label={t("tracker.excusedResume")}
+            size="sm"
+            variant="secondary"
+            accessibilityHint={t("tracker.excusedActive")}
+            onPress={() => void setDayExcused(null)}
+          />
+        </View>
+        <BloodPeriodStatus />
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.compact}>
+      <PressableScale
+        haptic="selection"
+        scaleTo={0.98}
+        accessibilityRole="button"
+        accessibilityLabel={t("tracker.excusedTitle")}
+        accessibilityHint={t("tracker.excusedChooseA11y")}
+        onPress={() => setSheetOpen(true)}
+        style={tile}
+      >
+        <IconWell
+          icon={PAUSE_ICON}
+          size={IconSize.lg}
+          well={40}
+          tint={colors.mutedForeground}
+          background={colors.card}
+        />
+        <View style={styles.compactCopy}>
+          <ThemedText type="smallBold" numberOfLines={1}>
+            {t("tracker.excusedTitle")}
+          </ThemedText>
+          <ThemedText type="caption" themeColor="mutedForeground" numberOfLines={2}>
+            {t("tracker.excusedShortHint")}
+          </ThemedText>
+        </View>
+        <View style={[styles.chooseChip, { backgroundColor: colors.card }]}>
+          <ThemedText type="caption" weight="bold" numberOfLines={1}>
+            {t("tracker.excusedChoose")}
+          </ThemedText>
+          <SymbolView
+            name={{ ios: "chevron.down", android: "expand_more", web: "expand_more" }}
+            size={IconSize.sm}
+            tintColor={colors.mutedForeground}
+          />
+        </View>
+      </PressableScale>
+
+      <Sheet
+        visible={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        variant="bottom"
+        title={t("tracker.excusedTitle")}
+        solid
+      >
+        <View style={styles.sheetBody}>
+          <ThemedText type="small" themeColor="mutedForeground">
+            {t("tracker.excusedHint")}
+          </ThemedText>
+          <View style={styles.sheetList}>
+            {EXCUSED_REASONS.map((reason) => (
+              <PressableScale
+                key={reason}
+                haptic="selection"
+                scaleTo={0.98}
+                accessibilityRole="button"
+                accessibilityLabel={t(`tracker.excusedReason.${reason}`)}
+                onPress={() => {
+                  setSheetOpen(false);
+                  router.push(EXCUSED_GUIDE_ROUTES[reason]);
+                }}
+                style={[styles.sheetRow, { backgroundColor: colors.muted }]}
+              >
+                <IconWell
+                  icon={EXCUSED_REASON_ICONS[reason]}
+                  size={IconSize.lg}
+                  well={40}
+                  tint={tokens.status.info.color}
+                  background={tokens.status.info.soft}
+                />
+                <ThemedText weight="medium" style={styles.sheetRowLabel} numberOfLines={1}>
+                  {t(`tracker.excusedReason.${reason}`)}
+                </ThemedText>
+                <SymbolView name={forward} size={IconSize.md} tintColor={colors.mutedForeground} />
+              </PressableScale>
+            ))}
+          </View>
+        </View>
+      </Sheet>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  compact: {
+    gap: Spacing.two,
+    marginTop: Spacing.three,
+  },
+  compactRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.twoHalf,
+    padding: Spacing.three,
+    borderRadius: Radius.md,
+    borderCurve: "continuous",
+    borderWidth: BorderWidth.hairline,
+  },
+  compactCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: Spacing.half,
+  },
+  chooseChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.one,
+    paddingVertical: Spacing.one,
+    paddingHorizontal: Spacing.twoHalf,
+    borderRadius: Radius.pill,
+  },
+  sheetBody: {
+    gap: Spacing.three,
+  },
+  sheetList: {
+    gap: Spacing.two,
+  },
+  sheetRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.three,
+    minHeight: Control.row,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.md,
+    borderCurve: "continuous",
+  },
+  sheetRowLabel: {
+    flex: 1,
+    minWidth: 0,
+  },
   inline: {
     gap: Spacing.two,
     marginTop: Spacing.three,

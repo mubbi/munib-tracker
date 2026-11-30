@@ -1,4 +1,3 @@
-import { getLocalDateString } from "@munib-tracker/shared/utils";
 import { useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useMemo } from "react";
@@ -10,7 +9,8 @@ import { Card } from "@/components/ui/card";
 import { IconButton } from "@/components/ui/icon-button";
 import { BorderWidth, Radius, Spacing } from "@/constants/theme";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
-import { formatPrayerTime } from "@/lib/prayer-times";
+import { useToday } from "@/hooks/use-today";
+import { formatMarkedPrayerTime } from "@/lib/prayer-times";
 import { getRamadanInfo } from "@/lib/ramadan";
 import { useEnsureFastingLoaded, useFastingActions, useFastStatus } from "@/stores/fasting-store";
 import { useLocation } from "@/stores/location-store";
@@ -28,7 +28,7 @@ export function RamadanCard() {
   const location = useLocation();
   const prefs = usePreferences();
   useEnsureFastingLoaded();
-  const today = getLocalDateString();
+  const today = useToday();
   const status = useFastStatus(today);
   const { setStatus } = useFastingActions();
 
@@ -77,13 +77,23 @@ export function RamadanCard() {
         <ThemedText type="caption" themeColor="mutedForeground">
           {t("ramadan.suhoor")}:{" "}
           <ThemedText type="smallBold">
-            {formatPrayerTime(info.suhoorEnds, prefs.timeFormat, location.timeZone)}
+            {formatMarkedPrayerTime(
+              info.suhoorEnds,
+              prefs.timeFormat,
+              location.timeZone,
+              info.suhoorEstimated,
+            )}
           </ThemedText>
         </ThemedText>
         <ThemedText type="caption" themeColor="mutedForeground">
           {t("ramadan.iftar")}:{" "}
           <ThemedText type="smallBold">
-            {formatPrayerTime(info.iftar, prefs.timeFormat, location.timeZone)}
+            {formatMarkedPrayerTime(
+              info.iftar,
+              prefs.timeFormat,
+              location.timeZone,
+              info.iftarEstimated,
+            )}
           </ThemedText>
         </ThemedText>
       </View>

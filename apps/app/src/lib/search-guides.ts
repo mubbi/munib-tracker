@@ -815,24 +815,6 @@ function getFiqhFuse(): Fuse<FuseDoc<GuideTopic>> {
   return fiqhFuse;
 }
 
-/** Fuzzy-ranked Journey to Jannah topics for screen-local filters. */
-export function searchJannahList(query: string, limit?: number): GuideTopic[] {
-  const pattern = fusePattern(query);
-  if (!pattern) return [];
-  return getJannahFuse()
-    .search(pattern, limit ? { limit } : undefined)
-    .map((match) => match.item.item);
-}
-
-/** Fuzzy-ranked Understanding Jahannam topics for screen-local filters. */
-export function searchJahannamList(query: string, limit?: number): GuideTopic[] {
-  const pattern = fusePattern(query);
-  if (!pattern) return [];
-  return getJahannamFuse()
-    .search(pattern, limit ? { limit } : undefined)
-    .map((match) => match.item.item);
-}
-
 function mapScored(
   fuse: Fuse<FuseDoc<GuideTopic>>,
   query: string,

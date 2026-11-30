@@ -7,6 +7,7 @@ import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Spacing } from "@/constants/theme";
+import { useToday } from "@/hooks/use-today";
 import {
   type AppIconOffer,
   type AppIconPreference,
@@ -34,11 +35,13 @@ export function useAppIconOffer(): AppIconOffer | null {
   const ready = useStore(devicePreferencesStore, (s) => s.isReady);
   const device = useDevicePreferences();
   const location = useLocation();
+  // Season of the local day (noon: clear of a midnight edge in the location zone).
+  const today = useToday();
   if (!ready || !isAppIconModuleAvailable()) return null;
   return pendingAppIconOffer({
     stored: isAppIconPreference(device.appIcon) ? device.appIcon : undefined,
     seen: device.appIconOffersSeen,
-    date: new Date(),
+    date: new Date(`${today}T12:00:00`),
     timeZone: location.timeZone,
   });
 }

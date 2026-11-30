@@ -18,6 +18,25 @@ Stack: Expo `~58.1.0` on `react-native-tvos@0.88.1-0`, React 19.3, TypeScript 6 
 - **iOS QuranLabCore:** TajweedFormer SDK 4 ships a dynamic `QuranLabCore.xcframework` that React Native's `spm_dependency` links but never embeds — `modules/munib-tajweedformer/app.plugin.js` adds an "Embed Quran Lab Frameworks" phase to the app target. Without it every launch dies in dyld ("Library not loaded: @rpath/QuranLabCore.framework"). Check `MunibTracker.app/Frameworks/` after any SDK bump.
 - **iOS watch privacy manifest:** `plugins/withWatchPrivacyManifestDedup.cjs` stops RN's CocoaPods privacy aggregation from also copying the app's `PrivacyInfo.xcprivacy` into the watchOS app (duplicate-output archive failure).
 
+### React Compiler (memo keys)
+
+The compiler (`app.json` `experiments.reactCompiler`) runs under **Metro only — never in Jest**, so tests can't catch these. It infers `useMemo`/`useCallback` deps from what the callback _references_ and drops every other listed dep. It also caches a zero-argument call in render (`getTopics()`, `getHijriObserver()`) for the component's lifetime.
+
+- **Never list an invalidation key as a bare dep** (`useMemo(() => getTopics(), [i18n.language, version])`): the memo then never recomputes. Route module-state reads through a keyed reader, so the key is a real input:
+  - `const read = useContentRead(content.version)` (`hooks/use-content-read.ts`) covers Learn/guide accessors. It re-keys on the app language, on overlay packs landing (`useContentOverlayEpoch`) and on the versions you pass. Use it as `useMemo(() => read(getJannahHubTopics), [read])`.
+  - `const readHijri = useHijriRead()` covers `lib/hijri.ts` conversions (the D14 adjustment plus the sighting observer).
+  - `useKeyedRead(...parts)` (`hooks/use-keyed-read.ts`) covers any other module state, e.g. a corpus-ready flag.
+- An effect's dep array is kept as written, so a key that should _re-run work_ can live there.
+- **Never read the clock or module state in render** (a component / hook body or a `useMemo` callback). `getLocalDateString()`, `new Date()`, `Date.now()`, `isFriday()` and a zero-argument Learn accessor like `getQuranGuideThemes()` are all cached at mount and never update.
+  - For the day, use `useToday()` (`hooks/use-today.ts`). It rolls over at midnight and on foreground, re-renders once a day, and renders the fixed anchor day during web hydration.
+  - For minute-level time, use `useNow()` (`hooks/use-now.ts`).
+  - For a check that takes a date, use its string variant: `isFridayDateString(today)`, `isWhiteDayDateString(today)`.
+  - For RTL, use `useIsRTL()` / `useChevronForward()` etc. (`lib/rtl.ts`), not `isRTL()`.
+  - Handlers, effects and `useState` initializers may still read the clock.
+- Never read `getContentOverlaysReadyVersion()` in render; use the reader.
+- Reanimated shared values: write with `sv.set(x)`, not `sv.value = x` — the compiler skips a component that assigns `.value`. Don't read or write `ref.current` during render (sync a "latest value" ref in a `useLayoutEffect`); that also makes the compiler skip the whole function.
+- Enforced by `src/__tests__/memo-deps-guard.test.ts`. It flags an unreferenced or module-scope memo dep, a bare overlay-version read, and render-scope reads of the clock / module-state getters in its `RENDER_READ_DENYLIST` or of zero-argument localized `lib/` accessors (detected automatically). Exceptions go in its `ALLOW` map with a reason.
+
 ### Web (React Native Web) pitfalls
 
 - `role="button"` / every pressable renders as a real `<button>` — never nest a pressable inside another (invalid HTML, broken clicks). Draw the inner action as a sibling or overlay.

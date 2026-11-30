@@ -46,6 +46,7 @@ import { trackReviewInteraction } from "@/features/reviews/lib/reviewEngagementB
 import { useAdhkarClock } from "@/hooks/use-adhkar-clock";
 import { useAdhkarDayCounts } from "@/hooks/use-adhkar-day-counts";
 import { useContentBottomInset } from "@/hooks/use-content-bottom-inset";
+import { useKeyedRead } from "@/hooks/use-keyed-read";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { useUndoToast } from "@/hooks/use-undo-toast";
 import { useVoiceTasbeehSteps } from "@/hooks/use-voice-tasbeeh-steps";
@@ -66,7 +67,7 @@ import {
 import { useIsChildDevice } from "@/lib/circles/child-session";
 import { kidsSessionItems } from "@/lib/circles/kids-content";
 import { triggerHaptic } from "@/lib/haptics";
-import { goBackOrReplace } from "@/lib/navigation";
+import { firstParam, goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { isRTL } from "@/lib/rtl";
 import { routeMetadata } from "@/lib/seo/route-metadata";
@@ -96,10 +97,6 @@ const DOCK_FALLBACK = 170;
 const WIDE_BREAKPOINT = 1024;
 const SESSION_MAX_WIDTH = 1280;
 const PANEL_WIDTH = 380;
-
-function paramValue(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
-}
 
 /** Pre-render one static page per category at web export time. */
 export function generateStaticParams(): Array<{ category: string }> {
@@ -161,15 +158,15 @@ export default function AdhkarSessionScreen() {
   }, [attempt]);
   const undoToast = useUndoToast();
 
-  const categoryParam = paramValue(params.category) ?? "";
+  const categoryParam = firstParam(params.category) ?? "";
   // An unknown category renders a not-found state below (B-55) — it must never
   // silently become Morning adhkar and log against it.
   const knownCategory = isZikrCategoryId(categoryParam);
   const categoryId: ZikrCategoryId = knownCategory ? categoryParam : "morning";
   const isAfterSalah = categoryId === "after_prayer";
-  const prayerParam = paramValue(params.prayer);
+  const prayerParam = firstParam(params.prayer);
   const linkedPrayer = prayerParam && isAfterSalahPrayer(prayerParam) ? prayerParam : null;
-  const startId = paramValue(params.start);
+  const startId = firstParam(params.start);
 
   const [prayer, setPrayer] = useState<AfterSalahPrayer>(
     () => linkedPrayer ?? clock.currentAfterSalah,
@@ -186,11 +183,12 @@ export default function AdhkarSessionScreen() {
   const scopeKey = `${categoryId}:${prayerId ?? ""}`;
   // Kids mode (D27): a child device sees only the curated adhkar of the set.
   const childDevice = useIsChildDevice();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: corpusReady gates the sync corpus read
+  // Re-read the sync corpus once it has loaded.
+  const read = useKeyedRead(corpusReady);
   const items = useMemo(() => {
-    const all = sessionItems(scope);
+    const all = read(() => sessionItems(scope));
     return childDevice ? kidsSessionItems(all) : all;
-  }, [scope, corpusReady, childDevice]);
+  }, [read, scope, childDevice]);
 
   const [advancing, setAdvancing] = useState(false);
   const [celebrate, setCelebrate] = useState(false);

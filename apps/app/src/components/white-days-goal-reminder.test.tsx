@@ -3,10 +3,10 @@ import { fireEvent, screen } from "@testing-library/react-native";
 
 import { WhiteDaysGoalReminder } from "@/components/white-days-goal-reminder";
 import {
-  isWhiteDay,
+  isWhiteDayDateString,
   whiteDayFastsForHijriMonth,
   whiteDaysChecklistHref,
-  whiteDaysHijriMonthKey,
+  whiteDaysHijriMonthKeyForDateString,
 } from "@/lib/white-days";
 import { voluntaryFastingStore } from "@/stores/voluntary-fasting-store";
 import { whiteDaysChecklistStore } from "@/stores/white-days-checklist-store";
@@ -17,9 +17,9 @@ import { renderWithTheme } from "@/test-support/render";
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
 jest.mock("@/lib/white-days", () => ({
   ...jest.requireActual("@/lib/white-days"),
-  isWhiteDay: jest.fn(() => true),
+  isWhiteDayDateString: jest.fn(() => true),
   // Pin the Hijri month (Safar 1448: all three White Days apply).
-  whiteDaysHijriMonthKey: jest.fn(() => "1448-2"),
+  whiteDaysHijriMonthKeyForDateString: jest.fn(() => "1448-2"),
 }));
 
 const FASTS = whiteDayFastsForHijriMonth(1448, 2);
@@ -31,8 +31,8 @@ const markAllDone = () =>
 
 beforeEach(() => {
   resetExpoRouterMock();
-  jest.mocked(isWhiteDay).mockReturnValue(true);
-  jest.mocked(whiteDaysHijriMonthKey).mockReturnValue("1448-2");
+  jest.mocked(isWhiteDayDateString).mockReturnValue(true);
+  jest.mocked(whiteDaysHijriMonthKeyForDateString).mockReturnValue("1448-2");
   whiteDaysChecklistStore.setState({ done: {}, isReady: true });
   voluntaryFastingStore.setState({ entries: {}, isReady: true });
 });
@@ -52,14 +52,14 @@ describe("WhiteDaysGoalReminder", () => {
   });
 
   it("in Dhul-Hijjah counts only the 14th and 15th", async () => {
-    jest.mocked(whiteDaysHijriMonthKey).mockReturnValue("1448-12");
+    jest.mocked(whiteDaysHijriMonthKeyForDateString).mockReturnValue("1448-12");
     await renderWithTheme(<WhiteDaysGoalReminder />);
 
     expect(screen.getByText("Open White Days checklist · 0/2 fasted")).toBeTruthy();
   });
 
   it("is hidden outside the White Days", async () => {
-    jest.mocked(isWhiteDay).mockReturnValue(false);
+    jest.mocked(isWhiteDayDateString).mockReturnValue(false);
     await renderWithTheme(<WhiteDaysGoalReminder />);
 
     expect(screen.toJSON()).toBeNull();

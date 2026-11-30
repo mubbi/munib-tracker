@@ -17,7 +17,7 @@ import { Breakpoints, Spacing } from "@/constants/theme";
 import { useContentBottomInset } from "@/hooks/use-content-bottom-inset";
 import { useTasbeehCounterDock } from "@/hooks/use-tasbeeh-counter-dock";
 import { getDuroodByIdFrom, loadDuroodItems } from "@/lib/content-loaders";
-import { goBackOrReplace } from "@/lib/navigation";
+import { firstParam, goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { useReadingDisplay } from "@/lib/settings/reading-display";
@@ -34,16 +34,11 @@ export async function generateStaticParams(): Promise<Array<{ id: string }>> {
 /** Fallback dock height before onLayout (excludes safe-area already in ScreenLayout). */
 const DOCK_BAR_FALLBACK = 72;
 
-function paramId(value: string | string[] | undefined): string | undefined {
-  if (Array.isArray(value)) return value[0];
-  return value;
-}
-
 export default function DuroodTasbeehScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ id: string }>();
-  const duroodId = paramId(params.id);
+  const duroodId = firstParam(params.id);
   const contentBottomInset = useContentBottomInset();
   const { width: windowWidth } = useWindowDimensions();
   // Wide web / tablets: the counter sits beside the zikr text (TV keeps its layout).

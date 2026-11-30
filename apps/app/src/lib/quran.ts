@@ -66,7 +66,9 @@ const mushafPageCache = new Map<number, MushafPageLayout>();
 function loadArabic(surah: number): Record<string, string> {
   let data = arabicCache.get(surah);
   if (!data) {
-    data = arabicLoaders[surah]();
+    const loader = arabicLoaders[surah];
+    if (!loader) throw new Error(`missing Arabic text for surah ${surah}`);
+    data = loader();
     setLruCache(arabicCache, surah, data, MAX_SURAH_CACHE);
   } else {
     setLruCache(arabicCache, surah, data, MAX_SURAH_CACHE);
@@ -77,7 +79,9 @@ function loadArabic(surah: number): Record<string, string> {
 function loadTranslit(surah: number): Record<string, string> {
   let data = translitCache.get(surah);
   if (!data) {
-    data = transliterationLoaders[surah]();
+    const loader = transliterationLoaders[surah];
+    if (!loader) throw new Error(`missing transliteration for surah ${surah}`);
+    data = loader();
     setLruCache(translitCache, surah, data, MAX_SURAH_CACHE);
   } else {
     setLruCache(translitCache, surah, data, MAX_SURAH_CACHE);
@@ -88,7 +92,9 @@ function loadTranslit(surah: number): Record<string, string> {
 function loadAyahMeta(surah: number): Record<string, { page: number; hizb: number }> {
   let data = ayahMetaCache.get(surah);
   if (!data) {
-    data = ayahMetaLoaders[surah]();
+    const loader = ayahMetaLoaders[surah];
+    if (!loader) throw new Error(`missing ayah metadata for surah ${surah}`);
+    data = loader();
     setLruCache(ayahMetaCache, surah, data, MAX_SURAH_CACHE);
   } else {
     setLruCache(ayahMetaCache, surah, data, MAX_SURAH_CACHE);
@@ -171,7 +177,9 @@ export function getBundledEdition(editionId: string, surah: number): Record<stri
   const cacheKey = `${editionId}:${surah}`;
   let data = translationCache.get(cacheKey);
   if (!data) {
-    data = loaders[surah]();
+    const loader = loaders[surah];
+    if (!loader) throw new Error(`missing ${editionId} text for surah ${surah}`);
+    data = loader();
   }
   setLruCache(translationCache, cacheKey, data, MAX_TRANSLATION_CACHE);
   return data;
@@ -187,12 +195,18 @@ export function parseVerseRange(
 ): Array<{ surah: number; ayah: number }> {
   if (!verseRange) return [];
   const [startRaw, endRaw] = verseRange.split("-");
-  const parseRef = (ref: string) => {
+  if (startRaw === undefined) return [];
+  const parseRef = (ref: string): { surah: number; ayah: number } | null => {
     const [s, a] = ref.split(":").map(Number);
+    if (s === undefined || a === undefined || !Number.isInteger(s) || !Number.isInteger(a)) {
+      return null;
+    }
     return { surah: s, ayah: a };
   };
   const start = parseRef(startRaw);
   const end = parseRef(endRaw ?? startRaw);
+  // A malformed endpoint ("2", "x:y") yields no refs rather than a guessed ayah.
+  if (!start || !end) return [];
   const refs: Array<{ surah: number; ayah: number }> = [];
   for (let surah = start.surah; surah <= end.surah; surah++) {
     const surahMeta = getSurahByNumber(surah);

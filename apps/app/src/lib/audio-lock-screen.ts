@@ -4,6 +4,10 @@ import { Image, Platform } from "react-native";
 
 import i18n from "@/i18n";
 
+import {
+  type LockScreenQueueContext,
+  lockScreenQueueTimeline,
+} from "@/lib/audio-lock-screen-timeline";
 import { PLAYER_SEEK_STEP_SECONDS } from "@/lib/audio-seek-step";
 import { isTV } from "@/lib/platform/is-tv";
 
@@ -17,14 +21,7 @@ export type LockScreenTrackInfo = {
   lockScreenArtist?: string;
 };
 
-export type LockScreenQueueContext = {
-  queueIndex: number;
-  queueLength: number;
-  /** Elapsed seconds across the whole queue (for grouped Qur'an recitation). */
-  queuePosition?: number;
-  /** Total seconds across the whole queue. */
-  queueDuration?: number;
-};
+export type { LockScreenQueueContext } from "@/lib/audio-lock-screen-timeline";
 
 let cachedArtworkUrl: string | undefined;
 let androidNotificationPermissionRequested = false;
@@ -46,6 +43,10 @@ export function getLockScreenArtworkUrl(): string | undefined {
  * - **album** — where in the queue: "Ayah 3 · 3 of 7" for a reciter track,
  *   "3 of 7" for other queues, the app name for a single track. The OS already
  *   labels the panel "Now Playing", so we never repeat it here.
+ * - **queueStartTime / queueDuration** — for a multi-track queue (a surah read
+ *   ayah by ayah), the lock screen shows elapsed / total time across the whole
+ *   queue instead of the current ayah file, and its seek bar and skip buttons
+ *   move through the queue (patched expo-audio emits `lockScreenSeekRequest`).
  */
 export function buildLockScreenMetadata(
   track: LockScreenTrackInfo,
@@ -70,6 +71,11 @@ export function buildLockScreenMetadata(
   };
   const artworkUrl = getLockScreenArtworkUrl();
   if (artworkUrl) metadata.artworkUrl = artworkUrl;
+  const timeline = lockScreenQueueTimeline(queue);
+  if (timeline) {
+    metadata.queueStartTime = timeline.start;
+    metadata.queueDuration = timeline.total;
+  }
   return metadata;
 }
 
@@ -77,11 +83,11 @@ export function buildLockScreenMetadata(
  * Lock-screen / media-notification transport for the shared player.
  *
  * Seek ±{@link PLAYER_SEEK_STEP_SECONDS}s only when a queue is loaded (matching
- * the in-app skip buttons). Native next / previous track is deliberately not
- * enabled: expo-audio only routes those commands to an `AudioPlaylist`
- * (`supportsNextTrack` is false for a single `AudioPlayer`, and no JS event is
- * emitted), while our queue is JS-driven over two `AudioPlayer`s (gapless A/B
- * hand-off, Qur'an repeat plans, translation TTS between ayahs, clip ends).
+ * the in-app skip buttons). With a queue timeline in the metadata those seeks
+ * move through the whole queue, crossing ayah boundaries. Native next / previous
+ * track is deliberately not enabled: expo-audio only routes those commands to an
+ * `AudioPlaylist`, while our queue is JS-driven over two `AudioPlayer`s (gapless
+ * A/B hand-off, Qur'an repeat plans, translation TTS between ayahs, clip ends).
  */
 export function buildLockScreenOptions(hasQueue: boolean): AudioLockScreenOptions {
   return {

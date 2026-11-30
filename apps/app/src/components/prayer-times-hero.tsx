@@ -42,6 +42,7 @@ import type { DualCalendarDates } from "@/lib/calendar-format";
 import { gradientBackground } from "@/lib/gradient";
 import { tTv } from "@/lib/i18n/t-tv";
 import { isTV } from "@/lib/platform/is-tv";
+import { PRAYER_TIME_ESTIMATED_MARK } from "@/lib/prayer-times";
 import { retryableLazy } from "@/lib/retryable-lazy";
 import { useChevronForward } from "@/lib/rtl";
 import type { CelestialPosition, SkyPalette } from "@/lib/sky";
@@ -56,6 +57,8 @@ export type PrayerTime = {
   name: string;
   time: string;
   icon: SymbolViewProps["name"];
+  /** True when `time` is a polar-region estimate (shown with "≈", spoken as "estimated"). */
+  estimated?: boolean;
 };
 
 type PrayerTimesHeroProps = {
@@ -306,6 +309,13 @@ export function PrayerTimesHero({
 
   const renderPrayerCell = (prayer: PrayerTime, index: number) => {
     const active = index === activeIndex;
+    // A polar-region estimate: "≈" in the cell, the word for screen readers.
+    const shownTime = prayer.estimated
+      ? `${PRAYER_TIME_ESTIMATED_MARK}${prayer.time}`
+      : prayer.time;
+    const spokenTime = prayer.estimated
+      ? t("polar.timeEstimated", { time: prayer.time })
+      : prayer.time;
     const markable = index === markIndex && onMarkPress != null;
     // Inactive names/times use a high-alpha cream (not the low-contrast
     // subtext) so they still clear ~4.5:1 on the brightest daytime skies.
@@ -347,7 +357,7 @@ export function PrayerTimesHero({
             { color: index === nextIndex ? sky.accent : textColor },
           ]}
         >
-          {prayer.time}
+          {shownTime}
         </ThemedText>
         {markable ? (
           // Status glyph: says the cell is the place to log this Salah.
@@ -381,7 +391,7 @@ export function PrayerTimesHero({
           accessibilityRole="button"
           accessibilityLabel={t("hero.markA11y", {
             name: prayer.name,
-            time: prayer.time,
+            time: spokenTime,
             status: markStatusLabel ?? "",
           })}
           accessibilityHint={t("hero.markHint")}
@@ -399,7 +409,7 @@ export function PrayerTimesHero({
         accessibilityRole="text"
         accessibilityLabel={t(active ? "hero.prayerItemActive" : "hero.prayerItem", {
           name: prayer.name,
-          time: prayer.time,
+          time: spokenTime,
         })}
         style={cellStyle}
       >
@@ -706,7 +716,10 @@ export function PrayerTimesHero({
             >
               {prayerRowIndices(prayers.length, wrapPrayers).map((indices) => (
                 <View key={indices[0]} style={styles.prayerRow}>
-                  {indices.map((index) => renderPrayerCell(prayers[index], index))}
+                  {indices.map((index) => {
+                    const prayer = prayers[index];
+                    return prayer ? renderPrayerCell(prayer, index) : null;
+                  })}
                   {/* Keep a short last row's cells the same width as the rows above. */}
                   {wrapPrayers
                     ? Array.from(

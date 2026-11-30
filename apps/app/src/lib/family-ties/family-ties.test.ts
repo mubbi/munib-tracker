@@ -4,9 +4,12 @@ import { mergeRelativesDocs } from "./merge";
 import {
   applyContact,
   buildDueList,
+  buildUpcomingList,
+  clampCadence,
   DEFAULT_CADENCE_DAYS,
   dueCountOn,
   familyTiesReminderInput,
+  isFamilyTiesSettings,
   lastContactFromLogs,
   normalizeFamilyTiesSettings,
   normalizePhone,
@@ -225,5 +228,89 @@ describe("mergeRelativesDocs", () => {
     expect(merged.items.l1).toBeDefined();
     // Converges: merging the other way round gives the same document.
     expect(mergeRelativesDocs(remote, local)).toEqual(merged);
+  });
+});
+
+describe("family ties model — edge cases", () => {
+  it("recognises the settings item", () => {
+    expect(isFamilyTiesSettings({ type: "settings", digestWeekday: 5, digestTime: "09:00" })).toBe(
+      true,
+    );
+    expect(isFamilyTiesSettings(rel())).toBe(false);
+    expect(isFamilyTiesSettings(undefined)).toBe(false);
+  });
+
+  it("falls back to the default cadence for a non-finite value", () => {
+    expect(clampCadence(Number.NaN)).toBe(DEFAULT_CADENCE_DAYS.other);
+    expect(clampCadence(1000)).toBe(365);
+  });
+
+  it("prefills every optional field that is set", () => {
+    expect(
+      relativeToInput(rel({ name: "Ali", phone: "123", notes: "n", paused: true, deceased: true })),
+    ).toEqual({
+      name: "Ali",
+      kinship: "sibling",
+      cadenceDays: 7,
+      phone: "123",
+      notes: "n",
+      paused: true,
+      deceased: true,
+    });
+    expect(relativeToInput(rel({ name: "Bare" }))).toEqual({
+      name: "Bare",
+      kinship: "sibling",
+      cadenceDays: 7,
+    });
+  });
+
+  it("breaks due-list ties by kinship, then the longest wait, then the name", () => {
+    const at = (date: string) => ({ date, kind: "call" as const });
+    const list = buildDueList(
+      [
+        // Due today (score 0): kinship decides.
+        rel({ name: "Zaid", kinship: "cousin", cadenceDays: 2, lastContact: at("2026-11-21") }),
+        rel({ name: "Sara", kinship: "sibling", cadenceDays: 2, lastContact: at("2026-11-21") }),
+        // Same score (1) and kinship: the longer wait first, then the name.
+        rel({ name: "Bilal", kinship: "other", cadenceDays: 4, lastContact: at("2026-11-15") }),
+        rel({ name: "Adam", kinship: "other", cadenceDays: 2, lastContact: at("2026-11-19") }),
+        rel({ name: "Musa", kinship: "other", cadenceDays: 4, lastContact: at("2026-11-15") }),
+      ],
+      TODAY,
+    );
+    expect(list.map((d) => d.relative.name)).toEqual(["Bilal", "Musa", "Adam", "Sara", "Zaid"]);
+  });
+
+  it("lists tracked relatives not yet due, soonest first then by name", () => {
+    const at = (date: string) => ({ date, kind: "visit" as const });
+    const upcoming = buildUpcomingList(
+      [
+        rel({ name: "Later", cadenceDays: 30, lastContact: at("2026-11-20") }),
+        rel({ name: "Yahya", cadenceDays: 7, lastContact: at("2026-11-20") }),
+        rel({ name: "Hud", cadenceDays: 7, lastContact: at("2026-11-20") }),
+        rel({ name: "Due", cadenceDays: 2, lastContact: at("2026-11-01") }),
+        rel({ name: "Paused", paused: true, cadenceDays: 7, lastContact: at("2026-11-20") }),
+      ],
+      TODAY,
+    );
+    expect(upcoming.map((d) => [d.relative.name, d.dueDate, d.score])).toEqual([
+      ["Hud", "2026-11-27", 0],
+      ["Yahya", "2026-11-27", 0],
+      ["Later", "2026-12-20", 0],
+    ]);
+  });
+
+  it("keeps the newest log when an older one comes later in the list", () => {
+    expect(
+      lastContactFromLogs("r1", rel(), [
+        logOf("r1", "2026-11-20", "visit"),
+        logOf("r1", "2026-11-10", "call"),
+      ]),
+    ).toEqual({ date: "2026-11-20", kind: "visit" });
+  });
+
+  it("has no sms or WhatsApp link without a dialable number", () => {
+    expect(smsUrl("12")).toBeNull();
+    expect(whatsappUrls(undefined)).toBeNull();
   });
 });

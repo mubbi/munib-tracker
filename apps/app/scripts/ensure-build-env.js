@@ -15,6 +15,14 @@ const isTv = process.argv.includes("--tv");
 loadAppEnv(appRoot);
 assertVersionEnv({ tv: isTv });
 
+if (!process.env.EXPO_PUBLIC_API_URL?.trim()) {
+  console.error(
+    "\nMissing EXPO_PUBLIC_API_URL: a release build without it fails at the first API call.\n" +
+      "  Set it in apps/app/.env (e.g. https://api.munibtracker.app/api/v1).\n",
+  );
+  process.exit(1);
+}
+
 try {
   applyIosCredentialsEnv(appRoot, {
     buildApi: iosEas,

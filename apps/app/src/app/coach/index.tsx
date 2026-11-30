@@ -4,7 +4,6 @@ import {
   coachWeekFor,
   dismissCoachRule,
   fardTotals,
-  getLocalDateString,
   normalizeCoachWeekday,
   restoreCoachRules,
 } from "@munib-tracker/shared/utils";
@@ -27,6 +26,7 @@ import { SwitchRow } from "@/components/ui/switch-row";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { Spacing } from "@/constants/theme";
 import { useCoachReport } from "@/hooks/use-coach-report";
+import { useToday } from "@/hooks/use-today";
 import { coachCopyParams, coachDateLabel, coachGoalLabel } from "@/lib/coach/coach-ui";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
@@ -245,7 +245,8 @@ export default function CoachScreen() {
   const router = useRouter();
   const { t, i18n } = useTranslation();
   const { coachWeekday } = usePreferences();
-  const window = coachWeekFor(getLocalDateString(), normalizeCoachWeekday(coachWeekday));
+  const today = useToday();
+  const window = coachWeekFor(today, normalizeCoachWeekday(coachWeekday));
   return (
     <ScreenLayout
       eyebrow={t("coach.eyebrow")}

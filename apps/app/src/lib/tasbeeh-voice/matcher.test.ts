@@ -17,6 +17,8 @@ import {
   LEARN_MIN_DISTANCE,
   learnFromMatch,
   MAX_LEARNED_TEMPLATES,
+  matchCandidates,
+  matchFeatures,
   matchUtterance,
   NOISE_RELAX_MAX,
   NOISE_TIGHTEN_MAX,
@@ -225,5 +227,60 @@ describe("noise-adaptive threshold", () => {
     expect(t).toBeLessThan(0.6);
     expect(t).toBeGreaterThanOrEqual(0.6 - NOISE_TIGHTEN_MAX - 1e-9);
     expect(noiseAdjustedThreshold(0.6, Number.NaN, -10)).toBe(0.6);
+  });
+});
+
+describe("matcher — degenerate patterns and features", () => {
+  const rand = seededNoise(11);
+  const fake = (frames: number) => {
+    const data = new Float32Array(frames * FEATURE_DIM);
+    for (let i = 0; i < data.length; i++) data[i] = rand() * 2;
+    return { frames, dim: FEATURE_DIM, data };
+  };
+
+  it("ignores template pairs too different in length to compare", () => {
+    const a = fake(40);
+    const b = fake(44);
+    const far = fake(200);
+    expect(thresholdForTemplates([a, b, far])).toBe(thresholdForTemplates([a, b]));
+  });
+
+  it("falls back to the single-sample threshold when no pair is comparable", () => {
+    expect(thresholdForTemplates([fake(20), fake(200)])).toBe(DEFAULT_TUNING.singleThreshold);
+  });
+
+  it("never learns a candidate shorter or longer than a teaching sample", () => {
+    const pattern = taughtPattern();
+    const feature = (frames: number) => ({
+      ...fake(frames),
+      energyDb: new Float32Array(frames),
+      offsetFrames: 0,
+    });
+    expect(learnFromMatch(pattern, feature(5), 0.01)).toBeNull();
+    expect(learnFromMatch(pattern, feature(900), 0.01)).toBeNull();
+  });
+
+  it("finds nothing in digital silence, or with no templates", () => {
+    const pattern = taughtPattern();
+    expect(matchUtterance(pattern, new Float32Array(16_000))).toEqual([]);
+    const features = extractVoicedFeatures(withPauses([syntheticPhrase(TAUGHT)]));
+    expect(features).not.toBeNull();
+    if (!features) return;
+    expect(matchCandidates([], features, 1)).toEqual([]);
+    expect(
+      matchCandidates(pattern.templates, { ...features, frames: 0 }, pattern.threshold),
+    ).toEqual([]);
+  });
+
+  it("matches features with the default tuning and the pattern's own threshold", () => {
+    const pattern = taughtPattern();
+    const features = extractVoicedFeatures(withPauses([syntheticPhrase(TAUGHT)]));
+    if (!features) throw new Error("expected voiced features");
+    const matches = matchFeatures(pattern, features);
+    expect(matches).toHaveLength(1);
+    expect(matches[0].cost).toBeLessThanOrEqual(pattern.threshold);
+    expect(matchCandidates(pattern.templates, features, pattern.threshold).length).toBeGreaterThan(
+      0,
+    );
   });
 });

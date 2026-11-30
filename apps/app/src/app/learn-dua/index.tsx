@@ -7,6 +7,7 @@ import {
   LearnHubScreen,
   type LearnHubSection,
 } from "@/components/learn-guide/learn-hub-screen";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { buildContentReportRef } from "@/lib/content-report-ref";
 import {
@@ -46,15 +47,13 @@ export default function LearnDuaScreen() {
   const { t, i18n } = useTranslation();
   useEnsureLearnDuaProgressLoaded();
   const content = useEnsureContent(ensureLearnDuaContent, isLearnDuaContentReady);
-  const contentVersion = content.version;
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(content.version);
   const completedCount = useLearnDuaCompletedCount();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when content finishes loading
-  const lessonTotal = useMemo(() => getLearnDuaLessonCount(), [contentVersion]);
+  const lessonTotal = useMemo(() => read(getLearnDuaLessonCount), [read]);
 
-  // Recompute per locale so translated topic titles/summaries render on switch.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when the app language changes or content finishes loading
   const sections = useMemo<LearnHubSection[]>(() => {
-    const bySection = getLearnDuaTopicsBySection();
+    const bySection = read(getLearnDuaTopicsBySection);
     return (Object.keys(bySection) as Array<keyof typeof bySection>).map((section) => ({
       id: String(section),
       title: t(`learnDua.section.${section}`),
@@ -68,12 +67,11 @@ export default function LearnDuaScreen() {
         href: { pathname: "/learn-dua/[topic]", params: { topic: topic.id } } as Href,
       })),
     }));
-  }, [i18n.language, contentVersion, t]);
+  }, [read, t]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when the app language changes or content finishes loading
   const featuredTopic = useMemo(
-    () => getLearnDuaTopics().find((topic) => topic.phrases?.length),
-    [i18n.language, contentVersion],
+    () => read(getLearnDuaTopics).find((topic) => topic.phrases?.length),
+    [read],
   );
   const featuredPhrase = featuredTopic?.phrases?.[0];
 

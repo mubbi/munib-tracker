@@ -34,7 +34,7 @@ import {
   isDuaTopicId,
   shortOccasionLabel,
 } from "@/lib/dua-browse";
-import { goBackOrReplace } from "@/lib/navigation";
+import { firstParam, goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { createDuaSearch } from "@/lib/search";
 import { routeMetadata } from "@/lib/seo/route-metadata";
@@ -42,12 +42,6 @@ import { collectionPageSchema } from "@/lib/seo/structured-data";
 import { resolveTranslationField } from "@/lib/translation-locale";
 import { useEnsureDuaFavoritesLoaded, useFavoriteDuaIds } from "@/stores/dua-favorites-store";
 import { usePreferences } from "@/stores/preferences-store";
-
-/** Expo Router may pass dynamic segments as `string | string[]` on deep links. */
-function paramValue(value: string | string[] | undefined): string | undefined {
-  if (Array.isArray(value)) return value[0];
-  return value;
-}
 
 /** Pre-render a static HTML page for each fixed dua category at web export time. */
 export function generateStaticParams(): Array<{ category: string }> {
@@ -68,12 +62,12 @@ export default function DuaCategoryScreen() {
   // Un-save offers Undo and restores the saved position (P8-07, B-30).
   const { toggleSaved: toggle, undoToast } = useDuaSaveToggle();
   const params = useLocalSearchParams<{ category: string | string[]; topic?: string | string[] }>();
-  const categoryParam = paramValue(params.category);
+  const categoryParam = firstParam(params.category);
   const isKnownCategory = isDuaCategoryId(categoryParam);
   const categoryId: DuaCategoryId = isKnownCategory ? categoryParam : "morning_evening";
   // `?topic=` narrows the category to a curated slice (e.g. Family ties →
   // duas for the deceased); "Show all" drops it.
-  const topicParam = paramValue(params.topic);
+  const topicParam = firstParam(params.topic);
   const topic = isDuaTopicId(topicParam) ? topicParam : null;
   const hue = useCategoryHue(duaCategoryGroup(categoryId).hue);
   const {

@@ -230,11 +230,12 @@ export function navigateToContinue(
   }
 
   const hadithMatch = href.match(/^\/hadith\/([^?]+)(?:\?q=(.+))?$/);
-  if (hadithMatch) {
+  const hadithCollection = hadithMatch?.[1];
+  if (hadithMatch && hadithCollection !== undefined) {
     router.push({
       pathname: "/hadith/[collection]",
       params: {
-        collection: decodeURIComponent(hadithMatch[1]),
+        collection: decodeURIComponent(hadithCollection),
         ...(hadithMatch[2] ? { q: decodeURIComponent(hadithMatch[2]) } : {}),
       },
     } as Href);

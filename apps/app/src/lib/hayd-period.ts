@@ -17,8 +17,6 @@ import { addDays, diffInDays } from "@munib-tracker/shared/utils";
 
 export type BloodReason = Extract<ExcusedReason, "hayd" | "nifas">;
 
-export const BLOOD_REASONS: readonly BloodReason[] = ["hayd", "nifas"];
-
 export function isBloodReason(reason: ExcusedReason | null | undefined): reason is BloodReason {
   return reason === "hayd" || reason === "nifas";
 }

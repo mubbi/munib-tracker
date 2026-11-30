@@ -108,17 +108,6 @@ export async function loadQuranAyahRange(
   return joinQuranAyahRange(quran, surah, ayahFrom, ayahTo);
 }
 
-/** Dynamically load `@/lib/quran` then build per-ayah cards for a span. */
-export async function loadQuranAyahCards(
-  surah: number,
-  ayahFrom: number,
-  ayahTo: number,
-  editionId: string,
-): Promise<QuranAyahCardsPayload> {
-  const quran = await import("@/lib/quran");
-  return joinQuranAyahCards(quran, surah, ayahFrom, ayahTo, editionId);
-}
-
 /** Load per-ayah cards for one or more spans (e.g. the three Quls). */
 export async function loadQuranAyahCardsRanges(
   ranges: Array<{ surah: number; ayahFrom: number; ayahTo: number }>,

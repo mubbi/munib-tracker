@@ -154,7 +154,8 @@
       "learn": "Baro",
       "notes": "Qoraalladayda",
       "roots": "Xididdo",
-      "library": "Maktabadda"
+      "library": "Maktabadda",
+      "settings": "Dejinta"
     },
     "stt": {
       "dictate": "Ku raadi cod",
@@ -371,7 +372,8 @@
       "tapToCount": "Taabo si aad u tiriso",
       "sequenceDone": "Tasbeexdii waa dhammaatay",
       "undo": "Ka noqo",
-      "markedUndoHint": "La calaamadeeyay — taabo Ka noqo si aad u beddesho"
+      "markedUndoHint": "La calaamadeeyay — taabo Ka noqo si aad u beddesho",
+      "appLocked": "Fur abka taleefankaaga si aad u calaamadeyso"
     },
     "adhkar": "Adkaarta",
     "voiceNextSalah": "Salaadda xigta waa {{prayer}} saacadda {{time}}.",
@@ -887,7 +889,11 @@
     "moreRemindersHint": "Waxay muujisaa xasuusinta kale ee maanta",
     "moreReminders": "+{{count}} kale",
     "moreReminders_one": "+{{count}} kale",
-    "moreReminders_other": "+{{count}} kale"
+    "moreReminders_other": "+{{count}} kale",
+    "excusedShortHint": "Hayd, jirro ama safar? Jooji raadraaca — taxanahaagu wuu ilaashanayaa.",
+    "excusedChoose": "Dooro",
+    "excusedChooseA11y": "Wuxuu furaa sababaha lagu joojiyo raadraaca waajibka ah",
+    "excusedResume": "Dib u bilow"
   },
   "update": {
     "title": "Cusbooneysi waa diyaar",
@@ -2957,7 +2963,7 @@
     "locationError": "Lama go'aamin karin goobtaada. Mar kale isku day adigoo banaanka jooga.",
     "locating": "Goobta waa la raadinayaa…",
     "distanceKm": "{{km}} km ilaa Kacbada",
-    "webHint": "Dareemayaasha kombaska lagama heli karo biraawsarka. Fallaadhu waxay tusaysaa jihada qiblada laga bilaabo waqooyi — isticmaal kombas dhab ah si aad u toosiso.",
+    "webHint": "Biraawsarkan laguma helin kambaas. Ka fur boggan taleefankaaga si aad u isticmaasho kambaaskiisa, ama jihada qiblada ka toosi waqooyi adigoo isticmaalaya kambaas dhab ah.",
     "noCompassHint": "Dareemaha kombaska lama helin. Fallaadhu waxay tilmaamaysaa jihada qiblada oo lagu qiyaasay dhanka saacadda laga bilaabo waqooyiga dhabta ah.",
     "calibrateHint": "Si ay u saxnaato, qalabkaaga u qabo si siman oo ku wareeji qaab siddeed ah si aad u hagaajiso kombaska, kana fogee birta iyo birlabta.",
     "tryAgain": "Mar kale isku day",
@@ -2989,7 +2995,10 @@
       "medium": "dhexe",
       "low": "hoose",
       "unreliable": "aan la aamini karin"
-    }
+    },
+    "webEnableHint": "Isticmaal kambaaska taleefankaaga si aad qiblada ugu jeedsato. Taabo «Shid kambaaska», kadibna oggolow helitaanka dhaqdhaqaaqa iyo jihada.",
+    "webEnableCompass": "Shid kambaaska",
+    "webCompassDenied": "Helitaanka kambaaska waa la xannibay. Dejinta biraawsarka ka oggolow boggan dhaqdhaqaaqa iyo jihada, kadibna dib u soo rar bogga."
   },
   "profile": {
     "eyebrow": "Akoon",
@@ -3004,7 +3013,7 @@
     "deleteMsgAccount": "Tani waxay si joogto ah u tirtiraysaa akoonkaaga iyo dhammaan xogtaada la isku dhejiyay ee ka timi adeegayaashayada, oo waxay tirtirtaa qalabkan. Tan lama celin karo.",
     "deleteFailed": "Ma tirtiri karo akoonkaaga Hubi xidhiidhkaaga oo isku day mar kale.",
     "signOutTitle": "Ka bax?",
-    "signOutMsg": "Waxaad ku noqon doontaa fadhi marti ah qalabkan. Akoonkaaga iyo xogta la isku hagaajiyay way nabad qabaan — mar kale soo gal wakhti kasta si aad u sii wadato isku hagaajinta.",
+    "signOutMsg": "Waxaad ku noqon doontaa fadhi marti ah qalabkan. Akoonkaaga iyo xogta la isku hagaajiyay way nabad qabaan — mar kale soo gal wakhti kasta si aad u sii wadato isku hagaajinta. Haddii akoon kale halkan ka soo galo, xogta qalabkan ayaa marka hore la tirtiraa.",
     "deleteAccountSuccess": "Akoonkaaga iyo xogtaada waa la tirtiray",
     "deleteAccountStep1Title": "Kahor intaadan tegin",
     "deleteAccountStep1Body": "Tirtiridda akoonka waxay ka saartaa dhammaan xogta Salaadda, Dikriga iyo Qazada ee la isku xidhay adeegayaashayada, waxayna nadiifisaa qalabkan. Iimaylka soo gelidda waa la sii deynayaa si aad goor dambe akoon cusub u samaysato, laakiin tallaabadan dib looma celin karo.",
@@ -3061,7 +3070,9 @@
     "eraseFailed": "Xogtaada lama tirtiri karin. Isku day mar kale.",
     "eraseStep3Title": "Xaqiiji tirtirka",
     "eraseStep3Body": "Hoos ku qor DELETE si aad u xaqiijiso inaad rabto inaad si joogto ah u tirtirto dhammaan xogta qalabkan.",
-    "eraseAcknowledge": "Waan fahamsanahay in tani si joogto ah u tirtirayso dhammaan xogta qalabkan."
+    "eraseAcknowledge": "Waan fahamsanahay in tani si joogto ah u tirtirayso dhammaan xogta qalabkan.",
+    "handoffTitle": "Bilow cusub oo akoonkan ah",
+    "handoffBody": "Qalabkan wuxuu hayay xogta akoon kale, sidaas darteed waa la tirtiray. Xogtaada la isku hagaajiyay ayaa soo dhacaysa."
   },
   "sync": {
     "title": "Isku dubaridka daruuraha",
@@ -3264,7 +3275,9 @@
     "error": {
       "invalid_json": "Taasi uma eka fayl kayd ah oo sax ah.",
       "wrong_format": "Faylkan ma aha kaydka Munib Tracker.",
-      "unsupported_version": "Kaydkan waxaa sameeyay nooc ka cusub oo abka ah."
+      "unsupported_version": "Kaydkan waxaa sameeyay nooc ka cusub oo abka ah.",
+      "corrupt": "Kaydkan waa xumaaday ama ma dhammaystirna. Waxba lama soo celin.",
+      "wrong_passphrase": "Weedhan sirta ah ma furto kaydkan. Waxba lama soo celin."
     },
     "saveFile": "Kaydi faylka kaydka",
     "saveDialogTitle": "Kaydi kaydkaaga",
@@ -3296,7 +3309,19 @@
     "chooseAnother": "Dooro mid kale",
     "restoreFailed": "Lama soo celin karin kaydka. Isku day mar kale.",
     "copyFallbackHint": "Looma koobiyeyn karin sabuuradda. Dooro qoraalka hoose oo adigu koobiyee.",
-    "copyFallbackLabel": "Qoraalka kaydka"
+    "copyFallbackLabel": "Qoraalka kaydka",
+    "encrypt": {
+      "label": "Ku ilaali weedh sir ah",
+      "description": "Wuxuu sireeyaa kaydka. Si aad u soo celiso waxaad u baahan doontaa weedhan sirta ah — lama soo celin karo.",
+      "plainWarning": "Weedh sir ah la'aanteed, qof kasta oo furaa faylka wuu akhrin karaa, oo ay ku jiraan diiwaannada salaadda, xusuus-qorrada, qoraallada xilliga cudurdaarka iyo goobtaada saxda ah."
+    },
+    "copyWarningPlain": "Qoraalkan qof kasta wuu akhrin karaa. Qoraalka la koobiyeeyo ama la wadaago wuxuu gaari karaa barnaamijyo kale iyo sabuuradaha koobiga ee la isku hagaajiyo — kaydinta fayl ayaa ammaan badan.",
+    "copyWarningEncrypted": "Qoraalku waa sir, laakiin qoraalka la koobiyeeyo ama la wadaago wuxuu gaari karaa barnaamijyo kale iyo sabuuradaha koobiga ee la isku hagaajiyo. Weedha sirta ah meel kale ku hay.",
+    "encryptedTitle": "Kayd la sireeyay",
+    "encryptedHint": "Kaydkan waxaa ilaaliya weedh sir ah. Geli si aad u aragto waxa ku jira — waxba isma beddelaan ilaa aad xaqiijiso soo celinta.",
+    "unlockLabel": "Weedha sirta ah ee kaydka",
+    "unlockAction": "Fur kaydka",
+    "unlockFailed": "Kaydka laguma furi karo qalabkan. Isku day mar kale."
   },
   "reminderOffsets": {
     "title": "Waqtiga xusuusinta",
@@ -4276,7 +4301,12 @@
       "recommended": "Lagula talinayaa"
     },
     "occasionsIntroTv": "Dooro munaasabad si aad u furto casharka ama u baadho maktabadda duco oo dhan.",
-    "relatedTitle": "Tilmaamaha la xidhiidha"
+    "relatedTitle": "Tilmaamaha la xidhiidha",
+    "occasionsCategory": {
+      "daily": "Maalinle",
+      "situational": "Xaalado kala duwan",
+      "quranic": "Qur'aanka ka timid"
+    }
   },
   "learnQuran": {
     "eyebrow": "Baro",
@@ -5701,7 +5731,15 @@
     "sayPhraseEnglish": "Ku dheh Ingiriisi: “{{phrase}}”",
     "openShortcuts": "Fur app-ka Shortcuts",
     "markedAsPrayed": "{{salah}} waxaa loo calaamadeeyay in la tukaday",
-    "marking": "Salaaddaada ayaa la calaamadeynayaa…"
+    "marking": "Salaaddaada ayaa la calaamadeynayaa…",
+    "markConfirm": {
+      "title": "Ma loo calaamadeeyaa {{salah}} in la tukaday?",
+      "body": "Tan waxaa laga furay xidhiidh ama ab kale. Waxba lama calaamadeynayo ilaa aad xaqiijiso.",
+      "confirm": "Calaamadee {{salah}}",
+      "confirmHint": "Wuxuu {{salah}} ku calaamadeeyaa liiskaaga in la tukaday",
+      "cancelHint": "Wuu baxaa iyadoon waxba la calaamadeyn",
+      "checking": "Waxaa la hubinayaa salaadda waqtigeedu yahay…"
+    }
   },
   "pinLock": {
     "title": "Qufulka app-ka",
@@ -5756,7 +5794,27 @@
     "digitsEntered_one": "{{count}} ka mid ah {{total}} lambar ayaa la geliyay",
     "digitsEntered_other": "{{count}} ka mid ah {{total}} lambar ayaa la geliyay",
     "wrongPinAttemptsRemaining_one": "PIN khaldan. {{count}} isku-day ayaa kuu haray ka hor qufulka.",
-    "wrongPinAttemptsRemaining_other": "PIN khaldan. {{count}} isku-day ayaa kuu haray ka hor qufulka."
+    "wrongPinAttemptsRemaining_other": "PIN khaldan. {{count}} isku-day ayaa kuu haray ka hor qufulka.",
+    "limits": {
+      "title": "Waxa isbeddela marka qufulka app-ka la shido",
+      "intro": "Qufulka app-ku wuxuu Munib Tracker ka dhigaa mid gaar ah. Inta uu shidan yahay:",
+      "pinOnOpen": "Munib Tracker wuxuu weydiiyaa PIN-kaaga marka aad furto.",
+      "hiddenInSwitcher": "App-ka waa lagu qariyaa beddelaha app-yada.",
+      "hiddenInRecentsNoScreenshots": "App-ka waa lagu qariyaa app-yada dhowaan la furay, sawir-shaashadda iyo duubista shaashaddiisana waa la xannibaa.",
+      "markOpensAppIos": "Calaamadeynta Salaad widget, Live Activity, xasuusiye Salaad ama badhanka “Waan tukaday” ee qufulka diirad-saarka waxay furaysaa app-ka. PIN-ka kadib waxaad xaqiijinaysaa calaamadda.",
+      "markOpensAppAndroid": "Calaamadeynta Salaad widget-ka shaashadda hore ama shaashadda qufulka, ogeysiiska joogtada ah, xasuusiye Salaad, gaaban-wadka astaanta app-ka ama badhanka “Waan tukaday” ee qufulka diirad-saarka waxay furaysaa app-ka. PIN-ka kadib waxaad xaqiijinaysaa calaamadda.",
+      "reminderNeedsDeviceUnlock": "Badhanka “Calaamadee in la tukaday” ee xasuusiyaha wuxuu sidoo kale kaa codsanayaa inaad marka hore furto iPhone-kaaga.",
+      "siriCantMark": "Siri iyo Shortcuts ma calaamadeyn karaan Salaad. Waxay kaa codsadaan inaad furto app-ka.",
+      "watchCantMark": "Apple Watch ma calaamadeyn karto Salaad. Waxay muujisaa “Fur abka taleefankaaga si aad u calaamadeyso”.",
+      "wearCantMark": "Saacadaha Wear OS ma calaamadeyn karaan Salaad. Waxay muujiyaan “Fur abka taleefankaaga si aad u calaamadeyso”.",
+      "heldUntilUnlock": "Haddii calaamad timaado inta app-ku xiran yahay, way sugaysaa waxaana lagu darayaa marka aad geliso PIN-ka.",
+      "continue": "Sii wad",
+      "continueHint": "Waxay u gudbaysaa doorashada PIN-ka",
+      "cancelHint": "Way xiraysaa iyadoon qufulka app-ka la shidin",
+      "gotIt": "Waan fahmay",
+      "rowTitle": "Waxa qufulka app-ku beddelo",
+      "rowSubtitle": "Widget-yada, xasuusiyeyaasha, saacadda iyo wax kale"
+    }
   },
   "notifications": {
     "adminAnnouncement": "Ogaysiis"
@@ -5974,7 +6032,12 @@
       "duas": "Ducooyin",
       "janazah": "Janaaso",
       "fidyah": "Fidyo",
-      "whiteDays": "Maalmaha Cad"
+      "whiteDays": "Maalmaha Cad",
+      "friday": "Jimcaha",
+      "finance": "Maaliyadda Islaamka",
+      "zikr": "Xuska",
+      "duroods": "Salawaat",
+      "zakat": "Sakada"
     },
     "skipHint": "Ka bood kaarkan oo arag su'aal kale.",
     "skipDisabledHint": "Ka jawaab kaarkan ugu dambeeya si aad u bilowdo isku-roogid cusub.",
@@ -6211,7 +6274,6 @@
       "subtitle": "Akhri, qari oo muuji, oo ku celceli waxaad xifdinayso",
       "continue": "Sii wad",
       "start": "Bilow",
-      "listen": "Dhegayso",
       "manage": "Maamul",
       "rangeTitle": "Baaxadda",
       "modeTitle": "Habka",
@@ -6223,7 +6285,6 @@
       "captionFailed": "Dhegeystuhu ma bilaaban. Weli waad dhegeysan kartaa.",
       "captionWebUnsupported": "Biraawsarkan ma socodsiin karo dhegeystaha.",
       "captionUnsupported": "Dhegeystuhu kuma jiro qalabkan. Dhegeysigu weli wuu shaqeeyaa.",
-      "captionManualMode": "Dhegeyste la'aan, habkani wuxuu muujinayaa qoraalka si aad adigu u muujiso, mana calaamadeeyo erayada.",
       "downloadListener": "Soo deji dhegeystaha ({{size}} MB)",
       "reviseTitle_other": "{{count}} aayadood oo muraajaco ah",
       "reviseTitle_one": "{{count}} aayad oo muraajaco ah",
@@ -6235,7 +6296,10 @@
       "ayahCount_one": "{{count}} aayad",
       "ayahCount_other": "{{count}} aayadood",
       "recentTitle": "Dhawaan",
-      "recentHint": "Qaybtan mar kale ayuu ku bilaabaa isla qaabka"
+      "recentHint": "Qaybtan mar kale ayuu ku bilaabaa isla qaabka",
+      "downloadRequired": "Tababarku wuxuu u baahan yahay dhegeystaha qalabka si uu u maqlo akhriskaaga. Hal mar soo deji ({{size}} MB) si aad u bilowdo — kadib wuxuu shaqeeyaa internet la'aan.",
+      "practiceUnsupported": "Qalabkani ma socodsiin karo dhegeystaha, sidaa darteed tababarku halkan lagama heli karo. Weli waad ku dhegeysan kartaa akhriyaha Qur'aanka.",
+      "downloadToStart": "Soo deji dhegeystaha · {{size}} MB"
     },
     "session": {
       "loading": "Aayadda waa la soo shubayaa…",
@@ -6543,9 +6607,9 @@
       "downloading": "Dhegeystaha waa la soo dejinayaa · {{percent}}%",
       "failed": "Soo dejintu ma dhammaan",
       "missing": "Raac codkaaga",
-      "missingSub": "Soo deji dhegeystaha qalabka ({{size}} MB). La'aantiis waad dhegeysan kartaa oo muujin kartaa.",
-      "offlineSub": "Hal mar ku xidh si aad u soo dejiso dhegeystaha. Dhegeysigu wuxuu shaqeeyaa khadka la'aan.",
-      "stillListen": "Weli waad dhegeysan kartaa oo erayada muujin kartaa."
+      "missingSub": "Tababarku wuxuu u baahan yahay dhegeystaha qalabka ({{size}} MB). Hal mar soo deji si aad u bilowdo.",
+      "offlineSub": "Hal mar ku xidh internetka si aad u soo dejiso dhegeystaha. Tababarku wuu u baahan yahay si uu kuu maqlo.",
+      "neededSub": "Tababarku wuxuu u baahan yahay dhegeystaha si uu u maqlo akhriskaaga."
     },
     "picker": {
       "title": "Dooro waxaad ku tababaranayso",
@@ -6580,11 +6644,22 @@
       "moveOn": "U gudub aayadda xigta",
       "finish": "Dhammee oo arag soo koobidda",
       "headNothingHeard": "Dhegeystuhu ma qabsan wax eray ah",
-      "nothingHeardTip": "Akhri cod yara dheer, meel u dhow makarafoonka, kana bilow erayga koowaad."
+      "nothingHeardTip": "Akhri cod yara dheer, meel u dhow makarafoonka, kana bilow erayga koowaad.",
+      "pronTitle": "Ku dhawaaqid",
+      "pronChecking": "Ku dhawaaqidda ayaa la hubinayaa…",
+      "pronClear": "Eray la booday ama aan caddayn midna uma muuqan.",
+      "pronOpen": "Hubi ku dhawaaqidda eray eray"
     },
     "view": {
       "title": "Muuqaal",
       "mushafCoarse": "Calaamadaha erayada ee mushafka waxay u baahan yihiin liiska erayada. Hal mar ku xirmo si aad u soo dejiso — aayadaha weli way muuqdaan."
+    },
+    "gate": {
+      "title": "Soo deji dhegeystaha si aad u tababarato",
+      "body": "Tababarku wuxuu raacaa akhriskaaga oo calaamadeeyaa erey kasta, sidaa darteed wuxuu u baahan yahay dhegeystaha qalabka ({{size}} MB). Hal mar soo deji — kadib wuxuu shaqeeyaa internet la'aan, codkaaguna weligii kama baxo qalabkan.",
+      "unsupportedTitle": "Tababarku lagama heli karo qalabkan",
+      "unsupportedBody": "Qalabkani ma socodsiin karo dhegeystaha uu tababarku u baahan yahay si uu kuu maqlo. Weli waad ku dhegeysan kartaa akhriska akhriyaha Qur'aanka.",
+      "openReader": "Ku fur akhriyaha"
     }
   },
   "zikrSession": {
@@ -10012,8 +10087,8 @@
       "done": "Dhammee"
     },
     "confirm": {
-      "title": "Taabo si aad u xaqiijiso Salaaddaada",
-      "body": "Fur Munib Tracker si aad u calaamadeyso. Waqtiga diiraddu wuu dhammaadaa markaad sidaas samayso."
+      "title": "Liiskaaga Salaadda",
+      "body": "Fur Munib Tracker si aad u aragto. Muddada diiradda way dhammaanaysaa marka Salaaddaada la calaamadeeyo."
     },
     "ongoing": {
       "title": "Diiradda salaadda waa shidan tahay",
@@ -10140,7 +10215,8 @@
         "body": "Bilow waqti tijaabo ah oo 1 daqiiqo ah si aad u aragto waxa dhaca.",
         "start": "Bilow tijaabo 1 daqiiqo ah",
         "running": "Tijaabadu way socotaa: fur mid ka mid ah app-yada aad dooratay.",
-        "callsNote": "Inta tijaabadu socoto iyo xilli kasta oo salaadeed, wicitaannada iyo fariimuhu way imanayaan."
+        "callsNote": "Inta tijaabadu socoto iyo xilli kasta oo salaadeed, wicitaannada iyo fariimuhu way imanayaan.",
+        "failed": "Tijaabada lama bilaabi karin. Hubi oggolaanshaha, kadibna mar kale isku day."
       },
       "confirmAlert": "Digniinta “Taabo si aad u xaqiijiso”",
       "confirmAlertHint": "Markaad taabato “Waan tukaday” gaashaanka, ogeysiis ayaa furaya Munib Tracker si aad u calaamadeyso Salaaddaada.",
@@ -10178,6 +10254,27 @@
       "family_digest": {
         "title": "Toddobaadka qoyskaaga",
         "body": "{{prayed}} ka mid ah {{possible}} Salaad ayaa la diiwaangeliyay toddobaadkan — maashaa Allaah."
+      },
+      "circle_removed": {
+        "title": "Waa lagaa saaray goobaabin",
+        "body": "Hadda xubin kama tihid mid ka mid ah goobaabinnadaada.",
+        "bodyNamed": "Waa lagaa saaray \"{{circle}}\"."
+      },
+      "circle_role_changed": {
+        "title": "Doorkaaga wuu isbeddelay",
+        "body": "Doorkaaga mid ka mid ah goobaabinnadaada wuu isbeddelay.",
+        "bodyNamedRole": "Doorkaaga \"{{circle}}\" hadda waa: {{role}}.",
+        "bodyNamed": "Doorkaaga \"{{circle}}\" wuu isbeddelay."
+      },
+      "circle_ownership_offer": {
+        "title": "Lahaanshaha goobaabin ayaa laguu soo bandhigay",
+        "body": "Waxaa laguu soo bandhigay lahaanshaha mid ka mid ah goobaabinnadaada. Fur si aad u aqbasho ama u diiddo.",
+        "bodyNamed": "Waxaa lagaa codsaday inaad noqoto milkiilaha \"{{circle}}\". Fur si aad u aqbasho ama u diiddo."
+      },
+      "circle_ownership_changed": {
+        "title": "Milkiilaha goobaabinta wuu isbeddelay",
+        "body": "Mid ka mid ah goobaabinnadaada wuxuu leeyahay milkiile cusub.",
+        "bodyNamed": "\"{{circle}}\" waxay leedahay milkiile cusub."
       }
     },
     "common": {
@@ -10294,6 +10391,195 @@
         "server": "Server-ku hadda ma bilaabi karin fadhigaaga. Fadlan isku day mar kale wax yar kadib.",
         "rateLimited": "Isku dayo badan ayaa ka yimid qalabkan. Sug dhowr daqiiqo, kadib isku day mar kale."
       }
+    },
+    "manage": {
+      "entry": "Maamul goobaabinta",
+      "entrySubtitle": "Magaca, xubnaha iyo casuumaadaha",
+      "entrySubtitleKhatm": "Magaca, xubnaha, casuumaadaha iyo khatmiyada",
+      "loading": "Goobaabinta waa la soo rarayaa…",
+      "back": "Dib u noqo",
+      "goneTitle": "Goobaabintan lama heli karo",
+      "goneBody": "Waxaa laga yaabaa in la tirtiray, ama aadan xubin ka ahayn hadda.",
+      "notManagerTitle": "Kaliya maamulayaasha goobaabinta ayaa beddeli kara tan",
+      "notManagerBody": "Weydii milkiilaha goobaabinta haddii wax u baahan yihiin beddel.",
+      "tvTitle": "Goobaabintan ka maamul taleefankaaga",
+      "tvBody": "Magaca, xubnaha iyo casuumaadaha waxaa lagu maamulaa abka taleefankaaga ama shabakadda.",
+      "offline": "Ma jirtid khadka. Isbeddellada goobaabintan waxay u baahan yihiin internet.",
+      "rename": {
+        "title": "Magaca goobaabinta",
+        "label": "Magac",
+        "hint": "Qof kasta oo goobaabintan ku jira ayaa arka magacan.",
+        "save": "Kaydi magaca",
+        "saveHint": "Wuxuu u beddelaa magaca goobaabintan qof walba",
+        "saved": "Magaca goobaabinta waa la beddelay",
+        "empty": "Geli magac goobaabintan.",
+        "tooLong": "Isticmaal {{max}} xaraf ama ka yar."
+      },
+      "roles": {
+        "owner": "Milkiile",
+        "admin": "Maamule",
+        "parent": "Waalid",
+        "member": "Xubin",
+        "child": "Ilmo"
+      },
+      "members": {
+        "title": "Xubnaha",
+        "you": "Adiga",
+        "unnamed": "Xubin aan magac lahayn",
+        "empty": "Qof kale weli kuma soo biirin. Ka casuun qof shaashadda goobaabinta.",
+        "note": {
+          "self": "Si aad uga baxdo goobaabintan, isticmaal Ka bax goobaabinta shaashadda goobaabinta.",
+          "owner": "Milkiilaha lama saari karo.",
+          "child": "Ilmahan ka maamul bogga astaantiisa.",
+          "ownerOnlyParent": "Kaliya milkiilaha ayaa saari kara waalid.",
+          "ownerOnlyPartner": "Kaliya milkiilaha ayaa qof ka saari kara goobaabintan.",
+          "ownerOnlyAdmin": "Kaliya milkiilaha ayaa saari kara maamule ama beddeli kara doorkiisa."
+        },
+        "makeRole": {
+          "admin": "Ka dhig maamule",
+          "parent": "Ka dhig waalid",
+          "member": "Ka dhig xubin"
+        },
+        "makeRoleHint": "Wuxuu beddelaa doorka {{name}} ee goobaabintan",
+        "remove": "Saar",
+        "removeHint": "Wuxuu ka saaraa {{name}} goobaabintan",
+        "openChild": "Fur bogga",
+        "openChildHint": "Wuxuu furaa bogga {{name}}",
+        "roleChanged": "Doorka waa la beddelay",
+        "removed": "Xubinta waa la saaray",
+        "confirm": {
+          "roleTitle": {
+            "admin": "Ma laga dhigaa {{name}} maamule?",
+            "parent": "Ma laga dhigaa {{name}} waalid?",
+            "member": "Ma laga dhigaa {{name}} xubin?"
+          },
+          "removeTitle": "Ma la saaraa {{name}}?",
+          "removeButton": "Saar xubinta",
+          "role": {
+            "family": {
+              "parent": "Wuxuu arki doonaa salaadda carruurtan: {{children}}. Sidoo kale wuxuu ku dari karaa oo maamuli karaa carruur, wuxuuna casuumi karaa xubno.",
+              "member": "Mar dambe ma arki doono salaadda carruurta. Carruurtii uu ku daray waxay u gudbayaan waalid kale, oo haysta 30 maalmood si uu u xaqiijiyo oggolaanshaha.",
+              "parentNoChildren": "Qoyskan weli carruur kuma jiraan. Wuxuu arki doonaa salaadda ilmo kasta oo dambe lagu daro, wuxuuna ku dari karaa oo maamuli karaa carruur, casuumi karaana xubno."
+            },
+            "khatm_group": {
+              "admin": "Wuxuu beddeli karaa magaca kooxda, qaybin karaa qaybaha, casuumi karaa dad, saari karaa xubno, tirtiri karaana khatmiyada.",
+              "member": "Mar dambe ma maamuli doono kooxda. Qaybaha uu akhrinayo isaga ayay la sii jiraan."
+            }
+          },
+          "remove": {
+            "family": "Isla markiiba wuu waayayaa gelitaanka qoyskan. Looma sheegayo.",
+            "familyParent": "Isla markiiba wuu waayayaa gelitaanka qoyskan iyo salaadda carruurta. Carruurtii uu ku daray waxay u gudbayaan waalid kale, oo haysta 30 maalmood si uu u xaqiijiyo oggolaanshaha.",
+            "partner": "Mar dambe ma arki doono goobaabintan iyo waxa lagu wadaago. Looma sheegayo.",
+            "khatm_group": "Isla markiiba wuu ka baxayaa kooxda. Qaybihii uusan dhammayn waxay ku noqonayaan kooxda si kuwo kale u qaataan."
+          },
+          "typeName": "Si aad u xaqiijiso, qor magaciisa: {{name}}",
+          "typeFallback": "Xubintan magac kuma laha goobaabintan. Si aad u xaqiijiso, qor {{word}}",
+          "typeFallbackWord": "waalid",
+          "typeHint": "Badhanku wuu shidmayaa marka uu waafaqo. Xarfaha waaweyn iyo calaamadaha muhiim ma aha."
+        },
+        "listSeparator": ", "
+      },
+      "invites": {
+        "title": "Casuumaadaha sugaya",
+        "subtitle": "Weli lama isticmaalin, mana dhicin",
+        "loading": "Casuumaadaha waa la soo rarayaa…",
+        "loadError": "Lama soo rari karin casuumaadaha sugaya.",
+        "emptyTitle": "Ma jiraan casuumaad sugaya",
+        "emptyBody": "Casuumaadaha aad sameyso halkan ayay ka muuqdaan ilaa la isticmaalo ama ay dhacaan.",
+        "role": {
+          "parent": "Casuumaad waalid",
+          "member": "Casuumaad xubin",
+          "admin": "Casuumaad maamule"
+        },
+        "uses": "{{used}} ka mid ah {{max}} isticmaal",
+        "expires": "Wuxuu dhacayaa {{when}}",
+        "revoke": "Ka noqo",
+        "revokeHint": "Wuxuu joojiyaa koodka iyo xiriirka casuumaaddan",
+        "confirmTitle": "Ma laga noqdaa casuumaaddan?",
+        "confirmBody": "Koodkeeda iyo xiriirkeeda isla markiiba way joogsanayaan. Kuwa horay u soo biiray goobaabinta ayay ku sii jiraan.",
+        "confirmButton": "Ka noqo casuumaadda",
+        "revoked": "Casuumaadda waa laga noqday"
+      },
+      "khatms": {
+        "title": "Khatmiyada",
+        "loading": "Khatmiyada waa la soo rarayaa…",
+        "loadError": "Lama soo rari karin khatmiyada kooxdan.",
+        "emptyTitle": "Weli ma jiro khatmi",
+        "emptyBody": "Khatmiyada lagu bilaabo kooxdan halkan ayay ka muuqdaan.",
+        "delete": "Tirtir",
+        "deleteHint": "Wuxuu tirtiraa {{title}} iyo dhammaan horumarkeeda",
+        "confirmTitle": "Ma la tirtiraa {{title}}?",
+        "confirmBody": "Dhammaan qaybaha iyo dhammaan horumarka khatmigan waa laga tirtirayaa qof walba oo kooxda ku jira. Tan dib looma celin karo.",
+        "confirmButton": "Tirtir khatmiga",
+        "deleted": "Khatmiga waa la tirtiray"
+      },
+      "error": {
+        "forbidden": "Isbeddelkan lama samayn karin. Kaliya milkiilaha goobaabinta ayaa samayn kara, ama doorkaaga goobaabintan wuu isbeddelay.",
+        "notFound": "Isbeddelkan lama samayn karin. Waxaa laga yaabaa in qof kale horay u beddelay.",
+        "rejected": "Isbeddelkan lama samayn karin. Laguma oggola goobaabintan.",
+        "unknown": "Isbeddelkan lama samayn karin. Mar kale isku day."
+      }
+    },
+    "removed": {
+      "title": "Hadda kuma jirtid goobaabintan",
+      "body": "Waa lagaa saaray, ama aad ka baxday qalab kale. Waxba lagama sii wadaago adiga.",
+      "back": "Ku noqo goobaabinnada"
+    },
+    "ownership": {
+      "title": "Lahaansho",
+      "intro": "U soo bandhig lahaanshaha xubin kale oo qaangaar ah. Waxba isma beddelaan haddii uusan aqbalin 7 maalmood gudahood.",
+      "lastOfferExpired": "Dalabkaagii ugu dambeeyay wuu dhacay jawaab la'aan.",
+      "noCandidates": "Weli ma jiro xubin kale oo qaangaar ah oo lahaanshaha la siiyo.",
+      "transfer": "Wareeji lahaanshaha",
+      "transferHint": "Wuxuu muujiyaa xubnaha aad u soo bandhigi karto lahaanshaha",
+      "pickTitle": "Dooro milkiilaha cusub",
+      "choose": "Dooro",
+      "chooseHint": "Wuxuu lahaanshaha u soo bandhigaa {{name}}",
+      "confirmTitle": "Ma lahaanshaha u soo bandhigtaa {{name}}?",
+      "confirmButton": "Soo bandhig lahaanshaha",
+      "offered": "Lahaanshaha waa la soo bandhigay",
+      "consequence": {
+        "family": "Haddii uu aqbalo, {{name}} wuxuu noqonayaa milkiilaha, isagoo si buuxda u geli kara xogta carruurta: {{children}}. Adiga waxaad noqonaysaa waalid mana saari kartid waalidiin mana beddeli kartid doorarka.",
+        "familyNoChildren": "Haddii uu aqbalo, {{name}} wuxuu noqonayaa milkiilaha, isagoo si buuxda u geli kara xogta ilmo kasta oo qoyskan lagu daro. Adiga waxaad noqonaysaa waalid mana saari kartid waalidiin mana beddeli kartid doorarka.",
+        "khatm_group": "Haddii uu aqbalo, {{name}} wuxuu noqonayaa milkiilaha kooxdan. Adiga waxaad noqonaysaa maamule mana saari kartid maamulayaal mana beddeli kartid doorarka.",
+        "partner": "Haddii uu aqbalo, {{name}} wuxuu noqonayaa milkiilaha goobaabintan. Adigu xubin ayaad ahaanaysaa mana saari kartid qofna."
+      },
+      "pendingTitle": "Sugaya jawaabta {{name}}",
+      "pendingBody": "Waxaad u soo bandhigtay lahaanshaha goobaabintan. Waxba isma beddelaan ilaa uu aqbalo.",
+      "expiresSoon": "Wuxuu dhacayaa maalin gudaheed",
+      "cancel": "Jooji wareejinta",
+      "cancelHint": "Wuxuu dib u celiyaa dalabkaaga lahaanshaha",
+      "cancelled": "Wareejinta waa la joojiyay",
+      "typeFallbackWord": "milkiile",
+      "offerTitle": "Waxaa laguu soo bandhigay lahaansho",
+      "offerBody": {
+        "family": "{{name}} wuxuu rabaa inaad noqoto milkiilaha qoyskan. Waxaad si buuxda u geli kartaa xogta carruurta: {{children}}. {{name}} wuxuu noqonayaa waalid.",
+        "familyNoChildren": "{{name}} wuxuu rabaa inaad noqoto milkiilaha qoyskan. Waxaad si buuxda u geli kartaa xogta ilmo kasta oo lagu daro. {{name}} wuxuu noqonayaa waalid.",
+        "khatm_group": "{{name}} wuxuu rabaa inaad noqoto milkiilaha kooxdan. Waxaad maamuli doontaa maamulayaasha, xubnaha iyo khatmiyada. {{name}} wuxuu noqonayaa maamule.",
+        "partner": "{{name}} wuxuu rabaa inaad noqoto milkiilaha goobaabintan. Adiga ayaa go'aamin doona cidda ku sii jirta. {{name}} xubin ayuu ahaanayaa."
+      },
+      "offerExpired": "Dalabkan lahaanshaha wuu dhacay. Haddii aad rabto inaad la wareegto, weydii milkiilaha inuu soo diro mid cusub.",
+      "accept": "Aqbal lahaanshaha",
+      "acceptHint": "Wuxuu ku weydiiyaa xaqiijin ka hor intaadan noqon milkiilaha",
+      "decline": "Diid",
+      "declineHint": "Wuxuu diidaa dalabka; waxba isma beddelaan",
+      "acceptTitle": "Ma noqonaysaa milkiilaha {{circle}}?",
+      "acceptButton": "Noqo milkiile",
+      "accepted": "Hadda adiga ayaa milkiilaha ah",
+      "declined": "Dalabka waa la diiday",
+      "ownerFallback": "Milkiilaha hadda",
+      "pendingBlocksLeave": "Weli lama samayn karo. Marka hore jooji wareejinta lahaanshaha ee sugaysa, ama sug jawaabta.",
+      "error": {
+        "notOwner": "Kaliya milkiilaha ayaa samayn kara tan. Waxaa laga yaabaa in lahaanshuhu isbeddelay.",
+        "invalidTarget": "Lahaanshaha waxaa la siin karaa oo kaliya xubin kale oo qaangaar ah.",
+        "noPending": "Hadda ma jiro dalab lahaansho oo sugaya.",
+        "notTarget": "Dalabkan lahaanshaha waa qof kale.",
+        "expired": "Dalabkan lahaanshaha wuu dhacay.",
+        "notPending": "Dalabkan hadda ayaa laga jawaabay ama dib loo celiyay.",
+        "tooMany": "Maanta waxaad samaysay dalabyo lahaansho oo aad u badan. Isku day berri."
+      },
+      "expiresIn_one": "Wuxuu dhacayaa {{count}} maalin gudahood",
+      "expiresIn_other": "Wuxuu dhacayaa {{count}} maalmood gudahood"
     }
   },
   "circleMembership": {
@@ -11008,7 +11294,12 @@
       "rateLimited": "Isku day badan. Fadlan dhowr daqiiqo sug.",
       "already": "Qalabkan horay ayaa loogu xidhay bog ilmo.",
       "open": "Fur habka carruurta",
-      "privacy": "Iimayl ama furaha sirta lama isticmaalo. Waalid ayaa waqti kasta ka goyn kara qalabkan."
+      "privacy": "Iimayl ama furaha sirta lama isticmaalo. Waalid ayaa waqti kasta ka goyn kara qalabkan.",
+      "confirmTitle": "Ma ku xidhaa qalabkan bog ilmo?",
+      "confirmBody": "Qalabkani wuxuu noqonayaa qalab ilmo oo ku xidhan goob qoys. Ilaa xidhiidhka laga jaro, abka wuxuu ku furmayaa habka carruurta oo keliya, Salaadaha halkan lagu calaameeyana waxaa lala wadaagayaa qoyskaas.",
+      "confirmSignedIn": "Waxaad ku gashay qalabkan. Ma isticmaali kartid akoonkaaga halkan ilaa qalabkan xidhiidhkiisa laga jaro.",
+      "confirmTrust": "Sii wad oo keliya haddii xidhiidhkan ama koodhka QR uu ka yimid qoyskaaga.",
+      "confirmCta": "Ku xidh qalabkan"
     },
     "salahPath": {
       "title": "Jidka salaadda",
@@ -11179,13 +11470,10 @@
   },
   "quranPronunciation": {
     "title": "Hubi dhawaaqa",
-    "intro": "Aayadda shaashadda ku jirta kor u akhri, kadib taabo Dhammee. Eray kastaa wuxuu ku soo noqdaa Cad, Mar kale dhageyso ama Ma hubo. Wax walba waxay ku jiraan qalabkaaga.",
     "start": "Bilow akhriska",
     "again": "Mar kale akhri",
     "done": "Dhammee",
     "previous": "Aayaddii hore",
-    "listening": "Waa la dhageysanayaa… xawaarahaaga ku akhri, kadib taabo Dhammee.",
-    "assessing": "Waa la dib u eegayaa akhriskaaga…",
     "unavailable": "Hubinta dhawaaqa lama heli karo qalabkan.",
     "micDenied": "Makarafoonku waa u dansan yahay app-kan. Ka shid Dejinta si aad u hubiso akhriskaaga.",
     "openSettings": "Fur Dejinta",
@@ -11206,13 +11494,19 @@
       "notSureNote": "Erayada lagu calaamadeeyay Ma hubo lama go'aamin karin dhinacna — taasi dhib ma aha.",
       "announceListen_one": "{{count}} eray oo mar kale la dhageysto",
       "announceListen_other": "{{count}} eray oo mar kale la dhageysto",
-      "announceDone": "Akhriska waa la hubiyay"
+      "announceDone": "Akhriska waa la hubiyay",
+      "headMostly": "Erayada badankood si dhib leh ayaa loo maqlay",
+      "mostlyHint": "Aayadda mar kale si yar oo tartiib ah u akhri, meel deggan oo taleefanka u dhow. Taabo eray calaamadsan si aad uga maqasho qaariga.",
+      "headPartial": "Waxaad ku joogsatay erayga {{n}} ee {{total}}",
+      "partialHint": "Erayada aadan gaarin waxay ahaanayaan midab khafiif ah. Akhri aayadda oo dhan si iyagana loo hubiyo."
     },
     "noFit": {
       "too-short": "Taasi aad bay u gaabnayd in la raaco. Akhri aayadda oo dhan, kadib taabo Dhammee.",
       "different-passage": "Aayaddan lama raaci karin. Hubi inay tahay aayadda shaashadda ku jirta oo isku day mar kale.",
       "too-many-flags": "Aayaddan si cad looma raaci karin. Isku day mar kale meel ka aamusan, adigoo taleefanka wax yar u dhow.",
-      "no-text": "Aayaddan weli laguma hubin karo dhageystaha la rakibay."
+      "no-text": "Aayaddan weli laguma hubin karo dhageystaha la rakibay.",
+      "no-speech": "Wax akhris ah lama maqal. Hubi in makarafoonku aanu xirnayn ama daboolnayn, kadib aayadda kor u akhri.",
+      "not-heard": "Eray ka mid ah aayaddan lama maqal. Hubi inay tahay aayadda shaashadda ku jirta, kadib kor ugu akhri laga bilaabo eraygeeda koowaad."
     },
     "calibrate": {
       "cta": "Akhri hal aayad si loogu habeeyo codkaaga",
@@ -11263,7 +11557,18 @@
       "calibrationSub": "Iska ilow habeynta codka ee lagu kaydiyay qalabkan.",
       "calibrationResetConfirm": "Ma dib u dejinaysaa habeynta dhawaaqa qalabkan?"
     },
-    "introSkipped": "Aayadda shaashadda ku jirta kor u akhri, kadib taabo Dhammee. Erayada u muuqda kuwo la booday ama aan caddayn waa la calaamadeeyaa si aad mar kale u dhageysato. Wax walba waxay ku jiraan qalabkaaga."
+    "live": {
+      "intro": "Aayadda kor u akhri. Eray kasta waa la hubiyaa marka aad akhrido, hubintuna iskeed ayay u dhammaataa marka aad ku hakato dhammaadka aayadda. Wax walba waxay ku jiraan qalabkaaga.",
+      "introSkipped": "Aayadda kor u akhri. Inta aad akhrinayso, erayada u muuqda kuwo la booday ama aan caddayn ayaa la calaamadiyaa, hubintuna iskeed ayay u dhammaataa marka aad ku hakato dhammaadka aayadda. Wax walba waxay ku jiraan qalabkaaga.",
+      "preparing": "Dhageystaha ayaa la diyaarinayaa…",
+      "listening": "Waa la dhageysanayaa — ku akhri xawaarahaaga",
+      "checking": "Aayadda oo dhan ayaa la hubinayaa…",
+      "autoDone": "Waxaad gaartay dhammaadka — aayadda oo dhan ayaa la hubinayaa…",
+      "progress": "Erayga {{n}} ee {{total}}",
+      "progressA11y": "Erayada ilaa hadda la akhriyay",
+      "lost": "Erayada aayaddan weli lama helin. Hubi inay tahay aayadda shaashadda ku jirta oo ka bilow eraygeeda koowaad.",
+      "doneHint": "Ku hakad dhammaadka aayadda si aad u dhammeyso, ama taabo Dhammee."
+    }
   },
   "settingsWiring": {
     "section": {
@@ -11921,5 +12226,24 @@
     "paste": "Dhaji xiriirka casuumaadda",
     "notNow": "Hadda maaha",
     "notALink": "Taasi ma aha xiriir casuumaad oo Munib Tracker ah."
+  },
+  "autoQaza": {
+    "setting": {
+      "title": "Si toos ah Qaza ugu dar salaadda dhaaftay",
+      "subtitle": "Marka waqtiga salaadda dhammaado oo aan la calaamadin, waxaa lagu calaamadiyaa la dhaafay, lagu daraa tiradaada Qaza, waxaadna helaysaa ogeysiis."
+    },
+    "notice": {
+      "title": "{{prayer}} waxaa lagu daray Qaza",
+      "body": "{{prayer}} lama calaamadin ka hor {{next}}, sidaas darteed waxaa lagu calaamadiyay la dhaafay oo lagu daray tiradaada Qaza. Haddii aad tukatay, ku beddel Raadraaca.",
+      "titleWithWitr": "{{prayer}} iyo Witirka waxaa lagu daray Qaza",
+      "bodyWithWitr": "{{prayer}} iyo Witirka lama calaamadin ka hor {{next}}, sidaas darteed waxaa lagu calaamadiyay la dhaafay oo lagu daray tiradaada Qaza. Haddii aad tukatay, ku beddel Raadraaca."
+    },
+    "rowLabel": "Si toos ah ayaa loogu daray Qaza",
+    "witr": {
+      "title": "Ku dar Witirka",
+      "subtitle": "Sidoo kale ku dar Witirka aan la calaamadin marka Subaxu soo galo. \"Raac madhabkayga\" wuxuu raacaa doorashadaada Qazada Witirka ama madhabkaaga (shidan Xanafiyada). Haddii midna jirin, waa lagu weydiin doonaa.",
+      "askTitle": "Qazada tooska ah ma ku jiraa Witirku?",
+      "askBody": "Witirka lama calaamadin ka hor Subaxa. Madhabkaaga lama dejin, sidaas darteed laguma darin Qaza. Taabo si aad u doorato in Qazada tooska ah ay ku jirto Witirku."
+    }
   }
 }

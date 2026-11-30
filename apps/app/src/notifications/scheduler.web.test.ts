@@ -9,6 +9,7 @@ import { getWebNotificationBlockingReason } from "@/lib/notifications/web-enviro
 import {
   armWebReminderTimer,
   cancelWebReminderTimers,
+  cancelWebSnoozeTimers,
   scheduleWebReminderTimers,
 } from "@/lib/notifications/web-reminder-scheduler";
 import { captureAppException } from "@/lib/sentry";
@@ -31,6 +32,7 @@ import {
 jest.mock("@/lib/notifications/web-reminder-scheduler", () => ({
   armWebReminderTimer: jest.fn(),
   cancelWebReminderTimers: jest.fn(),
+  cancelWebSnoozeTimers: jest.fn(),
   scheduleWebReminderTimers: jest.fn(),
 }));
 jest.mock("@/lib/notifications/web-environment", () => ({
@@ -45,8 +47,16 @@ jest.mock("@/lib/quran-companion/reminder-options", () => ({
   quranRevisionReminderOptions: jest.fn(async () => ({ revisionReminderEnabled: false })),
 }));
 jest.mock("@/lib/sentry", () => ({ captureAppException: jest.fn() }));
+const mockTracker = { prayerStatus: {} as Record<string, string> };
 jest.mock("@/stores/tracker-store", () => ({
-  trackerStore: { getState: () => ({ qazaCounters: [], roza: { remaining: 0, completed: 0 } }) },
+  trackerStore: {
+    getState: () => ({
+      qazaCounters: [],
+      roza: { remaining: 0, completed: 0 },
+      date: "2026-07-03",
+      prayerStatus: mockTracker.prayerStatus,
+    }),
+  },
 }));
 
 const LOCATION: StoredLocation = { ...DEFAULT_LOCATION, source: "device", updatedAt: "2026-07-01" };
@@ -56,6 +66,7 @@ const prefs = (masterEnabled = true) =>
 beforeEach(() => {
   jest.clearAllMocks();
   jest.restoreAllMocks();
+  mockTracker.prayerStatus = {};
 });
 
 describe("permissions", () => {
@@ -79,10 +90,47 @@ describe("permissions", () => {
 });
 
 describe("rescheduleAll", () => {
-  it("cancels timers but keeps snoozes when reminders are off", async () => {
+  // Previously kept snoozes here, so a snoozed Salah still fired after the master
+  // switch was turned off (MOB-Q-18).
+  it("cancels every timer, snoozes included, when reminders are off", async () => {
     await rescheduleAll(prefs(false));
-    expect(cancelWebReminderTimers).toHaveBeenCalledWith({ preserveSnoozes: true });
+    expect(cancelWebReminderTimers).toHaveBeenCalledWith();
     expect(scheduleWebReminderTimers).not.toHaveBeenCalled();
+  });
+
+  describe("which armed snoozes survive a rebuild", () => {
+    type Reminder = buildRemindersModule.BuiltReminder;
+    const snooze = (prayerId?: string, prayerDateKey?: string) =>
+      ({ id: "snooze:x", prayerId, prayerDateKey }) as Reminder;
+
+    async function keepSnooze(over: Record<string, unknown> = {}) {
+      await rescheduleAll({ ...prefs(), ...over } as never, LOCATION);
+      const [keep] = (cancelWebSnoozeTimers as jest.Mock).mock.calls[0];
+      return keep as (reminder: Reminder) => boolean;
+    }
+
+    it("keeps a pending Salah snooze and drops it during an excused period", async () => {
+      expect((await keepSnooze())(snooze("asr", "2026-07-03"))).toBe(true);
+      jest.clearAllMocks();
+      expect((await keepSnooze({ activeExcusedReason: "hayd" }))(snooze("asr", "2026-07-03"))).toBe(
+        false,
+      );
+    });
+
+    it("drops it once that Salah is marked on the tracker's day", async () => {
+      mockTracker.prayerStatus = { asr: "completed" };
+      const keep = await keepSnooze();
+      expect(keep(snooze("asr", "2026-07-03"))).toBe(false);
+      expect(keep(snooze("asr", "2026-07-02"))).toBe(true);
+      expect(keep(snooze())).toBe(true);
+    });
+
+    it("prunes snoozes before re-arming the rebuilt reminders", async () => {
+      await rescheduleAll(prefs(), LOCATION);
+      const pruneOrder = (cancelWebSnoozeTimers as jest.Mock).mock.invocationCallOrder[0];
+      const scheduleOrder = (scheduleWebReminderTimers as jest.Mock).mock.invocationCallOrder[0];
+      expect(pruneOrder).toBeLessThan(scheduleOrder);
+    });
   });
 
   it("arms a timer per built reminder", async () => {
@@ -104,6 +152,13 @@ describe("rescheduleAll", () => {
   it("cancelAll clears every web timer", async () => {
     await cancelAll();
     expect(cancelWebReminderTimers).toHaveBeenCalledWith();
+  });
+
+  it("a rebuild that was loading its inputs when cancelAll ran (data wipe) arms nothing", async () => {
+    const pass = rescheduleAll(prefs(), LOCATION);
+    await cancelAll();
+    await pass;
+    expect(scheduleWebReminderTimers).not.toHaveBeenCalled();
   });
 });
 

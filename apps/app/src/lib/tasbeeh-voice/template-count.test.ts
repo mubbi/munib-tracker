@@ -8,7 +8,13 @@ import {
   withPauses,
 } from "@/test-support/tasbeeh-voice";
 
-import { buildPattern, MAX_LEARNED_TEMPLATES, sampleFeatures, type TaughtPattern } from "./matcher";
+import {
+  buildPattern,
+  MAX_LEARNED_TEMPLATES,
+  matchUtterance,
+  sampleFeatures,
+  type TaughtPattern,
+} from "./matcher";
 import {
   createTeachRecorder,
   createTemplateCounter,
@@ -223,5 +229,97 @@ describe("teach recorder", () => {
     await recorder.finish();
     expect(onTooLong).toHaveBeenCalledTimes(1);
     expect(onSample).not.toHaveBeenCalled();
+  });
+});
+
+describe("template counter — edge cases", () => {
+  it("ignores an empty chunk", () => {
+    const onLevel = jest.fn();
+    const counter = createTemplateCounter({ pattern: pattern(), onHit: jest.fn(), onLevel });
+    counter.feed(new Float32Array(0));
+    expect(counter.audioMs).toBe(0);
+  });
+
+  it("does not learn when learning is turned off", async () => {
+    const onHit = jest.fn();
+    const onPatternLearned = jest.fn();
+    const counter = createTemplateCounter({
+      pattern: pattern(),
+      onHit,
+      onPatternLearned,
+      learn: false,
+    });
+    feedInChunks(counter, withPauses(new Array(3).fill(unevenRepeat())));
+    await counter.finish();
+    expect(onHit).toHaveBeenCalledTimes(3);
+    expect(onPatternLearned).not.toHaveBeenCalled();
+  });
+
+  it("counts a match that is accepted but not confident, without learning it", async () => {
+    const base = pattern();
+    const [match] = matchUtterance(base, withPauses([unevenRepeat()]));
+    expect(match).toBeDefined();
+    // Threshold just above this match's cost: it counts, but is far from "well under".
+    const loose: TaughtPattern = { ...base, threshold: match.cost / 0.85 };
+    const onHit = jest.fn();
+    const onPatternLearned = jest.fn();
+    const counter = createTemplateCounter({ pattern: loose, onHit, onPatternLearned });
+    feedInChunks(counter, withPauses([unevenRepeat()]));
+    await counter.finish();
+    expect(onHit).toHaveBeenCalledTimes(1);
+    expect(onPatternLearned).not.toHaveBeenCalled();
+  });
+
+  it("hears a long unvoiced burst as speech but never counts it", async () => {
+    // A DC offset: loud to the energy VAD, silence to the (mean-removed) features.
+    const dc = new Float32Array(16_000 * 5).fill(0.1);
+    const onHit = jest.fn();
+    const onSpeech = jest.fn();
+    const counter = createTemplateCounter({ pattern: pattern(), onHit, onSpeech });
+    feedInChunks(counter, concatPcm(hush(500), dc, hush(900)));
+    await counter.finish();
+    expect(onSpeech.mock.calls).toEqual([[true], [false]]);
+    expect(onHit).not.toHaveBeenCalled();
+  });
+
+  it("does not flush an open burst on finish after dispose", async () => {
+    const onHit = jest.fn();
+    const counter = createTemplateCounter({ pattern: pattern(), onHit });
+    feedInChunks(counter, concatPcm(hush(500), syntheticPhrase(TAUGHT)));
+    counter.dispose();
+    await counter.finish();
+    expect(onHit).not.toHaveBeenCalled();
+  });
+});
+
+describe("teach recorder — lifecycle", () => {
+  it("reports audio time and ignores audio after dispose", async () => {
+    const onSample = jest.fn();
+    const recorder = createTeachRecorder({ onSample });
+    feedInChunks(recorder, hush(400));
+    expect(recorder.audioMs).toBe(400);
+    recorder.mute(1000);
+    recorder.dispose();
+    feedInChunks(recorder, withPauses([syntheticPhrase(TAUGHT)]));
+    await recorder.finish();
+    expect(recorder.audioMs).toBe(400);
+    expect(onSample).not.toHaveBeenCalled();
+  });
+
+  it("drops an open burst when disposed before finishing", async () => {
+    const onSample = jest.fn();
+    const recorder = createTeachRecorder({ onSample });
+    feedInChunks(recorder, concatPcm(hush(500), syntheticPhrase(TAUGHT)));
+    recorder.dispose();
+    await recorder.finish();
+    expect(onSample).not.toHaveBeenCalled();
+  });
+
+  it("hands over an open burst on finish while live", async () => {
+    const onSample = jest.fn();
+    const recorder = createTeachRecorder({ onSample });
+    feedInChunks(recorder, concatPcm(hush(500), syntheticPhrase(TAUGHT)));
+    await recorder.finish();
+    expect(onSample).toHaveBeenCalledTimes(1);
   });
 });

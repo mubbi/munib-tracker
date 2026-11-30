@@ -2,7 +2,7 @@ import type { AppLocale } from "@munib-tracker/shared/types";
 import { getLocalDateString } from "@munib-tracker/shared/utils";
 import { useRouter } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { FastStatusSheet } from "@/components/fast-status-sheet";
@@ -26,8 +26,9 @@ import { Stagger } from "@/components/ui/stagger";
 import { TvUndoButton } from "@/components/ui/tv-undo-button";
 import { BorderWidth, Radius, Spacing, withAlpha } from "@/constants/theme";
 import { TvLayout } from "@/constants/tv-layout";
-import { useHijriAdjustment } from "@/hooks/use-hijri-adjustment";
+import { useHijriRead } from "@/hooks/use-hijri-adjustment";
 import { useMadhhabPrompt } from "@/hooks/use-madhhab-prompt";
+import { useNow } from "@/hooks/use-now";
 import { useScreenFocus } from "@/hooks/use-screen-focus";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { useUndoToast } from "@/hooks/use-undo-toast";
@@ -38,7 +39,7 @@ import { tTv } from "@/lib/i18n/t-tv";
 import { localeToBcp47 } from "@/lib/locale-bcp47";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
-import { formatDuration, formatPrayerTime } from "@/lib/prayer-times";
+import { formatDuration, formatMarkedPrayerTime } from "@/lib/prayer-times";
 import { TASBEEH_ICON } from "@/lib/quick-actions";
 import { getRamadanInfo, RAMADAN_MONTH } from "@/lib/ramadan";
 import { routeMetadata } from "@/lib/seo/route-metadata";
@@ -66,15 +67,6 @@ const WIDE_GRID_COLUMNS = 10;
 /** Window width at/above which the fasting log sits beside a times/summary aside. */
 const WIDE_BREAKPOINT = 1024;
 
-function useMinuteClock(): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(id);
-  }, []);
-  return now;
-}
-
 function formatCount(value: number, locale?: string): string {
   return new Intl.NumberFormat(locale).format(value);
 }
@@ -101,14 +93,16 @@ export default function RamadanScreen() {
   const { scrollRef, register, onScroll, isFocused } = useScreenFocus();
   const location = useLocation();
   const prefs = usePreferences();
-  const now = useMinuteClock();
+  // Minute-aligned so "Iftar in N min" flips on the minute; on web the first
+  // paint uses the SSG anchor so the static export hydrates without a mismatch.
+  const now = useNow(60_000);
   useEnsureFastingLoaded();
   const days = useFastingDays();
   const fastingReady = useFastingReady();
   const fastingLoadError = useFastingLoadError();
   const { setStatus } = useFastingActions();
   const undoToast = useUndoToast();
-  const today = getLocalDateString();
+  const today = getLocalDateString(now);
   const todayStatus = useFastStatus(today);
 
   /** Logs (or clears) one day and offers Undo; the feedback is a toast + haptic, never silent. */
@@ -128,26 +122,31 @@ export default function RamadanScreen() {
   const { width } = useWindowDimensions();
   const wide = !tv && width >= WIDE_BREAKPOINT;
 
-  // D14: a Hijri correction moves Ramadan's days — recompute when it changes.
-  const hijriAdjustment = useHijriAdjustment();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: hijriAdjustment changes hijri.ts output.
-  const info = useMemo(() => getRamadanInfo(location, now), [location, now, hijriAdjustment]);
+  // D14: a Hijri correction moves Ramadan's days — the reader re-keys when it changes.
+  const readHijri = useHijriRead();
+  const info = useMemo(
+    () => readHijri(() => getRamadanInfo(location, now)),
+    [readHijri, location, now],
+  );
   const locale = prefs.locale as AppLocale;
   const success = tokens.status.success;
   const danger = tokens.status.danger;
   const infoTone = tokens.status.info;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: hijriAdjustment changes hijri.ts output.
   const ramadanDays = useMemo(
     () =>
-      Array.from({ length: info.fastingLogTotalDays }, (_, i) => {
-        const day = i + 1;
-        return {
-          day,
-          date: getLocalDateString(hijriToGregorian(info.fastingLogHijriYear, RAMADAN_MONTH, day)),
-        };
-      }),
-    [info.fastingLogTotalDays, info.fastingLogHijriYear, hijriAdjustment],
+      readHijri(() =>
+        Array.from({ length: info.fastingLogTotalDays }, (_, i) => {
+          const day = i + 1;
+          return {
+            day,
+            date: getLocalDateString(
+              hijriToGregorian(info.fastingLogHijriYear, RAMADAN_MONTH, day),
+            ),
+          };
+        }),
+      ),
+    [readHijri, info.fastingLogTotalDays, info.fastingLogHijriYear],
   );
 
   const ramadanDayDates = useMemo(() => ramadanDays.map((d) => d.date), [ramadanDays]);
@@ -188,6 +187,9 @@ export default function RamadanScreen() {
   const showLaylatCard = info.isRamadan && (info.day >= 21 || isFocused("ramadan-laylatQadr"));
 
   const countdown = useMemo(() => {
+    // No Fajr or Maghrib here today (polar day / night): no countdown at all,
+    // rather than a false "fast complete" (the time boxes show "—").
+    if (!info.suhoorEnds || !info.iftar) return null;
     const suhoorMs = info.suhoorEnds.getTime();
     const iftarMs = info.iftar.getTime();
     const nowMs = now.getTime();
@@ -276,33 +278,35 @@ export default function RamadanScreen() {
           title={t("ramadan.timesTitle")}
           icon={{ ios: "moon.stars.fill", android: "nightlight", web: "nightlight" }}
         />
-        <View
-          style={[
-            styles.countdownBanner,
-            {
-              backgroundColor:
-                countdown.tone === "iftar"
-                  ? tokens.status.warning.soft
-                  : countdown.tone === "suhoor"
-                    ? tokens.accentSoft
-                    : success.soft,
-            },
-          ]}
-        >
-          <ThemedText
-            type="smallBold"
-            style={{
-              color:
-                countdown.tone === "iftar"
-                  ? tokens.status.warning.color
-                  : countdown.tone === "suhoor"
-                    ? colors.accent
-                    : success.color,
-            }}
+        {countdown ? (
+          <View
+            style={[
+              styles.countdownBanner,
+              {
+                backgroundColor:
+                  countdown.tone === "iftar"
+                    ? tokens.status.warning.soft
+                    : countdown.tone === "suhoor"
+                      ? tokens.accentSoft
+                      : success.soft,
+              },
+            ]}
           >
-            {countdown.label}
-          </ThemedText>
-        </View>
+            <ThemedText
+              type="smallBold"
+              style={{
+                color:
+                  countdown.tone === "iftar"
+                    ? tokens.status.warning.color
+                    : countdown.tone === "suhoor"
+                      ? colors.accent
+                      : success.color,
+              }}
+            >
+              {countdown.label}
+            </ThemedText>
+          </View>
+        ) : null}
         <View style={styles.times}>
           <View
             style={[
@@ -324,7 +328,12 @@ export default function RamadanScreen() {
               {t("ramadan.suhoor")}
             </ThemedText>
             <ThemedText type="header" style={{ color: tokens.accentOnSoft }}>
-              {formatPrayerTime(info.suhoorEnds, prefs.timeFormat, location.timeZone)}
+              {formatMarkedPrayerTime(
+                info.suhoorEnds,
+                prefs.timeFormat,
+                location.timeZone,
+                info.suhoorEstimated,
+              )}
             </ThemedText>
           </View>
           <View
@@ -347,13 +356,19 @@ export default function RamadanScreen() {
               {t("ramadan.iftar")}
             </ThemedText>
             <ThemedText type="header" style={{ color: tokens.status.warning.onSoft }}>
-              {formatPrayerTime(info.iftar, prefs.timeFormat, location.timeZone)}
+              {formatMarkedPrayerTime(
+                info.iftar,
+                prefs.timeFormat,
+                location.timeZone,
+                info.iftarEstimated,
+              )}
             </ThemedText>
           </View>
         </View>
         <ThemedText type="caption" themeColor="mutedForeground" style={styles.hint}>
           {t("ramadan.timesHint")}
         </ThemedText>
+        <PolarTimesNote />
       </Card>
     </FocusHighlight>
   );

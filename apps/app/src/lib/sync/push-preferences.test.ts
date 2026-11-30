@@ -68,6 +68,19 @@ describe("pushPreferencesNow", () => {
     expect(await pushPreferencesNow(prefs)).toBe(false);
     expect(pushSpy).not.toHaveBeenCalled();
   });
+
+  it("never pushes another account's preferences (D47 device handoff)", async () => {
+    // The device's data still belongs to a1 (the handoff wipe hasn't run yet).
+    await AsyncStorage.setItem(
+      "munib.localDataOwner",
+      JSON.stringify({ v: 1, userId: "a1", kind: "user" }),
+    );
+    jest.spyOn(SessionStore, "get").mockResolvedValue(buildStoredSession({ userId: "b1" }));
+    const pushSpy = jest.spyOn(Endpoints, "syncPush");
+
+    expect(await pushPreferencesNow(prefs)).toBe(false);
+    expect(pushSpy).not.toHaveBeenCalled();
+  });
 });
 
 describe("schedulePreferencesCloudSync", () => {

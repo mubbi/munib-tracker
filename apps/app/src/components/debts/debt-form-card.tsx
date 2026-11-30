@@ -1,6 +1,5 @@
 import type { DebtDirection } from "@munib-tracker/shared/types";
 import { DEBT_DIRECTIONS } from "@munib-tracker/shared/types";
-import { getLocalDateString } from "@munib-tracker/shared/utils";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -17,6 +16,7 @@ import { Card } from "@/components/ui/card";
 import { NumberField } from "@/components/ui/number-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Spacing } from "@/constants/theme";
+import { useToday } from "@/hooks/use-today";
 import type { DebtFormState } from "@/lib/debts/debt-form";
 import { isLoan } from "@/lib/debts/debts";
 import { dueDayPresets, normalizeDayInput } from "@/lib/records/day";
@@ -39,6 +39,7 @@ export function DebtFormCard({
 }) {
   const { t } = useTranslation();
   const numberFormat = useMoneyNumberFormat();
+  const today = useToday();
   const directionOptions = useMemo(
     () => DEBT_DIRECTIONS.map((d) => ({ id: d, label: t(`debts.direction.${d}`) })),
     [t],
@@ -92,7 +93,7 @@ export function DebtFormCard({
           value={form.dueOn}
           onChangeText={(v) => onChange("dueOn", v)}
           hint={t("debts.form.dueHint")}
-          presets={dueDayPresets(normalizeDayInput(form.createdOn) ?? getLocalDateString())}
+          presets={dueDayPresets(normalizeDayInput(form.createdOn) ?? today)}
         />
         <LabeledInput
           label={t("debts.form.witnesses")}

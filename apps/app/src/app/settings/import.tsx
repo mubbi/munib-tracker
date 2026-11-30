@@ -105,7 +105,7 @@ export default function ImportScreen() {
         });
         // Optional: reflect imported misses in the make-up (qaza) counters.
         if (alsoQaza && row.status === "missed") {
-          await QazaRepository.incrementRemaining(row.prayerId, 1);
+          await QazaRepository.incrementRemaining(row.prayerId, 1, { date: row.date });
         }
       }
       await trackerStore.getState().load();

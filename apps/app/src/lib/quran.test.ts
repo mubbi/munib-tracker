@@ -86,6 +86,12 @@ describe("mushaf pages", () => {
     expect(ayahs.every((a) => a.page === 2)).toBe(true);
   });
 
+  it("skips the start surah's earlier ayahs when a page opens mid-surah", () => {
+    const ayahs = getAyahsOnPage(3);
+    expect(`${ayahs[0].surah}:${ayahs[0].ayah}`).toBe("2:6");
+    expect(ayahs.every((a) => a.page === 3)).toBe(true);
+  });
+
   it("reads the final page through the end of the Qur'an", () => {
     const ayahs = getAyahsOnPage(604);
     expect(ayahs.at(-1)).toMatchObject({ surah: 114, ayah: 6 });
@@ -154,6 +160,11 @@ describe("parseVerseRange", () => {
     ],
   ])("parses %p", (range, expected) => {
     expect(parseVerseRange(range)).toEqual(expected);
+  });
+
+  it("keeps one ayah for an intermediate surah without metadata", () => {
+    const refs = parseVerseRange("114:6-116:1");
+    expect(refs.map((r) => `${r.surah}:${r.ayah}`)).toEqual(["114:6", "115:1", "116:1"]);
   });
 
   it("spans whole surahs between the endpoints", () => {

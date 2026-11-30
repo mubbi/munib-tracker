@@ -26,7 +26,7 @@ type State = { failedKey: string | null | undefined; failed: boolean };
  * app keeps working.
  */
 export class MiniPlayerErrorBoundary extends Component<Props, State> {
-  state: State = { failedKey: undefined, failed: false };
+  override state: State = { failedKey: undefined, failed: false };
 
   static getDerivedStateFromError(): Partial<State> {
     return { failed: true };
@@ -40,7 +40,7 @@ export class MiniPlayerErrorBoundary extends Component<Props, State> {
     return null;
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo): void {
+  override componentDidCatch(error: Error, info: ErrorInfo): void {
     this.setState({ failedKey: this.props.resetKey ?? null });
     recordReviewErrorMarker("session");
     captureAppException(error, {
@@ -57,7 +57,7 @@ export class MiniPlayerErrorBoundary extends Component<Props, State> {
     }
   }
 
-  render(): ReactNode {
+  override render(): ReactNode {
     return this.state.failed ? null : this.props.children;
   }
 }

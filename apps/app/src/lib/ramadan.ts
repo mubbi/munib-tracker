@@ -1,5 +1,6 @@
 import { gregorianToHijri, type HijriDate, hijriMonthLength } from "./hijri";
 import { computeLocationPrayerTimes, type StoredLocation } from "./location";
+import { estimatedSlotsOf, isValidPrayerTime } from "./prayer-times";
 import { prayerDayAnchor } from "./time";
 
 /** Ramadan is the 9th month of the Hijri calendar. */
@@ -16,10 +17,17 @@ export interface RamadanInfo {
   fastingLogHijriYear: number;
   /** Length of that Ramadan (29 or 30 days). */
   fastingLogTotalDays: number;
-  /** Suhoor ends at Fajr. */
-  suhoorEnds: Date;
-  /** Iftar begins at Maghrib. */
-  iftar: Date;
+  /**
+   * Suhoor ends at Fajr; `null` when Fajr does not occur at this place and date
+   * (e.g. the midnight sun) — shown as unavailable, never as a substitute time.
+   */
+  suhoorEnds: Date | null;
+  /** Iftar begins at Maghrib; `null` when Maghrib does not occur (see `suhoorEnds`). */
+  iftar: Date | null;
+  /** True when `suhoorEnds` is a polar-region estimate (the user's polar method). */
+  suhoorEstimated: boolean;
+  /** True when `iftar` is a polar-region estimate. */
+  iftarEstimated: boolean;
 }
 
 /**
@@ -52,7 +60,9 @@ export function getRamadanInfo(location: StoredLocation, now: Date = new Date())
     hijriYear: hijri.year,
     fastingLogHijriYear,
     fastingLogTotalDays: hijriMonthLength(fastingLogHijriYear, RAMADAN_MONTH),
-    suhoorEnds: times.fajr,
-    iftar: times.maghrib,
+    suhoorEnds: isValidPrayerTime(times.fajr) ? times.fajr : null,
+    iftar: isValidPrayerTime(times.maghrib) ? times.maghrib : null,
+    suhoorEstimated: isValidPrayerTime(times.fajr) && estimatedSlotsOf(times).has("fajr"),
+    iftarEstimated: isValidPrayerTime(times.maghrib) && estimatedSlotsOf(times).has("maghrib"),
   };
 }

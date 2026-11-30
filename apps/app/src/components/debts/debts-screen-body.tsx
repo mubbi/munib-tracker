@@ -1,5 +1,4 @@
 import type { DebtDirection } from "@munib-tracker/shared/types";
-import { getLocalDateString } from "@munib-tracker/shared/utils";
 import { type Href, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,11 +17,11 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SkeletonPlaceholder } from "@/components/ui/skeleton";
 import { Spacing } from "@/constants/theme";
 import { useRecordFormat } from "@/hooks/use-record-format";
+import { useToday } from "@/hooks/use-today";
 import { DEBT_TABS, type DebtTab, debtsForTab, outstandingByCurrency } from "@/lib/debts/debts";
 import { useDebts } from "@/lib/debts/debts-store";
 import { useDebtsStatementExport } from "@/lib/debts/use-debts-export";
 import { useObligationsSummary } from "@/lib/debts/use-obligations";
-
 import { DebtRow } from "./debt-row";
 import { ObligationsCard } from "./obligations-card";
 
@@ -55,7 +54,7 @@ export function DebtsScreenBody({
   const { debts, vows, status, error } = useDebts();
   const obligations = useObligationsSummary(vows);
   const [tab, setTab] = useState<DebtTab>("i_owe");
-  const today = getLocalDateString();
+  const today = useToday();
 
   const rows = useMemo(() => debtsForTab(debts, tab), [debts, tab]);
   const tabOptions = useMemo(

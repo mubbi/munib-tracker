@@ -47,7 +47,7 @@ export function segmentPolygons(width: number, height: number): string[] {
   const t = Math.max(1, width * 0.16); // bar thickness
   const g = t * 0.18; // gap between bars
   const half = height / 2;
-  const h = (x1: number, y: number, x2: number) => [
+  const h = (x1: number, y: number, x2: number): [number, number][] => [
     [x1 + g, y],
     [x1 + g + t / 2, y - t / 2],
     [x2 - g - t / 2, y - t / 2],
@@ -55,7 +55,7 @@ export function segmentPolygons(width: number, height: number): string[] {
     [x2 - g - t / 2, y + t / 2],
     [x1 + g + t / 2, y + t / 2],
   ];
-  const v = (x: number, y1: number, y2: number) => [
+  const v = (x: number, y1: number, y2: number): [number, number][] => [
     [x, y1 + g],
     [x + t / 2, y1 + g + t / 2],
     [x + t / 2, y2 - g - t / 2],

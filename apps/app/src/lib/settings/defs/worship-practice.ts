@@ -19,6 +19,7 @@ import {
 } from "@munib-tracker/shared/utils";
 import type { TFunction } from "i18next";
 
+import { AUTO_QAZA_WITR_SETTING_ID, resetAutoQazaWatermark } from "@/lib/auto-qaza/run";
 import { setWitrQazaPreference, startRawatib, updateRawatibPreferences } from "@/lib/rawatib";
 import { isPilgrimThisSeason, pilgrimPrefsPatch } from "@/lib/voluntary-fasting/pilgrim";
 import {
@@ -49,6 +50,7 @@ import { notificationToggle, onOff, setNotificationPrefs, updatePrefs } from "./
 const FastingKindsEditor = editor("FastingKindsEditor");
 const FastingIntentTimeEditor = editor("FastingIntentTimeEditor");
 
+const QAZA = "settingsPanel.section.qaza";
 const RAWATIB = "settingsIntegration.section.rawatib";
 const FASTING = "settingsIntegration.section.fasting";
 const REMINDERS_FASTING = "settingsIntegration.section.remindersFasting";
@@ -159,6 +161,65 @@ export const RAWATIB_FIQH_SETTINGS: AnySettingDef[] = [
     fields: ["prefs.witrQaza"],
   }),
 ];
+
+// ── Qaza ───────────────────────────────────────────────────────────────────
+
+/** Fiqh & madhhab › Qaza: auto-add an unmarked fard to Qaza once its time ends. */
+export const QAZA_FIQH_SETTINGS: AnySettingDef[] = [
+  defineSetting<boolean>({
+    id: "fiqh.qaza.autoAddMissed",
+    group: "fiqh",
+    section: QAZA,
+    titleKey: "autoQaza.setting.title",
+    subtitleKey: "autoQaza.setting.subtitle",
+    icon: { ios: "clock.arrow.circlepath", android: "history", web: "history" },
+    scope: "account",
+    control: { kind: "toggle" },
+    read: (s) => s.prefs.autoQazaMissed === true,
+    write: async (v) => {
+      // Judge only Salah whose time ends from now on — never back-fill past days.
+      await resetAutoQazaWatermark(v ? new Date() : null);
+      await updatePrefs({ autoQazaMissed: v });
+    },
+    defaultValue: false,
+    summary: onOff,
+    sideEffects: ["reschedule-reminders"],
+    shortcuts: ["/qaza", "/(tabs)/tracker"],
+    fields: ["prefs.autoQazaMissed"],
+  }),
+  defineSetting<AutoQazaWitrChoice>({
+    id: AUTO_QAZA_WITR_SETTING_ID,
+    group: "fiqh",
+    section: QAZA,
+    titleKey: "autoQaza.witr.title",
+    subtitleKey: "autoQaza.witr.subtitle",
+    scope: "account",
+    control: {
+      kind: "choice",
+      presentation: "segmented",
+      options: [
+        { value: "school", labelKey: "settingsStep4.fiqh.followMine" },
+        { value: "on", labelKey: "common.on" },
+        { value: "off", labelKey: "common.off" },
+      ],
+    },
+    read: (s) =>
+      typeof s.prefs.autoQazaWitr === "boolean" ? (s.prefs.autoQazaWitr ? "on" : "off") : "school",
+    write: (v) => updatePrefs({ autoQazaWitr: v === "school" ? undefined : v === "on" }),
+    defaultValue: "school",
+    enabledWhen: (s) => s.prefs.autoQazaMissed === true,
+    summary: (v, t) =>
+      v === "school"
+        ? t("settingsStep4.fiqh.followMine")
+        : t(v === "on" ? "common.on" : "common.off"),
+    sideEffects: ["reschedule-reminders"],
+    shortcuts: ["/(tabs)/tracker"],
+    fields: ["prefs.autoQazaWitr"],
+  }),
+];
+
+/** "Follow my madhhab" (the Witr qaza choice, else the school default) or explicit. */
+export type AutoQazaWitrChoice = "school" | "on" | "off";
 
 // ── Voluntary fasting ──────────────────────────────────────────────────────
 

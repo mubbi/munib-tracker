@@ -1,4 +1,5 @@
 import { type Href, useRouter } from "expo-router";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { JannahCallout, JannahDisclaimer } from "@/components/jannah/primitives";
@@ -17,6 +18,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { ensureAqeedahContent, getAqeedahGlossary, isAqeedahContentReady } from "@/lib/aqeedah";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -27,11 +29,14 @@ export default function AqeedahGlossaryScreen() {
   const { maxContentWidth } = useLearnWideLayout();
   const { t } = useTranslation();
   const {
+    version: contentVersion,
     ready: contentReady,
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureAqeedahContent, isAqeedahContentReady);
-  const terms = getAqeedahGlossary();
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const terms = useMemo(() => read(getAqeedahGlossary), [read]);
   const { query, setQuery, visible, filtering } = useGlossaryFilter(terms);
 
   return (

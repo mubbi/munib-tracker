@@ -81,7 +81,8 @@ export function nextStepIndex(
 ): number {
   for (let offset = 1; offset <= steps.length; offset += 1) {
     const index = (fromIndex + offset) % steps.length;
-    if ((counts[index] ?? 0) < steps[index].target) return index;
+    const step = steps[index];
+    if (step !== undefined && (counts[index] ?? 0) < step.target) return index;
   }
   return -1;
 }

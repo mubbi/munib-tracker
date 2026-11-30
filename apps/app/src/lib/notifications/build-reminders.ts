@@ -7,6 +7,10 @@ import { buildFamilyTiesReminders } from "@/lib/family-ties/reminders";
 import type { StoredLocation } from "@/lib/location";
 import { buildMuhasabahReminders, type MuhasabahReminderInput } from "@/lib/muhasabah/reminders";
 import {
+  type AutoQazaReminderInput,
+  pushAutoQazaReminders,
+} from "@/lib/notifications/auto-qaza-reminders";
+import {
   pushAcceptanceHourReminders,
   pushFridayReminder,
   pushQuranRevisionReminders,
@@ -209,7 +213,8 @@ export type BuildRemindersOptions = {
   CoachReminderInput &
   DhulHijjahReminderInput &
   RawatibReminderInput &
-  IqamahReminderInput;
+  IqamahReminderInput &
+  AutoQazaReminderInput;
 
 export function buildReminders(
   prefs: UserPreferences,
@@ -316,6 +321,8 @@ export function buildReminders(
   pushSunnahHabitsReminders(reminders, prefs, location, now, options);
   // NF-3.14 weekly coach — one generic "reflection is ready" note on the coach day (§11 tier 5).
   pushCoachReminders(reminders, prefs, location, now, options);
+  // Auto-qaza — opt-in "added to Qaza" notice when an unmarked fard's time ends (§11 tier 1).
+  pushAutoQazaReminders(reminders, prefs, location, now, SCHEDULE_DAYS_AHEAD, options);
   // NF-3.1 rawatib — opt-in one-off nudge after a marked fard (§11 tier 5).
   pushRawatibNudgeReminders(reminders, prefs, now, options);
   // NF-3.11 iqamah "leave now" for the home masjid — opt-in, only with iqamah times (§11 tier 2).
@@ -356,8 +363,13 @@ export function buildReminders(
     priority: { debts: PRIORITY.debtsDue, wasiyyahReview: PRIORITY.wasiyyahReview },
   });
 
-  // Drop reminders whose fire time has already passed (DATE only; daily uses next slot).
-  const upcoming = reminders.filter((reminder) => !isPastFireTime(reminder.fireAt, now));
+  // Drop reminders whose fire time has already passed (DATE only; daily uses next slot),
+  // and any built from a time that does not occur (Invalid Date — e.g. Isha under
+  // the midnight sun): `isPastFireTime(NaN)` is false, so they'd otherwise be armed.
+  const upcoming = reminders.filter(
+    (reminder) =>
+      Number.isFinite(reminder.fireAt.getTime()) && !isPastFireTime(reminder.fireAt, now),
+  );
   // Two alerts for the same Salah in the same minute read as a duplicate — keep one.
   return trimRemindersToBudget(dedupeCollidingReminders(upcoming));
 }

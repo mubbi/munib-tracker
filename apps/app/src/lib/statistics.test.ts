@@ -2,17 +2,23 @@ import type { PrayerId, PrayerLog, PrayerStatus } from "@munib-tracker/shared/ty
 
 import {
   averageLevel,
+  buildStatisticsInsights,
+  countSunnahAndJama,
   dailyPoints,
   indexPrayerDays,
+  localizedWeekdayName,
   monthlyPoints,
+  PERFECT_RUN_INSIGHT_MIN_DAYS,
   periodRange,
   projectQazaFinish,
+  type SalahRow,
   salahBreakdown,
   salahExtremes,
   strongestWeekday,
   summarizePeriod,
   summarizeQuranReading,
   sumQazaMadeUp,
+  WEAKEST_INSIGHT_MAX_RATE,
 } from "./statistics";
 
 const FARD: PrayerId[] = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
@@ -292,5 +298,219 @@ describe("rawatib keep fard rates rawatib-free (NF-3.1)", () => {
       ["fajr_before", 1, 2],
       ["dhuhr_after", 1, 2],
     ]);
+  });
+});
+
+describe("countSunnahAndJama", () => {
+  const range = { from: "2026-03-01", to: "2026-03-07" };
+
+  it("counts completed voluntary salah per prayer and other jama'ah salah", () => {
+    const result = countSunnahAndJama(
+      [
+        log("2026-03-01", "tahajjud", "completed"),
+        log("2026-03-02", "tahajjud", "completed"),
+        log("2026-03-02", "duha", "completed"),
+        log("2026-03-02", "fajr", "completed", { isJama: true }),
+        log("2026-03-03", "isha", "completed", { isJama: true }),
+        // A sunnah prayed in jama'ah counts as sunnah only.
+        log("2026-03-03", "ishraq", "completed", { isJama: true }),
+      ],
+      range,
+    );
+    expect(Object.fromEntries(result.counts)).toEqual({ tahajjud: 2, duha: 1, ishraq: 1 });
+    expect(result.jama).toBe(2);
+  });
+
+  it("skips logs outside the range and anything not completed", () => {
+    const result = countSunnahAndJama(
+      [
+        log("2026-02-28", "tahajjud", "completed"),
+        log("2026-03-08", "fajr", "completed", { isJama: true }),
+        log("2026-03-04", "duha", "delayed"),
+        log("2026-03-04", "dhuhr", "missed", { isJama: true }),
+        log("2026-03-07", "asr", "completed"),
+      ],
+      range,
+    );
+    expect(result.counts.size).toBe(0);
+    expect(result.jama).toBe(0);
+  });
+});
+
+describe("buildStatisticsInsights", () => {
+  const row = (prayerId: PrayerId, onTimeRate: number | null): SalahRow => ({
+    prayerId,
+    completed: 0,
+    delayed: 0,
+    qaza: 0,
+    missed: 0,
+    days: 7,
+    onTimeRate,
+  });
+  const quiet = { bestPerfectRun: 0, excusedDays: 0 };
+
+  it("returns no insights for an uneventful period", () => {
+    expect(
+      buildStatisticsInsights({
+        extremes: { strongest: null, weakest: null },
+        bestWeekday: null,
+        periodSummary: quiet,
+      }),
+    ).toEqual([]);
+  });
+
+  it("lists every insight in display order with rounded percentages", () => {
+    expect(
+      buildStatisticsInsights({
+        extremes: { strongest: row("fajr", 0.956), weakest: row("isha", 0.424) },
+        bestWeekday: 5,
+        periodSummary: { bestPerfectRun: 3, excusedDays: 2 },
+      }),
+    ).toEqual([
+      { key: "strongest", tone: "success", prayerId: "fajr", percent: 96 },
+      { key: "weakest", tone: "warning", prayerId: "isha", percent: 42 },
+      { key: "weekday", tone: "info", weekday: 5 },
+      { key: "run", tone: "warning", days: 3 },
+      { key: "excused", tone: "info", days: 2 },
+    ]);
+  });
+
+  it.each([
+    [WEAKEST_INSIGHT_MAX_RATE - 0.01, true],
+    [WEAKEST_INSIGHT_MAX_RATE, false],
+    [0.95, false],
+  ])("calls out the weakest fard at a %s on-time rate: %s", (rate, shown) => {
+    const keys = buildStatisticsInsights({
+      extremes: { strongest: row("fajr", 1), weakest: row("asr", rate) },
+      bestWeekday: null,
+      periodSummary: quiet,
+    }).map((insight) => insight.key);
+    expect(keys.includes("weakest")).toBe(shown);
+  });
+
+  it.each([
+    [PERFECT_RUN_INSIGHT_MIN_DAYS - 1, false],
+    [PERFECT_RUN_INSIGHT_MIN_DAYS, true],
+  ])("calls out a perfect run of %s days: %s", (days, shown) => {
+    const keys = buildStatisticsInsights({
+      extremes: { strongest: null, weakest: null },
+      bestWeekday: null,
+      periodSummary: { bestPerfectRun: days, excusedDays: 0 },
+    }).map((insight) => insight.key);
+    expect(keys).toEqual(shown ? ["run"] : []);
+  });
+});
+
+describe("localizedWeekdayName", () => {
+  it.each([
+    [0, "Sunday"],
+    [3, "Wednesday"],
+    [6, "Saturday"],
+  ])("names weekday %s", (weekday, name) => {
+    expect(localizedWeekdayName(weekday, "en")).toBe(name);
+  });
+});
+
+describe("statistics edge branches", () => {
+  function point(date: string, overrides: Partial<ReturnType<typeof dailyPoints>[number]> = {}) {
+    return {
+      date,
+      level: 0,
+      excused: false,
+      beforeStart: false,
+      isToday: false,
+      hasLogs: true,
+      ...overrides,
+    };
+  }
+
+  it("tracks nafl-only days without counting them as fard activity", () => {
+    const index = indexPrayerDays([log("2026-03-01", "tahajjud", "completed")]);
+    const day1 = index.days.get("2026-03-01");
+    expect(day1?.tracked).toBe(true);
+    expect(day1?.completed).toBe(0);
+    expect(index.firstDate).toBe("2026-03-01");
+    const summary = summarizePeriod(index, [point("2026-03-01")]);
+    expect(summary.activeDays).toBe(0);
+    expect(summary.unlogged).toBe(FARD.length);
+  });
+
+  it("tallies qaza, missed and pending statuses per salah", () => {
+    const index = indexPrayerDays([
+      log("2026-03-01", "fajr", "qaza"),
+      log("2026-03-02", "fajr", "missed"),
+      log("2026-03-03", "fajr", "pending"),
+    ]);
+    const [row] = salahBreakdown(
+      index,
+      [point("2026-03-01"), point("2026-03-02"), point("2026-03-03")],
+      ["fajr"],
+    );
+    expect(row).toMatchObject({ completed: 0, delayed: 0, qaza: 1, missed: 1, days: 3 });
+    expect(row?.onTimeRate).toBe(0);
+  });
+
+  it("treats missing qaza counts and plan targets as zero", () => {
+    expect(
+      sumQazaMadeUp(
+        { "2026-03-01": { date: "2026-03-01", completed: { fajr: 2, isha: undefined } } } as never,
+        "2026-03-01",
+        "2026-03-01",
+      ),
+    ).toBe(2);
+    expect(
+      projectQazaFinish(10, {}, { targets: { fajr: 2, isha: undefined } }, "2026-03-01"),
+    ).toEqual({ perDay: 2, basis: "plan", days: 5, finishDate: "2026-03-06" });
+  });
+  it("leaves rates empty with no countable days and skips the open day's unlogged fard", async () => {
+    const { rawatibBreakdown } = await import("./statistics");
+    const index = indexPrayerDays([log("2026-03-02", "fajr", "completed")]);
+    const today = point("2026-03-02", { isToday: true, hasLogs: true });
+    expect(summarizePeriod(index, [today])).toMatchObject({ countedDays: 1, unlogged: 0 });
+
+    const [fard] = salahBreakdown(index, [point("2026-03-01", { excused: true })], ["fajr"]);
+    expect(fard?.onTimeRate).toBeNull();
+    const [sunnah] = rawatibBreakdown(
+      index,
+      [
+        {
+          date: "2026-03-01",
+          done: 0,
+          total: 1,
+          complete: false,
+          excused: true,
+          beforeStart: false,
+          isToday: false,
+        },
+      ],
+      ["fajr_before"],
+    );
+    expect(sunnah).toMatchObject({ days: 0, onTimeRate: null });
+  });
+
+  it("has no extremes with fewer than two rated fard", () => {
+    const row: SalahRow = {
+      prayerId: "fajr",
+      completed: 1,
+      delayed: 0,
+      qaza: 0,
+      missed: 0,
+      days: 1,
+      onTimeRate: 1,
+    };
+    expect(salahExtremes([row])).toEqual({ strongest: null, weakest: null });
+  });
+
+  it("ignores uncountable days when picking the strongest weekday", () => {
+    // 2026-03-01 and 2026-03-08 are Sundays; 2026-03-02 / 09 Mondays.
+    const points = [
+      point("2026-03-01", { level: 1 }),
+      point("2026-03-08", { level: 1 }),
+      point("2026-03-02", { level: 0.2 }),
+      point("2026-03-09", { level: 0.2 }),
+      point("2026-03-03", { level: 1, beforeStart: true }),
+      point("2026-03-10", { level: 1, excused: true }),
+    ];
+    expect(strongestWeekday(points)).toBe(0);
   });
 });

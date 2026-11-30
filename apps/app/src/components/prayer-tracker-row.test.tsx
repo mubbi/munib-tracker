@@ -10,6 +10,22 @@ jest.mock("@/lib/haptics", () => require("@/test-support/mocks/haptics").haptics
 
 type Props = Parameters<typeof PrayerTrackerRow>[0];
 
+describe("auto-qaza hint", () => {
+  it("shows on a missed row that auto-qaza added, and joins the row label", async () => {
+    await renderRow({ prayerId: "asr", status: "missed", autoQaza: true });
+    expect(screen.getByText("Added to Qaza automatically")).toBeTruthy();
+    expect(screen.getByTestId("prayer-auto-qaza-asr")).toBeTruthy();
+  });
+
+  it.each([
+    ["once the user changes the status", "completed" as const, true],
+    ["for a manual missed mark", "missed" as const, false],
+  ])("is hidden %s", async (_label, status, autoQaza) => {
+    await renderRow({ prayerId: "asr", status, autoQaza });
+    expect(screen.queryByText("Added to Qaza automatically")).toBeNull();
+  });
+});
+
 const renderRow = async (props: Partial<Props> = {}) => {
   const onPress = jest.fn();
   await renderWithTheme(

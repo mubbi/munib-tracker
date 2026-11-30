@@ -98,7 +98,7 @@ function latinSegmentations(token: string): string[][] {
     const two = token.slice(i, i + 2);
     if (two.length === 2 && LATIN_UNITS[two]) walk(i + 2, [...acc, two]);
     const one = token[i];
-    if (LATIN_UNITS[one]) walk(i + 1, [...acc, one]);
+    if (one !== undefined && LATIN_UNITS[one]) walk(i + 1, [...acc, one]);
   };
   walk(0, []);
   return out;
@@ -341,8 +341,11 @@ export function suggestRoots(
     if (index.roots[root] && !out.includes(root) && out.length < limit) out.push(root);
   };
   if (query.kind === "root" && query.script === "arabic") {
-    const fuzzy = suggestionIndex.search(rootToArabic(query.candidates[0]).replace(/ /g, ""));
-    for (const item of fuzzy) add(item.root);
+    const [first] = query.candidates;
+    if (first !== undefined) {
+      const fuzzy = suggestionIndex.search(rootToArabic(first).replace(/ /g, ""));
+      for (const item of fuzzy) add(item.root);
+    }
     for (const candidate of query.candidates) {
       for (let i = 0; i < candidate.length; i++) {
         for (const letter of ROOT_ALPHABET) {

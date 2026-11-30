@@ -4,8 +4,10 @@ import * as Location from "expo-location";
 import { DB_KEYS } from "@/db/keys";
 import {
   clearReverseGeocodeMemoryCache,
+  computeLocationPrayerTimes,
   coordsMatchCache,
   DEFAULT_LOCATION,
+  getCurrentCoordinates,
   getDeviceLocation,
   getLocationPermissionGranted,
   locationCalcExtras,
@@ -14,8 +16,9 @@ import {
   reverseGeocodeCacheKey,
   searchLocations,
 } from "@/lib/location";
+import { computePrayerTimes } from "@/lib/prayer-times";
 import { fakeResponse, mockFetch } from "@/test-support/fetch";
-import { usePlatformSwitch } from "@/test-support/platform";
+import { loadOnPlatform, usePlatformSwitch } from "@/test-support/platform";
 
 const mockRequestPermissions = Location.requestForegroundPermissionsAsync as jest.MockedFunction<
   typeof Location.requestForegroundPermissionsAsync
@@ -481,5 +484,199 @@ describe("normalizeCountryCode", () => {
     expect(normalizeCountryCode(" GB ")).toBe("GB");
     expect(normalizeCountryCode("PAK")).toBeUndefined();
     expect(normalizeCountryCode(null)).toBeUndefined();
+  });
+});
+
+function fix(latitude: number, longitude: number): Location.LocationObject {
+  return {
+    coords: {
+      latitude,
+      longitude,
+      altitude: null,
+      accuracy: 10,
+      altitudeAccuracy: null,
+      heading: null,
+      speed: null,
+    },
+    timestamp: 0,
+  };
+}
+
+describe("reverse geocode cache without a place name", () => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+  });
+
+  it("re-geocodes a cached entry that has only a country code", async () => {
+    const key = reverseGeocodeCacheKey(24.8608, 67.0011);
+    await AsyncStorage.setItem(
+      DB_KEYS.reverseGeocodeCache,
+      JSON.stringify({ [key]: { countryCode: "PK" } }),
+    );
+    const fetchMock = mockFetch(
+      fakeResponse({ city: "Karachi", countryName: "Pakistan", countryCode: "pk" }),
+    );
+    const place = await resolvePlaceFromCoordinates(24.8608, 67.0011);
+    expect(place.label).toBe("Karachi, Pakistan");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to coordinates when neither the cache nor the network has a name", async () => {
+    const key = reverseGeocodeCacheKey(1.5, 2.5);
+    await AsyncStorage.setItem(DB_KEYS.reverseGeocodeCache, JSON.stringify({ [key]: {} }));
+    mockFetch(fakeResponse({}));
+    const place = await resolvePlaceFromCoordinates(1.5, 2.5);
+    expect(place.label).toBe("1.50, 2.50");
+    expect(place.city).toBeUndefined();
+  });
+});
+
+describe("OS geocoder without any locality", () => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+  });
+
+  it("labels the place by country alone", async () => {
+    const fetchMock = mockFetch();
+    jest
+      .mocked(Location.reverseGeocodeAsync)
+      .mockResolvedValueOnce([
+        { city: null, subregion: null, district: null, country: "Pakistan", isoCountryCode: "PK" },
+      ] as never);
+    const place = await resolvePlaceFromCoordinates(3.5, 4.5);
+    expect(place).toEqual(
+      expect.objectContaining({ city: undefined, country: "Pakistan", label: "Pakistan" }),
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("getDeviceLocation outside dev builds", () => {
+  const dev = (globalThis as { __DEV__?: boolean }).__DEV__;
+  afterEach(() => {
+    (globalThis as { __DEV__?: boolean }).__DEV__ = dev;
+  });
+
+  it("does not warn on unexpected failures", async () => {
+    (globalThis as { __DEV__?: boolean }).__DEV__ = false;
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    mockRequestPermissions.mockResolvedValueOnce({ status: "granted" } as never);
+    mockGetCurrentPosition.mockRejectedValueOnce(new Error("boom"));
+    await expect(getDeviceLocation()).resolves.toEqual({ status: "error" });
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+});
+
+describe("getCurrentCoordinates", () => {
+  const mockGetPermissions = Location.getForegroundPermissionsAsync as jest.MockedFunction<
+    typeof Location.getForegroundPermissionsAsync
+  >;
+  const onPlatform = usePlatformSwitch();
+
+  beforeEach(() => {
+    mockGetPermissions.mockResolvedValue({ status: "granted" } as never);
+    mockRequestPermissions.mockResolvedValue({ status: "granted" } as never);
+    mockGetCurrentPosition.mockResolvedValue(fix(21.42, 39.82));
+    mockGetLastKnown.mockResolvedValue(null);
+  });
+
+  afterEach(() => jest.useRealTimers());
+
+  it("is unavailable on TV without touching permissions", async () => {
+    onPlatform({ isTV: true });
+    await expect(getCurrentCoordinates(true)).resolves.toEqual({ status: "unavailable" });
+    expect(mockRequestPermissions).not.toHaveBeenCalled();
+    expect(mockGetPermissions).not.toHaveBeenCalled();
+  });
+
+  it("prompts on a user tap and returns a balanced-accuracy fix", async () => {
+    await expect(getCurrentCoordinates(true)).resolves.toEqual({
+      status: "ok",
+      latitude: 21.42,
+      longitude: 39.82,
+    });
+    expect(mockRequestPermissions).toHaveBeenCalledTimes(1);
+    expect(mockGetPermissions).not.toHaveBeenCalled();
+    expect(mockGetCurrentPosition).toHaveBeenCalledWith({
+      accuracy: Location.Accuracy.Balanced,
+    });
+  });
+
+  it("only reads the permission when not prompted", async () => {
+    mockGetPermissions.mockResolvedValueOnce({ status: "denied" } as never);
+    await expect(getCurrentCoordinates(false)).resolves.toEqual({ status: "denied" });
+    expect(mockRequestPermissions).not.toHaveBeenCalled();
+    expect(mockGetCurrentPosition).not.toHaveBeenCalled();
+  });
+
+  it("is quietly unavailable when no fix arrives in time", async () => {
+    jest.useFakeTimers();
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    mockGetCurrentPosition.mockReturnValueOnce(new Promise(() => {}));
+    const pending = getCurrentCoordinates(false);
+    await jest.advanceTimersByTimeAsync(10_000);
+    await expect(pending).resolves.toEqual({ status: "unavailable" });
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("warns in dev on an unexpected failure", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    mockGetCurrentPosition.mockRejectedValueOnce(new Error("boom"));
+    await expect(getCurrentCoordinates(true)).resolves.toEqual({ status: "unavailable" });
+    expect(warn).toHaveBeenCalledWith(
+      "[location] current position failed:",
+      expect.objectContaining({ message: "boom" }),
+    );
+    warn.mockRestore();
+  });
+});
+
+describe("location fix timeout on web", () => {
+  afterEach(() => jest.useRealTimers());
+
+  it("waits 20 seconds for a browser fix before using the last known one", async () => {
+    const web = loadOnPlatform({ OS: "web" }, () => ({
+      location: require("./location") as typeof import("./location"),
+      expoLocation: require("expo-location") as typeof Location,
+    }));
+    jest.mocked(web.expoLocation.getForegroundPermissionsAsync).mockResolvedValue({
+      status: "granted",
+    } as never);
+    jest.mocked(web.expoLocation.getCurrentPositionAsync).mockReturnValue(new Promise(() => {}));
+    jest.mocked(web.expoLocation.getLastKnownPositionAsync).mockResolvedValue(fix(51.5, -0.12));
+    jest.useFakeTimers();
+
+    let settled = false;
+    const pending = web.location.getCurrentCoordinates(false).then((result) => {
+      settled = true;
+      return result;
+    });
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(settled).toBe(false);
+    await jest.advanceTimersByTimeAsync(10_000);
+    await expect(pending).resolves.toEqual({ status: "ok", latitude: 51.5, longitude: -0.12 });
+  });
+});
+
+describe("computeLocationPrayerTimes", () => {
+  it("applies the location's method, madhab and per-prayer offsets", () => {
+    const day = new Date(2026, 10, 30, 12);
+    const location = {
+      ...DEFAULT_LOCATION,
+      latitude: 24.8608,
+      longitude: 67.0011,
+      prayerAdjustments: { fajr: 5 },
+    } as typeof DEFAULT_LOCATION;
+    const plain = computePrayerTimes(
+      { latitude: 24.8608, longitude: 67.0011 },
+      day,
+      location.method,
+      location.madhab,
+    );
+    const times = computeLocationPrayerTimes(location, day);
+    expect(times.fajr.getTime() - plain.fajr.getTime()).toBe(5 * 60_000);
+    expect(times.dhuhr.getTime()).toBe(plain.dhuhr.getTime());
   });
 });

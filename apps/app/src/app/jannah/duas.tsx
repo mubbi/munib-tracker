@@ -20,6 +20,7 @@ import { Stagger } from "@/components/ui/stagger";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { Radius, Spacing } from "@/constants/theme";
 import { useContentCorpus } from "@/hooks/use-content-corpus";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { DUA_CORPUS } from "@/lib/content-loaders";
@@ -99,8 +100,9 @@ export default function JannahDuasScreen() {
     error: duasError,
     retry: retryDuas,
   } = useContentCorpus(DUA_CORPUS);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when jannah content finishes loading
-  const entries = useMemo(() => getJannahDuas(), [contentVersion]);
+  // Re-read per locale / overlay pack / once the Jannah corpus lands.
+  const read = useContentRead(contentVersion);
+  const entries = useMemo(() => read(getJannahDuas), [read]);
   const byId = new Map(duaItems.map((item) => [item.id, item]));
   useEnsureDuaFavoritesLoaded();
   const ready = contentReady && duasCatalogReady && !duasFailed;

@@ -10,7 +10,6 @@ import type { AudioTrack } from "@/providers/audio-player-provider";
  */
 
 const EVERYAYAH = "https://everyayah.com/data";
-const QURANICAUDIO = "https://download.quranicaudio.com/quran";
 
 export interface Reciter {
   dir: string; // everyayah directory
@@ -18,7 +17,7 @@ export interface Reciter {
 }
 
 /** Per-ayah reciters available on everyayah.com (D3). */
-export const RECITERS: Reciter[] = [
+export const RECITERS: [Reciter, ...Reciter[]] = [
   { dir: "Alafasy_128kbps", name: "Mishary Alafasy" },
   { dir: "Abdul_Basit_Murattal_192kbps", name: "Abdul Basit (Murattal)" },
   { dir: "Husary_128kbps", name: "Mahmoud Khalil Al-Husary" },
@@ -108,19 +107,5 @@ export function singleAyahTrack(
     subtitle: ayahLabel(ayah),
     lockScreenArtist: reciterName(reciterDir),
     uri: `${EVERYAYAH}/${reciterDir}/${ayahFileId(surah, ayah)}.mp3`,
-  };
-}
-
-/**
- * Per-surah English audio-translation (D4, Saheeh International / Ibrahim Walk)
- * streamed from QuranicAudio.
- */
-export function surahTranslationTrack(surah: number, surahName: string): AudioTrack {
-  return {
-    id: `translation:${surah}`,
-    title: `${surahName} — ${i18n.t("language.en")}`,
-    subtitle: i18n.t("player.track.audioTranslation"),
-    lockScreenArtist: "Ibrahim Walk",
-    uri: `${QURANICAUDIO}/english/Ibrahim_Walk_192kbps/${pad3(surah)}.mp3`,
   };
 }

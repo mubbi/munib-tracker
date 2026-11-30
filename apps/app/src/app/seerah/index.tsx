@@ -14,6 +14,7 @@ import { LearnReadingChrome } from "@/components/reading-typography-context";
 import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
 import { Stagger } from "@/components/ui/stagger";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { goBackOrReplace } from "@/lib/navigation";
 import { ensureSeerahContent, getSeerahEvents, isSeerahContentReady } from "@/lib/seerah";
@@ -26,19 +27,20 @@ import { routeMetadata } from "@/lib/seo/route-metadata";
  */
 export default function SeerahScreen() {
   const router = useRouter();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const {
     version: contentVersion,
     ready: contentReady,
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureSeerahContent, isSeerahContentReady);
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
   const { maxContentWidth } = useLearnWideLayout();
   // Desktop: staggered two-column timeline across the wide canvas.
   const twoColumn = useLearnTimelineTwoColumn();
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when language or corpus is ready
-  const rawEvents = useMemo(() => getSeerahEvents(), [i18n.language, contentVersion]);
+  const rawEvents = useMemo(() => read(getSeerahEvents), [read]);
   const events = useMemo<LearnTimelineEvent[]>(
     () =>
       rawEvents.map((event) => ({

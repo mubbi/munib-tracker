@@ -1,9 +1,7 @@
-import { getLocalDateString } from "@munib-tracker/shared/utils";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-
 import { ChildDeviceCard } from "@/components/circles/child/child-device-card";
 import {
   ChildGraduationCard,
@@ -22,6 +20,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { NavRow } from "@/components/ui/nav-row";
 import { Spacing } from "@/constants/theme";
+import { useToday } from "@/hooks/use-today";
 import { deleteChild, type UpdateChildInput, updateChild } from "@/lib/circles/api";
 import { useChildProfiles, useCircleAction, useCircleMutation } from "@/lib/circles/hooks";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -39,7 +38,7 @@ export default function ChildProfileScreen() {
   const back = () => goBackOrReplace(router, "/family");
   const children = useChildProfiles(circleId);
   const child = children.data?.find((c) => c.id === childId);
-  const today = getLocalDateString();
+  const today = useToday();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const update = useCircleMutation((token, input: UpdateChildInput) =>

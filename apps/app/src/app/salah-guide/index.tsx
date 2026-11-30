@@ -8,6 +8,7 @@ import { FatihahCheckCard } from "@/components/quran/recite-along-fatihah-card";
 import { ThemedText } from "@/components/themed-text";
 import { BorderWidth, Spacing } from "@/constants/theme";
 import { tvDp } from "@/constants/tv-density";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import type { AppIcon } from "@/lib/names-of-allah-ui";
@@ -68,7 +69,7 @@ const TOPIC_ICONS: Record<string, AppIcon> = {
 };
 
 export default function SalahGuideScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { tokens } = useThemeTokens();
   useEnsureSalahGuideProgressLoaded();
   const {
@@ -78,18 +79,12 @@ export default function SalahGuideScreen() {
     retry: retryContent,
   } = useEnsureContent(ensureSalahGuideContent, isSalahGuideContentReady);
   const completedCount = useSalahGuideCompletedCount();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when content finishes loading
-  const lessonTotal = useMemo(() => getSalahGuideLessonCount(), [contentVersion]);
-  // Recompute when locale changes or the lazy content chunk finishes loading.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when the app language changes or content finishes loading
-  const topicsByJourney = useMemo(
-    () => getSalahGuideTopicsByJourney(),
-    [i18n.language, contentVersion],
-  );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when the app language changes or content finishes loading
-  const featuredPhrase = useMemo(() => getSalahGuidePhrases()[0], [i18n.language, contentVersion]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when content finishes loading
-  const rakats = useMemo(() => getPrayerRakats(), [contentVersion]);
+  // Re-read per locale / overlay pack / once the lazy content chunk lands.
+  const read = useContentRead(contentVersion);
+  const lessonTotal = useMemo(() => read(getSalahGuideLessonCount), [read]);
+  const topicsByJourney = useMemo(() => read(getSalahGuideTopicsByJourney), [read]);
+  const featuredPhrase = useMemo(() => read(getSalahGuidePhrases)[0], [read]);
+  const rakats = useMemo(() => read(getPrayerRakats), [read]);
 
   const sections = useMemo<LearnHubSection[]>(() => {
     const journeys = JOURNEY_ORDER.flatMap((phase): LearnHubSection[] => {

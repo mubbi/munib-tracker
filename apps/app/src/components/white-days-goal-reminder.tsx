@@ -7,11 +7,12 @@ import {
   GoalReminderBanner,
   type GoalReminderModel,
 } from "@/components/tracker/goal-reminder-banner";
+import { useToday } from "@/hooks/use-today";
 import {
-  isWhiteDay,
+  isWhiteDayDateString,
   whiteDayFastsForHijriMonth,
   whiteDaysChecklistHref,
-  whiteDaysHijriMonthKey,
+  whiteDaysHijriMonthKeyForDateString,
 } from "@/lib/white-days";
 import {
   useEnsureVoluntaryFastingLoaded,
@@ -31,10 +32,11 @@ export function useWhiteDaysGoalReminder(): GoalReminderModel | null {
   useEnsureVoluntaryFastingLoaded();
   useEnsureWhiteDaysChecklistLoaded();
   const entries = useVoluntaryFastingEntries();
+  const today = useToday();
 
-  if (!isWhiteDay()) return null;
+  if (!isWhiteDayDateString(today)) return null;
 
-  const [year, month] = whiteDaysHijriMonthKey().split("-").map(Number);
+  const [year, month] = whiteDaysHijriMonthKeyForDateString(today).split("-").map(Number);
   const fasts = whiteDayFastsForHijriMonth(year as number, month as number);
   const completed = fasts.filter((fast) => {
     const entry = entries[fast.date];

@@ -12,10 +12,6 @@ const SEASONAL = new Map<string, { sourceId: string; target: number }>(
   DHUL_HIJJAH_ZIKR.map((z) => [z.id, { sourceId: z.sourceId, target: z.target }]),
 );
 
-export function isSeasonalZikrId(id: string): boolean {
-  return SEASONAL.has(id);
-}
-
 export function deriveSeasonalZikr(id: string, corpus: readonly ZikrItem[]): ZikrItem | undefined {
   const entry = SEASONAL.get(id);
   if (!entry) return undefined;

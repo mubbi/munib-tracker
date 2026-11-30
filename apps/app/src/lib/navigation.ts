@@ -7,6 +7,14 @@ type RouterLike = {
   canDismiss: () => boolean;
 };
 
+/**
+ * First value of a route param. Expo Router may pass a dynamic segment or a
+ * repeated query key as `string | string[]` (deep links, web reloads).
+ */
+export function firstParam(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
 /** Tab roots — the top of every back ladder. */
 const TAB_ROOTS: ReadonlySet<string> = new Set(["/", "/tracker", "/library", "/settings"]);
 
@@ -63,7 +71,9 @@ const PARENT_OVERRIDES: ReadonlyArray<readonly [RegExp, string]> = [
  * Settings, and everything else drops its last path segment.
  */
 export function parentRouteFor(pathname: string): string | null {
-  const clean = pathname.split(/[?#]/)[0].replace(/\/\([^/]+\)/g, "");
+  // `split` always yields at least one part; the default only satisfies the type.
+  const [beforeQuery = ""] = pathname.split(/[?#]/);
+  const clean = beforeQuery.replace(/\/\([^/]+\)/g, "");
   const path = `/${clean.split("/").filter(Boolean).join("/")}`;
   if (TAB_ROOTS.has(path) || NO_PARENT.has(path)) return null;
   for (const [pattern, parent] of PARENT_OVERRIDES) {

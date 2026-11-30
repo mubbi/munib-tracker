@@ -1,6 +1,6 @@
 import { QAZA_PRAYERS } from "@munib-tracker/shared/constants";
 import type { QazaPrayer } from "@munib-tracker/shared/types";
-import { getLocalDateString, sumQazaScheduleTargets } from "@munib-tracker/shared/utils";
+import { sumQazaScheduleTargets } from "@munib-tracker/shared/utils";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -16,6 +16,7 @@ import { TvLayout } from "@/constants/tv-layout";
 import { QazaRepository } from "@/db";
 import { trackReviewInteraction } from "@/features/reviews/lib/reviewEngagementBridge";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { useToday } from "@/hooks/use-today";
 import { useUndoToast } from "@/hooks/use-undo-toast";
 import { triggerHaptic } from "@/lib/haptics";
 import { isTV } from "@/lib/platform/is-tv";
@@ -35,7 +36,7 @@ type QazaDailyChecklistProps = {
 export function QazaDailyChecklist({ date: dateProp }: QazaDailyChecklistProps = {}) {
   const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
-  const today = getLocalDateString();
+  const today = useToday();
   const date = dateProp ?? today;
   const isToday = date === today;
   const schedule = useQazaSchedule();

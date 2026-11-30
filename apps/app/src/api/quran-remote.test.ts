@@ -11,6 +11,7 @@ import { storedKeysUnder } from "@/test-support/storage";
 import {
   fetchRemoteEditionSurah,
   hasEditionAyahs,
+  isFawazSurahPayload,
   isRemoteEdition,
   REMOTE_EDITIONS,
 } from "./quran-remote";
@@ -34,6 +35,33 @@ describe("hasEditionAyahs", () => {
     [{ "1": "In the Name of Allah" }, true],
   ])("%j → %p", (input, expected) => {
     expect(hasEditionAyahs(input)).toBe(expected);
+  });
+});
+
+describe("isFawazSurahPayload (MOB-SEC-7)", () => {
+  it.each([
+    [{ chapter: [{ chapter: 1, verse: 1, text: "x" }] }, true],
+    [{ quran: [{ verse: 286, text: "x" }] }, true],
+    [{}, true],
+    [{ chapter: "x" }, false],
+    [{ chapter: [{ verse: 0, text: "x" }] }, false],
+    [{ chapter: [{ verse: 287, text: "x" }] }, false],
+    [{ chapter: [{ verse: 1.5, text: "x" }] }, false],
+    [{ chapter: [{ verse: 1, text: 7 }] }, false],
+    [{ chapter: Array.from({ length: 287 }, () => ({ verse: 1, text: "x" })) }, false],
+    [[], false],
+    [null, false],
+  ])("%j → %p", (data, expected) => {
+    expect(isFawazSurahPayload(data)).toBe(expected);
+  });
+
+  it("rejects a malformed surah and caches nothing", async () => {
+    const fetchMock = mockFetch(fakeResponse({ chapter: [{ verse: "1", text: "x" }] }));
+    await expect(fetchRemoteEditionSurah("en-clearquran", 9)).rejects.toThrow(
+      "Unexpected JSON shape",
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2); // jsDelivr + GitHub raw mirror
+    expect(await storedKeysUnder(DB_KEYS.quranEditionCache)).toEqual([]);
   });
 });
 

@@ -374,6 +374,7 @@ describe("web reminders", () => {
     title: "Fajr",
     body: "Time for Fajr",
     route: "/salah",
+    fireAt: new Date(2026, 10, 30, 5, 10),
   } as BuiltReminder;
 
   class MockNotification {
@@ -421,8 +422,20 @@ describe("web reminders", () => {
       title: "Fajr",
       body: "Time for Fajr",
       route: "/salah",
-      id: "web-fajr",
+      // Per delivery (MOB-Q-9): an undated id gains the day it fired.
+      id: "web-fajr:2026-11-30",
     });
+  });
+
+  it("adds a new inbox row when the same daily reminder fires the next day", async () => {
+    await fire();
+    const handler = jest.mocked(setWebReminderFireHandler).mock.calls[0]?.[0];
+    handler?.({ ...reminder, fireAt: new Date(2026, 11, 1, 5, 10) });
+
+    expect(mockDeliver.mock.calls.map(([row]) => row.id)).toEqual([
+      "web-fajr:2026-11-30",
+      "web-fajr:2026-12-01",
+    ]);
   });
 
   it("drops a qaza nudge once the debt is cleared", async () => {

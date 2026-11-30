@@ -125,9 +125,49 @@ function retryableStatus(status: number): boolean {
 }
 
 /**
+ * Web: how long one source may take to answer (response headers) before the
+ * next source is tried — a blackholed jsDelivr would otherwise hang the mushaf
+ * page forever and the GitHub raw mirror would never run (MOB-Q-6).
+ */
+export const QCF_FETCH_TIMEOUT_MS = 15_000;
+
+class QcfFontTimeoutError extends Error {
+  constructor(url: string) {
+    super(`QCF font request timed out after ${QCF_FETCH_TIMEOUT_MS} ms: ${url}`);
+    this.name = "QcfFontTimeoutError";
+  }
+}
+
+/** `fetch` that gives up (and aborts) when no response arrives in time. */
+async function fetchQcfSource(url: string): Promise<Response> {
+  const controller = typeof AbortController === "undefined" ? null : new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Raced, not only aborted, so a transport that ignores the signal can't hang us.
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller?.abort();
+      reject(new QcfFontTimeoutError(url));
+    }, QCF_FETCH_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([
+      fetch(url, {
+        mode: "cors",
+        credentials: "omit",
+        ...(controller ? { signal: controller.signal } : {}),
+      }),
+      timeout,
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * Fetches a QCF font with retries and the GitHub raw mirror. Resolves with the
  * first OK response, else the last non-OK one; throws the last network error
- * when no source answered at all.
+ * when no source answered at all. A source that times out is not retried — the
+ * mirror is tried next.
  */
 async function fetchQcfFont(remoteUri: string): Promise<Response> {
   let lastResponse: Response | undefined;
@@ -136,12 +176,13 @@ async function fetchQcfFont(remoteUri: string): Promise<Response> {
     for (const delay of QCF_RETRY_DELAYS_MS) {
       if (delay > 0) await wait(delay);
       try {
-        const response = await fetch(url, { mode: "cors", credentials: "omit" });
+        const response = await fetchQcfSource(url);
         if (response.ok) return response;
         lastResponse = response;
         if (!retryableStatus(response.status)) break;
       } catch (error) {
         lastError = error;
+        if (error instanceof QcfFontTimeoutError) break;
       }
     }
   }

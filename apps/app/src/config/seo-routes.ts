@@ -38,7 +38,8 @@ export const SEO_ROUTES: Record<string, RouteSeo> = seoRoutesData;
 /** Normalize a pathname to a canonical registry key (no trailing slash/query). */
 export function normalizePath(path: string): string {
   if (!path) return "/";
-  const withoutQuery = path.split(/[?#]/)[0];
+  // `split` always yields at least one part; the default is type-only.
+  const [withoutQuery = ""] = path.split(/[?#]/);
   const trimmed = withoutQuery.replace(/\/+$/, "");
   if (trimmed === "") return "/";
   return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;

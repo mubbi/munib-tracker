@@ -1,4 +1,4 @@
-import { getLocalDateString, parseLocalDateString } from "@munib-tracker/shared/utils";
+import { parseLocalDateString } from "@munib-tracker/shared/utils";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,6 +19,7 @@ import { PressableScale } from "@/components/ui/pressable-scale";
 import { Sheet } from "@/components/ui/sheet";
 import { BorderWidth, IconSize, Radius, Spacing } from "@/constants/theme";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { useToday } from "@/hooks/use-today";
 import { localeToBcp47 } from "@/lib/locale-bcp47";
 import { isTV } from "@/lib/platform/is-tv";
 import { useChevronBackward, useChevronForward } from "@/lib/rtl";
@@ -207,7 +208,7 @@ export function DateField({
   const bcp47 = localeToBcp47(i18n.language || "en");
   const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState(false);
-  const today = getLocalDateString();
+  const today = useToday();
   const current = value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "";
   const seed = parseLocalDateString(current || today);
   const [view, setView] = useState({ y: seed.getFullYear(), m: seed.getMonth() });

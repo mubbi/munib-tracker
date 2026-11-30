@@ -1,4 +1,6 @@
+import { parseLocalDateString } from "@munib-tracker/shared/utils";
 import { type Href, useRouter } from "expo-router";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { JannahCallout, JannahDisclaimer } from "@/components/jannah/primitives";
@@ -16,8 +18,10 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { Radius, Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { useToday } from "@/hooks/use-today";
 import { goBackOrReplace } from "@/lib/navigation";
 import {
   ensureQuranGuideContent,
@@ -36,11 +40,19 @@ export default function LearnQuranApplyScreen() {
   const { maxContentWidth } = useLearnWideLayout();
   const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
-  const { ready: contentReady } = useEnsureContent(
+  const { version: contentVersion, ready: contentReady } = useEnsureContent(
     ensureQuranGuideContent,
     isQuranGuideContentReady,
   );
-  const challenge = getQuranGuideApplyChallengeForDate();
+  // Re-read per locale / overlay pack / corpus load, and when the local day rolls over.
+  const today = useToday();
+  const read = useContentRead(contentVersion);
+  const challenge = useMemo(() => {
+    // Local noon: a midnight anchor can land a day early across a DST change.
+    const day = parseLocalDateString(today);
+    day.setHours(12);
+    return read(() => getQuranGuideApplyChallengeForDate(day));
+  }, [read, today]);
   useEnsureQuranGuideProgressLoaded();
   const completed = useQuranGuideApplyChallengeCompleted(challenge?.id ?? "");
   const { toggleApplyChallenge } = useQuranGuideProgressActions();

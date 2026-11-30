@@ -17,6 +17,7 @@ import { Card } from "@/components/ui/card";
 import { Stagger } from "@/components/ui/stagger";
 import { PAUSE_CIRCLE_ICON, PLAY_CIRCLE_ICON } from "@/constants/media-icons";
 import { BorderWidth, Radius, Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useTajweedDrillAvailable } from "@/hooks/use-recite-along-available";
 import { useScrollToActive } from "@/hooks/use-scroll-to-active";
@@ -46,11 +47,13 @@ export default function LearnQuranLettersScreen() {
   const { colors, tokens } = useThemeTokens();
   const { sizes } = useReadingTypography("learn_quran");
   const audio = useAudioPlayerContext();
-  const { ready: contentReady } = useEnsureContent(
+  const { version: contentVersion, ready: contentReady } = useEnsureContent(
     ensureQuranGuideContent,
     isQuranGuideContentReady,
   );
-  const letters = getQuranGuideLetters();
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const letters = useMemo(() => read(getQuranGuideLetters), [read]);
   // D68: the qalqalah letters link to the qalqalah sound drill where it can run.
   const qalqalahDrill = useTajweedDrillAvailable(QALQALAH_DRILL_LESSON);
   const tv = isTV();

@@ -130,3 +130,45 @@ describe("syncAppIcon", () => {
     );
   });
 });
+
+describe("syncAppIcon defaults and edge cases", () => {
+  it("reports unsupported when the device refuses alternate icons", async () => {
+    const mod = fakeModule();
+    mod.isSupported.mockResolvedValueOnce(false);
+    const { sync } = load(mod, { OS: "android" });
+    await expect(sync.syncAppIcon("hajj", { appState: "active" })).resolves.toBe("unsupported");
+    expect(mod.setIconName).not.toHaveBeenCalled();
+  });
+
+  it("reports unchanged when the module declines the switch", async () => {
+    const mod = fakeModule();
+    mod.setIconName.mockResolvedValueOnce(false);
+    const { sync } = load(mod, { OS: "android" });
+    await expect(sync.syncAppIcon("hajj", { appState: "active" })).resolves.toBe("unchanged");
+    expect(mod.setIconName).toHaveBeenCalledWith("hajj");
+  });
+
+  it("uses today and the live app state when called without options", async () => {
+    const mod = fakeModule();
+    const loaded = loadOnPlatformWithNativeModules({ OS: "ios" }, { MunibAppIcon: mod }, () => ({
+      sync: require("./sync") as Sync,
+      reactNative: require("react-native") as typeof import("react-native"),
+    }));
+    restore = loaded.restore;
+    const { sync, reactNative } = loaded.module;
+    // Read the lazy `AppState` getter at call time, as the subject does.
+    const appState = reactNative.AppState;
+    const original = Object.getOwnPropertyDescriptor(appState, "currentState");
+    const setCurrentState = (value: string) =>
+      Object.defineProperty(appState, "currentState", { configurable: true, value });
+    try {
+      setCurrentState("background");
+      await expect(sync.syncAppIcon("hajj")).resolves.toBe("deferred");
+      setCurrentState("active");
+      await expect(sync.syncAppIcon("hajj")).resolves.toBe("changed");
+      expect(mod.setIconName).toHaveBeenCalledWith("hajj");
+    } finally {
+      if (original) Object.defineProperty(appState, "currentState", original);
+    }
+  });
+});

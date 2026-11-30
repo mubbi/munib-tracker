@@ -49,6 +49,35 @@ export function isPdfViewerNavigationAllowed(url: string): boolean {
 }
 
 /**
+ * PDF.js pinned to one cdnjs build with Subresource Integrity (like MapLibre in
+ * `masjid/map-html.ts`): a CDN compromise or MITM can't run script next to the
+ * user's private PDF bytes. Hashes are sha384 of the exact 3.11.174 files; the
+ * download matched cdnjs's published sha512 (api.cdnjs.com) and the npm
+ * `pdfjs-dist@3.11.174` `build/` files byte for byte. Bumping the version
+ * means recomputing both:
+ *   curl -s <url> | openssl dgst -sha384 -binary | openssl base64 -A
+ */
+export const PDFJS_VERSION = "3.11.174";
+const PDFJS_CDN = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}`;
+export const PDFJS_SCRIPT_URL = `${PDFJS_CDN}/pdf.min.js`;
+export const PDFJS_WORKER_URL = `${PDFJS_CDN}/pdf.worker.min.js`;
+export const PDFJS_SCRIPT_SRI =
+  "sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e";
+export const PDFJS_WORKER_SRI =
+  "sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2";
+
+/**
+ * The document bytes travel in a non-executable JSON data block, so the
+ * viewer's one inline script is identical for every PDF. On web the blob iframe
+ * inherits the app's CSP, which can then allow that script by hash
+ * (`vercel.json`, checked by `web-csp.test.ts`). `<` is escaped although base64
+ * never contains it, so the block can't be closed early.
+ */
+function pdfDataJson(base64: string): string {
+  return JSON.stringify(base64).replace(/</g, "\\u003c");
+}
+
+/**
  * Interactive PDF.js viewer: scroll pages, pinch/wheel zoom, and toolbar controls.
  * Used on web (iframe) and native (WebView) so Chrome's broken iframe PDF chrome is avoided.
  */
@@ -112,7 +141,7 @@ export function buildPdfJsViewerHtml(base64: string): string {
     }
     canvas { display: block; width: 100%; height: auto; }
   </style>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="${PDFJS_SCRIPT_URL}" integrity="${PDFJS_SCRIPT_SRI}" crossorigin="anonymous"></script>
 </head>
 <body>
   <div id="toolbar" hidden>
@@ -126,6 +155,7 @@ export function buildPdfJsViewerHtml(base64: string): string {
   <div id="scroller" hidden>
     <div id="pages"></div>
   </div>
+  <script type="application/json" id="pdf-data">${pdfDataJson(base64)}</script>
   <script>
     (function () {
       var MIN_SCALE = 0.5;
@@ -303,15 +333,34 @@ export function buildPdfJsViewerHtml(base64: string): string {
         lastTap = now;
       });
 
+      // A worker can't carry an integrity attribute (PDF.js wraps a cross-origin
+      // workerSrc in importScripts), so fetch it with SRI and hand PDF.js a blob URL
+      // of the verified bytes. Fails closed: no verified worker, no render.
+      function loadVerifiedWorker() {
+        return fetch(${JSON.stringify(PDFJS_WORKER_URL)}, {
+          integrity: ${JSON.stringify(PDFJS_WORKER_SRI)},
+          mode: "cors",
+          credentials: "omit",
+        }).then(function (res) {
+          if (!res.ok) throw new Error("PDF.js worker HTTP " + res.status);
+          return res.text();
+        }).then(function (code) {
+          return URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+        });
+      }
+
       try {
-        pdfjsLib.GlobalWorkerOptions.workerSrc =
-          "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-        var raw = atob(${JSON.stringify(base64)});
+        // pdf.min.js failing its integrity check never runs, so pdfjsLib is missing.
+        if (typeof pdfjsLib === "undefined") throw new Error("PDF.js unavailable");
+        var raw = atob(JSON.parse(document.getElementById("pdf-data").textContent));
         var bytes = new Uint8Array(raw.length);
         for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-        // isEvalSupported:false — PDF.js 3.x compiles font paths with eval/new Function,
-        // which a crafted PDF can abuse to run script (CVE-2024-4367, fixed in 4.2.67).
-        pdfjsLib.getDocument({ data: bytes, isEvalSupported: false }).promise.then(function (pdf) {
+        loadVerifiedWorker().then(function (workerSrc) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc;
+          // isEvalSupported:false — PDF.js 3.x compiles font paths with eval/new Function,
+          // which a crafted PDF can abuse to run script (CVE-2024-4367, fixed in 4.2.67).
+          return pdfjsLib.getDocument({ data: bytes, isEvalSupported: false }).promise;
+        }).then(function (pdf) {
           pdfDoc = pdf;
           return pdf.getPage(1).then(function (page) {
             fitScale = fitWidthScale(page);

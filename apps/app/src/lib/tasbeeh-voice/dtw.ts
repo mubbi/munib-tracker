@@ -20,7 +20,12 @@ export function frameCost(a: Matrix, i: number, b: Matrix, j: number): number {
   const bo = j * dim;
   let sum = 0;
   for (let k = 0; k < dim; k++) {
-    const d = a.data[ao + k] - b.data[bo + k];
+    const x = a.data[ao + k];
+    const y = b.data[bo + k];
+    if (x === undefined || y === undefined) {
+      throw new RangeError(`frameCost: frame ${i}/${j} outside the matrices`);
+    }
+    const d = x - y;
     sum += d * d;
   }
   return Math.sqrt(sum / dim);
@@ -55,7 +60,10 @@ export function dtwDistance(a: Matrix, b: Matrix): number {
       let bestCost = Number.POSITIVE_INFINITY;
       let bestLen = 1;
       let bestAvg = Number.POSITIVE_INFINITY;
-      const consider = (cost: number, len: number) => {
+      const consider = (cost: number | undefined, len: number | undefined) => {
+        if (cost === undefined || len === undefined) {
+          throw new RangeError(`dtwDistance: predecessor of ${i}/${j} missing`);
+        }
         const avg = (cost + c) / (len + 1);
         if (avg < bestAvg) {
           bestAvg = avg;
@@ -72,7 +80,12 @@ export function dtwDistance(a: Matrix, b: Matrix): number {
     [prevCost, curCost] = [curCost, prevCost];
     [prevLen, curLen] = [curLen, prevLen];
   }
-  return prevCost[m - 1] / prevLen[m - 1];
+  const endCost = prevCost[m - 1];
+  const endLen = prevLen[m - 1];
+  if (endCost === undefined || endLen === undefined) {
+    throw new RangeError("dtwDistance: no end cell");
+  }
+  return endCost / endLen;
 }
 
 export type SubsequenceMatch = {
@@ -133,7 +146,14 @@ export function subsequenceCandidates(
       let bestLen = 1;
       let bestStart = j;
       let bestAvg = Number.POSITIVE_INFINITY;
-      const consider = (cost: number, len: number, start: number) => {
+      const consider = (
+        cost: number | undefined,
+        len: number | undefined,
+        start: number | undefined,
+      ) => {
+        if (cost === undefined || len === undefined || start === undefined) {
+          throw new RangeError(`subsequenceCandidates: predecessor of ${i}/${j} missing`);
+        }
         const avg = (cost + c) / (len + 1);
         if (avg < bestAvg) {
           bestAvg = avg;
@@ -158,10 +178,16 @@ export function subsequenceCandidates(
       curLen[i] = bestLen;
       curStart[i] = bestStart;
     }
-    const cost = curCost[m - 1] / curLen[m - 1];
-    const length = j + 1 - curStart[m - 1];
+    const endCost = curCost[m - 1];
+    const endLen = curLen[m - 1];
+    const endStart = curStart[m - 1];
+    if (endCost === undefined || endLen === undefined || endStart === undefined) {
+      throw new RangeError("subsequenceCandidates: no end cell");
+    }
+    const cost = endCost / endLen;
+    const length = j + 1 - endStart;
     if (cost <= options.maxCost && length >= m * minRatio && length <= m * maxRatio) {
-      candidates.push({ start: curStart[m - 1], end: j + 1, cost });
+      candidates.push({ start: endStart, end: j + 1, cost });
     }
     [prevCost, curCost] = [curCost, prevCost];
     [prevLen, curLen] = [curLen, prevLen];

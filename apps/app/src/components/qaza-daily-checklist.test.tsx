@@ -1,9 +1,10 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 
 import { QazaDailyChecklist } from "@/components/qaza-daily-checklist";
 import { QazaRepository } from "@/db";
 import { trackReviewInteraction } from "@/features/reviews/lib/reviewEngagementBridge";
 import { ToastHost } from "@/providers/toast-provider";
+import { deferred } from "@/test-support/async";
 import {
   buildQazaCounter,
   buildQazaDailyProgress,
@@ -36,6 +37,11 @@ const seed = (progress = { fajr: 1 }) =>
 
 const button = (label: string) => screen.getByLabelText(label);
 const isDisabled = (label: string) => button(label).props.accessibilityState.disabled;
+
+/** Calls the component with no props at all (its `= {}` default). */
+function BareChecklist() {
+  return QazaDailyChecklist();
+}
 
 beforeEach(() => jest.clearAllMocks());
 afterEach(restoreTrackerStore);
@@ -152,5 +158,63 @@ describe("QazaDailyChecklist on TV", () => {
     await renderWithProviders(<QazaDailyChecklist />);
 
     expect(button("Mark Fajr Qaza performed")).toBeTruthy();
+  });
+});
+
+describe("QazaDailyChecklist edge cases", () => {
+  it("defaults to today when called without props", async () => {
+    await seed();
+    await renderWithProviders(<BareChecklist />);
+
+    expect(screen.getByText("1 of 3 Qaza today")).toBeTruthy();
+  });
+
+  it("disables both actions for a prayer with no counter yet", async () => {
+    await seedTrackerStore({
+      qazaSchedule: buildQazaSchedule({ targets: { fajr: 1 } }),
+      qazaDailyProgress: buildQazaDailyProgress({ completed: { fajr: 0 } }),
+      qazaCounters: [],
+      performQaza,
+      undoQaza,
+    });
+    await renderWithProviders(<QazaDailyChecklist />);
+
+    expect(isDisabled("Mark Fajr Qaza performed")).toBe(true);
+    expect(isDisabled("Undo one Fajr Qaza performed today")).toBe(true);
+  });
+
+  it("ignores a stale past-day load that resolves after the date changed", async () => {
+    await seed();
+    const slow = deferred<ReturnType<typeof buildQazaDailyProgress>>();
+    jest
+      .spyOn(QazaRepository, "getDailyProgress")
+      .mockImplementation((date: string) =>
+        date === "2020-01-01"
+          ? slow.promise
+          : Promise.resolve(buildQazaDailyProgress({ date, completed: { fajr: 1 } })),
+      );
+    const view = await renderWithProviders(<QazaDailyChecklist date="2020-01-01" />);
+    await view.rerender(<QazaDailyChecklist date="2020-01-02" />);
+    expect(await screen.findByText("1 of 3 Qaza today")).toBeTruthy();
+
+    await act(async () => {
+      slow.resolve(buildQazaDailyProgress({ completed: { fajr: 2, asr: 1 } }));
+    });
+    expect(screen.getByText("1 of 3 Qaza today")).toBeTruthy();
+  });
+});
+
+describe("QazaDailyChecklist TV undo", () => {
+  usePlatform({ isTV: true });
+
+  it("shows an in-card Undo after a make-up and reverses it", async () => {
+    await seed();
+    await renderWithProviders(<QazaDailyChecklist />);
+    expect(screen.queryByText("Undo")).toBeNull();
+
+    await fireEvent.press(button("Mark Fajr Qaza performed"));
+    await fireEvent.press(await screen.findByText("Undo"));
+
+    expect(undoQaza).toHaveBeenCalledWith("fajr");
   });
 });

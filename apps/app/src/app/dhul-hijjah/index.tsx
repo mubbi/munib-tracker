@@ -24,6 +24,7 @@ import { Stagger } from "@/components/ui/stagger";
 import { Spacing } from "@/constants/theme";
 import { useDhulHijjahSeason } from "@/hooks/use-dhul-hijjah-season";
 import { useMadhhabPrompt } from "@/hooks/use-madhhab-prompt";
+import { useNow } from "@/hooks/use-now";
 import { dhulHijjahStart, hairNailsWindowActive } from "@/lib/dhul-hijjah";
 import { goBackOrReplace } from "@/lib/navigation";
 import { routeMetadata } from "@/lib/seo/route-metadata";
@@ -58,7 +59,9 @@ export default function DhulHijjahScreen() {
   const takbirReminder = useSetting<boolean>("notifications.seasonal.takbirTashriq");
   const excused = activeExcusedReason ?? null;
   const inSeason = season.phase != null && season.phase !== "teaser";
-  const hairNails = hairNailsWindowActive(state, new Date(), location.timeZone);
+  // Live clock (a bare `new Date()` in render is cached for the screen's lifetime).
+  const now = useNow();
+  const hairNails = hairNailsWindowActive(state, now, location.timeZone);
   const showArafah =
     season.phase === "teaser" || season.phase === "ten" || season.phase === "arafah";
   const showTashriq =

@@ -18,7 +18,7 @@ import { Radius, Spacing, withAlpha } from "@/constants/theme";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { chartCoordinateStyle } from "@/lib/chart-rtl";
 import { gradientBackground } from "@/lib/gradient";
-import { isRTL } from "@/lib/rtl";
+import { useIsRTL } from "@/lib/rtl";
 import {
   type DragState,
   dragStep,
@@ -79,7 +79,7 @@ export default function MisbahaFace({
   const { colors, tokens } = useThemeTokens();
   const { t } = useTranslation();
   const window = useWindowDimensions();
-  const rtl = isRTL();
+  const rtl = useIsRTL();
   const misbaha = appearance.misbaha;
   const layout: TasbeehStrandLayout = misbahaLayoutFor(misbaha.layout, {
     tv,

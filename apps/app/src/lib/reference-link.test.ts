@@ -50,6 +50,33 @@ describe("parseReference", () => {
   });
 });
 
+describe("parseReference fallbacks", () => {
+  it("skips an invalid page token and still finds the ayah", () => {
+    expect(parseReference("page:0 · Quran 2:255")).toEqual({ kind: "quran", surah: 2, ayah: 255 });
+  });
+
+  it("skips a page label past the last page and still finds the ayah", () => {
+    expect(parseReference("Page 700 · Quran 1:7")).toEqual({ kind: "quran", surah: 1, ayah: 7 });
+  });
+
+  it("treats the last mushaf page as valid", () => {
+    expect(parseReference("Page 604")).toEqual({ kind: "page", page: 604 });
+  });
+
+  it("returns null for an unknown surah name", () => {
+    expect(parseReference("QS. Notasurah: 5")).toBeNull();
+  });
+
+  it("returns null when a named surah has no such ayah", () => {
+    expect(parseReference("QS. Al-Fatihah: 9")).toBeNull();
+  });
+
+  it("resolves several names from the same lookup table", () => {
+    expect(parseReference("QS. Al-Fatihah: 1")).toEqual({ kind: "quran", surah: 1, ayah: 1 });
+    expect(parseReference("QS. Al-Ikhlas: 4")).toEqual({ kind: "quran", surah: 112, ayah: 4 });
+  });
+});
+
 describe("referenceHref", () => {
   it("builds a Qur'an deep link with the ayah param", () => {
     expect(referenceHref({ kind: "quran", surah: 2, ayah: 255 })).toEqual({

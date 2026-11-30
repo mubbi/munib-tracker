@@ -1,6 +1,5 @@
 import { DHUL_HIJJAH_EVIDENCE } from "@munib-tracker/shared/content/dhul-hijjah";
 import { type Href, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
@@ -11,9 +10,11 @@ import { NavRow } from "@/components/ui/nav-row";
 import { Pill } from "@/components/ui/pill";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Spacing } from "@/constants/theme";
+import { useNow } from "@/hooks/use-now";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { dhulHijjahDate } from "@/lib/dhul-hijjah";
 import { computeLocationPrayerTimes } from "@/lib/location";
+import { isValidPrayerTime, PRAYER_TIME_UNAVAILABLE } from "@/lib/prayer-times";
 import { formatDisplayHhMm, getZonedParts } from "@/lib/time";
 import { isPilgrimForHijriYear } from "@/lib/voluntary-fasting";
 import { useLocation } from "@/stores/location-store";
@@ -24,6 +25,8 @@ const ARAFAH_ICON = {
   android: "volunteer_activism",
   web: "volunteer_activism",
 } as const;
+
+const ONE_DAY_MS = 86_400_000;
 
 /**
  * Day of Arafah view (NF-3.3): the fast for those not on Hajj, a dua focus
@@ -38,13 +41,9 @@ export function ArafahSection({ year, isToday }: { year: number; isToday: boolea
   const location = useLocation();
   const { timeFormat, voluntaryFasting } = usePreferences();
   const pilgrim = isPilgrimForHijriYear(voluntaryFasting, year);
-  const [now, setNow] = useState(() => new Date());
-
-  useEffect(() => {
-    if (!isToday) return;
-    const id = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(id);
-  }, [isToday]);
+  // The live countdown only matters on the day itself; any other day only needs
+  // a daily tick (the window flags are gated on `isToday`).
+  const now = useNow(isToday ? 30_000 : ONE_DAY_MS);
 
   const date = dhulHijjahDate(year, 9);
   const [y, m, d] = date.split("-").map(Number);
@@ -53,10 +52,13 @@ export function ArafahSection({ year, isToday }: { year: number; isToday: boolea
     new Date(y as number, (m as number) - 1, d as number, 12),
   );
   const fmt = (at: Date) => {
+    // `getZonedParts` throws on an Invalid Date (no Maghrib under the midnight sun).
+    if (!isValidPrayerTime(at)) return PRAYER_TIME_UNAVAILABLE;
     const parts = getZonedParts(at, location.timeZone);
     return formatDisplayHhMm(parts.hour, parts.minute, timeFormat);
   };
-  const inWindow = isToday && now >= times.asr && now < times.maghrib;
+  const hasWindow = isValidPrayerTime(times.asr) && isValidPrayerTime(times.maghrib);
+  const inWindow = hasWindow && isToday && now >= times.asr && now < times.maghrib;
   const minutesLeft = Math.max(0, Math.round((times.maghrib.getTime() - now.getTime()) / 60_000));
   const realTimes = location.source !== "default";
 

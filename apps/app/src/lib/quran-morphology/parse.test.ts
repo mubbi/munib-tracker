@@ -62,3 +62,26 @@ describe("QAC morphology parser", () => {
     expect(notice).not.toContain("LOCATION");
   });
 });
+
+describe("QAC morphology parser edge rows", () => {
+  it("rejects rows with too few columns or a malformed location", () => {
+    expect(parseMorphologyRow("(1:1:1:1)\tbi\tP")).toBeNull();
+    expect(parseMorphologyRow("(1:1:x:1)\tbi\tP\tPREFIX")).toBeNull();
+  });
+
+  it("falls back to the row tag when the stem has no POS feature", () => {
+    const assembler = new QacWordAssembler();
+    expect(assembler.push("(1:1:1:1)\tktb\tV\tSTEM|ROOT:ktb")).toBeNull();
+    expect(assembler.finish()?.stems).toEqual([{ root: "ktb", lemma: null, pos: "V" }]);
+  });
+
+  it("returns no words for text without data rows", () => {
+    expect(parseMorphologyWords("# notice\n\nLOCATION\tFORM\tTAG\tFEATURES")).toEqual([]);
+  });
+
+  it("strips CR from CRLF copyright lines", () => {
+    expect(extractCopyrightNotice("# first\r\n# second\r\n\r\n(1:1:1:1)\tbi\tP\tPREFIX")).toBe(
+      "# first\n# second",
+    );
+  });
+});

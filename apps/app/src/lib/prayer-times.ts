@@ -45,6 +45,34 @@ export const HIGH_LATITUDE_RULE_KEYS: HighLatitudeRuleKey[] = [
 
 export const DEFAULT_HIGH_LATITUDE_RULE: HighLatitudeRuleKey = "recommended";
 
+/**
+ * How a day's times are worked out when the sun does not set (midnight sun) or
+ * does not rise (polar night), so that one or more times do not occur at all.
+ * Sources and the reasoning for the default: `docs/proofs/polar-salah-times.md`.
+ *
+ * - `latitude45` — the clock times of latitude 45° on the same meridian and date
+ *   (Islamic Fiqh Council, Muslim World League, 9th session, decision 6).
+ * - `nearestLatitude` — the nearest latitude on the same meridian where every
+ *   time occurs that day ("the nearest land"; `adhan` calls it `AqrabBalad`).
+ * - `nearestDay` — the nearest date at the same place on which every time
+ *   occurs (`adhan` calls it `AqrabYaum`).
+ * - `unavailable` — no estimate: a time that does not occur shows "—".
+ */
+export type PolarMethodKey = "latitude45" | "nearestLatitude" | "nearestDay" | "unavailable";
+
+export const POLAR_METHOD_KEYS: PolarMethodKey[] = [
+  "latitude45",
+  "nearestLatitude",
+  "nearestDay",
+  "unavailable",
+];
+
+/** The default for a stored location (the proof log, section 7, says why). */
+export const DEFAULT_POLAR_METHOD: PolarMethodKey = "latitude45";
+
+/** The reference latitude of the `latitude45` method. */
+export const POLAR_REFERENCE_LATITUDE = 45;
+
 /** Per-marker manual minute offset applied on top of the calculation (NF-2.20). */
 export type PrayerAdjustments = Partial<Record<PrayerSlotId, number>>;
 
@@ -56,6 +84,12 @@ export type PrayerAdjustments = Partial<Record<PrayerSlotId, number>>;
 export interface PrayerCalcExtras {
   highLatitudeRule?: HighLatitudeRuleKey;
   adjustments?: PrayerAdjustments;
+  /**
+   * Polar-day / polar-night estimation. Unset = `unavailable` (the plain
+   * astronomical result); a stored location passes its own choice, which
+   * defaults to {@link DEFAULT_POLAR_METHOD} (`locationCalcExtras`).
+   */
+  polarMethod?: PolarMethodKey;
 }
 
 export interface Coords {
@@ -67,6 +101,8 @@ export interface PrayerSlot {
   id: PrayerSlotId;
   /** Absolute time for this marker on the requested day. */
   date: Date;
+  /** True when the time is a polar-region estimate, not a time that occurs here. */
+  estimated?: boolean;
 }
 
 export interface NextPrayer {
@@ -74,6 +110,8 @@ export interface NextPrayer {
   date: Date;
   /** Whole minutes from `now` until this marker (never negative). */
   minutesUntil: number;
+  /** True when `date` is a polar-region estimate (see {@link PolarMethodKey}). */
+  estimated?: boolean;
   /** Index of the next upcoming marker, or -1 when it is tomorrow's Fajr. */
   activeIndex: number;
   /**
@@ -130,9 +168,6 @@ export const CALCULATION_METHOD_KEYS: CalculationMethodKey[] = [
   "Other",
 ];
 
-/** The two asr madhab options, in display order. */
-export const MADHAB_KEYS: MadhabKey[] = ["shafi", "hanafi"];
-
 /** Resolves a high-latitude rule key into the `adhan` rule (NF-2.21). */
 function resolveHighLatitudeRule(coordinates: Coordinates, key?: HighLatitudeRuleKey) {
   switch (key) {
@@ -166,7 +201,182 @@ function buildParameters(
   return params;
 }
 
-/** Computes the raw `adhan` prayer times for a coordinate + day. */
+/**
+ * The astronomical result for a day: `adhan` with no polar resolution, so a time
+ * that does not occur is an Invalid Date.
+ *
+ * `adhan`'s shadow-length Asr breaks down while the noon sun is within a few
+ * degrees of the horizon (the weeks around the polar night): it lands at or
+ * before Dhuhr, or after Maghrib. Such an Asr is no time at all, so it is
+ * reported as not occurring rather than shown out of order.
+ */
+function astronomicalTimes(
+  coordinates: Coordinates,
+  date: Date,
+  params: ReturnType<typeof buildParameters>,
+): PrayerTimes {
+  const times = new PrayerTimes(coordinates, date, params);
+  if (isValidPrayerTime(times.asr)) {
+    const asr = times.asr.getTime();
+    const beforeDhuhr = isValidPrayerTime(times.dhuhr) && asr <= times.dhuhr.getTime();
+    const afterMaghrib = isValidPrayerTime(times.maghrib) && asr >= times.maghrib.getTime();
+    // Polar night: the sun never rises, so nothing casts the shadow Asr is read from.
+    const noSun =
+      !isValidPrayerTime(times.sunrise) &&
+      !isValidPrayerTime(times.maghrib) &&
+      !inSummerHalf(coordinates.latitude, date);
+    if (beforeDhuhr || afterMaghrib || noSun) times.asr = new Date(Number.NaN);
+  }
+  return times;
+}
+
+/**
+ * Whether `date` lies in the summer half of the year for this hemisphere
+ * (between its spring and autumn equinoxes). Tells the midnight sun from the
+ * polar night on a day when the sun neither rises nor sets.
+ */
+export function inSummerHalf(latitude: number, date: Date): boolean {
+  const dayOfYear = (utcDayOf(date) - Date.UTC(date.getFullYear(), 0, 0)) / 86_400_000;
+  // 20 March is day 79, 23 September day 266.
+  const northernSummer = dayOfYear > 79 && dayOfYear < 266;
+  return latitude >= 0 ? northernSummer : !northernSummer;
+}
+
+/** Which of a day's markers are polar-region estimates (absent = none). */
+const ESTIMATED_SLOTS = new WeakMap<PrayerTimes, ReadonlySet<PrayerSlotId>>();
+const NO_ESTIMATED_SLOTS: ReadonlySet<PrayerSlotId> = new Set();
+
+/**
+ * The markers of `times` that are estimates from the user's polar method, not
+ * times that occur at this place on this date. Empty everywhere else.
+ */
+export function estimatedSlotsOf(times: PrayerTimes): ReadonlySet<PrayerSlotId> {
+  return ESTIMATED_SLOTS.get(times) ?? NO_ESTIMATED_SLOTS;
+}
+
+/** True when any marker of the day is a polar-region estimate. */
+export function hasEstimatedTimes(times: PrayerTimes): boolean {
+  return estimatedSlotsOf(times).size > 0;
+}
+
+/** Local calendar day of an anchor as a UTC midnight (how `adhan` reads a date). */
+function utcDayOf(date: Date): number {
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+/** `days` calendar days from `date` (the same step `adhan`'s resolver takes). */
+function calendarDaysFrom(date: Date, days: number): Date {
+  const next = new Date(date.getTime());
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
+/** Degrees moved toward the equator per step of the nearest-latitude search (as `adhan`). */
+const POLAR_LATITUDE_STEP = 0.5;
+/** Half a year: the furthest a nearest-day search can need to look (as `adhan`). */
+const POLAR_MAX_DAY_DISTANCE = 183;
+
+/** Where a search ended, per place / day / settings (one search is up to ~360 `adhan` days). */
+const POLAR_SEARCH_CACHE = new Map<string, number | null>();
+const POLAR_SEARCH_CACHE_MAX = 256;
+
+function rememberPolarSearch(key: string, find: () => number | null): number | null {
+  const known = POLAR_SEARCH_CACHE.get(key);
+  if (known !== undefined) return known;
+  const found = find();
+  if (POLAR_SEARCH_CACHE.size >= POLAR_SEARCH_CACHE_MAX) POLAR_SEARCH_CACHE.clear();
+  POLAR_SEARCH_CACHE.set(key, found);
+  return found;
+}
+
+/** A complete day to take the times from, and how far its clock is moved onto `date`. */
+interface PolarReference {
+  times: PrayerTimes;
+  shiftMs: number;
+}
+
+/**
+ * The day the estimate is taken from, or `null` when the method finds none.
+ * Every candidate is a plain `adhan` calculation — only the place or the date
+ * of the calculation changes, never the astronomy.
+ */
+function polarReference(
+  coords: Coords,
+  date: Date,
+  method: CalculationMethodKey,
+  madhab: MadhabKey,
+  extras: PrayerCalcExtras | undefined,
+  polarMethod: Exclude<PolarMethodKey, "unavailable">,
+): PolarReference | null {
+  const at = (latitude: number, day: Date): PrayerTimes => {
+    const coordinates = new Coordinates(latitude, coords.longitude);
+    return astronomicalTimes(
+      coordinates,
+      day,
+      buildParameters(coordinates, method, madhab, extras),
+    );
+  };
+  const toward = coords.latitude < 0 ? -1 : 1;
+
+  if (polarMethod === "latitude45") {
+    if (Math.abs(coords.latitude) <= POLAR_REFERENCE_LATITUDE) return null;
+    const times = at(toward * POLAR_REFERENCE_LATITUDE, date);
+    return hasCompletePrayerDay(times) ? { times, shiftMs: 0 } : null;
+  }
+
+  const key = [
+    polarMethod,
+    coords.latitude,
+    coords.longitude,
+    utcDayOf(date),
+    method,
+    madhab,
+    extras?.highLatitudeRule ?? "",
+    JSON.stringify(extras?.adjustments ?? {}),
+  ].join("|");
+
+  if (polarMethod === "nearestLatitude") {
+    const latitude = rememberPolarSearch(key, () => {
+      for (
+        let candidate = Math.abs(coords.latitude) - POLAR_LATITUDE_STEP;
+        candidate >= POLAR_REFERENCE_LATITUDE;
+        candidate -= POLAR_LATITUDE_STEP
+      ) {
+        if (hasCompletePrayerDay(at(toward * candidate, date))) return toward * candidate;
+      }
+      return null;
+    });
+    if (latitude === null) return null;
+    const times = at(latitude, date);
+    return hasCompletePrayerDay(times) ? { times, shiftMs: 0 } : null;
+  }
+
+  // Nearest day: +1, −1, +2, −2 … (the order `adhan`'s AqrabYaum searches in).
+  const offset = rememberPolarSearch(key, () => {
+    for (let distance = 1; distance <= POLAR_MAX_DAY_DISTANCE; distance += 1) {
+      for (const direction of [1, -1]) {
+        const days = direction * distance;
+        if (hasCompletePrayerDay(at(coords.latitude, calendarDaysFrom(date, days)))) return days;
+      }
+    }
+    return null;
+  });
+  if (offset === null) return null;
+  const day = calendarDaysFrom(date, offset);
+  const times = at(coords.latitude, day);
+  // The reference day's clock times, read on the requested day.
+  return hasCompletePrayerDay(times) ? { times, shiftMs: utcDayOf(date) - utcDayOf(day) } : null;
+}
+
+/**
+ * Computes the prayer times for a coordinate + day with `adhan`.
+ *
+ * On a day when a time does not occur (midnight sun, polar night and the days
+ * around it) and `extras.polarMethod` asks for an estimate, the whole day is
+ * taken from that method's reference and each marker that changed is recorded
+ * as estimated ({@link estimatedSlotsOf}). Without a method the missing times
+ * stay Invalid Dates — check them with {@link isValidPrayerTime}.
+ */
 export function computePrayerTimes(
   coords: Coords,
   date: Date,
@@ -175,7 +385,30 @@ export function computePrayerTimes(
   extras?: PrayerCalcExtras,
 ): PrayerTimes {
   const coordinates = new Coordinates(coords.latitude, coords.longitude);
-  return new PrayerTimes(coordinates, date, buildParameters(coordinates, method, madhab, extras));
+  const times = astronomicalTimes(
+    coordinates,
+    date,
+    buildParameters(coordinates, method, madhab, extras),
+  );
+  const polarMethod = extras?.polarMethod ?? "unavailable";
+  if (polarMethod === "unavailable" || hasCompletePrayerDay(times)) return times;
+
+  const reference = polarReference(coords, date, method, madhab, extras, polarMethod);
+  if (!reference) return times;
+
+  const estimated = new Set<PrayerSlotId>();
+  for (const id of PRAYER_SLOT_ORDER) {
+    const next = new Date(reference.times[id].getTime() + reference.shiftMs);
+    const previous = times[id];
+    // A marker that occurs here at the same minute is not an estimate.
+    if (!isValidPrayerTime(previous) || Math.abs(previous.getTime() - next.getTime()) >= 60_000) {
+      estimated.add(id);
+    }
+    times[id] = next;
+  }
+  times.sunset = new Date(reference.times.sunset.getTime() + reference.shiftMs);
+  ESTIMATED_SLOTS.set(times, estimated);
+  return times;
 }
 
 /**
@@ -184,19 +417,53 @@ export function computePrayerTimes(
  * this to show an "unavailable at this location" state instead of "NaNm".
  */
 export function hasValidPrayerTimes(times: PrayerTimes): boolean {
-  return prayerSlots(times).every((slot) => !Number.isNaN(slot.date.getTime()));
+  return prayerSlots(times).every((slot) => isValidPrayerTime(slot.date));
+}
+
+/**
+ * Whether every marker occurs and they follow one another in order (Fajr,
+ * sunrise, Dhuhr, Asr, Maghrib, Isha). A day that fails this is a polar-region
+ * day: some time does not occur, or cannot be told apart from its neighbour.
+ */
+export function hasCompletePrayerDay(times: PrayerTimes): boolean {
+  let previous = Number.NEGATIVE_INFINITY;
+  for (const id of PRAYER_SLOT_ORDER) {
+    const at = times[id].getTime();
+    if (!Number.isFinite(at) || at <= previous) return false;
+    previous = at;
+  }
+  return true;
+}
+
+/**
+ * Whether a computed marker is a real instant. `adhan` returns an Invalid Date
+ * (truthy!) when a marker does not occur — e.g. Maghrib / Isha / Fajr under the
+ * midnight sun, where no high-latitude rule applies because there is no night.
+ * Treat `false` as "no time available": never format, schedule or substitute it.
+ */
+export function isValidPrayerTime(date: Date | null | undefined): date is Date {
+  return date instanceof Date && Number.isFinite(date.getTime());
+}
+
+/** What a prayer time shows when it does not occur at this place and date. */
+export const PRAYER_TIME_UNAVAILABLE = "—";
+
+/** The real instant, or `null` when the marker does not occur. */
+function validOrNull(date: Date): Date | null {
+  return isValidPrayerTime(date) ? date : null;
+}
+
+/** The day's markers that occur, in order. */
+function validSlots(times: PrayerTimes): PrayerSlot[] {
+  return prayerSlots(times).filter((slot) => isValidPrayerTime(slot.date));
 }
 
 /** The six ordered markers for the given day. */
 export function prayerSlots(times: PrayerTimes): PrayerSlot[] {
-  return [
-    { id: "fajr", date: times.fajr },
-    { id: "sunrise", date: times.sunrise },
-    { id: "dhuhr", date: times.dhuhr },
-    { id: "asr", date: times.asr },
-    { id: "maghrib", date: times.maghrib },
-    { id: "isha", date: times.isha },
-  ];
+  const estimated = estimatedSlotsOf(times);
+  return PRAYER_SLOT_ORDER.map((id) =>
+    estimated.has(id) ? { id, date: times[id], estimated: true } : { id, date: times[id] },
+  );
 }
 
 /**
@@ -212,15 +479,18 @@ export function currentPrayer(
   extras?: PrayerCalcExtras,
 ): PrayerSlot {
   const anchor = prayerDayAnchor(now, timeZone);
-  const today = prayerSlots(computePrayerTimes(coords, anchor, method, madhab, extras));
+  // Markers that do not occur (polar day / night) are skipped, never returned.
+  const today = validSlots(computePrayerTimes(coords, anchor, method, madhab, extras));
   const current = [...today].reverse().find((slot) => slot.date.getTime() <= now.getTime());
   if (current) return current;
 
   const previousDay = shiftPrayerDay(anchor, -1);
-  const previousSlots = prayerSlots(
-    computePrayerTimes(coords, previousDay, method, madhab, extras),
-  );
-  return previousSlots[previousSlots.length - 1];
+  // Before today's Fajr the previous day's Isha (its last marker) is still running
+  // — or, when that day had no Isha, its last marker that did occur.
+  const previous = computePrayerTimes(coords, previousDay, method, madhab, extras);
+  const previousSlots = validSlots(previous);
+  // Dhuhr (solar transit) always occurs, so the fallback is never reached in practice.
+  return previousSlots[previousSlots.length - 1] ?? { id: "dhuhr", date: previous.dhuhr };
 }
 
 /**
@@ -237,45 +507,119 @@ export function nextPrayer(
 ): NextPrayer {
   const anchor = prayerDayAnchor(now, timeZone);
   const today = computePrayerTimes(coords, anchor, method, madhab, extras);
-  const upcoming = today.nextPrayer(now);
+  const nowMs = now.getTime();
 
   // The currently running window: the latest marker that has already begun.
   // Slots are chronological, so the last one at or before `now` wins; before Fajr
   // nothing today has started yet, so the previous night's Isha is still active.
+  // A marker that does not occur (Invalid Date: polar day / night) is skipped.
   const slots = prayerSlots(today);
   let currentIndex = PRAYER_SLOT_ORDER.length - 1;
-  for (let i = 0; i < slots.length; i += 1) {
-    if (slots[i].date.getTime() <= now.getTime()) currentIndex = i;
-    else break;
+  for (const [i, slot] of slots.entries()) {
+    if (isValidPrayerTime(slot.date) && slot.date.getTime() <= nowMs) currentIndex = i;
   }
 
   let id: PrayerSlotId;
   let date: Date;
   let activeIndex: number;
+  let estimated: boolean;
 
-  if (upcoming === "none") {
-    const tomorrow = shiftPrayerDay(anchor, 1);
-    const next = computePrayerTimes(coords, tomorrow, method, madhab, extras);
-    id = "fajr";
-    date = next.fajr;
-    activeIndex = -1;
+  // The first marker after `now` that really occurs (same order as adhan's
+  // `nextPrayer`, which would otherwise hand back an Invalid Date).
+  const upcomingIndex = slots.findIndex(
+    (slot) => isValidPrayerTime(slot.date) && slot.date.getTime() > nowMs,
+  );
+  const upcoming = slots[upcomingIndex];
+  if (upcoming) {
+    id = upcoming.id;
+    date = upcoming.date;
+    activeIndex = upcomingIndex;
+    estimated = upcoming.estimated === true;
   } else {
-    id = upcoming;
-    date = today.timeForPrayer(upcoming) ?? today.fajr;
-    activeIndex = PRAYER_SLOT_ORDER.indexOf(id);
+    // After the day's last marker: tomorrow's first marker that occurs (Fajr,
+    // unless the night has none). Dhuhr (solar transit) always occurs.
+    const tomorrow = computePrayerTimes(coords, shiftPrayerDay(anchor, 1), method, madhab, extras);
+    const first: PrayerSlot = validSlots(tomorrow)[0] ?? { id: "dhuhr", date: tomorrow.dhuhr };
+    id = first.id;
+    date = first.date;
+    activeIndex = -1;
+    estimated = first.estimated === true;
   }
 
   const minutesUntil = Math.max(0, Math.round((date.getTime() - now.getTime()) / 60000));
-  return { id, date, minutesUntil, activeIndex, currentIndex };
+  return estimated
+    ? { id, date, minutesUntil, activeIndex, currentIndex, estimated }
+    : { id, date, minutesUntil, activeIndex, currentIndex };
 }
 
-/** Formats a marker time for display using the user's clock preference + timezone. */
+/**
+ * Formats a marker time for display using the user's clock preference +
+ * timezone. A marker that does not occur (null / Invalid Date) shows
+ * {@link PRAYER_TIME_UNAVAILABLE}, never "Invalid Date".
+ */
 export function formatPrayerTime(
-  date: Date,
+  date: Date | null | undefined,
   timeFormat: TimeFormat = "24",
   timeZone?: string,
 ): string {
+  if (!isValidPrayerTime(date)) return PRAYER_TIME_UNAVAILABLE;
   return formatDisplayTime(date, timeFormat, timeZone);
+}
+
+/**
+ * Marks a time as a polar-region estimate where there is no room for the word
+ * (the hero row, widgets, the watch): "≈20:34". Screens with room also show the
+ * localized "Estimated" label (`polar.estimated`).
+ */
+export const PRAYER_TIME_ESTIMATED_MARK = "≈";
+
+/** {@link formatPrayerTime}, prefixed with {@link PRAYER_TIME_ESTIMATED_MARK} when `estimated`. */
+export function formatMarkedPrayerTime(
+  date: Date | null | undefined,
+  timeFormat: TimeFormat = "24",
+  timeZone?: string,
+  estimated = false,
+): string {
+  const time = formatPrayerTime(date, timeFormat, timeZone);
+  return estimated && isValidPrayerTime(date) ? `${PRAYER_TIME_ESTIMATED_MARK}${time}` : time;
+}
+
+/**
+ * Whether a tracked prayer's time on `times` rests on a polar-region estimate:
+ * its own marker, or the markers a sunnah time is derived from.
+ */
+export function isPrayerTimeEstimated(prayerId: PrayerId, times: PrayerTimes): boolean {
+  const estimated = estimatedSlotsOf(times);
+  if (estimated.size === 0) return false;
+  switch (prayerId) {
+    case "fajr":
+    case "fajr_before":
+      return estimated.has("fajr");
+    case "dhuhr":
+    case "dhuhr_before":
+    case "dhuhr_after":
+    case "dhuhr_after_extra":
+      return estimated.has("dhuhr");
+    case "asr":
+    case "asr_before":
+      return estimated.has("asr");
+    case "maghrib":
+    case "maghrib_before":
+    case "maghrib_after":
+      return estimated.has("maghrib");
+    case "isha":
+    case "isha_before":
+    case "isha_after":
+    case "witr":
+      return estimated.has("isha");
+    case "tahajjud":
+      return estimated.has("fajr") || estimated.has("maghrib");
+    case "ishraq":
+    case "duha":
+      return estimated.has("sunrise") || estimated.has("dhuhr");
+    default:
+      return false;
+  }
 }
 
 /** Translator shape accepted by {@link formatDuration} (i18next `t` / widget `input.t`). */
@@ -350,6 +694,8 @@ export interface DailyScheduleEntry {
   at?: Date;
   /** Whether this entry's window is currently running. */
   active: boolean;
+  /** True when `at` rests on a polar-region estimate (its own marker, or the ones it derives from). */
+  estimated?: boolean;
 }
 
 function addMinutes(date: Date, minutes: number): Date {
@@ -446,7 +792,11 @@ export function resolveNightBoundsForNow(
   return undefined;
 }
 
-/** Absolute Maghrib→Fajr instants for the upcoming Islamic night at a location. */
+/**
+ * Absolute Maghrib→Fajr instants for the upcoming Islamic night at a location,
+ * or `null` when that night has no Maghrib or no Fajr (polar day / night): there
+ * is no night to divide, and no time is substituted.
+ */
 export function detectNightPrayerBounds(
   coords: Coords,
   now: Date,
@@ -454,7 +804,7 @@ export function detectNightPrayerBounds(
   madhab: MadhabKey = DEFAULT_MADHAB,
   extras?: PrayerCalcExtras,
   timeZone?: string,
-): { maghribAt: Date; fajrAt: Date; maghrib: WallClockTime; fajr: WallClockTime } {
+): { maghribAt: Date; fajrAt: Date; maghrib: WallClockTime; fajr: WallClockTime } | null {
   const anchor = prayerDayAnchor(now, timeZone);
   const today = computePrayerTimes(coords, anchor, method, madhab, extras);
   const tomorrow = computePrayerTimes(coords, shiftPrayerDay(anchor, 1), method, madhab, extras);
@@ -462,6 +812,8 @@ export function detectNightPrayerBounds(
 
   const maghribAt = now.getTime() < today.fajr.getTime() ? yesterday.maghrib : today.maghrib;
   const fajrAt = now.getTime() < today.fajr.getTime() ? today.fajr : tomorrow.fajr;
+  // `getZonedParts` throws on an Invalid Date, so this must come first.
+  if (!isValidPrayerTime(maghribAt) || !isValidPrayerTime(fajrAt)) return null;
 
   const maghrib = getZonedParts(maghribAt, timeZone);
   const fajr = getZonedParts(fajrAt, timeZone);
@@ -473,7 +825,10 @@ export function detectNightPrayerBounds(
   };
 }
 
-/** Maghrib/Fajr wall-clock times for the upcoming Islamic night at a location. */
+/**
+ * Maghrib/Fajr wall-clock times for the upcoming Islamic night at a location,
+ * or `null` when that night has no Maghrib or no Fajr.
+ */
 export function detectNightPrayerWallClock(
   coords: Coords,
   now: Date,
@@ -481,9 +836,9 @@ export function detectNightPrayerWallClock(
   madhab: MadhabKey = DEFAULT_MADHAB,
   extras?: PrayerCalcExtras,
   timeZone?: string,
-): { maghrib: WallClockTime; fajr: WallClockTime } {
-  const { maghrib, fajr } = detectNightPrayerBounds(coords, now, method, madhab, extras, timeZone);
-  return { maghrib, fajr };
+): { maghrib: WallClockTime; fajr: WallClockTime } | null {
+  const bounds = detectNightPrayerBounds(coords, now, method, madhab, extras, timeZone);
+  return bounds ? { maghrib: bounds.maghrib, fajr: bounds.fajr } : null;
 }
 
 export function ishraqTime(sunrise: Date): Date {
@@ -559,33 +914,39 @@ export function buildPrayerTimeMap(
   );
 
   const duha = duhaWindow(today.sunrise, today.dhuhr);
+  const format = (prayerId: PrayerId, at: Date): string =>
+    formatMarkedPrayerTime(at, timeFormat, timeZone, isPrayerTimeEstimated(prayerId, today));
+  const fajr = format("fajr", today.fajr);
+  const dhuhr = format("dhuhr", today.dhuhr);
+  const asr = format("asr", today.asr);
+  const maghrib = format("maghrib", today.maghrib);
+  const isha = format("isha", today.isha);
 
   return {
-    fajr: formatPrayerTime(today.fajr, timeFormat, timeZone),
-    dhuhr: formatPrayerTime(today.dhuhr, timeFormat, timeZone),
-    asr: formatPrayerTime(today.asr, timeFormat, timeZone),
-    maghrib: formatPrayerTime(today.maghrib, timeFormat, timeZone),
-    isha: formatPrayerTime(today.isha, timeFormat, timeZone),
-    witr: formatPrayerTime(witrTime(today.isha), timeFormat, timeZone),
-    tahajjud: formatPrayerTime(
+    fajr,
+    dhuhr,
+    asr,
+    maghrib,
+    isha,
+    witr: format("witr", witrTime(today.isha)),
+    tahajjud: format(
+      "tahajjud",
       tahajjudTime(now, today, tomorrowTimes.fajr, yesterdayTimes.maghrib),
-      timeFormat,
-      timeZone,
     ),
-    ishraq: formatPrayerTime(ishraqTime(today.sunrise), timeFormat, timeZone),
-    duha: formatPrayerTime(duha.recommended, timeFormat, timeZone),
+    ishraq: format("ishraq", ishraqTime(today.sunrise)),
+    duha: format("duha", duha.recommended),
     tahiyyatul_masjid: flexibleLabel,
     hajat_istikhara: flexibleLabel,
     // NF-3.1 rawatib open with their fard's time (the tracker shows them as chips).
-    fajr_before: formatPrayerTime(today.fajr, timeFormat, timeZone),
-    dhuhr_before: formatPrayerTime(today.dhuhr, timeFormat, timeZone),
-    dhuhr_after: formatPrayerTime(today.dhuhr, timeFormat, timeZone),
-    dhuhr_after_extra: formatPrayerTime(today.dhuhr, timeFormat, timeZone),
-    asr_before: formatPrayerTime(today.asr, timeFormat, timeZone),
-    maghrib_before: formatPrayerTime(today.maghrib, timeFormat, timeZone),
-    maghrib_after: formatPrayerTime(today.maghrib, timeFormat, timeZone),
-    isha_before: formatPrayerTime(today.isha, timeFormat, timeZone),
-    isha_after: formatPrayerTime(today.isha, timeFormat, timeZone),
+    fajr_before: fajr,
+    dhuhr_before: dhuhr,
+    dhuhr_after: dhuhr,
+    dhuhr_after_extra: dhuhr,
+    asr_before: asr,
+    maghrib_before: maghrib,
+    maghrib_after: maghrib,
+    isha_before: isha,
+    isha_after: isha,
   };
 }
 
@@ -666,9 +1027,32 @@ export function buildDailySchedule(
   // Highlight the obligatory prayer window that is currently running.
   const next = nextPrayer(coords, now, method, madhab, timeZone, extras);
   const slotActive = new Set<PrayerSlotId>();
-  if (next.currentIndex >= 0) slotActive.add(PRAYER_SLOT_ORDER[next.currentIndex]);
+  const currentSlotId = PRAYER_SLOT_ORDER[next.currentIndex];
+  if (currentSlotId !== undefined) slotActive.add(currentSlotId);
 
-  return entries.map((entry) => {
+  // A sunnah time is as estimated as the markers it is derived from.
+  const est = estimatedSlotsOf(today);
+  const estTomorrow = estimatedSlotsOf(tomorrowTimes);
+  const estYesterday = estimatedSlotsOf(yesterdayTimes);
+  const beforeFajr = isValidPrayerTime(today.fajr) && nowMs < today.fajr.getTime();
+  const estimatedEntry: Partial<Record<DailyScheduleEntryId, boolean>> = {
+    fajr: est.has("fajr"),
+    sunrise: est.has("sunrise"),
+    dhuhr: est.has("dhuhr"),
+    asr: est.has("asr"),
+    maghrib: est.has("maghrib"),
+    isha: est.has("isha"),
+    witr: est.has("isha"),
+    ishraq: est.has("sunrise") || est.has("dhuhr"),
+    duha: est.has("sunrise") || est.has("dhuhr"),
+    tahajjud: beforeFajr
+      ? estYesterday.has("maghrib") || est.has("fajr")
+      : est.has("maghrib") || estTomorrow.has("fajr"),
+  };
+
+  return entries.map((item) => {
+    const entry: DailyScheduleEntry =
+      estimatedEntry[item.id] === true ? { ...item, estimated: true } : item;
     if (entry.id === "witr") {
       return { ...entry, active: nowMs >= witrAt.getTime() && nowMs < witrEnd };
     }
@@ -708,7 +1092,11 @@ export function nextScheduleEntry(
   return next;
 }
 
-/** Absolute fire time for a schedulable prayer reminder. */
+/**
+ * Absolute fire time for a schedulable prayer reminder, or `null` when there is
+ * none: a flexible prayer, or a marker that does not occur at this place and
+ * date (polar day / night). Callers skip `null` — never substitute a time.
+ */
 export function prayerReminderTime(
   prayerId: PrayerId,
   times: PrayerTimes,
@@ -718,23 +1106,23 @@ export function prayerReminderTime(
 ): Date | null {
   switch (prayerId) {
     case "fajr":
-      return times.fajr;
+      return validOrNull(times.fajr);
     case "dhuhr":
-      return times.dhuhr;
+      return validOrNull(times.dhuhr);
     case "asr":
-      return times.asr;
+      return validOrNull(times.asr);
     case "maghrib":
-      return times.maghrib;
+      return validOrNull(times.maghrib);
     case "isha":
-      return times.isha;
+      return validOrNull(times.isha);
     case "witr":
-      return witrTime(times.isha);
+      return validOrNull(witrTime(times.isha));
     case "tahajjud":
-      return tahajjudTime(now, times, tomorrowFajr, yesterdayMaghrib);
+      return validOrNull(tahajjudTime(now, times, tomorrowFajr, yesterdayMaghrib));
     case "ishraq":
-      return ishraqTime(times.sunrise);
+      return validOrNull(ishraqTime(times.sunrise));
     case "duha":
-      return duhaWindow(times.sunrise, times.dhuhr).recommended;
+      return validOrNull(duhaWindow(times.sunrise, times.dhuhr).recommended);
     case "tahiyyatul_masjid":
     case "hajat_istikhara":
       return null;

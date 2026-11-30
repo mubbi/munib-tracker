@@ -93,10 +93,6 @@ export function coachGoalLabel(goal: CoachGoalTemplate, t: TFunction): string {
   });
 }
 
-export function coachWeekdayName(weekday: number, locale: string): string {
-  return weekdayName(weekday, locale);
-}
-
 export function coachDateLabel(date: string, locale: string): string {
   return formatDate(date, locale);
 }

@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { Spacing } from "@/constants/theme";
-import { goBackOrReplace } from "@/lib/navigation";
+import { firstParam, goBackOrReplace } from "@/lib/navigation";
 import { isPracticeAvailable } from "@/lib/quran-companion/availability";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { recordCoachingDrill, recordCoachingListen } from "@/lib/tajweed-coaching/actions";
@@ -51,7 +51,7 @@ export default function TajweedCoachItemScreen() {
   const { t } = useTranslation();
   const toast = useToast();
   const { item } = useLocalSearchParams<{ item: string }>();
-  const category = categoryFromParam(Array.isArray(item) ? item[0] : item);
+  const category = categoryFromParam(firstParam(item));
   useEnsureTajweedCoachingLoaded();
   const state = useTajweedCoaching();
   const key = category ? planItemKey(category) : "";

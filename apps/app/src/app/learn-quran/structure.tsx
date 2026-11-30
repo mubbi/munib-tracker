@@ -1,4 +1,5 @@
 import { type Href, useRouter } from "expo-router";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { JannahCallout, JannahDisclaimer } from "@/components/jannah/primitives";
@@ -14,6 +15,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { BorderWidth, Radius, Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -30,11 +32,13 @@ export default function LearnQuranStructureScreen() {
   const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
   const { fontScale } = useWindowDimensions();
-  const { ready: contentReady } = useEnsureContent(
+  const { version: contentVersion, ready: contentReady } = useEnsureContent(
     ensureQuranGuideContent,
     isQuranGuideContentReady,
   );
-  const levels = getQuranGuideStructureLevels();
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const levels = useMemo(() => read(getQuranGuideStructureLevels), [read]);
   // Keep cards wide enough that large Dynamic Type doesn't crush body text.
   const minWidthPct = fontScale >= 1.3 ? 88 : fontScale >= 1.15 ? 78 : 70;
 

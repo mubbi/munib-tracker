@@ -21,6 +21,8 @@ import {
   renderTasbeehGlanceWidget,
 } from "@/lib/appSurfaces/widgets/renderers/allWidgets";
 import { emptyWidgetSnapshot } from "@/lib/appSurfaces/widgets/types";
+import { WIDGET_LOCKED_MARK_URI } from "@/lib/appSurfaces/widgets/widgetRenderUtils";
+import * as nativeBridge from "@/lib/external-commands/native-bridge";
 import { buildWidgetInfo, buildWidgetSnapshot } from "@/test-support/fixtures/widgets";
 
 const INLINE = buildWidgetInfo({ width: 300, height: 50 });
@@ -230,6 +232,35 @@ describe("progress, streak and qaza widgets", () => {
     const small = tree(await renderPrayerProgressWidget(SMALL));
     expect(small).toContain("2/5");
     expect(small).not.toContain("Mark now");
+  });
+
+  it("opens the PIN-gated confirm screen instead of marking while App Lock is on (MOB-SEC-15)", async () => {
+    const lock = jest.spyOn(nativeBridge, "nativeIsAppLockEnabled").mockResolvedValue(true);
+    try {
+      await seed({
+        progress: {
+          progressLabel: "2/5",
+          completed: 2,
+          total: 5,
+          progressPercent: 40,
+          markLabel: "Mark now",
+        },
+        nextPrayer: { markLabel: "Mark Asr", targetTimeMs: Date.now() + 3_600_000 },
+        schedule: { rows: [...liveRows()] },
+      });
+      for (const render of [
+        renderPrayerProgressWidget,
+        renderNextPrayerWidget,
+        renderPrayerScheduleWidget,
+      ]) {
+        const json = tree(await render(MEDIUM));
+        expect(json).not.toContain("MARK_CURRENT");
+        expect(json).not.toContain("MARK_PRAYER");
+        expect(json).toContain(WIDGET_LOCKED_MARK_URI);
+      }
+    } finally {
+      lock.mockRestore();
+    }
   });
 
   it("renders the streak label and summary", async () => {
@@ -492,5 +523,70 @@ describe("renderIslamicEventsWidget", () => {
     const json = tree(await renderIslamicEventsWidget(MEDIUM));
     expect(json).toContain("Arafah date");
     expect(json).not.toContain("in 3 days");
+  });
+});
+
+describe("adhkar and events widgets on small and large cells", () => {
+  const day = (offset: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `${d.getFullYear()}-${mm}-${dd}`;
+  };
+  const event = (id: string, name: string, offset: number) => ({
+    id,
+    name,
+    date: day(offset),
+    dateLabel: `${name} date`,
+    relativeLabel: `in ${offset} days`,
+    daysUntil: offset,
+  });
+  const items = [
+    event("arafah", "Day of Arafah", 3),
+    event("eidAdha", "Eid al-Adha", 4),
+    event("newYear", "Islamic New Year", 20),
+  ];
+  const dueSet = {
+    key: "evening",
+    title: "Evening Adhkar",
+    completed: 1,
+    total: 4,
+    progressLabel: "1/4 done",
+    startMs: ago(10),
+    endMs: ago(-60),
+    nextLabel: "Next: Evening Adhkar at 17:00",
+    deepLink: "munib-tracker://zikr/session/evening",
+  };
+
+  it("drops the adhkar summary and uses a smaller title on small cells", async () => {
+    // The summary is re-derived at render time from the due set ("due" label).
+    await seed({ adhkar: { title: "Adhkar", dueLabel: "Due right now", sets: [dueSet] } });
+    const small = tree(await renderAdhkarWidget(SMALL));
+    const medium = tree(await renderAdhkarWidget(MEDIUM));
+    expect(small).toContain("Evening Adhkar");
+    expect(small).not.toContain("Due right now");
+    expect(medium).toContain("Due right now");
+    expect(small).toContain('"fontSize":15');
+    expect(medium).toContain('"fontSize":17');
+  });
+
+  it("shows only the first event on small cells", async () => {
+    await seed({ date: day(0), events: { title: "Islamic events", items } });
+    const json = tree(await renderIslamicEventsWidget(SMALL));
+    expect(json).toContain("Day of Arafah");
+    expect(json).toContain('"fontSize":18');
+    expect(json).not.toContain("Eid al-Adha");
+    expect(json).not.toContain("Day of Arafah date");
+  });
+
+  it("lists two more events on large cells and one on medium cells", async () => {
+    await seed({ date: day(0), events: { title: "Islamic events", items } });
+    const large = tree(await renderIslamicEventsWidget(LARGE));
+    expect(large).toContain("Eid al-Adha");
+    expect(large).toContain("Islamic New Year");
+    const medium = tree(await renderIslamicEventsWidget(MEDIUM));
+    expect(medium).toContain("Eid al-Adha");
+    expect(medium).not.toContain("Islamic New Year");
   });
 });

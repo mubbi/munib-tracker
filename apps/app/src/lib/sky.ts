@@ -19,6 +19,59 @@ export interface SkyMarkers {
   asr: Date;
   maghrib: Date;
   isha: Date;
+  /**
+   * Set only when the sun neither rises nor sets that day (no sunrise / Maghrib —
+   * Invalid Date markers): `day` = midnight sun, `night` = polar night. The sky
+   * then follows Dhuhr (always computable) instead of the missing markers.
+   */
+  polar?: "day" | "night";
+}
+
+function occurs(date: Date): boolean {
+  return Number.isFinite(date.getTime());
+}
+
+/**
+ * Whether the sun is above the horizon at solar noon on `date` at `latitude`
+ * (approximate solar declination; only consulted on days with no sunrise and no
+ * sunset, where it tells the midnight sun from the polar night).
+ */
+export function sunUpAtNoon(latitude: number, date: Date): boolean {
+  const yearStart = Date.UTC(date.getUTCFullYear(), 0, 0);
+  const dayOfYear = (date.getTime() - yearStart) / 86_400_000;
+  const declination = 23.44 * Math.sin(((2 * Math.PI) / 365.24) * (dayOfYear - 81));
+  return 90 - Math.abs(latitude - declination) > 0;
+}
+
+/** The day's sun markers, flagged `polar` when the sun neither rises nor sets. */
+export function skyMarkersFor(
+  times: Omit<SkyMarkers, "polar">,
+  latitude: number,
+  date: Date,
+): SkyMarkers {
+  const markers: SkyMarkers = {
+    fajr: times.fajr,
+    sunrise: times.sunrise,
+    dhuhr: times.dhuhr,
+    asr: times.asr,
+    maghrib: times.maghrib,
+    isha: times.isha,
+  };
+  if (occurs(times.sunrise) || occurs(times.maghrib)) return markers;
+  return { ...markers, polar: sunUpAtNoon(latitude, date) ? "day" : "night" };
+}
+
+/** Phase on a day the sun neither rises nor sets, from the markers that do occur. */
+function polarPhase(t: number, markers: SkyMarkers): SkyPhase {
+  const dhuhr = markers.dhuhr.getTime();
+  if (markers.polar === "day") {
+    if (t < dhuhr) return "morning";
+    return occurs(markers.asr) && t >= markers.asr.getTime() ? "afternoon" : "noon";
+  }
+  // Polar night: civil twilight around noon when Fajr / Isha occur, else night.
+  if (occurs(markers.fajr) && t >= markers.fajr.getTime() && t < dhuhr) return "dawn";
+  if (occurs(markers.isha) && t >= dhuhr && t < markers.isha.getTime()) return "dusk";
+  return "night";
 }
 
 export interface SkyPalette {
@@ -45,6 +98,7 @@ export interface SkyPalette {
  */
 export function skyPhaseForTime(now: Date, markers: SkyMarkers): SkyPhase {
   const t = now.getTime();
+  if (markers.polar) return polarPhase(t, markers);
   if (t < markers.fajr.getTime()) return "night";
   if (t < markers.sunrise.getTime()) return "dawn";
   if (t < markers.dhuhr.getTime()) return "morning";
@@ -179,6 +233,18 @@ function arcPoint(f: number): { x: number; y: number } {
  */
 export function celestialPosition(now: Date, markers: SkyMarkers): CelestialPosition {
   const t = now.getTime();
+  if (markers.polar) {
+    // No rise / set: the sun (midnight sun) or the moon (polar night) circles
+    // all day, highest at solar noon / solar midnight respectively.
+    const dhuhr = markers.dhuhr.getTime();
+    const peak = markers.polar === "day" ? dhuhr : dhuhr + DAY_MS / 2;
+    const start = peak - DAY_MS / 2;
+    const wrapped = start + ((((t - start) % DAY_MS) + DAY_MS) % DAY_MS);
+    return {
+      body: markers.polar === "day" ? "sun" : "moon",
+      ...arcPoint(fraction(start, start + DAY_MS, wrapped)),
+    };
+  }
   const fajr = markers.fajr.getTime();
   const sunrise = markers.sunrise.getTime();
   const maghrib = markers.maghrib.getTime();
@@ -200,17 +266,22 @@ export function celestialPosition(now: Date, markers: SkyMarkers): CelestialPosi
  */
 export function dayTimelinePosition(now: Date, markers: SkyMarkers): number {
   const t = now.getTime();
-  const times = [
+  const columns = [
     markers.fajr,
     markers.sunrise,
     markers.dhuhr,
     markers.asr,
     markers.maghrib,
     markers.isha,
-  ].map((d) => d.getTime());
-  const n = times.length;
-  const first = times[0];
-  const last = times[n - 1];
+  ];
+  if (!columns.every(occurs)) return partialTimelinePosition(t, columns);
+  const first = markers.fajr.getTime();
+  const last = markers.isha.getTime();
+  // Boundaries strictly between the first and last markers.
+  const inner = [markers.sunrise, markers.dhuhr, markers.asr, markers.maghrib].map((d) =>
+    d.getTime(),
+  );
+  const n = inner.length + 2;
 
   if (t < first) {
     const f = fraction(last - DAY_MS, first, t);
@@ -220,7 +291,44 @@ export function dayTimelinePosition(now: Date, markers: SkyMarkers): number {
     const f = fraction(last, first + DAY_MS, t);
     return Math.min(1, (n - 0.5 + Math.min(f, 0.5)) / n);
   }
+  // Segment i runs from marker i to marker i + 1; walk past every boundary already reached.
   let i = 0;
-  while (i < n - 2 && t >= times[i + 1]) i += 1;
-  return (i + 0.5 + fraction(times[i], times[i + 1], t)) / n;
+  let start = first;
+  let end = last;
+  for (const boundary of inner) {
+    if (t < boundary) {
+      end = boundary;
+      break;
+    }
+    start = boundary;
+    i += 1;
+  }
+  return (i + 0.5 + fraction(start, end, t)) / n;
+}
+
+/**
+ * {@link dayTimelinePosition} when some markers do not occur (polar day / night):
+ * "now" moves between the columns of the markers that do, wrapping from the
+ * last one round to the first a day later; a missing marker's column is skipped.
+ */
+function partialTimelinePosition(t: number, columns: readonly Date[]): number {
+  const n = columns.length;
+  const points = columns
+    .map((date, column) => ({ column, at: date.getTime() }))
+    .filter((point) => Number.isFinite(point.at));
+  const first = points[0];
+  const last = points[points.length - 1];
+  // Dhuhr (solar transit) always occurs; with nothing at all, rest mid-row.
+  if (!first || !last) return 0.5;
+  const ring = [...points, { column: first.column + n, at: first.at + DAY_MS }];
+  // Bring `t` into the [first, first + day) cycle the ring covers.
+  const tt = first.at + ((((t - first.at) % DAY_MS) + DAY_MS) % DAY_MS);
+  for (let i = 0; i + 1 < ring.length; i += 1) {
+    const from = ring[i];
+    const to = ring[i + 1];
+    if (!from || !to || tt >= to.at) continue;
+    const column = from.column + 0.5 + (to.column - from.column) * fraction(from.at, to.at, tt);
+    return (column / n) % 1;
+  }
+  return ((last.column + 0.5) / n) % 1;
 }

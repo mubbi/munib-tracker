@@ -1,8 +1,10 @@
-import { fireEvent, screen } from "@testing-library/react-native";
-import { Text } from "react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
+import { AccessibilityInfo, Text } from "react-native";
 
 import { ContextMenu, type ContextMenuAction } from "@/components/ui/context-menu";
+import i18n from "@/i18n";
 import { triggerHaptic } from "@/lib/haptics";
+import { deferred } from "@/test-support/async";
 import { setPlatform } from "@/test-support/platform";
 import { renderWithTheme } from "@/test-support/render";
 
@@ -143,5 +145,139 @@ describe("ContextMenu", () => {
     await renderMenu(ACTIONS, jest.fn(), "never");
 
     expect(screen.queryByLabelText("Options")).toBeNull();
+  });
+});
+
+describe("ContextMenu — sheet details", () => {
+  let restorePlatform = () => {};
+  afterEach(() => {
+    restorePlatform();
+    jest.restoreAllMocks();
+    jest.mocked(triggerHaptic).mockClear();
+  });
+
+  const renderUntitled = (actions = ACTIONS, onAction = jest.fn()) =>
+    renderWithTheme(
+      <ContextMenu actions={actions} onAction={onAction} trigger="always">
+        <Text>Card</Text>
+      </ContextMenu>,
+    );
+
+  it("defaults the heading to More actions", async () => {
+    restorePlatform = setPlatform({ OS: "android" });
+    await renderUntitled();
+    await fireEvent.press(screen.getByLabelText(i18n.t("common.moreActions")));
+    expect(screen.getAllByText(i18n.t("common.moreActions")).length).toBeGreaterThan(0);
+    expect(screen.getByLabelText("Share")).toBeTruthy();
+  });
+
+  it("closes the sheet from the scrim without picking an action", async () => {
+    restorePlatform = setPlatform({ OS: "android" });
+    const onAction = jest.fn();
+    await renderMenu(ACTIONS, onAction);
+    await fireEvent(screen.getByText("Card"), "longPress");
+    expect(screen.getByText("Share")).toBeTruthy();
+
+    // The scrim sits beside the modal card, so RNTL treats it as hidden from assistive tech.
+    await fireEvent.press(
+      screen.getByLabelText(i18n.t("common.close"), { includeHiddenElements: true }),
+    );
+    expect(screen.queryByText("Share")).toBeNull();
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it("marks a disabled action and never reports it", async () => {
+    restorePlatform = setPlatform({ OS: "android" });
+    const onAction = jest.fn();
+    await renderMenu([{ id: "pin", title: "Pin", disabled: true }, ...ACTIONS], onAction);
+    await fireEvent(screen.getByText("Card"), "longPress");
+
+    const pin = screen.getByLabelText("Pin");
+    expect(pin.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    await fireEvent.press(pin);
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it("shows the More-actions button automatically while a screen reader runs", async () => {
+    restorePlatform = setPlatform({ OS: "android" });
+    jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);
+    await renderMenu();
+    expect(await screen.findByLabelText("Options")).toBeTruthy();
+  });
+
+  it("follows screen-reader changes after mount", async () => {
+    restorePlatform = setPlatform({ OS: "android" });
+    let listener: (enabled: boolean) => void = () => {};
+    jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(false);
+    jest.spyOn(AccessibilityInfo, "addEventListener").mockImplementation((_event, handler) => {
+      listener = handler as (enabled: boolean) => void;
+      return { remove: jest.fn() } as never;
+    });
+    await renderMenu();
+    expect(screen.queryByLabelText("Options")).toBeNull();
+    await act(async () => listener(true));
+    expect(screen.getByLabelText("Options")).toBeTruthy();
+  });
+
+  it("ignores a screen-reader probe that fails", async () => {
+    restorePlatform = setPlatform({ OS: "android" });
+    jest
+      .spyOn(AccessibilityInfo, "isScreenReaderEnabled")
+      .mockRejectedValue(new Error("unavailable"));
+    await renderMenu();
+    await act(async () => {});
+    expect(screen.queryByLabelText("Options")).toBeNull();
+  });
+
+  it("ignores a screen-reader answer that lands after unmount", async () => {
+    restorePlatform = setPlatform({ OS: "android" });
+    const probe = deferred<boolean>();
+    jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockReturnValue(probe.promise);
+    const remove = jest.fn();
+    jest.spyOn(AccessibilityInfo, "addEventListener").mockReturnValue({ remove } as never);
+    const consoleError = jest.spyOn(console, "error");
+    const view = await renderMenu();
+    await view.unmount();
+    expect(remove).toHaveBeenCalled();
+
+    await act(async () => probe.resolve(true));
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  describe("web keyboard", () => {
+    beforeEach(() => {
+      restorePlatform = setPlatform({ OS: "web" });
+    });
+
+    it("opens on Shift+F10 read from the native event", async () => {
+      await renderMenu();
+      await fireEvent(screen.getByText("Card"), "keyDown", {
+        nativeEvent: { key: "F10", shiftKey: true },
+      });
+      expect(screen.getByLabelText("Share")).toBeTruthy();
+    });
+
+    it("opens on Shift+F10 and prevents the browser menu", async () => {
+      const preventDefault = jest.fn();
+      await renderMenu();
+      await fireEvent(screen.getByText("Card"), "keyDown", {
+        key: "F10",
+        shiftKey: true,
+        preventDefault,
+      });
+      expect(preventDefault).toHaveBeenCalled();
+      expect(screen.getByLabelText("Share")).toBeTruthy();
+    });
+
+    it.each([
+      ["F10 without Shift", { key: "F10", shiftKey: false }],
+      ["another key", { key: "Enter" }],
+      ["an event without a key", {}],
+    ])("stays closed on %s", async (_label, event) => {
+      await renderMenu();
+      await fireEvent(screen.getByText("Card"), "keyDown", event);
+      expect(screen.queryByLabelText("Share")).toBeNull();
+      expect(triggerHaptic).not.toHaveBeenCalled();
+    });
   });
 });

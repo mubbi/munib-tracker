@@ -39,7 +39,8 @@ export const MAX_PLAN_WORDS = 6;
 export const MAX_WORD_CARDS = 8;
 
 function rungUp(intervalDays: number): number {
-  return LADDER_DAYS.find((d) => d > intervalDays) ?? LADDER_DAYS[LADDER_DAYS.length - 1];
+  // Past the top rung it stays there (LADDER_DAYS is a fixed 6-rung tuple).
+  return LADDER_DAYS.find((d) => d > intervalDays) ?? LADDER_DAYS[5];
 }
 
 function rungDown(intervalDays: number): number {

@@ -43,8 +43,8 @@ function applyPendingMarks(
   for (const command of pending) {
     if (command.type === "mark-prayer" && command.date === rowsDate) marked.add(command.prayerId);
     if (command.type === "mark-current-obligatory") {
-      const index = currentRowIndex(rows, nowMs);
-      if (index >= 0) marked.add(rows[index].id);
+      const row = rows[currentRowIndex(rows, nowMs)];
+      if (row !== undefined) marked.add(row.id);
     }
   }
   if (marked.size === 0) return rows;

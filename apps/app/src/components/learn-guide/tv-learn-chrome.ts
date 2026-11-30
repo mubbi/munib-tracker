@@ -10,11 +10,6 @@ export const tvLearnRowStyle = {
   minHeight: TvLayout.minFocusTarget,
 } as const;
 
-/** Extra horizontal breathing room for learn-template content on TV. */
-export const tvLearnContentPaddingX = {
-  paddingHorizontal: TvLayout.contentPaddingX,
-} as const;
-
 /**
  * Comfortable reading column on TV so learn timelines / prose do not stretch
  * edge-to-edge across a 1080p living-room display. Left-aligned with the

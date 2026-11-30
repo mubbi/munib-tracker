@@ -467,6 +467,7 @@ export function useSocialAuth() {
           await completeSocialSession("apple", "identityToken", {
             identityToken,
             displayName: appleDisplayName(credential.fullName),
+            ...(credential.nonce ? { nonce: credential.nonce } : {}),
           });
           return;
         } catch (error) {
@@ -490,6 +491,9 @@ export function useSocialAuth() {
           codeVerifier,
           redirectUri: appleRedirectUri,
           returnUrl: getAppleOAuthReturnUrl(),
+          // Bound into the sealed session cookie on the API and checked against
+          // the `state` Apple echoes in its form_post.
+          ...(state ? { state } : {}),
         });
         const authUrl = await appleRequest.makeAuthUrlAsync(appleDiscovery ?? {});
         if (typeof window !== "undefined") {

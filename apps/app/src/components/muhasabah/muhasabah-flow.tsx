@@ -38,10 +38,13 @@ export { SAYYID_AL_ISTIGHFAR_ZIKR_ID } from "@/lib/muhasabah/flow";
  * 3–6 prompts, gratitude, repentance + Sayyid al-Istighfar, tomorrow's
  * intention. Everything is private and saved to the encrypted vault.
  */
-export function MuhasabahFlow({ now = new Date() }: { now?: Date }) {
+export function MuhasabahFlow({ now: nowProp }: { now?: Date }) {
   const { t } = useTranslation();
   const toast = useToast();
   const prefs = usePreferences();
+  // The flow edits the Muhasabah day it was opened for — pinned at mount on purpose.
+  const [openedAt] = useState(() => new Date());
+  const now = nowProp ?? openedAt;
   const { config, entries, status, error } = useMuhasabah();
   const date = useMemo(() => muhasabahDayKey(now), [now]);
   const existing = entries.find((entry) => entry.date === date);

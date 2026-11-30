@@ -1,7 +1,10 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
+import { AppState } from "react-native";
+
 import {
+  BIOMETRIC_UNLOCK_KEY,
   LOCK_TIMEOUT_STORAGE_KEY,
   PIN_ENABLED_KEY,
   PIN_FAILED_ATTEMPTS_KEY,
@@ -444,6 +447,27 @@ describe("PinLockProvider", () => {
       expect(ctx().lockTimeoutMs).toBe(60_000);
     });
 
+    it("turns biometric unlock off and on, persisting the choice", async () => {
+      const { ctx, run } = await setup(ENABLED_PIN);
+      expect(ctx().biometricsAvailable).toBe(true);
+      await run((c) => c.setBiometricUnlockEnabled(false));
+      expect(ctx()).toMatchObject({ biometricUnlockEnabled: false, biometricsAvailable: false });
+      expect(mockSecureStore.get(BIOMETRIC_UNLOCK_KEY)).toBe("0");
+      await expect(run((c) => c.unlockWithBiometrics())).resolves.toBe(false);
+      expect(mockLocalAuth.authenticateAsync).not.toHaveBeenCalled();
+
+      await run((c) => c.setBiometricUnlockEnabled(true));
+      expect(ctx().biometricUnlockEnabled).toBe(true);
+      expect(mockSecureStore.get(BIOMETRIC_UNLOCK_KEY)).toBe("1");
+    });
+
+    it("keeps the biometric choice when persisting fails", async () => {
+      const { ctx, run } = await setup();
+      mockSetSecureItem.mockRejectedValueOnce(new Error("keychain"));
+      await run((c) => c.setBiometricUnlockEnabled(false));
+      expect(ctx().biometricUnlockEnabled).toBe(false);
+    });
+
     it("factory resets state and storage", async () => {
       const { ctx, run } = await setup({ ...ENABLED_PIN, [LOCK_TIMEOUT_STORAGE_KEY]: "60000" });
       await run((c) => c.factoryResetPinLock());
@@ -502,6 +526,19 @@ describe("PinLockProvider", () => {
       expect(ctx().isLocked).toBe(false);
     });
 
+    it("starts as active when the app state is not known yet", async () => {
+      const original = Object.getOwnPropertyDescriptor(AppState, "currentState");
+      Object.defineProperty(AppState, "currentState", { value: null, configurable: true });
+      try {
+        const { ctx, emit } = await setupUnlocked();
+        await emit("background");
+        await emit("active");
+        expect(ctx().isLocked).toBe(true);
+      } finally {
+        if (original) Object.defineProperty(AppState, "currentState", original);
+      }
+    });
+
     it("removes its listener on unmount", async () => {
       const { appState, unmount } = await setup(ENABLED_PIN);
       const subscription = appState.spy.mock.results.at(-1)?.value as { remove: jest.Mock };
@@ -520,6 +557,13 @@ describe("PinLockProvider", () => {
       expect(mockGetSecureItem).not.toHaveBeenCalled();
       expect(mockSetSecureItem).not.toHaveBeenCalled();
       expect(mockDeleteSecureItem).not.toHaveBeenCalled();
+    });
+
+    it("keeps the biometric choice in memory only", async () => {
+      const { ctx, run } = await setup();
+      await run((c) => c.setBiometricUnlockEnabled(false));
+      expect(ctx().biometricUnlockEnabled).toBe(false);
+      expect(mockSetSecureItem).not.toHaveBeenCalled();
     });
 
     it.each([

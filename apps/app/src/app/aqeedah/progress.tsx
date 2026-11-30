@@ -9,6 +9,7 @@ import { LearnSplitLayout, useLearnWideLayout } from "@/components/learn-guide/l
 import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
 import { Stagger } from "@/components/ui/stagger";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { ensureAqeedahContent, getAqeedahLessonCount, isAqeedahContentReady } from "@/lib/aqeedah";
 import { buildAqeedahProgress } from "@/lib/aqeedah-progress";
@@ -32,15 +33,15 @@ export default function AqeedahProgressScreen() {
   const completedCount = useAqeedahCompletedCount();
 
   const content = useEnsureContent(ensureAqeedahContent, isAqeedahContentReady);
-  const contentVersion = content.version;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when content finishes loading
+  // Re-read once the corpus lands.
+  const read = useContentRead(content.version);
   const snapshot = useMemo(
     () =>
       buildAqeedahProgress({
         lessonsCompleted: completedCount,
-        lessonsTotal: getAqeedahLessonCount(),
+        lessonsTotal: read(getAqeedahLessonCount),
       }),
-    [completedCount, contentVersion],
+    [completedCount, read],
   );
 
   return (

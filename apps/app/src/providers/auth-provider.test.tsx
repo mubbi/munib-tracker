@@ -88,6 +88,14 @@ jest.mock("@/lib/in-app-notifications/storage", () => ({
   ...jest.requireActual("@/lib/in-app-notifications/storage"),
   removeServerInAppNotifications: jest.fn(async () => undefined),
 }));
+// D47 device handoff is covered by auth-provider.handoff.test.tsx; here every
+// session already owns the local data.
+jest.mock("@/lib/auth/local-data-owner", () => ({
+  reconcileLocalDataOwner: jest.fn(async () => "kept"),
+  releaseLocalDataOwner: jest.fn(async () => undefined),
+  hasPendingHandoffNotice: jest.fn(async () => false),
+  acknowledgeHandoffNotice: jest.fn(async () => undefined),
+}));
 
 const api = jest.requireMock("@/api/endpoints") as Record<string, jest.Mock>;
 const { SessionStore, SessionPersistError } = jest.requireMock("@/auth/session-store") as {
@@ -851,6 +859,14 @@ describe("ensureSession (guest retry)", () => {
     api.requestGuestSession.mockRejectedValueOnce(new ApiError("boom", 503));
     const { result } = await setup();
     expect(result.current.sessionError).toBe("server");
+  });
+
+  it("reports a network error for apiFetch's wrapped transport failure (status 0)", async () => {
+    api.requestGuestSession.mockRejectedValueOnce(
+      new ApiError("Network request failed", 0, undefined, { kind: "network" }),
+    );
+    const { result } = await setup();
+    expect(result.current.sessionError).toBe("network");
   });
 
   it("retries on foreground once the backoff has elapsed", async () => {

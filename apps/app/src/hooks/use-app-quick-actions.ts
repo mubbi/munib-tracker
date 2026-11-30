@@ -9,6 +9,7 @@ import {
   resolveQuickActionHref,
   syncAppQuickActions,
 } from "@/lib/appSurfaces/quickActions/syncQuickActions";
+import { nativeEnqueueCommand } from "@/lib/external-commands/native-bridge";
 
 /**
  * Module-level guard: `expo-quick-actions`'s `useQuickActionRouting` re-runs its
@@ -18,6 +19,22 @@ import {
  * We handle routing ourselves and only honor each cold-start initial once.
  */
 let handledInitialQuickActionKey: string | null = null;
+
+/** The Mark my Salah quick action's registry href (`quickActions/registry.ts`). */
+const MARK_CURRENT_HREF = "/mark-current";
+
+/**
+ * MOB-SEC-5: the URL route `/mark-current` now asks before marking (any web
+ * page or app can open it). The app-icon quick action stays one tap: it reaches
+ * JS through `expo-quick-actions` (iOS `UIApplicationShortcutItem`; Android an
+ * explicit `expo.modules.quickactions.SHORTCUT` intent with a Bundle extra), a
+ * channel a web page can't produce, so it writes the same native command queue
+ * as widgets and Siri — the processor marks it with an Undo toast on the tracker.
+ */
+async function markCurrentFromQuickAction(router: { navigate: (href: Href) => void }) {
+  await nativeEnqueueCommand({ type: "mark-current-obligatory", source: "quick_action" });
+  router.navigate("/(tabs)/tracker");
+}
 
 function quickActionDedupeKey(action: Action): string {
   const href = typeof action.params?.href === "string" ? action.params.href : "";
@@ -50,6 +67,10 @@ export function useAppQuickActions(enabled = true): void {
       // Match expo-quick-actions/router: defer so the navigator is ready.
       setTimeout(() => {
         if (!isMounted) return;
+        if (href === MARK_CURRENT_HREF) {
+          void markCurrentFromQuickAction(routerRef.current);
+          return;
+        }
         routerRef.current.navigate(href as Href, { withAnchor: true });
       }, 0);
     };

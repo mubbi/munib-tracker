@@ -34,10 +34,14 @@ export default function FamilyScreen() {
   const auth = useCircleAuth();
   const params = useLocalSearchParams<{ circleId?: string }>();
   const circles = useCircles({ enabled: auth.isAccount });
-  const family = useMemo(() => {
-    const list = (circles.data ?? []).filter((c) => c.type === "family");
-    return list.find((c) => c.id === params.circleId) ?? list[0];
-  }, [circles.data, params.circleId]);
+  const families = useMemo(
+    () => (circles.data ?? []).filter((c) => c.type === "family"),
+    [circles.data],
+  );
+  // An explicit `circleId` wins even when the list no longer has it (removed from that
+  // family): the dashboard then says "You're no longer in this circle".
+  const familyId = params.circleId || families[0]?.id;
+  const family = families.find((c) => c.id === familyId);
 
   return (
     <ScreenLayout
@@ -54,8 +58,8 @@ export default function FamilyScreen() {
           <CircleLoading />
         ) : circles.isError ? (
           <CircleRetryCard error={circles.error} onRetry={() => void circles.refetch()} />
-        ) : family ? (
-          <FamilyDashboard circleId={family.id} />
+        ) : familyId ? (
+          <FamilyDashboard key={familyId} circleId={familyId} />
         ) : (
           <CreateFamilyCard />
         )}

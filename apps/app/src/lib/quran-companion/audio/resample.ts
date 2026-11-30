@@ -17,10 +17,18 @@ export function downmix(interleaved: Float32Array, channels: number): Float32Arr
   if (channels <= 1) return interleaved;
   const frames = Math.floor(interleaved.length / channels);
   const out = new Float32Array(frames);
-  for (let f = 0; f < frames; f++) {
-    let sum = 0;
-    for (let c = 0; c < channels; c++) sum += interleaved[f * channels + c];
-    out[f] = sum / channels;
+  // One pass over the samples; a trailing partial frame never completes, so it is dropped.
+  let f = 0;
+  let c = 0;
+  let sum = 0;
+  for (const x of interleaved) {
+    sum += x;
+    c += 1;
+    if (c === channels) {
+      out[f++] = sum / channels;
+      sum = 0;
+      c = 0;
+    }
   }
   return out;
 }
@@ -29,7 +37,8 @@ export function downmix(interleaved: Float32Array, channels: number): Float32Arr
 export function int16ToFloat32(buffer: ArrayBuffer): Float32Array {
   const ints = new Int16Array(buffer);
   const out = new Float32Array(ints.length);
-  for (let i = 0; i < ints.length; i++) out[i] = ints[i] / 32768;
+  let i = 0;
+  for (const v of ints) out[i++] = v / 32768;
   return out;
 }
 
@@ -44,7 +53,8 @@ export function createResampler(targetRate = TARGET_SAMPLE_RATE): Resampler {
     push(interleaved, sampleRate, channels) {
       const mono = downmix(interleaved, Math.max(1, channels));
       if (sampleRate === targetRate) {
-        prev = mono.length ? mono[mono.length - 1] : prev;
+        const lastSample = mono[mono.length - 1];
+        if (lastSample !== undefined) prev = lastSample;
         return mono;
       }
       if (sampleRate !== lastRate) {
@@ -57,7 +67,13 @@ export function createResampler(targetRate = TARGET_SAMPLE_RATE): Resampler {
       // Source sequence for this chunk: [prev?, ...mono]. Index 0 is `prev` when present.
       const offset = prev == null ? 0 : 1;
       const sourceLength = mono.length + offset;
-      const at = (i: number): number => (i < offset ? (prev as number) : mono[i - offset]);
+      const head = prev;
+      const at = (i: number): number => {
+        const x = i < offset ? head : mono[i - offset];
+        // The loop below only reads indices < sourceLength, so this never fires.
+        if (x == null) throw new RangeError("resampler: read outside the chunk");
+        return x;
+      };
       const out: number[] = [];
       while (position + 1 < sourceLength) {
         const i = Math.floor(position);
@@ -67,7 +83,8 @@ export function createResampler(targetRate = TARGET_SAMPLE_RATE): Resampler {
       }
       // Rebase so the last source sample becomes index 0 of the next chunk.
       position -= sourceLength - 1;
-      if (mono.length) prev = mono[mono.length - 1];
+      const lastSample = mono[mono.length - 1];
+      if (lastSample !== undefined) prev = lastSample;
       return Float32Array.from(out);
     },
     reset() {
@@ -107,8 +124,9 @@ export function createChunker(chunkMs = 160, maxQueueMs = 2000) {
       const size = flush ? pendingLength : chunkSize;
       const out = new Float32Array(size);
       let filled = 0;
-      while (filled < size && pending.length) {
+      while (filled < size) {
         const head = pending[0];
+        if (head === undefined) break;
         const need = size - filled;
         if (head.length <= need) {
           out.set(head, filled);

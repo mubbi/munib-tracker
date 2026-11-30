@@ -263,6 +263,20 @@ describe("open", () => {
     expect(engageServerInApp).not.toHaveBeenCalled();
   });
 
+  it.each(["https://evil.example/x", "//evil.example", "javascript:alert(1)"])(
+    "never pushes the non-in-app route %j (MOB-SEC-14)",
+    async (value) => {
+      jest.mocked(resolveInAppOpenTarget).mockReturnValue({ type: "route", value });
+      const item = buildInAppNotification();
+      const { run } = await setup([item]);
+
+      await run((api) => api.open(item.id));
+
+      expect(mockRouter.push).not.toHaveBeenCalled();
+      expect(Linking.openURL).not.toHaveBeenCalled();
+    },
+  );
+
   it("ignores a target without a value", async () => {
     jest.mocked(resolveInAppOpenTarget).mockReturnValue({ type: "route" });
     const item = buildInAppNotification();

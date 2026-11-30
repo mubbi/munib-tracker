@@ -21,6 +21,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
 import { PAUSE_CIRCLE_ICON, PLAY_CIRCLE_ICON } from "@/constants/media-icons";
 import { BorderWidth, Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useScrollToActive } from "@/hooks/use-scroll-to-active";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
@@ -48,11 +49,13 @@ export default function LearnQuranPronunciationScreen() {
   const { colors } = useThemeTokens();
   const { sizes } = useReadingTypography("learn_quran");
   const audio = useAudioPlayerContext();
-  const { ready: contentReady } = useEnsureContent(
+  const { version: contentVersion, ready: contentReady } = useEnsureContent(
     ensureQuranGuideContent,
     isQuranGuideContentReady,
   );
-  const pairs = getQuranGuidePronunciationPairs();
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const pairs = useMemo(() => read(getQuranGuidePronunciationPairs), [read]);
 
   const glyphQueue = useMemo(() => pronunciationGlyphTracks(pairs), [pairs]);
   const glyphsActive = isGlyphPronunciationTrack(audio.current?.id);

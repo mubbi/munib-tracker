@@ -42,6 +42,7 @@ import {
   librarySectionColumns,
   libraryTileColumns,
   orderLibrarySections,
+  sortLibraryEntriesByLabel,
   useShowTvFinanceTools,
 } from "@/lib/library-menu";
 import { type AppIcon, NAMES_OF_ALLAH_ICON } from "@/lib/names-of-allah-ui";
@@ -269,7 +270,7 @@ function ContinueRow() {
 
 export default function LibraryScreen() {
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const tv = isTV();
   const { width } = useWindowDimensions();
   // Native tablets: the side rail (232dp on iPad) eats into the window, so size
@@ -313,10 +314,15 @@ export default function LibraryScreen() {
     [searchableMenu],
   );
 
-  // Browsing hides the primary six from the lists (they are tiles above).
+  // Browsing hides the primary six from the lists (they are tiles above), and
+  // every section / Learn sub-group lists its rows alphabetically by label.
   const browseMenu = useMemo(
-    () => searchableMenu.filter((entry) => !primaryIds.has(entry.id)),
-    [primaryIds, searchableMenu],
+    () =>
+      sortLibraryEntriesByLabel(
+        searchableMenu.filter((entry) => !primaryIds.has(entry.id)),
+        i18n.language,
+      ),
+    [i18n.language, primaryIds, searchableMenu],
   );
   const grouped = useMemo(
     () => groupLibraryMenuBySection(browseMenu) as Record<LibrarySectionId, LibrarySearchEntry[]>,

@@ -16,6 +16,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Spacing } from "@/constants/theme";
 import { useRecordFormat } from "@/hooks/use-record-format";
+import { useToday } from "@/hooks/use-today";
 import { useDebts } from "@/lib/debts/debts-store";
 import { isReviewDue, REVIEW_INTERVAL_OPTIONS, wasiyyahReviewDueOn } from "@/lib/wasiyyah/review";
 import { useWasiyyahExport } from "@/lib/wasiyyah/use-wasiyyah-export";
@@ -42,7 +43,7 @@ export function WasiyyahOverview() {
   const exportFeedback = useExportFeedback();
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const today = getLocalDateString();
+  const today = useToday();
   const latest = versions[0];
   const dueOn = useMemo(
     () => wasiyyahReviewDueOn(settings, latest?.createdAt),

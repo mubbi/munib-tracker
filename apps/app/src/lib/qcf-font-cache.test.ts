@@ -11,11 +11,13 @@ import {
   loadQcfBsmlFont,
   loadQcfPageFont,
   prefetchQcfFont,
+  QCF_FETCH_TIMEOUT_MS,
   resetQcfFontRuntime,
   resolveCachedQcfFontUri,
   warmQcfFontsAround,
 } from "@/lib/qcf-font-cache";
 import { reportOssContentDownloadFailure } from "@/lib/report-oss-content-download-failure";
+import { deferred } from "@/test-support/async";
 import { mockFetch } from "@/test-support/fetch";
 import {
   mockDeletePath,
@@ -415,8 +417,35 @@ describe("on web with Cache Storage", () => {
     it("fetches with CORS, stores in the bucket and returns a blob URL once", async () => {
       const [a, b] = await Promise.all([resolveCachedQcfFontUri(2), resolveCachedQcfFontUri(2)]);
       expect([a, b]).toEqual(["blob:fake-1", "blob:fake-1"]);
-      expect(fetchMock).toHaveBeenCalledWith(pageUrl(2), { mode: "cors", credentials: "omit" });
+      expect(fetchMock).toHaveBeenCalledWith(pageUrl(2), {
+        mode: "cors",
+        credentials: "omit",
+        signal: expect.any(AbortSignal),
+      });
       expect(web.store.has(pageUrl(2))).toBe(true);
+    });
+
+    it("moves on to the GitHub raw mirror when jsDelivr hangs (MOB-Q-6)", async () => {
+      jest.useFakeTimers();
+      try {
+        let firstSignal: AbortSignal | undefined;
+        fetchMock.mockImplementationOnce((_url: string, init?: RequestInit) => {
+          firstSignal = init?.signal ?? undefined;
+          return new Promise(() => {});
+        });
+        const pending = resolveCachedQcfFontUri(8);
+        await jest.advanceTimersByTimeAsync(QCF_FETCH_TIMEOUT_MS);
+
+        await expect(pending).resolves.toBe("blob:fake-1");
+        expect(firstSignal?.aborted).toBe(true);
+        // No same-host retry after a timeout: straight to the mirror.
+        expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+          pageUrl(8),
+          "https://raw.githubusercontent.com/nuqayah/qpc-fonts/master/mushaf-v2/QCF2008.ttf",
+        ]);
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it("memoises the blob URL for later calls", async () => {
@@ -605,5 +634,98 @@ describe("on web with Cache Storage", () => {
       web.caches.delete.mockRejectedValueOnce(new Error("del"));
       await expect(clearQcfFontCache()).resolves.toBeUndefined();
     });
+  });
+});
+
+describe("in-flight downloads (native)", () => {
+  /** Holds `downloadToUri` open until `release()`; the file appears only then. */
+  function holdDownloads() {
+    const gate = deferred<void>();
+    mockDownloadToUri.mockImplementation(async (_remote: string, localUri: string) => {
+      await gate.promise;
+      mockNativeFiles.set(localUri, { size: 1 });
+      return { uri: localUri, status: 200 };
+    });
+    return () => gate.resolve();
+  }
+
+  it("shares one page download between callers that arrive while it is running", async () => {
+    const release = holdDownloads();
+    const first = resolveCachedQcfFontUri(5);
+    const second = resolveCachedQcfFontUri(5);
+    release();
+    await expect(Promise.all([first, second])).resolves.toEqual([localPage(5), localPage(5)]);
+    expect(mockDownloadToUri).toHaveBeenCalledTimes(1);
+  });
+
+  it("shares the basmala download with a load started after a runtime reset", async () => {
+    const release = holdDownloads();
+    const first = loadQcfBsmlFont();
+    await flush();
+    await resetQcfFontRuntime();
+    const second = loadQcfBsmlFont();
+    release();
+    await Promise.all([first, second]);
+    expect(mockDownloadToUri).toHaveBeenCalledTimes(1);
+    expect(font.loadAsync.mock.calls).toEqual([
+      [{ QCF2_BSML: BSML_LOCAL }],
+      [{ QCF2_BSML: BSML_LOCAL }],
+    ]);
+  });
+
+  it("keeps only the pages around the last page of the mushaf when evicting", async () => {
+    for (let page = 596; page <= 604; page++) await loadQcfPageFont(page);
+    expect(font.unloadAsync).toHaveBeenCalledTimes(1);
+    expect(font.unloadAsync).toHaveBeenCalledWith("QCF2_596");
+    expect(isQcfPageFontLoaded(603)).toBe(true);
+    expect(isQcfPageFontLoaded(604)).toBe(true);
+  });
+});
+
+describe("web fetch edge cases", () => {
+  usePlatform({ OS: "web" });
+  let web: WebCacheFake;
+
+  beforeEach(() => {
+    web = installWebCache();
+  });
+  afterEach(() => web.restore());
+
+  it("fetches without an abort signal when AbortController is unavailable", async () => {
+    const fetchMock = mockFetch(fakeCacheResponse());
+    const g = globalThis as { AbortController?: typeof AbortController };
+    const saved = g.AbortController;
+    delete g.AbortController;
+    try {
+      await expect(resolveCachedQcfFontUri(2)).resolves.toBe("blob:fake-1");
+    } finally {
+      g.AbortController = saved;
+    }
+    expect(fetchMock).toHaveBeenCalledWith(pageUrl(2), { mode: "cors", credentials: "omit" });
+  });
+
+  it("retries a dropped request on the same host before the mirror", async () => {
+    const fetchMock = mockFetch(new TypeError("Failed to fetch"), fakeCacheResponse());
+    await expect(resolveCachedQcfFontUri(3)).resolves.toBe("blob:fake-1");
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([pageUrl(3), pageUrl(3)]);
+  });
+
+  it("reports the last network error when every source fails", async () => {
+    const fetchMock = mockFetch(new TypeError("Failed to fetch"));
+    await expect(resolveCachedQcfFontUri(4)).resolves.toBe(pageUrl(4));
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(report).toHaveBeenCalledWith(
+      expect.objectContaining({ errorCode: "network_error", errorMessage: "Failed to fetch" }),
+    );
+  });
+
+  it("shares the basmala fetch with a load started after a runtime reset", async () => {
+    const fetchMock = mockFetch(fakeCacheResponse());
+    const first = loadQcfBsmlFont();
+    await resetQcfFontRuntime();
+    const second = loadQcfBsmlFont();
+    await Promise.all([first, second]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(font.loadAsync).toHaveBeenLastCalledWith({ QCF2_BSML: "blob:fake-1" });
   });
 });

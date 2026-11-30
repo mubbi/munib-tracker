@@ -6,6 +6,17 @@ import { MasjidRow } from "@/components/masjid/masjid-row";
 import { OsmAttribution } from "@/components/masjid/osm-attribution";
 import { renderWithProviders } from "@/test-support/render";
 
+jest.mock("@/lib/open-external-link", () => ({ openExternalLink: jest.fn(async () => true) }));
+jest.mock("expo-linking", () => ({
+  ...jest.requireActual("expo-linking"),
+  openURL: jest.fn(async () => true),
+}));
+
+const { openExternalLink } = jest.requireMock("@/lib/open-external-link") as {
+  openExternalLink: jest.Mock;
+};
+const { openURL } = jest.requireMock("expo-linking") as { openURL: jest.Mock };
+
 const BARE: MasjidDetail = { osmType: "way", osmId: "2", lat: 51.5, lon: -0.12 };
 const FULL: MasjidDetail = {
   ...BARE,
@@ -68,6 +79,74 @@ describe("MasjidDetailView (D5: no section without data)", () => {
       "1 High St, London",
     );
     expect(formatMasjidAddress({ full: "Full line", city: "x" })).toBe("Full line");
+  });
+});
+
+describe("MasjidDetailView (sections and contact links)", () => {
+  // Monday 2026-11-30 12:00 local time.
+  const NOON = new Date(2026, 10, 30, 12, 0);
+
+  beforeEach(() => {
+    openExternalLink.mockClear();
+    openURL.mockClear();
+  });
+
+  it("opens the website in the in-app browser (no phone line)", async () => {
+    await renderWithProviders(
+      <MasjidDetailView detail={{ ...BARE, website: "https://example.org/" }} isHome={false} />,
+    );
+    expect(screen.queryByRole("link", { name: /Call/ })).toBeNull();
+    await fireEvent.press(screen.getByText("Website"));
+    expect(openExternalLink).toHaveBeenCalledWith("https://example.org/");
+  });
+
+  it("dials the phone number with only digits and + (no website line)", async () => {
+    await renderWithProviders(
+      <MasjidDetailView detail={{ ...BARE, phone: "+44 (20) 1234-5678" }} isHome={false} />,
+    );
+    expect(screen.queryByText("Website")).toBeNull();
+    await fireEvent.press(screen.getByLabelText("Call +44 (20) 1234-5678"));
+    expect(openURL).toHaveBeenCalledWith("tel:+442012345678");
+  });
+
+  it("says closed outside the opening hours", async () => {
+    await renderWithProviders(
+      <MasjidDetailView
+        detail={{ ...BARE, openingHours: "Mo-Su 05:00-06:00" }}
+        isHome={false}
+        now={NOON}
+      />,
+    );
+    expect(screen.getByText("Closed now (per OpenStreetMap)")).toBeTruthy();
+  });
+
+  it("lists Jumu'ah times in a public timetable without a source line when unattributed", async () => {
+    await renderWithProviders(
+      <MasjidDetailView
+        detail={{
+          ...BARE,
+          timetable: {
+            jumuah: [{ iqamahAt: "13:30" }, { khutbahAt: "13:00" }],
+            // A feed record that lost its attribution (older cache shape).
+            source: { id: "feed" } as unknown as NonNullable<MasjidDetail["timetable"]>["source"],
+          },
+        }}
+        isHome={false}
+      />,
+    );
+    expect(screen.getByTestId("masjid-public-times")).toBeTruthy();
+    expect(screen.getByText("13:00 · 13:30")).toBeTruthy();
+    expect(screen.queryByText(/^Source:/)).toBeNull();
+  });
+
+  it("never shows a private timetable stored on the detail as public times", async () => {
+    await renderWithProviders(
+      <MasjidDetailView
+        detail={{ ...BARE, timetable: { daily: { fajr: "05:30" }, source: { id: "private" } } }}
+        isHome={false}
+      />,
+    );
+    expect(screen.queryByTestId("masjid-public-times")).toBeNull();
   });
 });
 

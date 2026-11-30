@@ -5,7 +5,7 @@ import Svg, { Circle, Defs, LinearGradient, Path, Polyline, Stop } from "react-n
 
 import { Radius, Spacing, withAlpha } from "@/constants/theme";
 import { chartCoordinateStyle } from "@/lib/chart-rtl";
-import { isRTL } from "@/lib/rtl";
+import { useIsRTL } from "@/lib/rtl";
 import { SKY_PALETTES } from "@/lib/sky";
 import { backgroundStars, constellation } from "@/lib/tasbeeh/constellation";
 import { roundSizeFor, roundState } from "@/lib/tasbeeh/rounds";
@@ -34,7 +34,7 @@ export default function StarsFace({
   appearance,
   preview = false,
 }: TasbeehFaceProps) {
-  const rtl = isRTL();
+  const rtl = useIsRTL();
   const roundSize = roundSizeFor("stars", target, appearance) ?? 33;
   const round = roundState(count, roundSize);
   const lit = complete ? round.size : round.done;

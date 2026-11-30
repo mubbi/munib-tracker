@@ -3,12 +3,11 @@ import {
   buildCoachWeekReport,
   type CoachWeekWindow,
   coachWeekFor,
-  getLocalDateString,
   normalizeCoachWeekday,
   recordCoachReport,
 } from "@munib-tracker/shared/utils";
 import { useEffect, useMemo, useState } from "react";
-
+import { useToday } from "@/hooks/use-today";
 import { loadCoachContext } from "@/lib/coach/load-context";
 import { captureAppException } from "@/lib/sentry";
 import {
@@ -45,7 +44,7 @@ export function useCoachReport({
   const historyReady = useCoachHistoryReady();
   const { coachWeekday, activeExcusedReason } = usePreferences();
   const weekday = normalizeCoachWeekday(coachWeekday);
-  const today = getLocalDateString();
+  const today = useToday();
   const window = useMemo(() => coachWeekFor(today, weekday), [today, weekday]);
   const [ctx, setCtx] = useState<CoachContext | null>(null);
 

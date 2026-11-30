@@ -53,12 +53,14 @@ export function bytesToBase64(bytes: Uint8Array): string {
   let out = "";
   for (let i = 0; i < bytes.length; i += 3) {
     const a = bytes[i];
-    const b = i + 1 < bytes.length ? bytes[i + 1] : 0;
-    const c = i + 2 < bytes.length ? bytes[i + 2] : 0;
+    if (a === undefined) break;
+    // Base64 zero-pads the last group; the "=" below marks the padded bytes.
+    const b = bytes[i + 1] ?? 0;
+    const c = bytes[i + 2] ?? 0;
     const n = (a << 16) | (b << 8) | c;
-    out += ALPHABET[(n >> 18) & 63] + ALPHABET[(n >> 12) & 63];
-    out += i + 1 < bytes.length ? ALPHABET[(n >> 6) & 63] : "=";
-    out += i + 2 < bytes.length ? ALPHABET[n & 63] : "=";
+    out += ALPHABET.charAt((n >> 18) & 63) + ALPHABET.charAt((n >> 12) & 63);
+    out += i + 1 < bytes.length ? ALPHABET.charAt((n >> 6) & 63) : "=";
+    out += i + 2 < bytes.length ? ALPHABET.charAt(n & 63) : "=";
   }
   return out;
 }
@@ -72,8 +74,9 @@ export function base64ToBytes(value: string): Uint8Array | null {
   let at = 0;
   for (let i = 0; i < clean.length; i++) {
     const code = clean.charCodeAt(i);
-    const v = code < 128 ? LOOKUP[code] : -1;
-    if (v < 0) return null;
+    // Codes past the 128-entry table (and NaN) read undefined: not base64.
+    const v = LOOKUP[code];
+    if (v === undefined || v < 0) return null;
     buffer = (buffer << 6) | v;
     bits += 6;
     if (bits >= 8) {
@@ -89,8 +92,9 @@ export function base64ToBytes(value: string): Uint8Array | null {
 export function encodeTemplate(template: Matrix): StoredTemplate {
   const frames = Math.min(template.frames, MAX_FRAMES);
   const bytes = new Int8Array(frames * FEATURE_DIM);
-  for (let i = 0; i < bytes.length; i++) {
-    bytes[i] = Math.max(-127, Math.min(127, Math.round(template.data[i] * SCALE)));
+  let i = 0;
+  for (const value of template.data.subarray(0, bytes.length)) {
+    bytes[i++] = Math.max(-127, Math.min(127, Math.round(value * SCALE)));
   }
   return { frames, q: bytesToBase64(new Uint8Array(bytes.buffer)) };
 }
@@ -100,7 +104,8 @@ export function decodeTemplate(stored: StoredTemplate): Matrix | null {
   if (!bytes || bytes.length !== stored.frames * FEATURE_DIM || stored.frames <= 0) return null;
   const signed = new Int8Array(bytes.buffer, bytes.byteOffset, bytes.length);
   const data = new Float32Array(signed.length);
-  for (let i = 0; i < signed.length; i++) data[i] = signed[i] / SCALE;
+  let i = 0;
+  for (const value of signed) data[i++] = value / SCALE;
   return { frames: stored.frames, dim: FEATURE_DIM, data };
 }
 

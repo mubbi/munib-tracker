@@ -68,8 +68,12 @@ export async function shareNotesText(text: string, title: string): Promise<Share
     } catch {
       // cancelled / unsupported — fall through to the clipboard
     }
+    // No clipboard API (no navigator, or an insecure http context): nothing
+    // was copied, so don't tell the user it was.
+    const clipboard = nav?.clipboard;
+    if (!clipboard?.writeText) return "failed";
     try {
-      await nav?.clipboard?.writeText(text);
+      await clipboard.writeText(text);
       return "copied";
     } catch {
       return "failed";

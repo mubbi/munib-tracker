@@ -17,7 +17,9 @@ const SECTION_ICONS: Record<string, AppIcon> = {
 };
 
 export default function FinanceScreen() {
-  return <LearnGuideHubScreen config={islamicFinanceGuideConfig} sectionIcons={SECTION_ICONS} />;
+  return (
+    <LearnGuideHubScreen config={islamicFinanceGuideConfig} sectionIcons={SECTION_ICONS} showQuiz />
+  );
 }
 
 /** Static web <head> from the SEO registry (see src/lib/seo/route-metadata.ts). */

@@ -36,7 +36,7 @@ import { useAppSafeAreaInsets } from "@/hooks/use-app-safe-area-insets";
 import { useMarkColdStartReady } from "@/lib/boot/cold-start";
 import { gradientBackground } from "@/lib/gradient";
 import { triggerHaptic } from "@/lib/haptics";
-import { APP_LOCALES } from "@/lib/locale-display";
+import { localeNativeName } from "@/lib/locale-display";
 import { isNearbySlide, logicalForOffset, pageIndexForLogical } from "@/lib/onboarding/intro-pager";
 import { chooseSetupLanguage, readSetupProgress } from "@/lib/onboarding/setup-flow";
 import { isTV } from "@/lib/platform/is-tv";
@@ -83,16 +83,14 @@ export default function OnboardingIntroScreen() {
   const [languagePickerOpen, setLanguagePickerOpen] = useState(false);
   const prefs = usePreferences();
 
-  const slide = SLIDES[index];
   const isLast = index === PAGE_COUNT - 1;
   // G-97: phones page by swipe only — give switch-access / screen-reader users
   // a visible Back from the second page on (wide web has one in the footer).
   const phoneBack = layout === "phone" && index > 0;
   // G-97: on the last page "Skip" would do exactly what "Continue as guest" does.
-  const isBrand = slide.kind === "brand";
+  const isBrand = SLIDES[index]?.kind === "brand";
   const showSkip = !isBrand && !isLast;
-  const localeName =
-    APP_LOCALES.find((entry) => entry.code === prefs.locale)?.name ?? APP_LOCALES[0].name;
+  const localeName = localeNativeName(prefs.locale);
 
   // RTL: reverse children inside an LTR pager so "next" decreases offset (content moves right).
   const pagerSlides = useMemo(() => (isRtl ? [...SLIDES].reverse() : SLIDES), [isRtl]);

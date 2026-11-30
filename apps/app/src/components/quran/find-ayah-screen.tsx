@@ -88,8 +88,9 @@ export function defaultFindAyahLang({
   translationLocale?: UserPreferences["translationLocale"] | string | null;
   locale?: UserPreferences["locale"] | string | null;
 }): VerseDetectorLang {
-  const translation = (translationLocale ?? "").split("-")[0];
-  const ui = (locale ?? "").split("-")[0];
+  // `split` always yields at least one part; the defaults are type-only.
+  const [translation = ""] = (translationLocale ?? "").split("-");
+  const [ui = ""] = (locale ?? "").split("-");
   if (translation === "en") return "en";
   if (translation === "ar") return "ar";
   if (ARABIC_SCRIPT_LOCALES.has(translation) || ARABIC_SCRIPT_LOCALES.has(ui)) return "ar";

@@ -179,3 +179,107 @@ describe("mapTilawaEvent (free recitation verse events)", () => {
     expect(mapped.filter((e) => e?.type === "position").length).toBe(80);
   });
 });
+
+describe("mapTilawaEvent (malformed fields)", () => {
+  const FREE = { confirmedMismatchEnabled: false, verseEvents: true };
+
+  it("drops word progress without a numeric word index", () => {
+    expect(
+      mapTilawaEvent({ type: "word_progress", surah: 1, ayah: 2 } as TilawaMessage, ON),
+    ).toBeNull();
+  });
+
+  it("defaults missing totals and matched indexes, dropping non-numeric indexes", () => {
+    expect(
+      mapTilawaEvent(
+        { type: "word_progress", surah: 1, ayah: 2, word_index: 1 } as TilawaMessage,
+        ON,
+      ),
+    ).toMatchObject({ totalWords: 0, matched: [] });
+    expect(
+      mapTilawaEvent(
+        {
+          type: "word_progress",
+          surah: 1,
+          ayah: 2,
+          word_index: 1,
+          matched_indices: [0, "1", 2],
+        } as unknown as TilawaMessage,
+        ON,
+      ),
+    ).toMatchObject({ matched: [0, 2] });
+  });
+
+  it("drops a correction whose issue lacks a word", () => {
+    expect(
+      mapTilawaEvent(
+        {
+          type: "correction",
+          totalWords: 4,
+          state: { phase: "error", issue: { surah: 1, ayah: 3, kind: "skipped_ayah" } },
+        } as unknown as TilawaMessage,
+        ON,
+      ),
+    ).toBeNull();
+  });
+
+  it("covers one word when the issue span is missing or zero, and maps repetitions to extras", () => {
+    const correction = (issue: Record<string, unknown>) =>
+      mapTilawaEvent(
+        { type: "correction", totalWords: 4, state: { phase: "error", issue } } as TilawaMessage,
+        ON,
+      );
+    expect(
+      correction({ surah: 1, ayah: 3, word: 0, kind: "unclear_ayah", words: 0 }),
+    ).toMatchObject({ type: "uncertain", words: 1 });
+    expect(correction({ surah: 1, ayah: 3, word: 2, kind: "possible_repetition" })).toEqual({
+      type: "extra",
+      surah: 1,
+      ayah: 3,
+      engineWord: 2,
+    });
+  });
+
+  it("drops correction notes that are malformed or not a repetition", () => {
+    expect(mapTilawaEvent({ type: "correction_note" } as TilawaMessage, ON)).toBeNull();
+    expect(
+      mapTilawaEvent(
+        {
+          type: "correction_note",
+          issue: { surah: 1, ayah: 2, kind: "possible_repetition" },
+        } as never,
+        ON,
+      ),
+    ).toBeNull();
+    expect(
+      mapTilawaEvent(
+        { type: "correction_note", issue: { surah: 1, ayah: 2, word: 1, kind: "skipped_ayah" } },
+        ON,
+      ),
+    ).toBeNull();
+  });
+
+  it("drops an invalid verse match and treats a missing confidence as zero", () => {
+    expect(
+      mapTilawaEvent({ type: "verse_match", surah: 1, ayah: 0 } as TilawaMessage, FREE),
+    ).toBeNull();
+    expect(
+      mapTilawaEvent({ type: "verse_match", surah: 1, ayah: 1 } as TilawaMessage, FREE),
+    ).toEqual({ type: "verseMatch", surah: 1, ayah: 1, confidence: 0 });
+  });
+
+  it("drops verse candidates and sequences unless verse events are on", () => {
+    expect(
+      mapTilawaEvent({ type: "verse_candidate", candidates: [{ surah: 1, ayah: 1 }] } as never, ON),
+    ).toBeNull();
+    expect(mapTilawaEvent({ type: "final_sequence", verses: [] } as never, ON)).toBeNull();
+  });
+
+  it("treats a missing candidate list or verse list as empty", () => {
+    expect(mapTilawaEvent({ type: "verse_candidate" } as TilawaMessage, FREE)).toBeNull();
+    expect(mapTilawaEvent({ type: "final_sequence" } as TilawaMessage, FREE)).toEqual({
+      type: "verseSequence",
+      verses: [],
+    });
+  });
+});

@@ -33,6 +33,12 @@ import { recordReviewErrorMarker } from "@/features/reviews/lib/reviewEngagement
 import { useIsOnline } from "@/hooks/use-is-online";
 import type { DeleteAccountRequestBody } from "@/lib/auth/account-closure-reasons";
 import "@/lib/auth/auth-session-bootstrap";
+import {
+  acknowledgeHandoffNotice,
+  hasPendingHandoffNotice,
+  reconcileLocalDataOwner,
+  releaseLocalDataOwner,
+} from "@/lib/auth/local-data-owner";
 import { isAppReloadInProgress } from "@/lib/cloud-api-reload-gate";
 import { removeServerInAppNotifications } from "@/lib/in-app-notifications/storage";
 import { flushPendingOssContentFailures } from "@/lib/report-oss-content-download-failure";
@@ -53,6 +59,8 @@ export type OAuthPayload = {
   email?: string;
   displayName?: string;
   redirectUri?: string;
+  /** Raw OIDC nonce whose SHA-256 the Apple identity token carries. */
+  nonce?: string;
 };
 
 /**
@@ -104,7 +112,11 @@ export function guestRetryDelayMs(failures: number, error: GuestSessionError | n
 
 /** Maps a failed guest sign-in onto a reason the UI can explain. */
 export function classifyGuestSessionError(error: unknown, online: boolean): GuestSessionError {
-  if (error instanceof ApiError) return error.status === 429 ? "rateLimited" : "server";
+  // `apiFetch` wraps network failures / timeouts in an ApiError with status 0 —
+  // those never reached the server.
+  if (error instanceof ApiError && error.status !== 0) {
+    return error.status === 429 ? "rateLimited" : "server";
+  }
   return online ? "network" : "offline";
 }
 
@@ -160,6 +172,14 @@ interface AuthContextValue {
    * Returns `"error"` when the server cannot confirm the reset.
    */
   resetAppData: () => Promise<"ok" | "error">;
+  /**
+   * D47 (amended 2026-11-30): a different account signed in on this device, so
+   * the previous account's local data was erased before anything synced. The
+   * one-time notice host shows it and then calls
+   * {@link acknowledgeLocalDataReplaced}. Survives a restart until acknowledged.
+   */
+  localDataReplaced: boolean;
+  acknowledgeLocalDataReplaced: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -192,6 +212,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const online = useIsOnline();
   const onlineRef = useRef(online);
   onlineRef.current = online;
+  const [localDataReplaced, setLocalDataReplaced] = useState(false);
 
   const clearSessionState = useCallback(async () => {
     await SessionStore.clear();
@@ -199,14 +220,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
+  /**
+   * D47 device handoff: make the local data belong to `stored`'s account,
+   * wiping a different account's data first. Runs after the session is
+   * persisted (so a crash re-runs it at the next launch) and before the session
+   * reaches React state or any sync. Rejects when the wipe failed.
+   */
+  const claimLocalData = useCallback(async (stored: StoredSession) => {
+    if ((await reconcileLocalDataOwner(stored)) === "wiped") setLocalDataReplaced(true);
+  }, []);
+
+  const acknowledgeLocalDataReplaced = useCallback(async () => {
+    setLocalDataReplaced(false);
+    await acknowledgeHandoffNotice().catch(() => {});
+  }, []);
+
   const signInAsGuest = useCallback(async () => {
     const deviceId = await SessionStore.getDeviceId();
     const dto = await requestGuestSession(deviceId);
     const stored = toStored(dto);
     await SessionStore.set(stored);
+    // Guests never wipe or push: this only lets guest-owned data follow a new
+    // guest id. A failed write just leaves the previous owner in place.
+    await claimLocalData(stored).catch(() => {});
     setSession(stored);
     setUser(null);
-  }, []);
+  }, [claimLocalData]);
 
   const ensureSession = useCallback(
     (options: EnsureSessionOptions = {}): Promise<boolean> => {
@@ -352,6 +391,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // before every sync (especially on web tab focus).
       const current = await SessionStore.get();
       if (!current || current.accountType === "guest") return "skipped";
+      // D47 handoff guard: never push local data another account owns. Waits
+      // for a handoff wipe in flight, or finishes one a crash interrupted.
+      await claimLocalData(current);
       // Edits made after this point may be missed by this push — only the ones
       // already recorded are covered when it succeeds.
       const trackingUpTo = trackingChangeVersion();
@@ -368,7 +410,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       syncing.current = false;
       setIsSyncing(false);
     }
-  }, []);
+  }, [claimLocalData]);
 
   const syncAfterForeground = useCallback(() => {
     if (Date.now() - lastSuccessfulSyncAt.current < FOREGROUND_SYNC_MIN_INTERVAL_MS) {
@@ -391,21 +433,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setTokenRefresher(null);
   }, [refresh]);
 
-  const persist = useCallback(async (dto: AuthSessionResponseDto) => {
-    const stored = toStored(dto);
-    await SessionStore.set(stored);
-    setSession(stored);
-    if (stored.accountType === "user") {
+  const persist = useCallback(
+    async (dto: AuthSessionResponseDto) => {
+      const stored = toStored(dto);
+      await SessionStore.set(stored);
       try {
-        setUser(await getCurrentUser(stored.accessToken));
-      } catch {
-        // ignore; profile can be fetched later
+        // Sign-in to a different account than the one owning this device's data
+        // wipes that data here, before the new session is visible to anything.
+        await claimLocalData(stored);
+      } catch (error) {
+        // Guests never wipe or sync; only an account session must not survive.
+        if (stored.accountType === "user") {
+          // The previous account's data could not be erased: do not keep a session
+          // that would sync it into this account. Back to a guest; sign-in fails.
+          await clearSessionState().catch(() => {});
+          void ensureSession({ force: true });
+          throw error;
+        }
       }
-    } else {
-      setUser(null);
-    }
-    return stored;
-  }, []);
+      setSession(stored);
+      if (stored.accountType === "user") {
+        try {
+          setUser(await getCurrentUser(stored.accessToken));
+        } catch {
+          // ignore; profile can be fetched later
+        }
+      } else {
+        setUser(null);
+      }
+      return stored;
+    },
+    [claimLocalData, clearSessionState, ensureSession],
+  );
 
   const applySessionDto = useCallback(
     async (dto: AuthSessionResponseDto) => {
@@ -429,6 +488,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             return authApple({
               identityToken: payload.identityToken ?? payload.idToken ?? "",
               displayName: payload.displayName,
+              ...(payload.nonce ? { nonce: payload.nonce } : {}),
             });
           case "googleOauth":
             return authGoogleOauth({
@@ -459,6 +519,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 ? {
                     idToken: payload.identityToken ?? payload.idToken,
                     displayName: payload.displayName,
+                    ...(payload.nonce ? { nonce: payload.nonce } : {}),
                   }
                 : {
                     code: payload.code,
@@ -537,6 +598,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {
           return "error";
         }
+        // The account is gone: its local data (wiped next by the delete flow) is
+        // bound to no account, so the guest session that follows owns the device.
+        await releaseLocalDataOwner().catch(() => {});
         await invalidateAuthSession();
       }
       return "ok";
@@ -568,6 +632,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void (async () => {
       const stored = await SessionStore.get();
       if (stored) {
+        try {
+          // D47: an app killed mid-handoff left another account's data behind —
+          // finish the wipe before this session is used anywhere.
+          await claimLocalData(stored);
+        } catch {
+          if (stored.accountType === "user") {
+            // Could not erase it: never sync it into this account. Back to guest.
+            await clearSessionState().catch(() => {});
+            await ensureSession({ force: true });
+            if (mounted) setIsReady(true);
+            return;
+          }
+        }
+        if (mounted && (await hasPendingHandoffNotice())) setLocalDataReplaced(true);
         if (mounted) setSession(stored);
         if (stored.accountType === "user") {
           try {
@@ -605,7 +683,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, [ensureSession, syncNow, invalidateAuthSession]);
+  }, [ensureSession, syncNow, invalidateAuthSession, claimLocalData, clearSessionState]);
 
   // Flush OSS CDN failure reports that queued before a guest/user token existed.
   useEffect(() => {
@@ -705,6 +783,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       deleteAccount,
       resetAppData,
       isSyncing,
+      localDataReplaced,
+      acknowledgeLocalDataReplaced,
     }),
     [
       session,
@@ -723,6 +803,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       deleteAccount,
       resetAppData,
       isSyncing,
+      localDataReplaced,
+      acknowledgeLocalDataReplaced,
     ],
   );
 

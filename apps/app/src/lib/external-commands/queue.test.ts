@@ -67,3 +67,47 @@ describe("coalesceMarkCurrentCommands", () => {
     expect(coalesceMarkCurrentCommands(commands)).toEqual(commands);
   });
 });
+
+describe("external command queue — validation and limits", () => {
+  it.each([
+    ["blank", "  "],
+    ["not an array", JSON.stringify({ id: "a" })],
+    ["corrupt JSON", "[{"],
+  ])("parses %s input as an empty queue", (_name, raw) => {
+    expect(parseCommandQueue(raw)).toEqual([]);
+  });
+
+  it("keeps only well-formed queued commands", () => {
+    const good = { id: "1", enqueuedAt: "t", type: "mark-prayer", prayerId: "asr", date: "d" };
+    const raw = JSON.stringify([
+      null,
+      "string",
+      { enqueuedAt: "t", type: "mark-current-obligatory" },
+      { id: "2", type: "mark-current-obligatory" },
+      { id: "3", enqueuedAt: "t", type: "mark-prayer", prayerId: "asr" },
+      { id: "4", enqueuedAt: "t", type: "mark-prayer", date: "d" },
+      { id: "5", enqueuedAt: "t", type: "unknown" },
+      good,
+    ]);
+    expect(parseCommandQueue(raw)).toEqual([good]);
+  });
+
+  it("caps the queue at the newest 32 entries", () => {
+    let queue = parseCommandQueue(null);
+    for (let i = 0; i < 33; i += 1) {
+      queue = enqueueCommand(queue, {
+        type: "mark-prayer",
+        prayerId: "fajr",
+        date: `2026-07-${String(i).padStart(2, "0")}`,
+        source: "notification",
+      } as ExternalCommand);
+    }
+    expect(queue).toHaveLength(32);
+    expect(queue[0]).toMatchObject({ date: "2026-07-01" });
+    expect(queue[31]).toMatchObject({ date: "2026-07-32" });
+  });
+
+  it("drains an empty queue to nothing", () => {
+    expect(drainCommandQueue([])).toEqual({ commands: [], remaining: [] });
+  });
+});

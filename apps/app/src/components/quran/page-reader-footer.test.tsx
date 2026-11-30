@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 
 import { PageReaderFooter } from "@/components/quran/page-reader-footer";
-import { isRTL } from "@/lib/rtl";
+import { useIsRTL } from "@/lib/rtl";
 import { setMockLiquidGlass } from "@/test-support/mocks/glass-surface";
 import { resetMockWindowSize, setMockWindowSize } from "@/test-support/mocks/use-window-dimensions";
 import { usePlatform } from "@/test-support/platform";
@@ -16,7 +16,7 @@ jest.mock(
 
 jest.mock("@/lib/rtl", () => ({
   ...jest.requireActual("@/lib/rtl"),
-  isRTL: jest.fn(() => false),
+  useIsRTL: jest.fn(() => false),
 }));
 
 // Shared glass mock (switchable `hasLiquidGlass`) plus the GlassSurface component this file renders.
@@ -42,7 +42,7 @@ jest.mock("@/hooks/use-theme-tokens", () => {
 
 /** The page chip speaks its action and where the reader is. */
 const JUMP = "Jump to page, Page 3 of 604";
-const isRTLMock = isRTL as jest.MockedFunction<typeof isRTL>;
+const isRTLMock = useIsRTL as jest.MockedFunction<typeof useIsRTL>;
 const WIDE = 800;
 const COMPACT = 360;
 

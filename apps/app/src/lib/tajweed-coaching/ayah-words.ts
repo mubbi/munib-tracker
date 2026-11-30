@@ -86,17 +86,22 @@ export function studyWordTajweed(
     studyWords,
     markup.map((w) => w.text),
   );
-  const rules: Set<TajweedRuleId>[] = studyWords.map(() => new Set());
   // Shaddah comes from the Uthmani study text itself (plus the markup copy).
-  const shaddah: boolean[] = studyWords.map((w) => w.includes(SHADDAH));
+  const perStudy = studyWords.map((w) => ({
+    rules: new Set<TajweedRuleId>(),
+    shaddah: w.includes(SHADDAH),
+  }));
   markup.forEach((word, m) => {
     for (const s of alignment.engineToStudy[m] ?? []) {
-      for (const rule of word.rules) rules[s].add(rule);
-      if (word.shaddah) shaddah[s] = true;
+      // The alignment only links existing study words; anything else marks nothing.
+      const target = perStudy[s];
+      if (!target) continue;
+      for (const rule of word.rules) target.rules.add(rule);
+      if (word.shaddah) target.shaddah = true;
     }
   });
-  return studyWords.map((_, s) => {
-    const list = [...rules[s]];
-    return { rules: list, categories: categoriesFor(list, shaddah[s]) };
+  return perStudy.map(({ rules, shaddah }) => {
+    const list = [...rules];
+    return { rules: list, categories: categoriesFor(list, shaddah) };
   });
 }

@@ -108,6 +108,52 @@ describe("content-report-queue", () => {
     expect(sent).toBe(0);
     expect(await readContentReportQueueForTests()).toHaveLength(0);
   });
+
+  it("stores attachments as data URLs and re-sends them on flush", async () => {
+    const attachment = {
+      uri: "data:image/png;base64,AAA",
+      mimeType: "image/png",
+      filename: "a.png",
+    };
+    await enqueueContentReport(payload, [attachment]);
+    expect((await readContentReportQueueForTests())[0]?.attachments).toEqual([
+      { dataUrl: attachment.uri, mimeType: "image/png", filename: "a.png" },
+    ]);
+    submitContentReport.mockResolvedValue({ id: "r1" });
+
+    await expect(flushContentReportQueue("token")).resolves.toBe(1);
+    expect(submitContentReport).toHaveBeenCalledWith("token", payload, [attachment]);
+    expect(await readContentReportQueueForTests()).toEqual([]);
+  });
+
+  it("does nothing when the queue is empty", async () => {
+    await expect(flushContentReportQueue("token")).resolves.toBe(0);
+    expect(submitContentReport).not.toHaveBeenCalled();
+  });
+
+  describe("with a stored queue of the current schema", () => {
+    const store = async (raw: string) => {
+      await readContentReportQueueForTests(); // stamps the schema version
+      await AsyncStorage.setItem(DB_KEYS.contentReportQueue, raw);
+    };
+
+    it("treats a non-array value as empty", async () => {
+      await store(JSON.stringify({ not: "a list" }));
+      expect(await readContentReportQueueForTests()).toEqual([]);
+    });
+
+    it("treats corrupt JSON as empty", async () => {
+      await store("{not json");
+      expect(await readContentReportQueueForTests()).toEqual([]);
+    });
+
+    it("skips empty slots while flushing the rest", async () => {
+      await store(JSON.stringify([null, { id: "q", createdAt: "x", payload, attachments: [] }]));
+      submitContentReport.mockResolvedValue({ id: "r1" });
+      await expect(flushContentReportQueue("token")).resolves.toBe(1);
+      expect(submitContentReport).toHaveBeenCalledTimes(1);
+    });
+  });
 });
 
 describe("isOfflineReportError", () => {

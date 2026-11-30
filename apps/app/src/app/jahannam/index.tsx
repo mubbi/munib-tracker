@@ -9,6 +9,7 @@ import {
   type LearnHubSection,
 } from "@/components/learn-guide/learn-hub-screen";
 import { Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import {
   ensureJahannamContent,
@@ -33,19 +34,13 @@ const MAJOR_SINS_ICON: AppIcon = {
 
 export default function JahannamScreen() {
   const router = useRouter();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const content = useEnsureContent(ensureJahannamContent, isJahannamContentReady);
-  const contentVersion = content.version;
-  // Recompute per locale so translated topic titles/summaries render on switch.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when the app language changes or content finishes loading
-  const topicsBySection = useMemo(
-    () => getJahannamTopicsBySection(),
-    [i18n.language, contentVersion],
-  );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when the app language changes or content finishes loading
-  const majorSins = useMemo(() => getJahannamMajorSinTopics(), [i18n.language, contentVersion]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when the app language changes or content finishes loading
-  const refugeDua = useMemo(() => getJahannamRefugeDua(), [i18n.language, contentVersion]);
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(content.version);
+  const topicsBySection = useMemo(() => read(getJahannamTopicsBySection), [read]);
+  const majorSins = useMemo(() => read(getJahannamMajorSinTopics), [read]);
+  const refugeDua = useMemo(() => read(getJahannamRefugeDua), [read]);
 
   const sections = useMemo<LearnHubSection[]>(() => {
     const topicItem = (topic: {

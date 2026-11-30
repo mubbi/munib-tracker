@@ -1,6 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
+import { DB_KEYS } from "@/db/keys";
+import { readJSON } from "@/db/store";
+
 import {
   useEnsureWhiteDaysChecklistLoaded,
   useWhiteDaysChecklistActions,
@@ -50,6 +53,32 @@ describe("white-days-checklist-store", () => {
     expect(whiteDaysChecklistStore.getState().done).toEqual({
       [whiteDaysCheckKey("day13", MONTH_B)]: true,
     });
+    expect(Object.keys(await readJSON(DB_KEYS.whiteDaysChecklist, {}))).toEqual([
+      whiteDaysCheckKey("day13", MONTH_B),
+    ]);
+  });
+
+  it("keeps both ticks when two days are ticked before either write lands (MOB-Q-21)", async () => {
+    const { toggle } = whiteDaysChecklistStore.getState();
+    await Promise.all([toggle("day13", MONTH_A), toggle("day14", MONTH_A)]);
+
+    const both = [whiteDaysCheckKey("day13", MONTH_A), whiteDaysCheckKey("day14", MONTH_A)];
+    expect(Object.keys(whiteDaysChecklistStore.getState().done).sort()).toEqual(both);
+    expect(Object.keys(await readJSON(DB_KEYS.whiteDaysChecklist, {})).sort()).toEqual(both);
+  });
+
+  it("a quick double tap on one day ends unticked, in the UI and on disk", async () => {
+    const { toggle } = whiteDaysChecklistStore.getState();
+    await Promise.all([toggle("day13", MONTH_A), toggle("day13", MONTH_A)]);
+
+    expect(whiteDaysChecklistStore.getState().done).toEqual({});
+    expect(await readJSON(DB_KEYS.whiteDaysChecklist, {})).toEqual({});
+  });
+
+  it("rolls the tick back when the write fails", async () => {
+    jest.spyOn(AsyncStorage, "setItem").mockRejectedValueOnce(new Error("disk full"));
+    await expect(whiteDaysChecklistStore.getState().toggle("day13", MONTH_A)).rejects.toThrow();
+    expect(whiteDaysChecklistStore.getState().done).toEqual({});
   });
 
   it("reloads persisted rows from disk", async () => {

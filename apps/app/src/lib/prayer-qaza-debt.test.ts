@@ -63,7 +63,7 @@ describe("reconcileQazaDebtForStatusChange", () => {
         "prayed",
         log({ status: "missed", qazaDebtAdded: true }),
       ),
-    ).resolves.toBeUndefined();
+    ).resolves.toBe(false);
     expect(increment).toHaveBeenCalledWith("maghrib", -1);
   });
 

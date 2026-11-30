@@ -27,7 +27,7 @@ import { useShareContentCard } from "@/hooks/use-share-content-card";
 import { DUROOD_CORPUS } from "@/lib/content-loaders";
 import { buildContentReportRef } from "@/lib/content-report-ref";
 import { buildDuroodActivity } from "@/lib/continue-activity";
-import { goBackOrReplace } from "@/lib/navigation";
+import { firstParam, goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { TASBEEH_ICON } from "@/lib/quick-actions";
 import { useChevronBack, useChevronForward } from "@/lib/rtl";
@@ -45,21 +45,15 @@ export async function generateStaticParams(): Promise<Array<{ id: string }>> {
   return DUROOD_ITEMS.map((item) => ({ id: item.id }));
 }
 
-/** Expo Router may pass dynamic segments as `string | string[]` on deep links. */
-function paramValue(value: string | string[] | undefined): string | undefined {
-  if (Array.isArray(value)) return value[0];
-  return value;
-}
-
 export default function DuroodDetailScreen() {
   const router = useRouter();
   const { t, i18n } = useTranslation();
   const tv = isTV();
   const { isListDetail } = useLargeScreenLayout();
   const params = useLocalSearchParams<{ id: string | string[]; source?: string | string[] }>();
-  const id = paramValue(params.id) ?? "";
+  const id = firstParam(params.id) ?? "";
   // The list's info button opens the reader on the source narrations.
-  const openSource = paramValue(params.source) === "1";
+  const openSource = firstParam(params.source) === "1";
   const { items, ready, failed, error: corpusError, retry } = useContentCorpus(DUROOD_CORPUS);
   const item = items.find((durood) => durood.id === id);
   useEnsureDuroodFavoritesLoaded();

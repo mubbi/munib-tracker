@@ -99,11 +99,6 @@ export function setHijriAdjustment(adjustment: HijriAdjustment | null | undefine
   adjustedCalendar = null;
 }
 
-/** Currently applied adjustment (null ⇒ none). */
-export function getHijriAdjustment(): HijriAdjustment | null {
-  return hijriAdjustment;
-}
-
 /** Test-only: drops memoised adjusted starts (pair with `resetSightingCacheForTests`). */
 export function resetHijriAdjustmentCacheForTests(): void {
   adjustedCalendar = null;
@@ -636,12 +631,17 @@ export function formatHijriDateCompact(date: Date, locale: AppLocale, timeZone?:
   const { month, day } = gregorianToHijri(date, timeZone);
   const name = hijriMonthName(month, locale);
   if (locale === "en") {
-    const short = name.split(/[\s'-]+/)[0].slice(0, 3);
-    return `${short} ${day}`;
+    return `${shortHijriMonthName(name)} ${day}`;
   }
   if (HIJRI_DAY_FIRST.has(locale)) {
     return `${day} ${name}`;
   }
-  const short = name.split(/[\s'-]+/)[0].slice(0, 3);
-  return `${short} ${day}`;
+  return `${shortHijriMonthName(name)} ${day}`;
+}
+
+/** First word of a month name, cut to three letters ("Rabi' al-Awwal" → "Rab"). */
+function shortHijriMonthName(name: string): string {
+  // `split` always yields at least one part; the default only satisfies the type.
+  const [firstWord = name] = name.split(/[\s'-]+/);
+  return firstWord.slice(0, 3);
 }

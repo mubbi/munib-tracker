@@ -154,7 +154,8 @@
       "learn": "Belajar",
       "notes": "Catatan saya",
       "roots": "Akar",
-      "library": "Pustaka"
+      "library": "Pustaka",
+      "settings": "Pengaturan"
     },
     "stt": {
       "dictate": "Cari dengan suara",
@@ -371,7 +372,8 @@
       "tapToCount": "Ketuk untuk menghitung",
       "sequenceDone": "Tasbih selesai",
       "undo": "Urungkan",
-      "markedUndoHint": "Ditandai — ketuk Urungkan untuk mengubah"
+      "markedUndoHint": "Ditandai — ketuk Urungkan untuk mengubah",
+      "appLocked": "Buka aplikasi di ponsel Anda untuk menandai"
     },
     "adhkar": "Zikir",
     "voiceNextSalah": "Salat berikutnya {{prayer}} pukul {{time}}.",
@@ -887,7 +889,11 @@
     "moreRemindersHint": "Menampilkan pengingat lain hari ini",
     "moreReminders": "+{{count}} lagi",
     "moreReminders_one": "+{{count}} lagi",
-    "moreReminders_other": "+{{count}} lagi"
+    "moreReminders_other": "+{{count}} lagi",
+    "excusedShortHint": "Haid, sakit, atau safar? Jeda pelacakan — rentetan Anda tetap terjaga.",
+    "excusedChoose": "Pilih",
+    "excusedChooseA11y": "Membuka alasan untuk menjeda pelacakan wajib",
+    "excusedResume": "Lanjutkan"
   },
   "update": {
     "title": "Pembaruan tersedia",
@@ -2957,7 +2963,7 @@
     "locationError": "Tidak dapat menentukan lokasi Anda. Coba lagi di luar ruangan.",
     "locating": "Mencari lokasi…",
     "distanceKm": "{{km}} km ke Ka'bah",
-    "webHint": "Sensor kompas tidak tersedia di browser. Panah menunjukkan arah kiblat dari utara — gunakan kompas fisik untuk menyelaraskan.",
+    "webHint": "Tidak ada kompas di browser ini. Buka halaman ini di ponsel Anda untuk memakai kompasnya, atau sejajarkan arah kiblat dari utara dengan kompas sungguhan.",
     "noCompassHint": "Sensor kompas tidak terdeteksi. Panah menunjukkan arah kiblat yang diukur searah jarum jam dari utara sejati.",
     "calibrateHint": "Agar akurat, pegang perangkat Anda mendatar dan gerakkan membentuk angka delapan untuk mengkalibrasi kompas, jauh dari logam dan magnet.",
     "tryAgain": "Coba lagi",
@@ -2989,7 +2995,10 @@
       "medium": "sedang",
       "low": "rendah",
       "unreliable": "tidak andal"
-    }
+    },
+    "webEnableHint": "Gunakan kompas ponsel Anda untuk menghadap kiblat. Ketuk «Aktifkan kompas», lalu izinkan akses gerakan dan orientasi.",
+    "webEnableCompass": "Aktifkan kompas",
+    "webCompassDenied": "Akses kompas diblokir. Izinkan akses gerakan dan orientasi untuk situs ini di pengaturan browser, lalu muat ulang halaman."
   },
   "profile": {
     "eyebrow": "Akun",
@@ -3004,7 +3013,7 @@
     "deleteMsgAccount": "Ini akan menghapus permanen akun Anda dan semua data yang tersinkron dari server kami, serta mengosongkan perangkat ini. Tindakan ini tidak dapat dibatalkan.",
     "deleteFailed": "Tidak dapat menghapus akun Anda. Periksa koneksi Anda dan coba lagi.",
     "signOutTitle": "Keluar?",
-    "signOutMsg": "Anda akan kembali ke sesi tamu di perangkat ini. Akun dan data tersinkron Anda tetap aman — masuk kembali kapan saja untuk melanjutkan sinkronisasi.",
+    "signOutMsg": "Anda akan kembali ke sesi tamu di perangkat ini. Akun dan data tersinkron Anda tetap aman — masuk kembali kapan saja untuk melanjutkan sinkronisasi. Jika akun lain masuk di sini, data perangkat ini dihapus terlebih dahulu.",
     "deleteAccountSuccess": "Akun dan data Anda telah dihapus",
     "deleteAccountStep1Title": "Sebelum Anda pergi",
     "deleteAccountStep1Body": "Menghapus akun akan menghapus semua data salat, zikir, dan qada yang tersinkron dari server kami serta mengosongkan perangkat ini. Email masuk Anda akan dilepas agar Anda bisa membuat akun baru nanti, tetapi tindakan ini tidak dapat dibatalkan.",
@@ -3061,7 +3070,9 @@
     "eraseFailed": "Tidak dapat menghapus data Anda. Coba lagi.",
     "eraseStep3Title": "Konfirmasi penghapusan",
     "eraseStep3Body": "Ketik DELETE di bawah untuk mengonfirmasi bahwa Anda ingin menghapus permanen semua data di perangkat ini.",
-    "eraseAcknowledge": "Saya mengerti ini menghapus permanen semua data di perangkat ini."
+    "eraseAcknowledge": "Saya mengerti ini menghapus permanen semua data di perangkat ini.",
+    "handoffTitle": "Mulai baru untuk akun ini",
+    "handoffBody": "Perangkat ini menyimpan data akun lain, jadi data itu dihapus. Data tersinkron Anda sedang dimuat."
   },
   "sync": {
     "title": "Sinkronisasi cloud",
@@ -3264,7 +3275,9 @@
     "error": {
       "invalid_json": "Itu tampaknya bukan file cadangan yang valid.",
       "wrong_format": "File ini bukan cadangan Munib Tracker.",
-      "unsupported_version": "Cadangan ini dibuat oleh versi aplikasi yang lebih baru."
+      "unsupported_version": "Cadangan ini dibuat oleh versi aplikasi yang lebih baru.",
+      "corrupt": "Cadangan ini rusak atau tidak lengkap. Tidak ada yang dipulihkan.",
+      "wrong_passphrase": "Frasa sandi itu tidak membuka cadangan ini. Tidak ada yang dipulihkan."
     },
     "saveFile": "Simpan file cadangan",
     "saveDialogTitle": "Simpan cadangan Anda",
@@ -3296,7 +3309,19 @@
     "chooseAnother": "Pilih yang lain",
     "restoreFailed": "Gagal memulihkan cadangan. Coba lagi.",
     "copyFallbackHint": "Tidak dapat menyalin ke papan klip. Pilih teks di bawah dan salin sendiri.",
-    "copyFallbackLabel": "Teks cadangan"
+    "copyFallbackLabel": "Teks cadangan",
+    "encrypt": {
+      "label": "Lindungi dengan frasa sandi",
+      "description": "Mengenkripsi cadangan. Anda memerlukan frasa sandi ini untuk memulihkannya — frasa sandi tidak dapat dipulihkan.",
+      "plainWarning": "Tanpa frasa sandi, siapa pun yang membuka file dapat membacanya, termasuk catatan salat, jurnal, catatan masa uzur, dan lokasi persis Anda."
+    },
+    "copyWarningPlain": "Teks ini dapat dibaca siapa saja. Teks yang disalin atau dibagikan dapat sampai ke aplikasi lain dan papan klip yang tersinkron — menyimpan file lebih aman.",
+    "copyWarningEncrypted": "Teks ini terenkripsi, tetapi teks yang disalin atau dibagikan dapat sampai ke aplikasi lain dan papan klip yang tersinkron. Simpan frasa sandi di tempat lain.",
+    "encryptedTitle": "Cadangan terenkripsi",
+    "encryptedHint": "Cadangan ini dilindungi frasa sandi. Masukkan untuk melihat isinya — tidak ada yang berubah sampai Anda mengonfirmasi pemulihan.",
+    "unlockLabel": "Frasa sandi cadangan",
+    "unlockAction": "Buka cadangan",
+    "unlockFailed": "Tidak dapat membuka cadangan di perangkat ini. Coba lagi."
   },
   "reminderOffsets": {
     "title": "Waktu pengingat",
@@ -4276,7 +4301,12 @@
       "recommended": "Dianjurkan"
     },
     "occasionsIntroTv": "Pilih sebuah keadaan untuk membuka pelajaran atau menelusuri pustaka doa lengkap.",
-    "relatedTitle": "Panduan terkait"
+    "relatedTitle": "Panduan terkait",
+    "occasionsCategory": {
+      "daily": "Harian",
+      "situational": "Berbagai keadaan",
+      "quranic": "Dari Al-Qur'an"
+    }
   },
   "learnQuran": {
     "eyebrow": "Belajar",
@@ -5701,7 +5731,15 @@
     "sayPhraseEnglish": "Ucapkan dalam bahasa Inggris: “{{phrase}}”",
     "openShortcuts": "Buka aplikasi Pintasan",
     "markedAsPrayed": "{{salah}} ditandai sudah dikerjakan",
-    "marking": "Menandai salat Anda…"
+    "marking": "Menandai salat Anda…",
+    "markConfirm": {
+      "title": "Tandai {{salah}} sudah dikerjakan?",
+      "body": "Ini dibuka dari tautan atau aplikasi lain. Tidak ada yang ditandai sebelum Anda mengonfirmasi.",
+      "confirm": "Tandai {{salah}}",
+      "confirmHint": "Menandai {{salah}} sudah dikerjakan di daftar Anda",
+      "cancelHint": "Keluar tanpa menandai apa pun",
+      "checking": "Memeriksa salat yang sedang berlangsung…"
+    }
   },
   "pinLock": {
     "title": "Kunci aplikasi",
@@ -5756,7 +5794,27 @@
     "digitsEntered_one": "{{count}} dari {{total}} digit dimasukkan",
     "digitsEntered_other": "{{count}} dari {{total}} digit dimasukkan",
     "wrongPinAttemptsRemaining_one": "PIN salah. Tersisa {{count}} percobaan sebelum terkunci.",
-    "wrongPinAttemptsRemaining_other": "PIN salah. Tersisa {{count}} percobaan sebelum terkunci."
+    "wrongPinAttemptsRemaining_other": "PIN salah. Tersisa {{count}} percobaan sebelum terkunci.",
+    "limits": {
+      "title": "Yang berubah dengan kunci aplikasi",
+      "intro": "Kunci aplikasi menjaga Munib Tracker tetap pribadi. Selama aktif:",
+      "pinOnOpen": "Munib Tracker meminta PIN Anda saat dibuka.",
+      "hiddenInSwitcher": "Aplikasi disembunyikan di pengalih aplikasi.",
+      "hiddenInRecentsNoScreenshots": "Aplikasi disembunyikan di aplikasi terbaru, dan tangkapan layar serta rekaman layarnya diblokir.",
+      "markOpensAppIos": "Menandai salat dari widget, Aktivitas Langsung, pengingat salat, atau tombol “Saya sudah salat” pada kunci fokus akan membuka aplikasi. Setelah PIN, Anda mengonfirmasi tandanya.",
+      "markOpensAppAndroid": "Menandai salat dari widget layar utama atau layar kunci, notifikasi berjalan, pengingat salat, pintasan ikon aplikasi, atau tombol “Saya sudah salat” pada kunci fokus akan membuka aplikasi. Setelah PIN, Anda mengonfirmasi tandanya.",
+      "reminderNeedsDeviceUnlock": "Tombol “Tandai sudah salat” pada pengingat juga meminta Anda membuka kunci iPhone terlebih dahulu.",
+      "siriCantMark": "Siri dan Pintasan tidak dapat menandai salat. Keduanya meminta Anda membuka aplikasi.",
+      "watchCantMark": "Apple Watch tidak dapat menandai salat. Jam menampilkan “Buka aplikasi di ponsel Anda untuk menandai”.",
+      "wearCantMark": "Jam Wear OS tidak dapat menandai salat. Jam menampilkan “Buka aplikasi di ponsel Anda untuk menandai”.",
+      "heldUntilUnlock": "Jika tanda masuk saat aplikasi terkunci, tanda itu menunggu dan ditambahkan setelah Anda memasukkan PIN.",
+      "continue": "Lanjutkan",
+      "continueHint": "Lanjut ke memilih PIN",
+      "cancelHint": "Menutup tanpa mengaktifkan kunci aplikasi",
+      "gotIt": "Mengerti",
+      "rowTitle": "Yang diubah kunci aplikasi",
+      "rowSubtitle": "Widget, pengingat, jam, dan lainnya"
+    }
   },
   "notifications": {
     "adminAnnouncement": "Pengumuman"
@@ -5974,7 +6032,12 @@
       "duas": "Doa",
       "janazah": "Jenazah",
       "fidyah": "Fidyah",
-      "whiteDays": "Ayyamul Bidh"
+      "whiteDays": "Ayyamul Bidh",
+      "friday": "Jumat",
+      "finance": "Keuangan Islam",
+      "zikr": "Zikir",
+      "duroods": "Selawat",
+      "zakat": "Zakat"
     },
     "skipHint": "Lewati kartu ini dan lihat pertanyaan lain.",
     "skipDisabledHint": "Jawab kartu terakhir ini untuk memulai pengocokan baru.",
@@ -6211,7 +6274,6 @@
       "subtitle": "Bacalah, sembunyikan lalu tampilkan, dan murajaah hafalan Anda",
       "continue": "Lanjutkan",
       "start": "Mulai",
-      "listen": "Dengarkan",
       "manage": "Kelola",
       "rangeTitle": "Rentang",
       "modeTitle": "Mode",
@@ -6223,7 +6285,6 @@
       "captionFailed": "Pendengar tidak berjalan. Anda tetap bisa mendengarkan.",
       "captionWebUnsupported": "Peramban ini tidak dapat menjalankan pendengar.",
       "captionUnsupported": "Pendengar tidak tersedia di perangkat ini. Mendengarkan tetap bisa.",
-      "captionManualMode": "Tanpa pendengar, mode ini menampilkan teks untuk Anda buka sendiri dan tidak menandai kata.",
       "downloadListener": "Unduh pendengar ({{size}} MB)",
       "reviseTitle_other": "{{count}} ayat untuk murajaah",
       "reviseTitle_one": "{{count}} ayat untuk murajaah",
@@ -6235,7 +6296,10 @@
       "ayahCount_one": "{{count}} ayat",
       "ayahCount_other": "{{count}} ayat",
       "recentTitle": "Terbaru",
-      "recentHint": "Memulai bagian ini lagi dengan mode yang sama"
+      "recentHint": "Memulai bagian ini lagi dengan mode yang sama",
+      "downloadRequired": "Latihan memerlukan pendengar di perangkat untuk mendengar bacaan Anda. Unduh sekali ({{size}} MB) untuk memulai — setelah itu berfungsi offline.",
+      "practiceUnsupported": "Perangkat ini tidak dapat menjalankan pendengar, jadi latihan tidak tersedia di sini. Anda tetap dapat mendengarkan di pembaca Al-Qur'an.",
+      "downloadToStart": "Unduh pendengar · {{size}} MB"
     },
     "session": {
       "loading": "Memuat ayat…",
@@ -6543,9 +6607,9 @@
       "downloading": "Mengunduh pendengar · {{percent}}%",
       "failed": "Unduhan belum selesai",
       "missing": "Ikuti suara Anda",
-      "missingSub": "Unduh pendengar di perangkat ({{size}} MB). Tanpanya Anda tetap bisa mendengar dan menampilkan.",
-      "offlineSub": "Sambungkan sekali untuk mengunduh pendengar. Mendengarkan tetap bisa dilakukan offline.",
-      "stillListen": "Anda tetap bisa mendengar dan menampilkan kata."
+      "missingSub": "Latihan memerlukan pendengar di perangkat ({{size}} MB). Unduh sekali untuk memulai.",
+      "offlineSub": "Sambungkan sekali untuk mengunduh pendengar. Latihan memerlukannya untuk mendengar Anda.",
+      "neededSub": "Latihan memerlukan pendengar untuk mendengar bacaan Anda."
     },
     "picker": {
       "title": "Pilih yang ingin dilatih",
@@ -6580,11 +6644,22 @@
       "moveOn": "Lanjut ke ayat berikutnya",
       "finish": "Selesai dan lihat ringkasan",
       "headNothingHeard": "Pendengar tidak menangkap satu kata pun",
-      "nothingHeardTip": "Bacalah sedikit lebih keras, dekat mikrofon, dan mulai dari kata pertama."
+      "nothingHeardTip": "Bacalah sedikit lebih keras, dekat mikrofon, dan mulai dari kata pertama.",
+      "pronTitle": "Pelafalan",
+      "pronChecking": "Memeriksa pelafalan…",
+      "pronClear": "Tidak ada kata yang terdengar terlewat atau kurang jelas.",
+      "pronOpen": "Periksa pelafalan kata demi kata"
     },
     "view": {
       "title": "Tampilan",
       "mushafCoarse": "Tanda kata di mushaf memerlukan daftar kata. Sambungkan sekali untuk mengunduhnya — ayat tetap ditampilkan."
+    },
+    "gate": {
+      "title": "Unduh pendengar untuk berlatih",
+      "body": "Latihan mengikuti bacaan Anda dan menandai setiap kata, jadi memerlukan pendengar di perangkat ({{size}} MB). Unduh sekali — setelah itu berfungsi offline, dan suara Anda tidak pernah keluar dari perangkat ini.",
+      "unsupportedTitle": "Latihan tidak tersedia di perangkat ini",
+      "unsupportedBody": "Perangkat ini tidak dapat menjalankan pendengar yang diperlukan latihan untuk mendengar Anda. Anda tetap dapat mendengarkan bacaan di pembaca Al-Qur'an.",
+      "openReader": "Buka di pembaca"
     }
   },
   "zikrSession": {
@@ -10012,8 +10087,8 @@
       "done": "Selesai"
     },
     "confirm": {
-      "title": "Ketuk untuk mengonfirmasi salat Anda",
-      "body": "Buka Munib Tracker untuk mencatatnya. Jendela fokus berakhir saat itu juga."
+      "title": "Daftar Salah Anda",
+      "body": "Buka Munib Tracker untuk melihatnya. Jendela fokus berakhir begitu Salah Anda ditandai."
     },
     "ongoing": {
       "title": "Fokus salat aktif",
@@ -10140,7 +10215,8 @@
         "body": "Mulai jendela uji 1 menit untuk melihat apa yang terjadi.",
         "start": "Mulai uji 1 menit",
         "running": "Uji berjalan: buka salah satu aplikasi pilihan Anda.",
-        "callsNote": "Panggilan dan SMS tetap masuk selama uji coba, dan selama setiap jendela salat."
+        "callsNote": "Panggilan dan SMS tetap masuk selama uji coba, dan selama setiap jendela salat.",
+        "failed": "Uji tidak dapat dimulai. Periksa izin, lalu coba lagi."
       },
       "confirmAlert": "Pemberitahuan “Ketuk untuk konfirmasi”",
       "confirmAlertHint": "Setelah Anda mengetuk “Saya sudah salat” di layar blokir, notifikasi membuka Munib Tracker untuk mencatat salat Anda.",
@@ -10178,6 +10254,27 @@
       "family_digest": {
         "title": "Pekan keluarga Anda",
         "body": "{{prayed}} dari {{possible}} salat tercatat pekan ini — masya Allah."
+      },
+      "circle_removed": {
+        "title": "Dikeluarkan dari lingkaran",
+        "body": "Anda bukan lagi anggota salah satu lingkaran Anda.",
+        "bodyNamed": "Anda dikeluarkan dari \"{{circle}}\"."
+      },
+      "circle_role_changed": {
+        "title": "Peran Anda berubah",
+        "body": "Peran Anda di salah satu lingkaran Anda telah berubah.",
+        "bodyNamedRole": "Peran Anda di \"{{circle}}\" sekarang: {{role}}.",
+        "bodyNamed": "Peran Anda di \"{{circle}}\" telah berubah."
+      },
+      "circle_ownership_offer": {
+        "title": "Kepemilikan lingkaran ditawarkan",
+        "body": "Anda ditawari kepemilikan salah satu lingkaran Anda. Buka untuk menerima atau menolak.",
+        "bodyNamed": "Anda diminta menjadi pemilik \"{{circle}}\". Buka untuk menerima atau menolak."
+      },
+      "circle_ownership_changed": {
+        "title": "Pemilik lingkaran berganti",
+        "body": "Salah satu lingkaran Anda punya pemilik baru.",
+        "bodyNamed": "\"{{circle}}\" punya pemilik baru."
       }
     },
     "common": {
@@ -10294,6 +10391,195 @@
         "server": "Server belum bisa memulai sesi Anda. Silakan coba lagi sebentar lagi.",
         "rateLimited": "Terlalu banyak percobaan dari perangkat ini. Tunggu beberapa menit, lalu coba lagi."
       }
+    },
+    "manage": {
+      "entry": "Kelola lingkaran",
+      "entrySubtitle": "Nama, anggota, dan undangan",
+      "entrySubtitleKhatm": "Nama, anggota, undangan, dan khatam",
+      "loading": "Memuat lingkaran…",
+      "back": "Kembali",
+      "goneTitle": "Lingkaran ini tidak tersedia",
+      "goneBody": "Mungkin sudah dihapus, atau Anda bukan anggota lagi.",
+      "notManagerTitle": "Hanya pengelola lingkaran yang dapat mengubah ini",
+      "notManagerBody": "Tanyakan kepada pemilik lingkaran jika ada yang perlu diubah.",
+      "tvTitle": "Kelola lingkaran ini dari ponsel Anda",
+      "tvBody": "Nama, anggota, dan undangan dikelola di aplikasi pada ponsel Anda atau di web.",
+      "offline": "Anda sedang offline. Perubahan pada lingkaran ini memerlukan koneksi internet.",
+      "rename": {
+        "title": "Nama lingkaran",
+        "label": "Nama",
+        "hint": "Semua anggota lingkaran ini melihat nama ini.",
+        "save": "Simpan nama",
+        "saveHint": "Mengganti nama lingkaran ini untuk semua anggotanya",
+        "saved": "Nama lingkaran diganti",
+        "empty": "Masukkan nama untuk lingkaran ini.",
+        "tooLong": "Gunakan paling banyak {{max}} karakter."
+      },
+      "roles": {
+        "owner": "Pemilik",
+        "admin": "Pengelola",
+        "parent": "Orang tua",
+        "member": "Anggota",
+        "child": "Anak"
+      },
+      "members": {
+        "title": "Anggota",
+        "you": "Anda",
+        "unnamed": "Anggota tanpa nama",
+        "empty": "Belum ada orang lain yang bergabung. Undang seseorang dari layar lingkaran.",
+        "note": {
+          "self": "Untuk keluar dari lingkaran ini, gunakan Keluar dari lingkaran di layar lingkaran.",
+          "owner": "Pemilik tidak dapat dikeluarkan.",
+          "child": "Kelola anak ini dari profilnya.",
+          "ownerOnlyParent": "Hanya pemilik yang dapat mengeluarkan orang tua.",
+          "ownerOnlyPartner": "Hanya pemilik yang dapat mengeluarkan seseorang dari lingkaran ini.",
+          "ownerOnlyAdmin": "Hanya pemilik yang dapat mengeluarkan pengelola atau mengubah perannya."
+        },
+        "makeRole": {
+          "admin": "Jadikan pengelola",
+          "parent": "Jadikan orang tua",
+          "member": "Jadikan anggota"
+        },
+        "makeRoleHint": "Mengubah peran {{name}} di lingkaran ini",
+        "remove": "Keluarkan",
+        "removeHint": "Mengeluarkan {{name}} dari lingkaran ini",
+        "openChild": "Buka profil",
+        "openChildHint": "Membuka profil {{name}}",
+        "roleChanged": "Peran diubah",
+        "removed": "Anggota dikeluarkan",
+        "confirm": {
+          "roleTitle": {
+            "admin": "Jadikan {{name}} pengelola?",
+            "parent": "Jadikan {{name}} orang tua?",
+            "member": "Jadikan {{name}} anggota?"
+          },
+          "removeTitle": "Keluarkan {{name}}?",
+          "removeButton": "Keluarkan anggota",
+          "role": {
+            "family": {
+              "parent": "Ia akan melihat salat anak-anak ini: {{children}}. Ia juga dapat menambah dan mengelola anak serta mengundang anggota.",
+              "member": "Ia tidak akan lagi melihat salat anak-anak. Anak yang ia tambahkan berpindah ke orang tua lain, yang punya 30 hari untuk menegaskan ulang persetujuan.",
+              "parentNoChildren": "Belum ada anak di keluarga ini. Ia akan melihat salat setiap anak yang ditambahkan nanti, serta dapat menambah dan mengelola anak dan mengundang anggota."
+            },
+            "khatm_group": {
+              "admin": "Ia akan dapat mengganti nama grup, membagi bagian, mengundang orang, mengeluarkan anggota, dan menghapus khatam.",
+              "member": "Ia tidak lagi mengelola grup. Bagian yang sedang ia baca tetap miliknya."
+            }
+          },
+          "remove": {
+            "family": "Ia langsung kehilangan akses ke keluarga ini. Ia tidak diberi tahu.",
+            "familyParent": "Ia langsung kehilangan akses ke keluarga ini dan salat anak-anak. Anak yang ia tambahkan berpindah ke orang tua lain, yang punya 30 hari untuk menegaskan ulang persetujuan.",
+            "partner": "Ia tidak akan lagi melihat lingkaran ini dan apa yang dibagikan di dalamnya. Ia tidak diberi tahu.",
+            "khatm_group": "Ia langsung keluar dari grup. Bagian yang belum ia selesaikan kembali ke grup agar diambil orang lain."
+          },
+          "typeName": "Ketik namanya, {{name}}, untuk mengonfirmasi",
+          "typeFallback": "Anggota ini tidak punya nama di lingkaran ini. Ketik {{word}} untuk mengonfirmasi",
+          "typeFallbackWord": "orang tua",
+          "typeHint": "Tombol aktif saat teksnya cocok. Huruf besar dan aksen tidak berpengaruh."
+        },
+        "listSeparator": ", "
+      },
+      "invites": {
+        "title": "Undangan tertunda",
+        "subtitle": "Belum digunakan dan belum kedaluwarsa",
+        "loading": "Memuat undangan…",
+        "loadError": "Tidak dapat memuat undangan tertunda.",
+        "emptyTitle": "Tidak ada undangan tertunda",
+        "emptyBody": "Undangan yang Anda buat muncul di sini sampai digunakan atau kedaluwarsa.",
+        "role": {
+          "parent": "Undangan orang tua",
+          "member": "Undangan anggota",
+          "admin": "Undangan pengelola"
+        },
+        "uses": "Dipakai {{used}} dari {{max}}",
+        "expires": "Berakhir {{when}}",
+        "revoke": "Cabut",
+        "revokeHint": "Menonaktifkan kode dan tautan undangan ini",
+        "confirmTitle": "Cabut undangan ini?",
+        "confirmBody": "Kode dan tautannya langsung tidak berfungsi. Yang sudah bergabung tetap di lingkaran.",
+        "confirmButton": "Cabut undangan",
+        "revoked": "Undangan dicabut"
+      },
+      "khatms": {
+        "title": "Khatam",
+        "loading": "Memuat khatam…",
+        "loadError": "Tidak dapat memuat khatam grup ini.",
+        "emptyTitle": "Belum ada khatam",
+        "emptyBody": "Khatam yang dimulai di grup ini muncul di sini.",
+        "delete": "Hapus",
+        "deleteHint": "Menghapus {{title}} beserta semua kemajuannya",
+        "confirmTitle": "Hapus {{title}}?",
+        "confirmBody": "Semua bagian dan seluruh kemajuan khatam ini dihapus untuk semua anggota grup. Tindakan ini tidak dapat dibatalkan.",
+        "confirmButton": "Hapus khatam",
+        "deleted": "Khatam dihapus"
+      },
+      "error": {
+        "forbidden": "Tidak dapat melakukan perubahan ini. Hanya pemilik lingkaran yang dapat melakukannya, atau peran Anda di lingkaran ini telah berubah.",
+        "notFound": "Tidak dapat melakukan perubahan ini. Mungkin orang lain sudah mengubahnya.",
+        "rejected": "Tidak dapat melakukan perubahan ini. Hal ini tidak diizinkan di lingkaran ini.",
+        "unknown": "Tidak dapat melakukan perubahan ini. Coba lagi."
+      }
+    },
+    "removed": {
+      "title": "Anda tidak lagi di lingkaran ini",
+      "body": "Anda dikeluarkan, atau Anda keluar dari perangkat lain. Tidak ada lagi yang dibagikan kepada Anda dari lingkaran ini.",
+      "back": "Kembali ke lingkaran"
+    },
+    "ownership": {
+      "title": "Kepemilikan",
+      "intro": "Tawarkan kepemilikan kepada anggota dewasa lain. Tidak ada yang berubah kecuali ia menerima dalam 7 hari.",
+      "lastOfferExpired": "Tawaran terakhir Anda berakhir tanpa jawaban.",
+      "noCandidates": "Belum ada anggota dewasa lain untuk menerima kepemilikan.",
+      "transfer": "Alihkan kepemilikan",
+      "transferHint": "Menampilkan anggota yang bisa ditawari kepemilikan",
+      "pickTitle": "Pilih pemilik baru",
+      "choose": "Pilih",
+      "chooseHint": "Menawarkan kepemilikan kepada {{name}}",
+      "confirmTitle": "Tawarkan kepemilikan kepada {{name}}?",
+      "confirmButton": "Tawarkan kepemilikan",
+      "offered": "Kepemilikan ditawarkan",
+      "consequence": {
+        "family": "Jika ia menerima, {{name}} menjadi pemilik dengan akses penuh ke data anak-anak: {{children}}. Anda menjadi orang tua dan tidak bisa lagi mengeluarkan orang tua atau mengubah peran.",
+        "familyNoChildren": "Jika ia menerima, {{name}} menjadi pemilik dengan akses penuh ke data setiap anak yang ditambahkan ke keluarga ini. Anda menjadi orang tua dan tidak bisa lagi mengeluarkan orang tua atau mengubah peran.",
+        "khatm_group": "Jika ia menerima, {{name}} menjadi pemilik grup ini. Anda menjadi pengelola dan tidak bisa lagi mengeluarkan pengelola atau mengubah peran.",
+        "partner": "Jika ia menerima, {{name}} menjadi pemilik lingkaran ini. Anda tetap anggota dan tidak bisa lagi mengeluarkan siapa pun."
+      },
+      "pendingTitle": "Menunggu jawaban {{name}}",
+      "pendingBody": "Anda telah menawarkan kepemilikan lingkaran ini kepadanya. Tidak ada yang berubah kecuali ia menerima.",
+      "expiresSoon": "Berakhir dalam sehari",
+      "cancel": "Batalkan pengalihan",
+      "cancelHint": "Menarik tawaran kepemilikan Anda",
+      "cancelled": "Pengalihan dibatalkan",
+      "typeFallbackWord": "pemilik",
+      "offerTitle": "Anda ditawari kepemilikan",
+      "offerBody": {
+        "family": "{{name}} ingin Anda menjadi pemilik keluarga ini. Anda akan punya akses penuh ke data anak-anak: {{children}}. {{name}} akan menjadi orang tua.",
+        "familyNoChildren": "{{name}} ingin Anda menjadi pemilik keluarga ini. Anda akan punya akses penuh ke data setiap anak yang ditambahkan. {{name}} akan menjadi orang tua.",
+        "khatm_group": "{{name}} ingin Anda menjadi pemilik grup ini. Anda akan mengelola pengelola, anggota, dan khatamnya. {{name}} akan menjadi pengelola.",
+        "partner": "{{name}} ingin Anda menjadi pemilik lingkaran ini. Anda yang menentukan siapa yang tetap di dalamnya. {{name}} tetap menjadi anggota."
+      },
+      "offerExpired": "Tawaran kepemilikan ini sudah berakhir. Minta pemilik mengirim tawaran baru jika Anda ingin mengambil alih.",
+      "accept": "Terima kepemilikan",
+      "acceptHint": "Meminta konfirmasi sebelum Anda menjadi pemilik",
+      "decline": "Tolak",
+      "declineHint": "Menolak tawaran; tidak ada yang berubah",
+      "acceptTitle": "Menjadi pemilik {{circle}}?",
+      "acceptButton": "Jadi pemilik",
+      "accepted": "Anda sekarang pemiliknya",
+      "declined": "Tawaran ditolak",
+      "ownerFallback": "Pemilik saat ini",
+      "pendingBlocksLeave": "Belum bisa dilakukan. Batalkan dulu pengalihan kepemilikan yang tertunda, atau tunggu jawabannya.",
+      "error": {
+        "notOwner": "Hanya pemilik yang bisa melakukan ini. Kepemilikan mungkin telah berubah.",
+        "invalidTarget": "Kepemilikan hanya bisa diberikan kepada anggota dewasa lain.",
+        "noPending": "Tidak ada lagi tawaran kepemilikan yang tertunda.",
+        "notTarget": "Tawaran kepemilikan ini untuk orang lain.",
+        "expired": "Tawaran kepemilikan ini sudah berakhir.",
+        "notPending": "Tawaran ini baru saja dijawab atau ditarik.",
+        "tooMany": "Anda sudah membuat terlalu banyak tawaran kepemilikan hari ini. Coba lagi besok."
+      },
+      "expiresIn_one": "Berakhir dalam {{count}} hari",
+      "expiresIn_other": "Berakhir dalam {{count}} hari"
     }
   },
   "circleMembership": {
@@ -11008,7 +11294,12 @@
       "rateLimited": "Terlalu banyak percobaan. Mohon tunggu beberapa menit.",
       "already": "Perangkat ini sudah terhubung ke profil anak.",
       "open": "Buka mode anak",
-      "privacy": "Tidak menggunakan email atau kata sandi. Orang tua dapat memutuskan perangkat ini kapan saja."
+      "privacy": "Tidak menggunakan email atau kata sandi. Orang tua dapat memutuskan perangkat ini kapan saja.",
+      "confirmTitle": "Hubungkan perangkat ini ke profil anak?",
+      "confirmBody": "Perangkat ini akan menjadi perangkat anak yang terhubung ke lingkaran keluarga. Sampai tautannya dilepas, aplikasi hanya terbuka dalam mode anak, dan Salat yang ditandai di sini dibagikan kepada keluarga tersebut.",
+      "confirmSignedIn": "Anda sedang masuk di perangkat ini. Anda tidak dapat memakai akun Anda sendiri di sini sampai tautan perangkat ini dilepas.",
+      "confirmTrust": "Lanjutkan hanya jika tautan atau kode QR ini berasal dari keluarga Anda sendiri.",
+      "confirmCta": "Hubungkan perangkat ini"
     },
     "salahPath": {
       "title": "Jalan salat",
@@ -11179,13 +11470,10 @@
   },
   "quranPronunciation": {
     "title": "Periksa pelafalan",
-    "intro": "Bacalah ayat di layar dengan suara keras, lalu ketuk Selesai. Setiap kata akan ditandai Jelas, Dengarkan lagi, atau Tidak yakin. Semuanya tetap di perangkat Anda.",
     "start": "Mulai membaca",
     "again": "Baca lagi",
     "done": "Selesai",
     "previous": "Ayat sebelumnya",
-    "listening": "Mendengarkan… bacalah dengan tempo Anda sendiri, lalu ketuk Selesai.",
-    "assessing": "Memeriksa bacaan Anda…",
     "unavailable": "Pemeriksaan pelafalan tidak tersedia di perangkat ini.",
     "micDenied": "Mikrofon nonaktif untuk aplikasi ini. Aktifkan di Pengaturan untuk memeriksa bacaan Anda.",
     "openSettings": "Buka Pengaturan",
@@ -11206,13 +11494,19 @@
       "notSureNote": "Kata yang ditandai Tidak yakin tidak dapat dinilai — itu bukan masalah.",
       "announceListen_one": "{{count}} kata untuk didengarkan lagi",
       "announceListen_other": "{{count}} kata untuk didengarkan lagi",
-      "announceDone": "Bacaan telah diperiksa"
+      "announceDone": "Bacaan telah diperiksa",
+      "headMostly": "Sebagian besar kata sulit terdengar",
+      "mostlyHint": "Baca ayat lagi sedikit lebih pelan, di tempat yang lebih tenang dan lebih dekat ke ponsel. Ketuk kata yang ditandai untuk mendengar qari.",
+      "headPartial": "Anda berhenti di kata {{n}} dari {{total}}",
+      "partialHint": "Kata yang belum Anda capai tetap abu-abu. Baca seluruh ayat untuk memeriksanya juga."
     },
     "noFit": {
       "too-short": "Bacaan terlalu singkat untuk diikuti. Bacalah seluruh ayat, lalu ketuk Selesai.",
       "different-passage": "Tidak dapat mengikuti ayat ini. Pastikan itu ayat yang ada di layar dan coba lagi.",
       "too-many-flags": "Tidak dapat mengikuti ayat ini dengan jelas. Coba lagi di tempat yang lebih tenang, sedikit lebih dekat ke ponsel.",
-      "no-text": "Ayat ini belum dapat diperiksa dengan pendengar yang terpasang."
+      "no-text": "Ayat ini belum dapat diperiksa dengan pendengar yang terpasang.",
+      "no-speech": "Tidak ada bacaan yang terdengar. Pastikan mikrofon tidak dibisukan atau tertutup, lalu bacalah ayat dengan suara keras.",
+      "not-heard": "Tidak ada kata dari ayat ini yang terdengar. Pastikan itu ayat yang ada di layar, lalu bacalah dengan suara keras dari kata pertamanya."
     },
     "calibrate": {
       "cta": "Baca satu ayat untuk kalibrasi suara Anda",
@@ -11263,7 +11557,18 @@
       "calibrationSub": "Lupakan kalibrasi suara yang tersimpan di perangkat ini.",
       "calibrationResetConfirm": "Atur ulang kalibrasi pelafalan di perangkat ini?"
     },
-    "introSkipped": "Bacalah ayat di layar dengan suara keras, lalu ketuk Selesai. Kata yang tampaknya terlewat atau tidak jelas akan ditandai agar Anda dapat mendengarkannya lagi. Semuanya tetap di perangkat Anda."
+    "live": {
+      "intro": "Bacalah ayat dengan suara keras. Setiap kata diperiksa saat Anda membacanya, dan pemeriksaan selesai sendiri ketika Anda berhenti di akhir ayat. Semuanya tetap di perangkat Anda.",
+      "introSkipped": "Bacalah ayat dengan suara keras. Saat Anda membaca, kata yang tampak terlewat atau kurang jelas ditandai, dan pemeriksaan selesai sendiri ketika Anda berhenti di akhir ayat. Semuanya tetap di perangkat Anda.",
+      "preparing": "Menyiapkan pendengar…",
+      "listening": "Mendengarkan — bacalah dengan tempo Anda",
+      "checking": "Memeriksa seluruh ayat…",
+      "autoDone": "Anda sampai di akhir — memeriksa seluruh ayat…",
+      "progress": "Kata {{n}} dari {{total}}",
+      "progressA11y": "Kata yang sudah dibaca",
+      "lost": "Kata-kata ayat ini belum ditemukan. Pastikan itu ayat yang ada di layar dan mulailah dari kata pertamanya.",
+      "doneHint": "Berhentilah di akhir ayat untuk menyelesaikan, atau ketuk Selesai."
+    }
   },
   "settingsWiring": {
     "section": {
@@ -11921,5 +12226,24 @@
     "paste": "Tempel tautan undangan",
     "notNow": "Nanti saja",
     "notALink": "Itu bukan tautan undangan Munib Tracker."
+  },
+  "autoQaza": {
+    "setting": {
+      "title": "Otomatis tambahkan salat terlewat ke qada",
+      "subtitle": "Saat waktu salat berakhir dan belum ditandai, salat itu ditandai terlewat dan ditambahkan ke hitungan qada Anda, disertai notifikasi."
+    },
+    "notice": {
+      "title": "{{prayer}} ditambahkan ke qada",
+      "body": "{{prayer}} belum ditandai sebelum {{next}}, jadi ditandai terlewat dan ditambahkan ke hitungan qada Anda. Jika sudah Anda kerjakan, ubah di Pelacak.",
+      "titleWithWitr": "{{prayer}} dan Witir ditambahkan ke qada",
+      "bodyWithWitr": "{{prayer}} dan Witir belum ditandai sebelum {{next}}, jadi ditandai terlewat dan ditambahkan ke hitungan qada Anda. Jika sudah Anda kerjakan, ubah di Pelacak."
+    },
+    "rowLabel": "Otomatis ditambahkan ke qada",
+    "witr": {
+      "title": "Sertakan Witir",
+      "subtitle": "Tambahkan juga Witir yang belum ditandai saat Subuh tiba. \"Ikuti mazhab saya\" memakai pilihan qada Witir Anda atau mazhab Anda (aktif untuk Hanafi). Jika keduanya tidak ada, Anda akan ditanya.",
+      "askTitle": "Apakah qada otomatis menyertakan Witir?",
+      "askBody": "Witir belum ditandai sebelum Subuh. Mazhab Anda belum diatur, jadi tidak ditambahkan ke qada. Ketuk untuk memilih apakah qada otomatis menyertakan Witir."
+    }
   }
 }

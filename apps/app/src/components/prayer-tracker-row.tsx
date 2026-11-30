@@ -19,6 +19,7 @@ import { triggerHaptic } from "@/lib/haptics";
 import { tTv } from "@/lib/i18n/t-tv";
 import { isTV } from "@/lib/platform/is-tv";
 import {
+  PRAYER_AUTO_QAZA_ICON,
   PRAYER_COMBINED_ICON,
   PRAYER_ICONS,
   PRAYER_JAMA_ICON,
@@ -62,6 +63,8 @@ type PrayerTrackerRowProps = {
   atMasjid?: boolean;
   /** Prayed combined (jam') with this fard (NF-3.0a) — a small label in the row / history. */
   combinedWith?: ObligatoryPrayer;
+  /** Auto-qaza marked this fard missed + added it to Qaza — a hint on missed rows. */
+  autoQaza?: boolean;
   /** Pre-localized preferred-time hint (Fajr / Asr / Isha, NF-3.0a); today only. */
   preferredHint?: string;
   /** Row press — opens the full status sheet. */
@@ -172,6 +175,7 @@ export function PrayerTrackerRow({
   isJama,
   atMasjid,
   combinedWith,
+  autoQaza,
   preferredHint,
   onPress,
   onSelect,
@@ -210,12 +214,14 @@ export function PrayerTrackerRow({
   const combinedLabel = combinedWith
     ? t("tracker.combined.rowLabel", { prayer: t(`prayers.${combinedWith}`) })
     : null;
+  const autoQazaLabel = status === "missed" && autoQaza ? t("autoQaza.rowLabel") : null;
   const rowA11y = [
     showJama
       ? t("statusSheet.rowA11yJama", { prayer: prayerName, status: statusLabel })
       : t("statusSheet.rowA11y", { prayer: prayerName, status: statusLabel }),
     showMasjid ? t("masjidLog.toggle") : null,
     combinedLabel,
+    autoQazaLabel,
     preferredHint,
   ]
     .filter(Boolean)
@@ -353,6 +359,18 @@ export function PrayerTrackerRow({
                 />
                 <ThemedText type="caption" themeColor="mutedForeground" style={styles.shrink}>
                   {combinedLabel}
+                </ThemedText>
+              </View>
+            ) : null}
+            {autoQazaLabel ? (
+              <View style={styles.statusLine} testID={`prayer-auto-qaza-${prayerId}`}>
+                <SymbolView
+                  name={PRAYER_AUTO_QAZA_ICON}
+                  size={IconSize.xs}
+                  tintColor={colors.mutedForeground}
+                />
+                <ThemedText type="caption" themeColor="mutedForeground" style={styles.shrink}>
+                  {autoQazaLabel}
                 </ThemedText>
               </View>
             ) : null}

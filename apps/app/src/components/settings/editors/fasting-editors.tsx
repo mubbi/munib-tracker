@@ -53,6 +53,8 @@ export function useIntentTimeOptions(): { value: FastingIntentTime; label: strin
   return FASTING_INTENT_TIMES.map((value) => {
     if (value === "isha+30") return { value, label: t("voluntaryFasting.settings.afterIsha") };
     const [h, m] = value.split(":").map(Number);
+    // Every non-Isha option is a fixed "HH:mm" literal; show it verbatim if not.
+    if (h === undefined || m === undefined) return { value, label: value };
     return { value, label: formatDisplayHhMm(h, m, timeFormat) };
   });
 }

@@ -46,3 +46,58 @@ describe("daily hadith series (NF-2.10)", () => {
     expect(dayNumber("1970-01-02")).toBe(1);
   });
 });
+
+describe("daily hadith pool loading", () => {
+  type Mod = typeof import("@/lib/daily-hadith");
+  const item = (id: string) => ({ id }) as never;
+
+  function loadWith(collection: () => { items: unknown[] } | undefined) {
+    const ensure = jest.fn(async () => undefined);
+    let mod!: Mod;
+    jest.isolateModules(() => {
+      jest.doMock("@/lib/hadith", () => ({
+        ensureBundledCollection: ensure,
+        getBundledCollection: () => collection(),
+      }));
+      mod = jest.requireActual("@/lib/daily-hadith") as Mod;
+    });
+    return { mod, ensure };
+  }
+
+  it("has an empty pool until Nawawi is loaded, then caches it", async () => {
+    let loaded: { items: unknown[] } | undefined;
+    const { mod, ensure } = loadWith(() => loaded);
+
+    expect(mod.dailyHadithPoolSize()).toBe(0);
+    expect(mod.dailyHadith("2026-07-06")).toBeUndefined();
+    expect(mod.dailyHadithIndex("2026-07-06")).toBe(0);
+    expect(mod.recentDailyHadith("2026-07-06", 3)).toEqual([]);
+
+    loaded = { items: [item("a"), item("b")] };
+    await mod.ensureDailyHadithPool();
+    expect(ensure).toHaveBeenCalledWith("nawawi40");
+    loaded = undefined; // cached: later reads don't consult the collection
+    expect(mod.dailyHadithPoolSize()).toBe(2);
+    expect(mod.recentDailyHadith("2026-07-06", 2)).toHaveLength(2);
+  });
+
+  it("caches the pool on the first synchronous read", () => {
+    let loaded: { items: unknown[] } | undefined = { items: [item("x")] };
+    const { mod } = loadWith(() => loaded);
+    expect(mod.dailyHadith("2026-07-06")).toEqual({ id: "x" });
+    loaded = undefined;
+    expect(mod.dailyHadithPoolSize()).toBe(1);
+  });
+
+  it("falls back to an empty pool when the collection is missing after loading", async () => {
+    const { mod } = loadWith(() => undefined);
+    await mod.ensureDailyHadithPool();
+    expect(mod.dailyHadithPoolSize()).toBe(0);
+  });
+});
+
+describe("dayNumber edge cases", () => {
+  it("defaults a missing month and day to January 1st", () => {
+    expect(dayNumber("1970")).toBe(0);
+  });
+});

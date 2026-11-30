@@ -106,10 +106,6 @@ export async function flushContentReportQueue(accessToken: string): Promise<numb
   return sent;
 }
 
-export async function getQueuedReportCount(): Promise<number> {
-  return (await readQueue()).length;
-}
-
 /** Test helper — exposes queue read for assertions. */
 export async function readContentReportQueueForTests(): Promise<QueuedContentReport[]> {
   return readQueue();

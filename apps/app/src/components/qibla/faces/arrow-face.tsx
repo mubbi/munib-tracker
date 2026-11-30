@@ -25,7 +25,7 @@ function ArrowArt({ size, bearing, c }: { size: number; bearing: number; c: Face
   const head = r * 0.4;
   const shaft = r * 0.13;
   const tail = r * 0.56;
-  const arrow = [
+  const outline: ReadonlyArray<readonly [number, number]> = [
     [h, h - tip],
     [h + head, h - base],
     [h + shaft, h - base],
@@ -33,9 +33,8 @@ function ArrowArt({ size, bearing, c }: { size: number; bearing: number; c: Face
     [h - shaft, h + tail],
     [h - shaft, h - base],
     [h - head, h - base],
-  ]
-    .map(([x, y]) => `${fx(x)},${fx(y)}`)
-    .join(" ");
+  ];
+  const arrow = outline.map(([x, y]) => `${fx(x)},${fx(y)}`).join(" ");
   const n1 = polar(h, r - size * 0.004, -5);
   const n2 = polar(h, r - size * 0.004, 5);
   const n3 = polar(h, r - size * 0.06, 0);

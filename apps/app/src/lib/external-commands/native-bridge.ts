@@ -18,6 +18,9 @@ interface ExternalCommandsNativeModule {
   canPostPromotedNotifications?(): Promise<boolean>;
   openPromotedNotificationSettings?(): Promise<void>;
   activateWatchSession?(): Promise<void>;
+  setSecureWindow?(enabled: boolean): Promise<boolean>;
+  setAppLockEnabled?(enabled: boolean): Promise<void>;
+  isAppLockEnabled?(): Promise<boolean>;
   addListener?(event: "onCommandsAvailable", listener: () => void): { remove: () => void };
 }
 
@@ -71,6 +74,10 @@ function parseCommands(rawItems: readonly string[]): ExternalCommand[] {
   return commands;
 }
 
+/**
+ * Drains the native queue. Items keep the native `enqueuedAt` stamp (epoch ms)
+ * when the native build adds one; `handleExternalCommand` validates it.
+ */
 export async function nativeDrainCommands(): Promise<ExternalCommand[]> {
   return parseCommands(await callNative("drainCommands", [], [] as string[]));
 }
@@ -168,4 +175,32 @@ export async function nativeCanPostPromotedNotifications(): Promise<boolean> {
 
 export async function nativeOpenPromotedNotificationSettings(): Promise<void> {
   await callNative("openPromotedNotificationSettings", [], undefined, { androidOnly: true });
+}
+
+/**
+ * MOB-SEC-9 (Android phone): sets / clears `FLAG_SECURE` on the main activity's
+ * window, so recents shows no thumbnail and screenshots are blocked while App
+ * Lock is on. False when it didn't apply (no activity yet, older native build,
+ * iOS / web / TV — the module isn't linked on TV).
+ */
+export async function nativeSetSecureWindow(enabled: boolean): Promise<boolean> {
+  return Boolean(await callNative("setSecureWindow", [enabled], false, { androidOnly: true }));
+}
+
+/**
+ * MOB-SEC-15 (Android phone): mirrors the App Lock flag into the native prefs, so
+ * the ongoing notification's Mark action opens the app instead of marking in
+ * the background. iOS mirrors through the App Group (`syncAppLockToNative`).
+ */
+export async function nativeSetAppLockEnabled(enabled: boolean): Promise<void> {
+  await callNative("setAppLockEnabled", [enabled], undefined, { androidOnly: true });
+}
+
+/**
+ * MOB-SEC-15 (Android phone): the mirrored App Lock flag, for the headless widget
+ * renderer. False when unknown (older native build, iOS, web, TV) — the widget then
+ * renders as before and `ExternalCommandReceiver` still refuses marks while it is set.
+ */
+export async function nativeIsAppLockEnabled(): Promise<boolean> {
+  return (await callNative("isAppLockEnabled", [], false, { androidOnly: true })) === true;
 }

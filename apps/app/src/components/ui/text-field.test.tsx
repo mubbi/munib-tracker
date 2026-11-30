@@ -3,8 +3,11 @@ import { createRef } from "react";
 import { AccessibilityInfo, Text, type TextInputInstance } from "react-native";
 
 import { TextField } from "@/components/ui/text-field";
+import { tvDp } from "@/constants/tv-density";
+import { TvLayout } from "@/constants/tv-layout";
 import { usePlatform } from "@/test-support/platform";
 import { renderWithTheme } from "@/test-support/render";
+import { flattenStyle } from "@/test-support/style";
 
 describe("TextField", () => {
   it("labels the input and forwards changes and the ref", async () => {
@@ -99,5 +102,52 @@ describe("TextField", () => {
       expect(input.props["aria-required"]).toBe(true);
       expect(String(input.props["aria-describedby"])).toContain("message");
     });
+  });
+});
+
+describe("TextField focus and platform", () => {
+  it("forwards focus and blur to the caller", async () => {
+    const onFocus = jest.fn();
+    const onBlur = jest.fn();
+    await renderWithTheme(<TextField label="Name" value="" onFocus={onFocus} onBlur={onBlur} />);
+
+    await fireEvent(screen.getByLabelText("Name"), "focus", { nativeEvent: {} });
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    await fireEvent(screen.getByLabelText("Name"), "blur", { nativeEvent: {} });
+    expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+
+  it("tolerates focus and blur without handlers", async () => {
+    await renderWithTheme(<TextField label="Name" value="" />);
+
+    await fireEvent(screen.getByLabelText("Name"), "focus", { nativeEvent: {} });
+    await fireEvent(screen.getByLabelText("Name"), "blur", { nativeEvent: {} });
+
+    expect(screen.getByLabelText("Name").props.editable).toBe(true);
+  });
+
+  it("counts an uncontrolled (undefined) value as empty", async () => {
+    await renderWithTheme(<TextField label="Note" maxLength={5} />);
+
+    expect(screen.getByText("0/5")).toBeTruthy();
+  });
+
+  describe("tv", () => {
+    usePlatform({ isTV: true });
+    it("uses the TV body size and a taller multiline box", async () => {
+      await renderWithTheme(<TextField label="Note" value="" multiline minLines={2} />);
+
+      const style = flattenStyle(screen.getByLabelText("Note").props.style);
+      expect(style.fontSize).toBe(tvDp(TvLayout.bodyFontSize));
+      expect(style.minHeight).toBe(tvDp(TvLayout.bodyFontSize) * 1.4 * 2);
+    });
+  });
+
+  it("uses a 22pt line height for multiline on phones", async () => {
+    await renderWithTheme(<TextField label="Note" value="" multiline minLines={3} />);
+
+    const style = flattenStyle(screen.getByLabelText("Note").props.style);
+    expect(style.minHeight).toBe(66);
+    expect(style.fontSize).toBe(16);
   });
 });

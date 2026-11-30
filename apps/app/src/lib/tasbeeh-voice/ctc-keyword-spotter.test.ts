@@ -8,7 +8,7 @@ import {
   toyLogprobs,
 } from "@/test-support/tasbeeh-voice";
 
-import { greedyChars, greedyFuzzySpot, spotPhrase } from "./ctc-keyword-spotter";
+import { compilePhrase, greedyChars, greedyFuzzySpot, spotPhrase } from "./ctc-keyword-spotter";
 import { mergeHits } from "./hit-dedupe";
 
 const STRICT = { minScore: -0.5 };
@@ -82,5 +82,49 @@ describe("greedy + fuzzy alternative (spike S1)", () => {
   it("does not match another phrase exactly", () => {
     const stream = greedyChars(toyLogprobs([5, 6]), text, TOY_BLANK);
     expect(greedyFuzzySpot(stream, " ab", 0)).toHaveLength(0);
+  });
+});
+
+describe("ctc keyword spotter — vocabulary edge cases", () => {
+  it("uses the strongest of several filler pieces", () => {
+    const vocab = { blankId: TOY_BLANK, fillers: [TOY_FILLER, 6] };
+    const hits = spotPhrase(toyLogprobs([null, 1, TOY_FILLER, 2, null]), TOY_AB, vocab, STRICT);
+    expect(hits.length).toBeGreaterThan(0);
+    expect(Math.max(...hits.map((h) => h.score))).toBeCloseTo(0, 5);
+  });
+
+  it("needs a blank between two of the same piece (CTC collapse)", () => {
+    // " a a": piece 1 twice in a row.
+    const DOUBLE_A = compilePhrase([
+      {
+        id: "base",
+        text: "aa",
+        edges: [
+          [0, 1, 1],
+          [1, 1, 1],
+        ],
+      },
+    ]);
+    const spot = (frames: (number | null)[]) =>
+      spotPhrase(toyLogprobs(frames), DOUBLE_A, TOY_SPOTTER_VOCAB, STRICT);
+    expect(spot([null, 1, 1, null])).toHaveLength(0);
+    expect(spot([null, 1, null, 1, null]).length).toBeGreaterThan(0);
+  });
+});
+
+describe("greedy + fuzzy alternative — edge cases", () => {
+  const chars = (text: string) => Array.from(text, (ch, frame) => ({ ch, frame }));
+
+  it("finds nothing in an empty stream or for an empty phrase", () => {
+    expect(greedyFuzzySpot([], " ab", 1)).toEqual([]);
+    expect(greedyFuzzySpot(chars(" ab"), "   ", 1)).toEqual([]);
+  });
+
+  it("keeps a weaker match that lies before an exact one", () => {
+    // "ab" exactly at frames 3–4; "a" (one deletion) alone at frame 0.
+    expect(greedyFuzzySpot(chars("axyab"), "ab", 0.5, "v1")).toEqual([
+      { startFrame: 0, endFrame: 0, score: -0.5, pieceScore: -0.5, variant: "v1" },
+      { startFrame: 3, endFrame: 4, score: -0, pieceScore: -0, variant: "v1" },
+    ]);
   });
 });

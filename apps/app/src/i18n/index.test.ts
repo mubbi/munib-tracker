@@ -93,3 +93,46 @@ describe("LOCALE_SYNC_LOADERS", () => {
     expect(Object.keys(catalog).length).toBeGreaterThan(0);
   });
 });
+
+describe("changeAppLocale edge cases", () => {
+  it("gives up on the native reload after one failed attempt and keeps the strings", async () => {
+    needsReload.mockReturnValue(true);
+    await AsyncStorage.setItem(PENDING_APP_LOCALE_KEY, "ur");
+    await AsyncStorage.setItem(RTL_LAYOUT_RETRY_KEY, "ur");
+
+    await expect(changeAppLocale("ur")).resolves.toBe(false);
+
+    expect(i18n.language).toBe("ur");
+    expect(applyRtl).not.toHaveBeenCalled();
+    expect(await AsyncStorage.getItem(PENDING_APP_LOCALE_KEY)).toBeNull();
+    expect(await AsyncStorage.getItem(RTL_LAYOUT_RETRY_KEY)).toBeNull();
+    expect(consumePendingRtlReloadLocale()).toBeNull();
+  });
+
+  it("switches again and snaps stagger entrances when the first switch did not take", async () => {
+    await changeAppLocale("en");
+    const stagger = require("@/lib/stagger-entrances") as typeof import("@/lib/stagger-entrances");
+    const listener = jest.fn();
+    const unregister = stagger.registerStaggerLayoutListener(listener);
+    const change = jest
+      .spyOn(i18n, "changeLanguage")
+      .mockImplementationOnce((async () => i18n.t) as never);
+    try {
+      await changeAppLocale("id");
+      expect(change).toHaveBeenCalledTimes(2);
+      expect(i18n.language).toBe("id");
+      expect(listener).toHaveBeenCalledTimes(1);
+    } finally {
+      change.mockRestore();
+      unregister();
+    }
+  });
+});
+
+describe("bootstrapAppLocale with a pending locale", () => {
+  it("boots into the locale stashed before a native reload", async () => {
+    await AsyncStorage.setItem(PENDING_APP_LOCALE_KEY, "bn");
+    await bootstrapAppLocale("en");
+    expect(i18n.language).toBe("bn");
+  });
+});
