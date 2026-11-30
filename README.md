@@ -35,7 +35,7 @@ This is a **pnpm + Turborepo** monorepo:
 ## Prerequisites
 
 - Node.js ≥ 24.15 (`.nvmrc`; CI uses Node 24)
-- pnpm 12.21 (`corepack enable`)
+- pnpm 12.23 (`corepack enable`)
 - For native dev: Xcode (iOS) and/or Android Studio (Android)
 
 ## Getting started

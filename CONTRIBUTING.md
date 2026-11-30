@@ -34,7 +34,7 @@ Look for issues labeled `good first issue` or `help wanted`.
 
 ## Development setup
 
-**Prerequisites:** Node.js ≥ 24.15 (`.nvmrc`; CI uses Node 24), pnpm 12.21 (`corepack enable`).
+**Prerequisites:** Node.js ≥ 24.15 (`.nvmrc`; CI uses Node 24), pnpm 12.23 (`corepack enable`).
 
 ```bash
 pnpm install          # always from repo root
