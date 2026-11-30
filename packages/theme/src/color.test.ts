@@ -13,8 +13,10 @@ import {
   hslToHex,
   isValidHex,
   normalizeHex,
+  normalizeHexForPicker,
   relativeLuminance,
   rgbToHex,
+  stripHexAlpha,
 } from "./color";
 import { resolveTheme } from "./resolve-theme";
 
@@ -198,7 +200,21 @@ describe("contrastMatrix", () => {
 
 describe("hexToHsl / hslToHex", () => {
   it("round-trips primary and mixed colours", () => {
-    for (const hex of ["#ff0000", "#00ff00", "#0000ff", "#0c390f", "#d4a017", "#808080"]) {
+    // One colour per 60° hue sextant (incl. red-side magenta, whose hue wraps
+    // from negative to 300–360).
+    for (const hex of [
+      "#ff0000",
+      "#80ff00",
+      "#00ff00",
+      "#00ffff",
+      "#0080ff",
+      "#0000ff",
+      "#ff00ff",
+      "#ff0080",
+      "#0c390f",
+      "#d4a017",
+      "#808080",
+    ]) {
       const hsl = hexToHsl(hex);
       expect(hsl).not.toBeNull();
       if (hsl) expect(hslToHex(hsl.h, hsl.s, hsl.l)).toBe(hex);
@@ -234,8 +250,71 @@ describe("ensureReadableAccent", () => {
     expect(hexToHsl(out)?.l).toBeLessThan(hexToHsl("#FDE68A")?.l ?? 0);
   });
 
+  it("falls back to equal-channel nudging when no lightness clears every surface", () => {
+    // Pure black fails on black and pure white fails on white, so the HSL
+    // search has nothing to land on.
+    // Grey misses 5:1 on white (≈3.9), and neither black nor white clears 5:1
+    // on both surfaces.
+    const mixed = ["#ffffff", "#000000"];
+    const out = ensureReadableAccent("#808080", mixed, 5);
+    expect(out).toBe(ensureContrastAgainst("#808080", "#ffffff", 5));
+    expect(contrastRatio(out, "#ffffff")).toBeGreaterThanOrEqual(5);
+  });
+
   it("passes invalid input and empty surfaces through", () => {
     expect(ensureReadableAccent("nope", darkSurfaces)).toBe("nope");
     expect(ensureReadableAccent("#0C390F", [])).toBe("#0C390F");
+  });
+});
+
+describe("alpha, invalid colours and hue wrap-around (PKG-19)", () => {
+  it.each([
+    ["#ff00ff80", "#ff00ff"],
+    ["#f0f8", "#f0f"],
+    ["ff00ff80", "ff00ff"],
+    ["#123456", "#123456"],
+    ["nope", "nope"],
+  ])("stripHexAlpha(%j) -> %j", (input, expected) => {
+    expect(stripHexAlpha(input)).toBe(expected);
+  });
+
+  it("normalizeHexForPicker drops alpha and falls back to black", () => {
+    expect(normalizeHexForPicker("#11223344")).toBe("#112233");
+    expect(normalizeHexForPicker("#abcd")).toBe("#aabbcc");
+    expect(normalizeHexForPicker("garbage")).toBe("#000000");
+  });
+
+  it("judges an #RRGGBBAA accent as its opaque colour instead of passing it through", () => {
+    const out = ensureContrastAgainst("#ffffff80", LIGHT_BG);
+    expect(out).not.toBe("#ffffff80");
+    expect(contrastRatio(out, LIGHT_BG)).toBeGreaterThanOrEqual(UI);
+    expect(ensureReadableAccent("#3B82F680", ["#0b1411"])).toBe(
+      ensureReadableAccent("#3B82F6", ["#0b1411"]),
+    );
+  });
+
+  it("wraps negative and >360 hues instead of falling into the red sextant", () => {
+    expect(hslToHex(-30, 1, 0.5)).toBe(hslToHex(330, 1, 0.5));
+    expect(hslToHex(-30, 1, 0.5)).toBe("#ff0080");
+    expect(hslToHex(390, 1, 0.5)).toBe(hslToHex(30, 1, 0.5));
+    expect(hslToHex(Number.NaN, 1, 0.5)).toBe("#ff0000");
+    expect(hslToHex(120, 2, 0.5)).toBe("#00ff00");
+  });
+
+  it("contrastMatrix fails a pair with a typo instead of measuring it as black", () => {
+    const failures = contrastMatrix([
+      { label: "typo", foreground: "#fffff", background: "#000000", min: 4.5 },
+      { label: "ok", foreground: "#ffffff", background: "#000000", min: 4.5 },
+    ]);
+    expect(failures).toEqual([
+      {
+        label: "typo",
+        foreground: "#fffff",
+        background: "#000000",
+        min: 4.5,
+        ratio: 1,
+        invalid: true,
+      },
+    ]);
   });
 });
