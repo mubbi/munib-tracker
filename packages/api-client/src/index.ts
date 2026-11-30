@@ -1,13 +1,15 @@
+export { ApiBaseUrlMissingError, DEV_API_BASE_URL } from "./api-base-url";
+export { APP_VERSION_FETCH_TIMEOUT_MS, fetchAppVersionMeta } from "./app-version-fetch";
 export { type AppPlatform, normalizeAppPlatform } from "./app-version-platform";
 export { APP_VERSION_RESPONSE_HEADERS } from "./app-version-response-headers";
 export {
   APP_VERSION_BACKGROUND_POLL_MS,
   type AppVersionMeta,
-  fetchAppVersionMeta,
   getAppVersionHeaders,
   getAppVersionInfo,
   mergeAppVersionMeta,
   notifyVersionMetaFromResponse,
+  parseAppVersionMeta,
   parseVersionMetaFromResponse,
   setAppVersionInfo,
   setVersionMetaCallback,
@@ -37,12 +39,19 @@ export * from "./generated/endpoints/sync/sync";
 export type * from "./generated/models";
 export {
   ApiError,
+  type ApiErrorKind,
+  type ApiErrorOptions,
   type ApiFetchOptions,
   apiFetch,
+  DEFAULT_API_TIMEOUT_MS,
+  DEFAULT_API_UPLOAD_TIMEOUT_MS,
   getApiBaseUrl,
   getRegisteredTokenRefresher,
+  isApiConnectivityError,
   isApiOriginUrl,
+  isCredentialEndpoint,
   resolveApiUrl,
+  serializeQueryParams,
   setTokenRefresher,
 } from "./mutator";
 export { ApiQueryProvider, appQueryClient } from "./provider";

@@ -3,10 +3,8 @@
  * version meta read from response headers on every API call (web, iOS, Android).
  */
 
-import { getApiBaseUrl } from "./api-base-url";
 import { type AppPlatform, normalizeAppPlatform } from "./app-version-platform";
 import { APP_VERSION_RESPONSE_HEADERS, getResponseHeader } from "./app-version-response-headers";
-import { isWebCookieSessionToken } from "./web-cookie-session";
 
 export type UpdateRequired = "none" | "soft" | "hard";
 
@@ -83,36 +81,33 @@ export function notifyVersionMetaFromResponse(response: Response): void {
   if (meta) cb(meta);
 }
 
+function isUpdateRequired(value: unknown): value is UpdateRequired {
+  return value === "none" || value === "soft" || value === "hard";
+}
+
+function optionalText(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value : null;
+}
+
 /**
- * Explicit version check (no auth). Used on launch, every 30 minutes, and on app refocus
- * when the user may not trigger other API calls (e.g. logged out).
+ * Runtime shape check for a `GET /version/meta` body (the generated DTO type is
+ * only a compile-time promise). `null` unless `updateRequired` is one of
+ * none / soft / hard and `latestVersion` is a string; missing min versions fall
+ * back to `latestVersion`, like the response-header path.
  */
-export async function fetchAppVersionMeta(accessToken?: string): Promise<AppVersionMeta | null> {
-  const base = getApiBaseUrl().trim();
-  if (!base) return null;
-  const { version, platform } = getAppVersionInfo();
-  const params = new URLSearchParams({ version, platform });
-  const url = `${base.replace(/\/$/, "")}/version/meta?${params}`;
-  try {
-    const headers: Record<string, string> = {
-      accept: "application/json",
-      ...getAppVersionHeaders(),
-    };
-    // Public endpoint — never send the web cookie-session marker as Bearer.
-    if (accessToken && !isWebCookieSessionToken(accessToken)) {
-      headers.Authorization = `Bearer ${accessToken}`;
-    }
-    const response = await fetch(url, {
-      method: "GET",
-      credentials: "include",
-      headers,
-    });
-    notifyVersionMetaFromResponse(response);
-    if (!response.ok) return null;
-    return (await response.json()) as AppVersionMeta;
-  } catch {
-    return null;
-  }
+export function parseAppVersionMeta(body: unknown): AppVersionMeta | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const raw = body as Record<string, unknown>;
+  if (!isUpdateRequired(raw.updateRequired) || typeof raw.latestVersion !== "string") return null;
+  const latestVersion = raw.latestVersion;
+  return {
+    updateRequired: raw.updateRequired,
+    latestVersion,
+    minSoftVersion: optionalText(raw.minSoftVersion) ?? latestVersion,
+    minHardVersion: optionalText(raw.minHardVersion) ?? latestVersion,
+    message: optionalText(raw.message),
+    storeUrl: optionalText(raw.storeUrl),
+  };
 }
 
 /**
