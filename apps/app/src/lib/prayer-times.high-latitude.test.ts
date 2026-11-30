@@ -36,6 +36,8 @@ const TROMSO: StoredLocation = {
   timeZone: "Europe/Oslo",
   source: "device",
   updatedAt: "2026-06-01T00:00:00.000Z",
+  // No polar estimate ("unavailable"): estimates are covered in polar-times.test.ts.
+  polarMethod: "unavailable",
 };
 
 const MAKKAH: StoredLocation = {

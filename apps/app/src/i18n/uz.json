@@ -1321,7 +1321,8 @@
       "acceptanceHourBodyAsr": "Asr kirdi — shomgacha duo, istig'for va salovat bilan ijobat soatini izlang.",
       "acceptanceHourBodyMid": "Shomgacha hali vaqt bor — bu daqiqalarni samimiy duo bilan to'ldiring.",
       "whiteDaysTitle": "Oq kunlar ro'zasi",
-      "whiteDaysBody": "Har hijriy oyning 13-, 14- va 15-kunlari ertalabki eslatma"
+      "whiteDaysBody": "Har hijriy oyning 13-, 14- va 15-kunlari ertalabki eslatma",
+      "prayerTitleEstimated": "{{prayer}} vaqti (taxminiy)"
     },
     "items": {
       "prayer": {
@@ -7173,6 +7174,13 @@
           "shafii": "Erta o'qish afzal (mazhabdagi boshqa qarash kechiktirishni afzal biladi).",
           "maliki": "Erta o'qish afzal, ayniqsa jamoatlar uchun.",
           "hanbali": "Boshqalarga qiyin bo'lmasa, tunning uchdan biriga qadar kechiktirish afzal."
+        },
+        "noTime": {
+          "title": "Xufton vaqti hech kirmaganda",
+          "hanafi": "Ikki qarash bor; Ibn Obidin ikkalasini ham tasheh qilingan deb ataydi. Biri: Xufton va Vitr zimmada qoladi va ular uchun vaqt taxmin qilinadi — al-Burhon al-Kabirning fatvosi, uni Ibn al-Humom afzal ko'rgan. Ikkinchisi: ular zimmada emas, chunki ularning sababi (vaqt) yo'q — al-Baqqoliyning fatvosi, al-Halvoniy ham shunga qaytgan. Raddul-Muhtor 1/362–366.",
+          "shafii": "Xufton eng yaqin yurtda shafaq yo'qolishi uchun ketadigan vaqtcha vaqt o'tgach o'qiladi (an-Navaviy, Ravzatut-Tolibin 1/182). Keyingi sharhlar buni tunning uzunligiga mutanosib ravishda tatbiq etadi (Mug'nil-Muhtoj 1/302; Tuhfatul-Muhtoj 1/424).",
+          "maliki": "Mazhabning e'timodli kitoblarida alohida hukm topmadik. Al-Hattob bu holatni Dajjol hadisidagi taxminga o'xshatadi va al-Qarofiy orqali bir Shofe'iy qarashini naql qiladi: shafaq yo'qolmaguncha Xufton o'qilmaydi, Bomdod esa qo'shni yurtlarning tongiga ergashadi. Mavohibul-Jalil 1/388.",
+          "hanbali": "Bu holat uchun ochiq matn topmadik. Dajjolning uzun kunlari haqida al-Buhutiy namoz vaqtlari odatiy kunlarda egallagan vaqtiga ko'ra taxmin qilinishini va uzun tunga uzun kunduz kabi qaralishini aytadi. Kashshoful-Qino' 1/256–257."
         }
       },
       "witr": {
@@ -7650,7 +7658,8 @@
       "wordByWord": "so'zma-so'z, so'z ma'nolari",
       "readingDisplay": "tarjima, transliteratsiya, ma'no, lotin, tarjimani yashirish",
       "masjidFinder": "masjid, machit, asosiy masjid, iqomat, jamoat, juma, yaqin, yo'nalish, piyoda vaqti, hozir chiqish",
-      "tvFinanceTools": "zakot, sadaqa, fidya, meros, faroiz, moliya, pul, kalkulyator"
+      "tvFinanceTools": "zakot, sadaqa, fidya, meros, faroiz, moliya, pul, kalkulyator",
+      "polar": "qutb, yarim tun quyoshi, qutb tuni, arktika, yuqori kenglik, taxmin, Norvegiya, Shvetsiya, Finlyandiya, Islandiya"
     },
     "listenerModelsSub": "Yuklab olingan tilovat tinglovchi modellari",
     "liveActivitySub": "Qulf ekranida keyingi namozgacha teskari sanoq",
@@ -7967,7 +7976,8 @@
       "ashuraAheadTitle": "Ashuroga ikki kun qoldi",
       "ashuraAheadBody": "Ashuro ro'zasini 9-kun (Tasuo) yoki 11-kun bilan birga tutishni rejalashtiring.",
       "suhoorTitle": "Saharlik vaqti",
-      "suhoorBody": "Bomdodga 45 daqiqa qoldi."
+      "suhoorBody": "Bomdodga 45 daqiqa qoldi.",
+      "suhoorBodyEstimated": "Bomdodga (taxminiy) 45 daqiqa qoldi."
     },
     "calendar": {
       "recommended": "Tavsiya etilgan ro'za",
@@ -10467,9 +10477,9 @@
             }
           },
           "remove": {
-            "family": "U bu oilaga kirish huquqini darhol yo'qotadi. Unga xabar berilmaydi.",
+            "family": "U bu oilaga kirish huquqini darhol yo'qotadi va chiqarilgani haqida bildirishnoma oladi.",
             "familyParent": "U bu oilaga va farzandlar namoziga kirish huquqini darhol yo'qotadi. U qo'shgan bolalar boshqa ota-onaga o'tadi, unda roziligini qayta tasdiqlash uchun 30 kun bo'ladi.",
-            "partner": "U endi bu halqani va unda ulashilganlarni ko'rmaydi. Unga xabar berilmaydi.",
+            "partner": "U bu davra va unda ulashilganlarni ko'rmay qoladi hamda chiqarilgani haqida bildirishnoma oladi.",
             "khatm_group": "U guruhdan darhol chiqadi. Tugatmagan qismlari boshqalar olishi uchun guruhga qaytadi."
           },
           "typeName": "Tasdiqlash uchun ismini yozing: {{name}}",
@@ -12244,6 +12254,107 @@
       "subtitle": "Bomdod kirganda belgilanmagan Vitrni ham qo'shish. \"Mazhabimga ergashish\" Vitr qazosi bo'yicha tanlovingiz yoki mazhabingizga (Hanafiy uchun yoqilgan) asoslanadi. Ikkisi ham bo'lmasa, sizdan so'raladi.",
       "askTitle": "Avtomatik qazo Vitrni ham o'z ichiga olsinmi?",
       "askBody": "Vitr Bomdoddan oldin belgilanmadi. Mazhabingiz tanlanmagan, shuning uchun qazoga qo'shilmadi. Avtomatik qazo Vitrni o'z ichiga olishini tanlash uchun bosing."
+    }
+  },
+  "polar": {
+    "estimated": "Taxminiy",
+    "timeEstimated": "{{time}} (taxminiy)",
+    "listSeparator": ", ",
+    "kind": {
+      "normal": "Barcha vaqtlar kiradi",
+      "noTrueNight": "Haqiqiy tun yo'q",
+      "midnightSun": "Yarim tun quyoshi",
+      "polarNight": "Qutb tuni"
+    },
+    "note": {
+      "noTrueNight": "Bugun bu yerda shafaq tun bo'yi davom etadi, shuning uchun Xufton yoki Bomdodning alomati ko'rinmaydi. Bu vaqtlar yuqori kenglik qoidangizga ko'ra belgilanadi.",
+      "midnightSun": "Bugun bu yerda quyosh botmaydi, shuning uchun ba'zi namoz vaqtlari kirmaydi. ≈ bilan belgilangan vaqtlar siz tanlagan usul bo'yicha taxminlardir.",
+      "midnightSunUnavailable": "Bugun bu yerda quyosh botmaydi, shuning uchun ba'zi namoz vaqtlari kirmaydi va — ko'rinishida ko'rsatiladi. Qo'llanmada keltirilgan kengashlar besh vaqt namoz zimmada qolishini aytadi.",
+      "polarNight": "Bugun bu yerda quyosh chiqmaydi yoki arang chiqadi, shuning uchun ba'zi namoz vaqtlari kirmaydi. ≈ bilan belgilangan vaqtlar siz tanlagan usul bo'yicha taxminlardir.",
+      "polarNightUnavailable": "Bugun bu yerda quyosh chiqmaydi yoki arang chiqadi, shuning uchun ba'zi namoz vaqtlari kirmaydi va — ko'rinishida ko'rsatiladi. Qo'llanmada keltirilgan kengashlar besh vaqt namoz zimmada qolishini aytadi.",
+      "link": "Bu vaqtlar qanday aniqlanadi"
+    },
+    "setting": {
+      "title": "Qutb hududlari",
+      "subtitle": "Quyosh botmaydigan yoki chiqmaydigan kunlarda namoz vaqtlari qanday taxmin qilinishi.",
+      "guideTitle": "Yuqori kengliklarda namoz vaqtlari",
+      "guideSub": "Siz turgan joyda nima sodir bo'lmoqda, dalillar va usullar"
+    },
+    "method": {
+      "latitude45": "45° kenglik",
+      "nearestLatitude": "Eng yaqin kenglik",
+      "nearestDay": "Eng yaqin kun",
+      "unavailable": "Taxmin yo'q"
+    },
+    "methodDesc": {
+      "latitude45": "O'z meridianingizdagi 45° kenglikning soat vaqtlari. Butunjahon Islom Ligasining Islom Fiqh Kengashi 66° dan yuqoridagi joylar uchun shu o'lchovni ko'rsatadi (6-qaror, hijriy 1406), Yevropa Fatvo va Tadqiqot Kengashi ham buni tasdiqlaydi.",
+      "nearestLatitude": "Meridianingizda bugun barcha vaqtlar kiradigan eng yaqin kenglikning vaqtlari — Saudiya Katta Ulamolar Kengashi (61-qaror, hijriy 1398) va Islom Fiqh Kengashi (3-qaror, hijriy 1402) qarorlaridagi “eng yaqin yurt”. Shu chegaraga yaqin joyda tun juda qisqa bo'ladi, shuning uchun Shom, Xufton va Bomdod bir-biriga yaqin tushadi.",
+      "nearestDay": "O'zingiz turgan joyda barcha vaqtlar kirgan eng yaqin sananing soat vaqtlari. U hadisni o'sha yurtning odatiy kunlari bo'yicha tushunishga asoslanadi; biz topgan hech bir kengash qarori botmaydigan quyosh uchun bu usulni ko'rsatmaydi.",
+      "unavailable": "Kirmaydigan vaqt — ko'rinishida ko'rsatiladi. Buning o'rniga mahalliy taqvimga amal qilsangiz, shuni tanlang."
+    },
+    "guide": {
+      "eyebrow": "Namoz vaqtlari",
+      "title": "Qutb hududlari",
+      "subtitle": "Quyosh botmaganda, chiqmaganda yoki shafaq umuman tugamaganda",
+      "today": {
+        "title": "Bugun siz turgan joy",
+        "normal": "Bugun bu yerda har bir namoz vaqti osmondagi o'z alomati bilan kiradi. Hech narsa taxmin qilinmaydi.",
+        "noTrueNight": "Bugun bu yerda quyosh chiqadi va botadi, lekin shafaq tugashi uchun ufqdan yetarlicha pastga hech tushmaydi. Xuftonning, Bomdodning yoki ikkalasining alomati ko'rinmaydi. Quyosh chiqishi, Peshin, Asr va Shom odatdagidek kiradi; Xufton va Bomdod yuqori kenglik qoidangiz bo'yicha belgilanadi.",
+        "midnightSun": "Bugun bu yerda quyosh botmaydi yoki shu qadar qisqa muddatga botadiki, tun deyishga arzigulik tun bo'lmaydi. Tunni boshlaydigan Shom ham, uni tugatadigan tong ham yo'q, shuning uchun bir nechta namoz vaqti umuman kirmaydi.",
+        "polarNight": "Bugun bu yerda quyosh chiqmaydi yoki shu qadar qisqa muddatga va shu qadar past chiqadiki, Asr uchun ishlatiladigan soyani o'qib bo'lmaydi. Bir nechta namoz vaqti umuman kirmaydi.",
+        "missing": "Bugun o'z vaqti yo'q: {{list}}.",
+        "usingMethod": "Ilova siz tanlagan usul ({{method}}) bo'yicha taxminlarni ≈ yoki “Taxminiy” belgisi bilan ko'rsatadi.",
+        "usingNone": "Siz taxminsiz variantni tanlagansiz, shuning uchun bu vaqtlar — ko'rinishida ko'rsatiladi.",
+        "upcoming": "Fasl almashishi bilan bu holat keyingi 30 kun ichida o'zgaradi.",
+        "noLocation": "Siz turgan joyda nima amal qilishini ko'rish uchun joylashuvingizni belgilang.",
+        "highLatitudeRule": "Yuqori kenglik qoidasi"
+      },
+      "hadith": {
+        "title": "Taxmin asoslanadigan hadis",
+        "intro": "Olimlar namoz vaqtlarini taxmin qilish ko'rsatmasini Dajjolning uzun kunlari haqidagi shu hadisdan oladilar. Hadis o'sha kunlar haqida so'zlaydi, kengliklar haqida emas; uni qutb hududlariga tatbiq etish quyidagi olimlar va kengashlar qilgan qiyosdir.",
+        "reference": "Sahihi Muslim {{number}}, Fitnalar kitobi",
+        "open": "Hadisni to'liq o'qish",
+        "unavailable": "Bu parchani shu yerda ko'rsatib bo'lmadi. Hadisning to'liq matnini kutubxonada oching."
+      },
+      "schools": {
+        "title": "To'rt mazhab",
+        "intro": "Mumtoz kitoblarda shafaq tong otguncha yo'qolmaydigan va shu sababli Xufton vaqti hech kirmaydigan yurt muhokama qilinadi. Quyidagi parchalarning hech biri haftalab botmaydigan quyosh haqida hukm bermaydi; bu holatni pastroqdagi kengashlar ko'rib chiqadi."
+      },
+      "councils": {
+        "title": "Zamonaviy kengashlar",
+        "intro": "Bu tashkilotlar zamonaviy masalani bevosita ko'rib chiqadi. Har bir xulosa faqat qarorda aytilganini bayon qiladi.",
+        "mwl1406": {
+          "title": "Islom Fiqh Kengashi, Butunjahon Islom Ligasi — 6-qaror, 9-sessiya (hijriy 1406)",
+          "body": "45° va 48° orasida: namoz o'z vaqtlarida. 48° va 66° orasida, alomat bo'lmagan kunlarda: Xufton va Bomdod ikkala alomat ham ko'rinadigan eng yaqin joyning tuniga mutanosib ravishda belgilanadi; Kengash buning uchun 45° kenglikni taklif qiladi. 66° dan yuqorida: barcha vaqtlar, Dajjol hadisidagi taxminga qiyosan, 45° kenglikning soat vaqtlari bo'yicha."
+        },
+        "mwl1402": {
+          "title": "Islom Fiqh Kengashi, Butunjahon Islom Ligasi — 3-qaror, 5-sessiya (hijriy 1402 / 1982)",
+          "body": "Kunduz yoki tun 24 soat yoki undan ko'p davom etadigan joylarda: namoz va ro'za vaqtlari 24 soat ichida kunduzi va tuni aniq ajraladigan eng yaqin hududga ergashadi. Shafaq tong otguncha yo'qolmaydigan joylarda: Xufton, Bomdod va ro'zaning boshlanishi ikki shafaq bir-biridan ajralib turgan oxirgi davrga ergashadi. Kunduz va tun aniq ajraladigan joylarda: namoz o'z vaqtlarida."
+        },
+        "saudi61": {
+          "title": "Katta Ulamolar Kengashi, Saudiya Arabistoni — 61-qaror (hijriy 1398), Doimiy Qo'mitaning 2769-fatvosida qayta bayon qilingan",
+          "body": "Kunduz va tun tong otishi va quyosh botishi bilan ajraladigan joylarda, kunduz qanchalik uzun bo'lmasin, besh vaqt namoz o'z vaqtlarida o'qiladi. Quyosh yozda botmaydigan yoki qishda chiqmaydigan joylarda besh vaqt namoz har 24 soatda o'qiladi; ularning vaqtlari besh namoz vaqtlarini bir-biridan ajratish mumkin bo'lgan eng yaqin yurt bo'yicha belgilanadi. Ro'za ham shu qoidaga amal qiladi."
+        },
+        "ecfr": {
+          "title": "Yevropa Fatvo va Tadqiqot Kengashi — 2/12-qaror (Dublin, hijriy 1424) va 3/3-qaror (Kyoln, hijriy 1420 / 1999)",
+          "body": "Fiqh Kengashining 6-qarorini tasdiqlaydi va unga amal qilishni tavsiya etadi; masala ijtihodiy bo'lgani uchun tan olingan fatvo tashkilotlari chiqargan boshqa taxminlarda ham zarar ko'rmaydi. Bundan alohida, Xufton juda kech bo'lganda yoki uning alomati bo'lmaganda yozda Shom va Xuftonni jamlashga faqat ehtiyoj bo'lgandagina ruxsat beradi."
+        }
+      },
+      "methods": {
+        "title": "Usullar va bugungi vaqtlar",
+        "intro": "Har bir usul bugun siz turgan joyda beradigan vaqtlarini ko'rsatadi. ≈ bilan belgilangan vaqtlar taxminlardir. Jamoangiz amal qiladigan usulni tanlang.",
+        "introNormal": "Bugun bu yerda har bir vaqt kiradi, shuning uchun barcha usullar bir xil vaqtlarni ko'rsatadi. Ular yarim tun quyoshi yoki qutb tuni kunida farq qiladi.",
+        "selected": "Tanlangan",
+        "select": "Shu usuldan foydalanish",
+        "selectA11y": "{{method}} usulidan foydalanish",
+        "noTimeA11y": "{{name}}: kirmaydi",
+        "fasting": "Saharlik va iftor ham shu usulga ergashadi: Saudiya Katta Ulamolar Kengashi va Islom Fiqh Kengashi taxminni ro'zaga ham tatbiq etadi.",
+        "autoQaza": "Vaqti yo'q yoki taxminiy bo'lgan kunda ilova hech qachon namozni avtomatik ravishda o'tkazib yuborilgan deb belgilamaydi."
+      },
+      "masjid": {
+        "title": "Mahalliy masjidingizga ergashing",
+        "body": "Agar siz yashaydigan joydagi masjid yoki ishonchli olim taqvim belgilagan bo'lsa, unga amal qiling. Bu qo'llanma dalillarni, qarashlarni va siz tanlagan usulni taqdim etadi; bu fatvo emas."
+      }
     }
   }
 }

@@ -1321,7 +1321,8 @@
       "acceptanceHourBodyAsr": "La'asar ta shiga — nemi lokacin karɓuwa da addu'a, istigfari da salati har zuwa Magariba.",
       "acceptanceHourBodyMid": "Har yanzu akwai lokaci kafin Magariba — cika waɗannan mintuna da addu'a ta gaskiya.",
       "whiteDaysTitle": "Azumin Fararen Ranaku",
-      "whiteDaysBody": "Yau ɗaya ce daga cikin Ayyām al-Bīḍ — azumin ranakun 13, 14 ko 15 ga wata Sunnah ce abar so."
+      "whiteDaysBody": "Yau ɗaya ce daga cikin Ayyām al-Bīḍ — azumin ranakun 13, 14 ko 15 ga wata Sunnah ce abar so.",
+      "prayerTitleEstimated": "Lokacin {{prayer}} (ƙiyasi)"
     },
     "items": {
       "prayer": {
@@ -7173,6 +7174,13 @@
           "shafii": "An fi son a yi ta da wuri (wani ra'ayi a cikin mazhabar ya fi son jinkirta ta).",
           "maliki": "An fi son a yi ta da wuri, musamman ga jam'i.",
           "hanbali": "An fi son jinkirta ta zuwa sulusin dare, idan hakan bai wahalar da wasu ba."
+        },
+        "noTime": {
+          "title": "Idan lokacin Isha bai taɓa shiga ba",
+          "hanafi": "Ra'ayoyi biyu, waɗanda Ibn Abidin ya ce an inganta su duka biyun. Na ɗaya: Isha da Wutiri suna nan wajibi kuma ana ƙiyasta musu lokaci — fatawar al-Burhan al-Kabir, wadda Ibn al-Humam ya fifita. Na biyun: ba wajibi ba ne, saboda sababinsu (lokaci) babu shi — fatawar al-Baqqali, wadda al-Halwani ya koma gare ta. Raddul Muhtar 1/362–366.",
+          "shafii": "Ana sallar Isha da zarar lokaci ya wuce gwargwadon wanda shafaƙi yake ɗauka kafin ya ɓace a ƙasa mafi kusa (an-Nawawi, Raudatut Talibin 1/182). Sharhohin da suka biyo baya suna amfani da wannan gwargwadon tsawon dare (Mugnil Muhtaj 1/302; Tuhfatul Muhtaj 1/424).",
+          "maliki": "Ba mu sami wani hukunci na daban a cikin littattafan da mazhabar ta dogara da su ba. Al-Hattab ya kamanta wannan batu da ƙiyasin da ke cikin hadisin Dujal, kuma ya nakalto, ta hanyar al-Qarafi, wani ra'ayin Shafi'iyya cewa ba a sallar Isha sai shafaƙi ya ɓace, kuma Asuba tana bin alfijir na ƙasashen da ke maƙwabtaka. Mawahibul Jalil 1/388.",
+          "hanbali": "Ba mu sami wani nassi bayyananne game da wannan batu ba. Game da dogayen kwanakin Dujal, al-Buhuti ya ce ana ƙiyasta lokutan Sallah ne da lokacin da suke ɗauka a ranakun yau da kullum, kuma ana ɗaukar dogon dare kamar dogon yini. Kashshaful Qina' 1/256–257."
         }
       },
       "witr": {
@@ -7650,7 +7658,8 @@
       "wordByWord": "kalma da kalma, ma'anonin kalmomi",
       "readingDisplay": "fassara, rubutun lafazi, ma'ana, ɓoye fassara",
       "masjidFinder": "masallaci, masallacina, iƙama, jam'i, jama'a, juma'a, kusa, hanya, lokacin tafiya, tashi yanzu, masjid, mosque",
-      "tvFinanceTools": "zakka, sadaka, fidya, gado, mirasi, kuɗi, lissafi"
+      "tvFinanceTools": "zakka, sadaka, fidya, gado, mirasi, kuɗi, lissafi",
+      "polar": "ƙuryar duniya, ranar tsakar dare, daren ƙuryar duniya, arewacin ƙuryar duniya, latitude mai tsayi, ƙiyasi, Norway, Sweden, Finland, Iceland"
     },
     "listenerModelsSub": "Samfuran sauraron tilawa da aka sauke",
     "liveActivitySub": "Ƙidayar sallah mai zuwa a kan allon kulle",
@@ -7967,7 +7976,8 @@
       "ashuraAheadTitle": "Saura kwana biyu Ashura",
       "ashuraAheadBody": "Shirya azumin Ashura, tare da 9 (Tasu'a) ko 11.",
       "suhoorTitle": "Lokacin sahur",
-      "suhoorBody": "Saura minti 45 Asuba."
+      "suhoorBody": "Saura minti 45 Asuba.",
+      "suhoorBodyEstimated": "Saura minti 45 Asuba (ƙiyasi)."
     },
     "calendar": {
       "recommended": "Azumin nafila da aka so",
@@ -10467,9 +10477,9 @@
             }
           },
           "remove": {
-            "family": "Zai rasa damar shiga wannan iyali nan take. Ba za a sanar da shi ba.",
+            "family": "Nan take za su rasa samun damar shiga wannan iyali kuma za su sami sanarwa cewa an cire su.",
             "familyParent": "Zai rasa damar shiga wannan iyali da sallar yara nan take. Yaran da ya ƙara za su koma ga wani mahaifi, wanda ke da kwana 30 don sake tabbatar da izini.",
-            "partner": "Ba zai ƙara ganin wannan da'ira da abin da ake rabawa a ciki ba. Ba za a sanar da shi ba.",
+            "partner": "Ba za su sake ganin wannan da'ira da abin da aka raba a cikinta ba, kuma za su sami sanarwa cewa an cire su.",
             "khatm_group": "Zai bar rukunin nan take. Sassan da bai gama ba za su koma ga rukunin don wasu su ɗauka."
           },
           "typeName": "Rubuta sunansa, {{name}}, don tabbatarwa",
@@ -12244,6 +12254,107 @@
       "subtitle": "Ka ƙara Wutirin da ba a yi masa alama ba idan Asuba ta shiga. \"Bi mazhabata\" na bin zaɓinka na Qazar Wutiri ko mazhabarka (a kunne ga Hanafiyya). Idan babu ko ɗaya, za a tambaye ka.",
       "askTitle": "Qaza ta kai tsaye ta haɗa da Wutiri?",
       "askBody": "Ba a yi wa Wutiri alama ba kafin Asuba. Ba a saita mazhabarka ba, don haka ba a ƙara shi cikin Qaza ba. Taɓa don zaɓar ko Qaza ta kai tsaye ta haɗa da Wutiri."
+    }
+  },
+  "polar": {
+    "estimated": "Ƙiyasi",
+    "timeEstimated": "{{time}} (ƙiyasi)",
+    "listSeparator": ", ",
+    "kind": {
+      "normal": "Dukkan lokuta suna shiga",
+      "noTrueNight": "Babu cikakken dare",
+      "midnightSun": "Ranar tsakar dare",
+      "polarNight": "Daren ƙuryar duniya"
+    },
+    "note": {
+      "noTrueNight": "Yau shafaƙi yana ɗaukar dukkan dare a nan, don haka alamar Isha ko ta Asuba ba ta bayyana. Waɗannan lokutan suna bin ƙa'idarka ta latitude mai tsayi.",
+      "midnightSun": "Yau rana ba ta faɗuwa a nan, don haka wasu lokutan Sallah ba sa shiga. Lokutan da aka yi wa alama da ≈ ƙiyasi ne daga hanyar da ka zaɓa.",
+      "midnightSunUnavailable": "Yau rana ba ta faɗuwa a nan, don haka wasu lokutan Sallah ba sa shiga, kuma ana nuna su da —. Majalisun da aka ambata a cikin jagorar suna kan cewa salloli biyar na kullum suna nan wajibi.",
+      "polarNight": "Yau rana ba ta fitowa a nan, ko kuma kaɗan kawai take fitowa, don haka wasu lokutan Sallah ba sa shiga. Lokutan da aka yi wa alama da ≈ ƙiyasi ne daga hanyar da ka zaɓa.",
+      "polarNightUnavailable": "Yau rana ba ta fitowa a nan, ko kuma kaɗan kawai take fitowa, don haka wasu lokutan Sallah ba sa shiga, kuma ana nuna su da —. Majalisun da aka ambata a cikin jagorar suna kan cewa salloli biyar na kullum suna nan wajibi.",
+      "link": "Yadda ake samun waɗannan lokutan"
+    },
+    "setting": {
+      "title": "Yankunan ƙuryar duniya",
+      "subtitle": "Yadda ake ƙiyasin lokutan Sallah a ranakun da rana ba ta faɗuwa ko ba ta fitowa.",
+      "guideTitle": "Lokutan Sallah a latitude mai tsayi",
+      "guideSub": "Abin da ke faruwa a inda kake, dalilai, da hanyoyin"
+    },
+    "method": {
+      "latitude45": "Latitude na 45°",
+      "nearestLatitude": "Latitude mafi kusa",
+      "nearestDay": "Rana mafi kusa",
+      "unavailable": "Babu ƙiyasi"
+    },
+    "methodDesc": {
+      "latitude45": "Lokutan agogo na latitude na 45° a kan layin longitude ɗinka. Majalisar Fiƙihun Musulunci ta Ƙungiyar Musulmi ta Duniya ta ambaci wannan ma'auni ga wuraren da suka wuce 66° (ƙuduri na 6, 1406 BH), kuma Majalisar Turai ta Fatawa da Bincike ta tabbatar da shi.",
+      "nearestLatitude": "Lokutan latitude mafi kusa a kan layin longitude ɗinka inda dukkan lokuta suke shiga yau — “ƙasa mafi kusa” a cikin ƙudurorin Majalisar Manyan Malamai ta Saudiyya (ƙuduri na 61, 1398 BH) da Majalisar Fiƙihun Musulunci (ƙuduri na 3, 1402 BH). Kusa da wannan iyaka dare gajere ne ƙwarai, don haka Magariba, Isha da Asuba suna kusantar juna.",
+      "nearestDay": "Lokutan agogo na kwanan wata mafi kusa da dukkan lokuta suka shiga a wurinka. Yana bin fahimtar hadisin ta ranakun yau da kullum na wannan ƙasar; babu wani ƙudurin majalisa da muka samu da ya ambace shi ga ranar da ba ta faɗuwa.",
+      "unavailable": "Lokacin da ba ya shiga ana nuna shi da —. Yi amfani da wannan idan kana bin jadawalin lokutan yankinka maimakon haka."
+    },
+    "guide": {
+      "eyebrow": "Lokutan Sallah",
+      "title": "Yankunan ƙuryar duniya",
+      "subtitle": "Lokacin da rana ba ta faɗuwa, ba ta fitowa, ko shafaƙi ba ya ƙarewa",
+      "today": {
+        "title": "Inda kake yau",
+        "normal": "Kowane lokacin Sallah yana shiga a nan yau, kowanne da alamarsa a sama. Ba a ƙiyasta komai ba.",
+        "noTrueNight": "Yau rana tana fitowa kuma tana faɗuwa a nan, amma ba ta taɓa yin nisa a ƙasa da bakin sararin sama har shafaƙi ya ƙare ba. Alamar Isha, ko ta Asuba, ko ta duka biyun ba ta bayyana. Fitowar rana, Azahar, La'asar da Magariba suna shiga kamar yadda aka saba; Isha da Asuba ana sanya su ne ta ƙa'idarka ta latitude mai tsayi.",
+        "midnightSun": "Yau rana ba ta faɗuwa a nan, ko kuma tana faɗuwa na ɗan lokaci kaɗan har babu wani dare da za a ambata. Babu Magariba da za ta fara dare, kuma babu alfijir da zai ƙare shi, don haka lokutan Sallah da dama ba sa shiga kwata-kwata.",
+        "polarNight": "Yau rana ba ta fitowa a nan, ko kuma tana fitowa na ɗan lokaci kaɗan kuma a ƙasa-ƙasa har ba za a iya karanta inuwar da ake amfani da ita don La'asar ba. Lokutan Sallah da dama ba sa shiga kwata-kwata.",
+        "missing": "Ba su da lokacin kansu yau: {{list}}.",
+        "usingMethod": "Manhajar tana nuna ƙiyasi daga hanyar da ka zaɓa ({{method}}), an yi musu alama da ≈ ko “Ƙiyasi”.",
+        "usingNone": "Ka zaɓi babu ƙiyasi, don haka ana nuna waɗannan lokutan da —.",
+        "upcoming": "Wannan zai canza a cikin kwanaki 30 masu zuwa yayin da yanayin shekara ke juyawa.",
+        "noLocation": "Saita wurinka don ganin abin da ya shafi inda kake.",
+        "highLatitudeRule": "Ƙa'idar latitude mai tsayi"
+      },
+      "hadith": {
+        "title": "Hadisin da ƙiyasin ya dogara a kai",
+        "intro": "Malamai suna ɗaukar umarnin ƙiyasta lokutan Sallah daga wannan hadisi game da dogayen kwanakin Dujal. Yana magana ne a kan waɗannan kwanakin, ba a kan latitude ba; amfani da shi ga yankunan ƙuryar duniya kwatance ne da malamai da majalisun da ke ƙasa suka yi.",
+        "reference": "Sahih Muslim {{number}}, Littafin Fitinu",
+        "open": "Karanta cikakken hadisin",
+        "unavailable": "Ba a iya nuna wannan sashe a nan ba. Buɗe cikakken hadisin a cikin laburare."
+      },
+      "schools": {
+        "title": "Mazhabobi huɗu",
+        "intro": "Littattafan magabata sun tattauna ƙasar da shafaƙi ba ya ɓacewa kafin alfijir, don haka lokacin Isha ba ya taɓa shiga. Babu ɗaya daga cikin nassoshin da ke ƙasa da ya yi hukunci a kan ranar da take tsayawa a sama tsawon makonni; majalisun da ke can ƙasa su ne suka yi magana a kan wannan batu."
+      },
+      "councils": {
+        "title": "Majalisun zamani",
+        "intro": "Waɗannan hukumomin suna magana kai tsaye a kan tambayar ta zamani. Kowace taƙaitawa tana faɗin abin da ƙudurin ya ce ne kawai.",
+        "mwl1406": {
+          "title": "Majalisar Fiƙihun Musulunci, Ƙungiyar Musulmi ta Duniya — ƙuduri na 6, zama na 9 (1406 BH)",
+          "body": "Tsakanin 45° da 48°: Sallah a lokutanta. Tsakanin 48° da 66°, a ranakun da wata alama ba ta bayyana: Isha da Asuba gwargwadon daren wuri mafi kusa inda alamomin biyu suke bayyana, wanda Majalisar ta gabatar da latitude na 45° a matsayin shawara a kansa. Sama da 66°: dukkan lokuta bisa lokutan agogo na latitude na 45°, ta hanyar kwatance da ƙiyasin da ke cikin hadisin Dujal."
+        },
+        "mwl1402": {
+          "title": "Majalisar Fiƙihun Musulunci, Ƙungiyar Musulmi ta Duniya — ƙuduri na 3, zama na 5 (1402 BH / 1982)",
+          "body": "Inda yini ko dare yake ɗaukar awa 24 ko fiye: lokutan Sallah da azumi suna bin yanki mafi kusa wanda yake da yini da dare mabambanta a cikin awa 24. Inda shafaƙi ba ya ɓacewa kafin alfijir: Isha, Asuba da farkon azumi suna bin lokaci na ƙarshe da shafaƙai biyun suka bambanta. Inda yini da dare suke mabambanta: Sallah a lokutanta."
+        },
+        "saudi61": {
+          "title": "Majalisar Manyan Malamai, Saudiyya — ƙuduri na 61 (1398 BH), an sake bayyana shi a fatawar Kwamitin Dindindin ta 2769",
+          "body": "Inda yini da dare suke bambanta ta alfijir da faɗuwar rana, ana yin salloli biyar a lokutansu, komai tsawon yini. Inda rana ba ta faɗuwa a lokacin zafi ko ba ta fitowa a lokacin hunturu, ana yin salloli biyar a cikin kowace awa 24, ana ƙayyade lokutansu ta ƙasa mafi kusa wadda ake iya bambance lokutan salloli biyar a cikinta. Azumi yana bin wannan ƙa'idar."
+        },
+        "ecfr": {
+          "title": "Majalisar Turai ta Fatawa da Bincike — ƙuduri na 2/12 (Dublin, 1424 BH) da ƙuduri na 3/3 (Cologne, 1420 BH / 1999)",
+          "body": "Ta tabbatar da ƙuduri na 6 na Majalisar Fiƙihu kuma ta ba da shawarar a bi shi, alhali ba ta ga laifi ba a wasu ƙiyasin da sanannun hukumomin fatawa suka fitar, tun da al'amarin na ijtihadi ne. A wani ɓangare kuma, ta halatta haɗa Magariba da Isha a lokacin zafi idan Isha ta yi latti sosai ko alamarta ba ta bayyana, sai idan akwai buƙata kawai."
+        }
+      },
+      "methods": {
+        "title": "Hanyoyin, tare da lokutan yau",
+        "intro": "Kowace hanya tana nuna lokutan da take bayarwa a inda kake yau. Lokutan da aka yi wa alama da ≈ ƙiyasi ne. Zaɓi wadda al'ummarka ke bi.",
+        "introNormal": "Kowane lokaci yana shiga a nan yau, don haka dukkan hanyoyin suna nuna lokuta iri ɗaya. Suna bambanta a ranar da ake da ranar tsakar dare ko daren ƙuryar duniya.",
+        "selected": "An zaɓa",
+        "select": "Yi amfani da wannan hanyar",
+        "selectA11y": "Yi amfani da {{method}}",
+        "noTimeA11y": "{{name}}: ba ya shiga",
+        "fasting": "Sahur da buɗa baki suna bin hanya ɗaya: Majalisar Manyan Malamai ta Saudiyya da Majalisar Fiƙihun Musulunci suna amfani da ƙiyasin ga azumi ma.",
+        "autoQaza": "A ranar da akwai lokacin da ya ɓace ko wanda aka ƙiyasta, manhajar ba ta taɓa yi wa wata Sallah alamar “an rasa” da kanta."
+      },
+      "masjid": {
+        "title": "Bi masallacin yankinka",
+        "body": "Idan wani masallaci ko amintaccen malami a inda kake zaune ya tsara jadawalin lokuta, ka bi shi. Wannan jagorar tana gabatar da dalilai, ra'ayoyi da hanyar da ka zaɓa; ba fatawa ba ce."
+      }
     }
   }
 }

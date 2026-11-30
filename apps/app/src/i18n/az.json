@@ -1321,7 +1321,8 @@
       "acceptanceHourBodyAsr": "Əsr başladı — Məğribə qədər dua, istiğfar və salavat ilə qəbul saatını axtarın.",
       "acceptanceHourBodyMid": "Məğribdən əvvəl hələ vaxt var — bu dəqiqələri səmimi dua ilə doldurun.",
       "whiteDaysTitle": "Ağ günlər orucu",
-      "whiteDaysBody": "Bu gün Ayyām al-Bīḍ günlərindəndir. Allah rizası üçün oruca niyyət edin."
+      "whiteDaysBody": "Bu gün Ayyām al-Bīḍ günlərindəndir. Allah rizası üçün oruca niyyət edin.",
+      "prayerTitleEstimated": "{{prayer}} vaxtı (təxmini)"
     },
     "items": {
       "prayer": {
@@ -7173,6 +7174,13 @@
           "shafii": "Erkən qılmaq üstündür (məzhəbdəki digər görüş təxirə salmağı üstün tutur).",
           "maliki": "Erkən qılmaq üstündür, xüsusən camaat üçün.",
           "hanbali": "Başqalarına çətinlik yaratmırsa, gecənin üçdə birinə qədər təxirə salmaq üstündür."
+        },
+        "noTime": {
+          "title": "İşa vaxtı heç daxil olmadıqda",
+          "hanafi": "İki mövqe var; İbn Abidin hər ikisinin səhih sayıldığını deyir. Birincisi: İşa və Vitr vacib olaraq qalır və onlar üçün vaxt təxmin edilir — əl-Bürhan əl-Kəbirin fətvası, İbn əl-Hümam buna üstünlük verib. Digəri: onlar vacib deyil, çünki səbəbləri (vaxt) yoxdur — əl-Bəqqalinin fətvası, əl-Həlvani də bu rəyə qayıdıb. Rəddül-Muxtar 1/362–366.",
+          "shafii": "İşa ən yaxın diyarda alaqaranlığın itməsi üçün lazım olan qədər vaxt keçdikdən sonra qılınır (ən-Nəvəvi, Rövzətüt-Talibin 1/182). Sonrakı şərhlər bunu gecənin uzunluğuna nisbətlə tətbiq edir (Muğnil-Möhtac 1/302; Töhfətül-Möhtac 1/424).",
+          "maliki": "Məzhəbin etimad edilən kitablarında ayrıca hökm tapmadıq. Əl-Həttab bu halı Dəccal hədisindəki təxminə bənzədir və əl-Qərafi vasitəsilə bir Şafei rəyini nəql edir: alaqaranlıq itməyincə İşa qılınmır, Sübh isə qonşu diyarların fəcrinə tabe olur. Məvahibül-Cəlil 1/388.",
+          "hanbali": "Bu hal üçün açıq mətn tapmadıq. Dəccalın uzun günləri barədə əl-Bühuti deyir ki, namaz vaxtları adi günlərdə tutduqları müddətə görə təxmin edilir və uzun gecə uzun gündüz kimi qəbul olunur. Kəşşaful-Qina 1/256–257."
         }
       },
       "witr": {
@@ -7650,7 +7658,8 @@
       "wordByWord": "söz-söz, sözlərin mənası",
       "readingDisplay": "tərcümə, transliterasiya, məna, latın, tərcüməni gizlət",
       "masjidFinder": "məscid, mescid, əsas məscid, iqamə, camaat, cümə, yaxındakı, istiqamət, piyada vaxtı, indi çıx",
-      "tvFinanceTools": "zəkat, sədəqə, fidyə, miras, maliyyə, pul, kalkulyator"
+      "tvFinanceTools": "zəkat, sədəqə, fidyə, miras, maliyyə, pul, kalkulyator",
+      "polar": "qütb, gecəyarısı günəşi, qütb gecəsi, arktika, yüksək en dairəsi, təxmin, Norveç, İsveç, Finlandiya, İslandiya"
     },
     "listenerModelsSub": "Yüklənmiş tilavət dinləyici modelləri",
     "liveActivitySub": "Kilid ekranında növbəti namaza geri sayım",
@@ -7967,7 +7976,8 @@
       "ashuraAheadTitle": "Aşuraya iki gün qalıb",
       "ashuraAheadBody": "Aşura orucunu 9-cu (Tasua) və ya 11-ci günlə birlikdə planlayın.",
       "suhoorTitle": "Sahur vaxtı",
-      "suhoorBody": "Sübhə 45 dəqiqə qalıb."
+      "suhoorBody": "Sübhə 45 dəqiqə qalıb.",
+      "suhoorBodyEstimated": "Sübhə (təxmini) 45 dəqiqə qalıb."
     },
     "calendar": {
       "recommended": "Tövsiyə olunan oruc",
@@ -10467,9 +10477,9 @@
             }
           },
           "remove": {
-            "family": "Bu ailəyə girişini dərhal itirəcək. Ona bildirilməyəcək.",
+            "family": "O, bu ailəyə girişi dərhal itirəcək və çıxarıldığı barədə bildiriş alacaq.",
             "familyParent": "Bu ailəyə və uşaqların namazına girişini dərhal itirəcək. Onun əlavə etdiyi uşaqlar başqa valideynə keçəcək; həmin valideynin razılığı yenidən təsdiqləmək üçün 30 günü olacaq.",
-            "partner": "Artıq bu halqanı və orada paylaşılanları görməyəcək. Ona bildirilməyəcək.",
+            "partner": "O, bu dairəni və orada paylaşılanları görməyəcək və çıxarıldığı barədə bildiriş alacaq.",
             "khatm_group": "Qrupdan dərhal çıxacaq. Bitirmədiyi hissələr başqaları götürsün deyə qrupa qayıdacaq."
           },
           "typeName": "Təsdiqləmək üçün adını yazın: {{name}}",
@@ -12244,6 +12254,107 @@
       "subtitle": "Sübh daxil olanda qeyd olunmamış Vitri də əlavə et. \"Məzhəbimə tabe ol\" Vitr qəzası seçiminizə və ya məzhəbinizə (Hənəfi üçün aktiv) əsaslanır. Heç biri yoxdursa, sizdən soruşulacaq.",
       "askTitle": "Avtomatik qəzaya Vitr də daxil edilsin?",
       "askBody": "Vitr Sübhdən əvvəl qeyd olunmadı. Məzhəbiniz seçilməyib, ona görə qəzaya əlavə edilmədi. Avtomatik qəzaya Vitrin daxil olub-olmamasını seçmək üçün toxunun."
+    }
+  },
+  "polar": {
+    "estimated": "Təxmini",
+    "timeEstimated": "{{time}} (təxmini)",
+    "listSeparator": ", ",
+    "kind": {
+      "normal": "Bütün vaxtlar baş verir",
+      "noTrueNight": "Həqiqi gecə yoxdur",
+      "midnightSun": "Gecəyarısı günəşi",
+      "polarNight": "Qütb gecəsi"
+    },
+    "note": {
+      "noTrueNight": "Bu gün burada alaqaranlıq bütün gecə davam edir, buna görə İşa və ya Sübh vaxtının əlaməti görünmür. Bu vaxtlar yüksək en dairəsi qaydanıza uyğun müəyyən edilir.",
+      "midnightSun": "Bu gün burada günəş batmır, buna görə bəzi namaz vaxtları baş vermir. ≈ ilə işarələnmiş vaxtlar seçdiyiniz üsula əsasən verilən təxminlərdir.",
+      "midnightSunUnavailable": "Bu gün burada günəş batmır, buna görə bəzi namaz vaxtları baş vermir və — kimi göstərilir. Bələdçidə istinad edilən şuralar beş vaxt namazın vacib olaraq qaldığı qənaətindədir.",
+      "polarNight": "Bu gün burada günəş doğmur və ya güclə doğur, buna görə bəzi namaz vaxtları baş vermir. ≈ ilə işarələnmiş vaxtlar seçdiyiniz üsula əsasən verilən təxminlərdir.",
+      "polarNightUnavailable": "Bu gün burada günəş doğmur və ya güclə doğur, buna görə bəzi namaz vaxtları baş vermir və — kimi göstərilir. Bələdçidə istinad edilən şuralar beş vaxt namazın vacib olaraq qaldığı qənaətindədir.",
+      "link": "Bu vaxtlar necə müəyyən edilir"
+    },
+    "setting": {
+      "title": "Qütb bölgələri",
+      "subtitle": "Günəşin batmadığı və ya doğmadığı günlərdə namaz vaxtlarının necə təxmin edildiyi.",
+      "guideTitle": "Yüksək en dairələrində namaz vaxtları",
+      "guideSub": "Olduğunuz yerdə nə baş verir, dəlillər və üsullar"
+    },
+    "method": {
+      "latitude45": "45° en dairəsi",
+      "nearestLatitude": "Ən yaxın en dairəsi",
+      "nearestDay": "Ən yaxın gün",
+      "unavailable": "Təxmin yoxdur"
+    },
+    "methodDesc": {
+      "latitude45": "Öz meridianınızda 45° en dairəsinin saat vaxtları. Dünya İslam Birliyinin İslam Fiqh Şurası 66°-dən yuxarıdakı yerlər üçün bu ölçünü göstərir (qərar 6, h. 1406), Avropa Fətva və Tədqiqat Şurası da bunu təsdiq edir.",
+      "nearestLatitude": "Meridianınızda bu gün bütün vaxtların baş verdiyi ən yaxın en dairəsinin vaxtları — Səudiyyə Böyük Alimlər Şurasının (qərar 61, h. 1398) və İslam Fiqh Şurasının (qərar 3, h. 1402) qərarlarındakı “ən yaxın diyar”. Bu həddə yaxın yerlərdə gecə çox qısadır, buna görə Məğrib, İşa və Sübh bir-birinə yaxın düşür.",
+      "nearestDay": "Öz olduğunuz yerdə bütün vaxtların baş verdiyi ən yaxın tarixin saat vaxtları. Bu, hədisin eyni diyarın adi günlərinə görə anlaşılmasına əsaslanır; tapdığımız heç bir şura qərarı batmayan günəş üçün bu üsulu göstərmir.",
+      "unavailable": "Baş verməyən vaxt — kimi göstərilir. Bunun əvəzinə yerli vaxt cədvəlinə əməl edirsinizsə, bunu seçin."
+    },
+    "guide": {
+      "eyebrow": "Namaz vaxtları",
+      "title": "Qütb bölgələri",
+      "subtitle": "Günəş batmadıqda, doğmadıqda və ya alaqaranlıq heç bitmədikdə",
+      "today": {
+        "title": "Bu gün olduğunuz yer",
+        "normal": "Bu gün burada hər namaz vaxtı səmadakı öz əlaməti ilə baş verir. Heç bir vaxt təxmini deyil.",
+        "noTrueNight": "Bu gün burada günəş doğur və batır, lakin alaqaranlığın bitməsi üçün üfüqdən kifayət qədər aşağı heç enmir. İşanın, Sübhün və ya hər ikisinin əlaməti görünmür. Günəşin doğması, Zöhr, Əsr və Məğrib adi qaydada baş verir; İşa və Sübh yüksək en dairəsi qaydanıza görə müəyyən edilir.",
+        "midnightSun": "Bu gün burada günəş batmır və ya o qədər qısa müddətə batır ki, sözügedən bir gecə olmur. Gecəni başladan Məğrib və onu bitirən fəcr yoxdur, buna görə bir neçə namaz vaxtı ümumiyyətlə baş vermir.",
+        "polarNight": "Bu gün burada günəş doğmur və ya o qədər qısa müddətə və o qədər alçaqdan doğur ki, Əsr üçün istifadə olunan kölgəni oxumaq mümkün olmur. Bir neçə namaz vaxtı ümumiyyətlə baş vermir.",
+        "missing": "Bu gün öz vaxtı olmayanlar: {{list}}.",
+        "usingMethod": "Tətbiq seçdiyiniz üsula ({{method}}) əsasən verilən təxminləri ≈ və ya “Təxmini” işarəsi ilə göstərir.",
+        "usingNone": "Siz təxmin olmamasını seçmisiniz, buna görə bu vaxtlar — kimi göstərilir.",
+        "upcoming": "Fəsil dəyişdikcə bu vəziyyət növbəti 30 gün ərzində dəyişəcək.",
+        "noLocation": "Olduğunuz yerdə nəyin keçərli olduğunu görmək üçün məkanınızı təyin edin.",
+        "highLatitudeRule": "Yüksək en dairəsi qaydası"
+      },
+      "hadith": {
+        "title": "Təxminin əsaslandığı hədis",
+        "intro": "Alimlər namaz vaxtlarını təxmin etmək göstərişini Dəccalın uzun günləri haqqındakı bu hədisdən götürürlər. Hədis o günlərdən bəhs edir, en dairələrindən yox; onu qütb bölgələrinə tətbiq etmək aşağıdakı alimlərin və şuraların etdiyi qiyasdır.",
+        "reference": "Səhih Müslim {{number}}, Fitnələr kitabı",
+        "open": "Hədisi tam oxu",
+        "unavailable": "Bu hissəni burada göstərmək mümkün olmadı. Hədisin tam mətnini kitabxanada açın."
+      },
+      "schools": {
+        "title": "Dörd məzhəb",
+        "intro": "Klassik kitablar alaqaranlığın fəcrdən əvvəl itmədiyi və buna görə İşa vaxtının heç daxil olmadığı bir diyarı müzakirə edir. Aşağıdakı mətnlərin heç biri həftələrlə batmayan günəş haqqında hökm vermir; bu halı daha aşağıdakı şuralar nəzərdən keçirir."
+      },
+      "councils": {
+        "title": "Müasir şuralar",
+        "intro": "Bu qurumlar müasir məsələni birbaşa nəzərdən keçirir. Hər xülasə yalnız qərarda deyiləni bildirir.",
+        "mwl1406": {
+          "title": "İslam Fiqh Şurası, Dünya İslam Birliyi — qərar 6, 9-cu sessiya (h. 1406)",
+          "body": "45° ilə 48° arasında: namaz öz vaxtlarında. 48° ilə 66° arasında, əlamətin olmadığı günlərdə: İşa və Sübh hər iki əlamətin göründüyü ən yaxın yerin gecəsinə nisbətlə müəyyən edilir; Şura bunun üçün 45° en dairəsini təklif edir. 66°-dən yuxarıda: bütün vaxtlar, Dəccal hədisindəki təxminə qiyasla, 45° en dairəsinin saat vaxtlarına görə."
+        },
+        "mwl1402": {
+          "title": "İslam Fiqh Şurası, Dünya İslam Birliyi — qərar 3, 5-ci sessiya (h. 1402 / 1982)",
+          "body": "Gündüzün və ya gecənin 24 saat və ya daha çox davam etdiyi yerlərdə: namaz və oruc vaxtları 24 saat ərzində aydın seçilən gündüzü və gecəsi olan ən yaxın bölgəyə uyğun olur. Alaqaranlığın fəcrdən əvvəl itmədiyi yerlərdə: İşa, Sübh və orucun başlanğıcı iki alaqaranlığın bir-birindən seçildiyi son dövrə uyğun olur. Gündüz və gecənin aydın seçildiyi yerlərdə: namaz öz vaxtlarında."
+        },
+        "saudi61": {
+          "title": "Böyük Alimlər Şurası, Səudiyyə Ərəbistanı — qərar 61 (h. 1398), Daimi Komitənin 2769 nömrəli fətvasında təkrar bildirilib",
+          "body": "Gündüz və gecənin fəcr və günəşin batması ilə seçildiyi yerlərdə, gündüz nə qədər uzun olsa da, beş vaxt namaz öz vaxtlarında qılınır. Günəşin yayda batmadığı və ya qışda doğmadığı yerlərdə beş vaxt namaz hər 24 saatda qılınır; onların vaxtları beş namazın vaxtlarının bir-birindən ayırd edilə bildiyi ən yaxın diyara görə müəyyən edilir. Oruc da eyni qaydaya tabedir."
+        },
+        "ecfr": {
+          "title": "Avropa Fətva və Tədqiqat Şurası — qərar 2/12 (Dublin, h. 1424) və qərar 3/3 (Köln, h. 1420 / 1999)",
+          "body": "Fiqh Şurasının 6 nömrəli qərarını təsdiq edir və ona əməl etməyi tövsiyə edir; məsələ ictihad məsələsi olduğu üçün tanınmış fətva qurumlarının verdiyi digər təxminlərdə də bir qəbahət görmür. Ayrıca olaraq, İşa çox gec olduqda və ya əlaməti olmadıqda yayda Məğrib ilə İşanın birləşdirilməsinə yalnız ehtiyac olduqda icazə verir."
+        }
+      },
+      "methods": {
+        "title": "Üsullar və bu günün vaxtları",
+        "intro": "Hər üsul bu gün olduğunuz yerdə verdiyi vaxtları göstərir. ≈ ilə işarələnmiş vaxtlar təxminlərdir. İcmanızın əməl etdiyi üsulu seçin.",
+        "introNormal": "Bu gün burada hər vaxt baş verir, buna görə bütün üsullar eyni vaxtları göstərir. Onlar gecəyarısı günəşi və ya qütb gecəsi olan gündə fərqlənir.",
+        "selected": "Seçilib",
+        "select": "Bu üsuldan istifadə et",
+        "selectA11y": "{{method}} üsulundan istifadə et",
+        "noTimeA11y": "{{name}}: baş vermir",
+        "fasting": "Sahur və iftar da eyni üsula uyğun olur: Səudiyyə Böyük Alimlər Şurası və İslam Fiqh Şurası təxmini oruca da tətbiq edir.",
+        "autoQaza": "Vaxtı olmayan və ya təxmini olan gündə tətbiq heç vaxt namazı avtomatik olaraq buraxılmış kimi qeyd etmir."
+      },
+      "masjid": {
+        "title": "Yerli məscidinizə əməl edin",
+        "body": "Yaşadığınız yerdə məscid və ya etibarlı bir alim vaxt cədvəli müəyyən edibsə, ona əməl edin. Bu bələdçi dəlilləri, mövqeləri və seçdiyiniz üsulu təqdim edir; bu, fətva deyil."
+      }
     }
   }
 }

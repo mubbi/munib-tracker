@@ -1,6 +1,10 @@
 import { clampWalkMinutes } from "@munib-tracker/shared/masjid";
 
-import { DEFAULT_HIGH_LATITUDE_RULE } from "@/lib/prayer-times";
+import {
+  DEFAULT_HIGH_LATITUDE_RULE,
+  DEFAULT_POLAR_METHOD,
+  POLAR_METHOD_KEYS,
+} from "@/lib/prayer-times";
 import { locationStore } from "@/stores/location-store";
 import { preferencesStore } from "@/stores/preferences-store";
 
@@ -104,6 +108,75 @@ describe("calculation rows", () => {
     await rule.write("twilight_angle" as never);
     expect(set).toHaveBeenCalledWith("twilight_angle");
     expect(rule.summary?.("twilight_angle" as never, t)).toBe("prayerTuning.rule.twilight_angle");
+  });
+});
+
+describe("polar regions", () => {
+  const method = def("prayer-times.polarMethod");
+  const guide = def("prayer-times.polarGuide");
+  const at = (iso: string) => jest.useFakeTimers({ now: new Date(iso) });
+  const place = (location: Record<string, unknown>) =>
+    snap({ location: { method: "MuslimWorldLeague", madhab: "shafi", ...location } });
+  const tromso = { latitude: 69.6496, longitude: 18.956, source: "device" };
+  const london = { latitude: 51.5074, longitude: -0.1278, source: "device" };
+  const makkah = { latitude: 21.4225, longitude: 39.8262, source: "device" };
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("reads the stored method with the documented default and writes through the store", async () => {
+    expect(method.read(snap({}))).toBe(DEFAULT_POLAR_METHOD);
+    expect(DEFAULT_POLAR_METHOD).toBe("latitude45");
+    expect(method.read(snap({ location: { polarMethod: "nearestDay" } }))).toBe("nearestDay");
+    const set = jest
+      .spyOn(locationStore.getState(), "setPolarMethod")
+      .mockResolvedValue(undefined as never);
+    await method.write("unavailable" as never);
+    expect(set).toHaveBeenCalledWith("unavailable");
+    expect(method.summary?.("nearestLatitude" as never, t)).toBe("polar.method.nearestLatitude");
+    expect(method.fields).toEqual(["location.polarMethod"]);
+    expect(method.sideEffects).toEqual(["refresh-prayer-times", "reschedule-reminders"]);
+  });
+
+  it("offers every method, each with a description", () => {
+    const control = method.control;
+    if (control.kind !== "choice") throw new Error("expected a choice");
+    expect(control.options.map((option) => option.value)).toEqual([...POLAR_METHOD_KEYS]);
+    for (const option of control.options) {
+      expect(option.labelKey).toBe(`polar.method.${option.value}`);
+      expect(option.descriptionKey).toBe(`polar.methodDesc.${option.value}`);
+    }
+  });
+
+  it("shows the method only while a midnight-sun / polar-night day is today or near", () => {
+    at("2026-06-19T10:00:00.000Z");
+    expect(method.visibleWhen?.(place(tromso))).toBe(true);
+    // 30 days before the midnight sun begins (mid-May) the row appears.
+    at("2026-04-25T10:00:00.000Z");
+    expect(method.visibleWhen?.(place(tromso))).toBe(true);
+    at("2026-03-10T10:00:00.000Z");
+    expect(method.visibleWhen?.(place(tromso))).toBe(false);
+    at("2026-12-15T10:00:00.000Z");
+    expect(method.visibleWhen?.(place(tromso))).toBe(true);
+  });
+
+  it("hides the method where the sun always rises and sets, and for the seeded default", () => {
+    at("2026-06-19T10:00:00.000Z");
+    expect(method.visibleWhen?.(place(london))).toBe(false);
+    expect(method.visibleWhen?.(place(makkah))).toBe(false);
+    expect(method.visibleWhen?.(place({ ...tromso, source: "default" }))).toBe(false);
+  });
+
+  it("links the guide wherever a day is affected, also by persistent twilight", () => {
+    at("2026-06-19T10:00:00.000Z");
+    expect(guide.control).toEqual({ kind: "link", href: "/polar-times" });
+    expect(guide.visibleWhen?.(place(tromso))).toBe(true);
+    // London in June: the sun sets, but twilight lasts all night.
+    expect(guide.visibleWhen?.(place(london))).toBe(true);
+    expect(guide.visibleWhen?.(place(makkah))).toBe(false);
+    at("2026-12-15T10:00:00.000Z");
+    expect(guide.visibleWhen?.(place(london))).toBe(false);
   });
 });
 

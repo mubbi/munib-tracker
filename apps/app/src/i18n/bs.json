@@ -1333,7 +1333,8 @@
       "acceptanceHourBodyAsr": "Ikindija je nastupila — tražite čas uslišanja uz dovu, istigfar i salavat do akšama.",
       "acceptanceHourBodyMid": "Još ima vremena do akšama — ispunite ove minute iskrenom dovom.",
       "whiteDaysTitle": "Post Bijelih dana",
-      "whiteDaysBody": "Danas je jedan od Bijelih dana (ejjamul-bid) — post 13., 14. ili 15. dana drag je sunnet."
+      "whiteDaysBody": "Danas je jedan od Bijelih dana (ejjamul-bid) — post 13., 14. ili 15. dana drag je sunnet.",
+      "prayerTitleEstimated": "{{prayer}} – vrijeme namaza (procijenjeno)"
     },
     "items": {
       "prayer": {
@@ -7209,6 +7210,13 @@
           "shafii": "Preče je klanjati je rano (drugo mišljenje u mezhebu daje prednost odgađanju).",
           "maliki": "Preče je klanjati je rano, posebno u džematu.",
           "hanbali": "Preče je odgoditi je do trećine noći, ako to nije teško drugima."
+        },
+        "noTime": {
+          "title": "Kada vrijeme jacije nikad ne nastupi",
+          "hanafi": "Dva stava, za koja Ibn Abidin kaže da su oba potvrđena kao vjerodostojna. Prvi: jacija i vitr ostaju obavezni i za njih se procjenjuje vrijeme — fetva El-Burhana el-Kebira, kojoj je prednost dao Ibnul-Humam. Drugi: nisu obavezni, jer njihov uzrok (vrijeme) izostaje — fetva El-Bekkalija, kojoj se vratio El-Halvani. Reddul-Muhtar 1/362–366.",
+          "shafii": "Jacija se klanja kada prođe onoliko vremena koliko je šafaku potrebno da nestane u najbližoj zemlji (En-Nevevi, Revdatut-talibin 1/182). Kasniji komentari ovo primjenjuju srazmjerno dužini noći (Mugnil-muhtadž 1/302; Tuhfetul-muhtadž 1/424).",
+          "maliki": "Nismo pronašli zaseban propis u knjigama na koje se mezheb oslanja. El-Hattab ovaj slučaj poredi s procjenom u hadisu o Dedždžalu i, preko El-Karafija, navodi šafijski stav da se jacija ne klanja dok šafak ne nestane i da sabah slijedi zoru susjednih zemalja. Mevahibul-Dželil 1/388.",
+          "hanbali": "Nismo pronašli izričit tekst za ovaj slučaj. Za duge dane Dedždžala El-Buhuti kaže da se namaska vremena procjenjuju prema vremenu koje su zauzimala u običnim danima, i da se duga noć tretira kao dug dan. Keššaful-kina' 1/256–257."
         }
       },
       "witr": {
@@ -7686,7 +7694,8 @@
       "wordByWord": "riječ po riječ, glose",
       "readingDisplay": "prijevod, transliteracija, značenje, latinica, sakrij prijevod",
       "masjidFinder": "džamija, mesdžid, masjid, matična džamija, ikamet, džemat, zajednički namaz, džuma, u blizini, upute, vrijeme hoda, krenite sada",
-      "tvFinanceTools": "zekat, sadaka, fidja, miras, nasljedstvo, finansije, novac, kalkulator"
+      "tvFinanceTools": "zekat, sadaka, fidja, miras, nasljedstvo, finansije, novac, kalkulator",
+      "polar": "polarno, ponoćno sunce, polarna noć, Arktik, visoka geografska širina, procjena, Norveška, Švedska, Finska, Island"
     },
     "listenerModelsSub": "Preuzeti modeli za slušanje učenja",
     "liveActivitySub": "Odbrojavanje do sljedećeg namaza na zaključanom ekranu",
@@ -8003,7 +8012,8 @@
       "ashuraAheadTitle": "Ašura je za dva dana",
       "ashuraAheadBody": "Planirajte post Ašure, zajedno s 9. (Tasua) ili 11. danom.",
       "suhoorTitle": "Vrijeme je za sehur",
-      "suhoorBody": "Sabah je za 45 minuta."
+      "suhoorBody": "Sabah je za 45 minuta.",
+      "suhoorBodyEstimated": "Sabah (procijenjeno) je za 45 minuta."
     },
     "calendar": {
       "recommended": "Preporučeni post",
@@ -10519,9 +10529,9 @@
             }
           },
           "remove": {
-            "family": "Odmah gubi pristup ovoj porodici. Neće biti obaviješten.",
+            "family": "Odmah će izgubiti pristup ovoj porodici i dobit će obavještenje da je uklonjen.",
             "familyParent": "Odmah gubi pristup ovoj porodici i namazu djece. Djeca koju je dodao prelaze drugom roditelju, koji ima 30 dana da ponovo potvrdi saglasnost.",
-            "partner": "Više neće vidjeti ovaj krug ni ono što se u njemu dijeli. Neće biti obaviješten.",
+            "partner": "Prestat će vidjeti ovaj krug i ono što se u njemu dijeli, te će dobiti obavještenje da je uklonjen.",
             "khatm_group": "Odmah napušta grupu. Dijelovi koje nije završio vraćaju se grupi da ih drugi preuzmu."
           },
           "typeName": "Za potvrdu upišite ime: {{name}}",
@@ -12312,6 +12322,107 @@
       "subtitle": "Dodaj i neoznačeni vitr kada nastupi sabah. \"Slijedi moj mezheb\" koristi vaš izbor za kazu vitra ili vaš mezheb (uključeno za hanefije). Ako nema ni jednog, bit ćete upitani.",
       "askTitle": "Da li automatska kaza uključuje vitr?",
       "askBody": "Vitr nije označen prije sabaha. Vaš mezheb nije postavljen, pa nije dodan u kazu. Dodirnite da odaberete da li automatska kaza uključuje vitr."
+    }
+  },
+  "polar": {
+    "estimated": "Procijenjeno",
+    "timeEstimated": "{{time}} (procijenjeno)",
+    "listSeparator": ", ",
+    "kind": {
+      "normal": "Sva vremena nastupaju",
+      "noTrueNight": "Nema prave noći",
+      "midnightSun": "Ponoćno sunce",
+      "polarNight": "Polarna noć"
+    },
+    "note": {
+      "noTrueNight": "Sumrak ovdje danas traje cijelu noć, pa se znak jacije ili sabaha ne pojavljuje. Ta vremena slijede vaše pravilo za visoke geografske širine.",
+      "midnightSun": "Sunce ovdje danas ne zalazi, pa neka namaska vremena ne nastupaju. Vremena označena sa ≈ procjene su prema metodi koju ste odabrali.",
+      "midnightSunUnavailable": "Sunce ovdje danas ne zalazi, pa neka namaska vremena ne nastupaju i prikazuju se kao —. Vijeća navedena u vodiču smatraju da pet dnevnih namaza ostaje obavezno.",
+      "polarNight": "Sunce ovdje danas ne izlazi, ili izlazi tek neznatno, pa neka namaska vremena ne nastupaju. Vremena označena sa ≈ procjene su prema metodi koju ste odabrali.",
+      "polarNightUnavailable": "Sunce ovdje danas ne izlazi, ili izlazi tek neznatno, pa neka namaska vremena ne nastupaju i prikazuju se kao —. Vijeća navedena u vodiču smatraju da pet dnevnih namaza ostaje obavezno.",
+      "link": "Kako se ova vremena određuju"
+    },
+    "setting": {
+      "title": "Polarna područja",
+      "subtitle": "Kako se procjenjuju namaska vremena u danima kada sunce ne zalazi ili ne izlazi.",
+      "guideTitle": "Namaska vremena na visokim geografskim širinama",
+      "guideSub": "Šta se dešava tamo gdje se nalazite, dokazi i metode"
+    },
+    "method": {
+      "latitude45": "Geografska širina 45°",
+      "nearestLatitude": "Najbliža geografska širina",
+      "nearestDay": "Najbliži dan",
+      "unavailable": "Bez procjene"
+    },
+    "methodDesc": {
+      "latitude45": "Vremena po satu geografske širine 45° na vašem meridijanu. Islamsko fikhsko vijeće Svjetske muslimanske lige navodi ovu referencu za mjesta iznad 66° (odluka 6, 1406. h.), a Evropsko vijeće za fetve i istraživanja to potvrđuje.",
+      "nearestLatitude": "Vremena najbliže geografske širine na vašem meridijanu na kojoj danas nastupaju sva vremena — „najbliža zemlja“ u odlukama saudijskog Vijeća velikih učenjaka (odluka 61, 1398. h.) i Islamskog fikhskog vijeća (odluka 3, 1402. h.). Blizu te granice noć je veoma kratka, pa akšam, jacija i sabah padaju blizu jedan drugome.",
+      "nearestDay": "Vremena po satu najbližeg datuma na koji su sva vremena nastupila u vašem mjestu. Slijedi razumijevanje hadisa prema običnim danima iste zemlje; nijedna odluka vijeća koju smo pronašli ne navodi ga za sunce koje ne zalazi.",
+      "unavailable": "Vrijeme koje ne nastupa prikazuje se kao —. Koristite ovo ako umjesto toga slijedite lokalnu vaktiju."
+    },
+    "guide": {
+      "eyebrow": "Namaska vremena",
+      "title": "Polarna područja",
+      "subtitle": "Kada sunce ne zalazi, ne izlazi ili sumrak nikad ne prestaje",
+      "today": {
+        "title": "Gdje ste danas",
+        "normal": "Svako namasko vrijeme ovdje danas nastupa, svako sa svojim znakom na nebu. Ništa se ne procjenjuje.",
+        "noTrueNight": "Sunce ovdje danas izlazi i zalazi, ali se nikad ne spusti dovoljno ispod horizonta da sumrak prestane. Znak jacije, sabaha ili oba ne pojavljuje se. Izlazak sunca, podne, ikindija i akšam nastupaju kao i obično; jacija i sabah određuju se vašim pravilom za visoke geografske širine.",
+        "midnightSun": "Sunce ovdje danas ne zalazi, ili zalazi tako kratko da noći gotovo i nema. Nema akšama da započne noć ni zore da je završi, pa nekoliko namaskih vremena uopće ne nastupa.",
+        "polarNight": "Sunce ovdje danas ne izlazi, ili izlazi tako kratko i tako nisko da se sjena koja se koristi za ikindiju ne može očitati. Nekoliko namaskih vremena uopće ne nastupa.",
+        "missing": "Danas bez vlastitog vremena: {{list}}.",
+        "usingMethod": "Aplikacija prikazuje procjene prema metodi koju ste odabrali ({{method}}), označene sa ≈ ili „Procijenjeno“.",
+        "usingNone": "Odabrali ste da nema procjene, pa se ova vremena prikazuju kao —.",
+        "upcoming": "Ovo će se promijeniti u narednih 30 dana kako se godišnje doba mijenja.",
+        "noLocation": "Postavite lokaciju da vidite šta važi tamo gdje se nalazite.",
+        "highLatitudeRule": "Pravilo za visoke geografske širine"
+      },
+      "hadith": {
+        "title": "Hadis na kojem se procjena temelji",
+        "intro": "Učenjaci uputu da se namaska vremena procjenjuju uzimaju iz ovog hadisa o dugim danima Dedždžala. On govori o tim danima, a ne o geografskim širinama; njegova primjena na polarna područja analogija je koju su napravili učenjaci i vijeća navedeni u nastavku.",
+        "reference": "Sahih Muslim {{number}}, Knjiga o smutnjama",
+        "open": "Pročitaj cijeli hadis",
+        "unavailable": "Odlomak se ovdje nije mogao prikazati. Otvorite cijeli hadis u biblioteci."
+      },
+      "schools": {
+        "title": "Četiri mezheba",
+        "intro": "Klasične knjige raspravljaju o zemlji u kojoj sumrak ne nestaje prije zore, pa vrijeme jacije nikad ne nastupa. Nijedan od odlomaka u nastavku ne donosi propis o suncu koje sedmicama ostaje na nebu; tim slučajem bave se vijeća navedena niže."
+      },
+      "councils": {
+        "title": "Savremena vijeća",
+        "intro": "Ova tijela se izravno bave savremenim pitanjem. Svaki sažetak navodi samo ono što odluka kaže.",
+        "mwl1406": {
+          "title": "Islamsko fikhsko vijeće, Svjetska muslimanska liga — odluka 6, 9. zasjedanje (1406. h.)",
+          "body": "Između 45° i 48°: namaz u svojim vremenima. Između 48° i 66°, u danima kada znak izostane: jacija i sabah srazmjerno noći najbližeg mjesta u kojem se oba znaka pojavljuju, za što Vijeće predlaže geografsku širinu 45°. Iznad 66°: sva vremena prema vremenima po satu geografske širine 45°, po analogiji s procjenom u hadisu o Dedždžalu."
+        },
+        "mwl1402": {
+          "title": "Islamsko fikhsko vijeće, Svjetska muslimanska liga — odluka 3, 5. zasjedanje (1402. h. / 1982.)",
+          "body": "Gdje dan ili noć traje 24 sata ili duže: vremena namaza i posta slijede najbliže područje koje ima jasno odvojene dan i noć unutar 24 sata. Gdje sumrak ne nestaje prije zore: jacija, sabah i početak posta slijede posljednji period u kojem su dva sumraka bila jasno odvojena. Gdje su dan i noć jasno odvojeni: namaz u svojim vremenima."
+        },
+        "saudi61": {
+          "title": "Vijeće velikih učenjaka, Saudijska Arabija — odluka 61 (1398. h.), ponovljena u fetvi Stalne komisije 2769",
+          "body": "Gdje se dan i noć razlikuju po zori i zalasku sunca, pet namaza klanja se u svojim vremenima, ma koliko dan bio dug. Gdje sunce ne zalazi ljeti ili ne izlazi zimi, pet namaza klanja se u svaka 24 sata, a njihova vremena određuju se prema najbližoj zemlji u kojoj se vremena pet namaza mogu razlikovati. Za post važi isto pravilo."
+        },
+        "ecfr": {
+          "title": "Evropsko vijeće za fetve i istraživanja — odluka 2/12 (Dablin, 1424. h.) i odluka 3/3 (Keln, 1420. h. / 1999.)",
+          "body": "Potvrđuje odluku 6 Fikhskog vijeća i savjetuje da se ona slijedi, pri čemu ne vidi štetu u drugim procjenama koje su izdala priznata tijela za fetve, jer je to pitanje idžtihada. Zasebno dozvoljava spajanje akšama i jacije ljeti kada je jacija veoma kasno ili njen znak izostane, samo kada postoji potreba."
+        }
+      },
+      "methods": {
+        "title": "Metode, s današnjim vremenima",
+        "intro": "Svaka metoda prikazuje vremena koja daje tamo gdje ste danas. Vremena označena sa ≈ su procjene. Odaberite onu koju slijedi vaša zajednica.",
+        "introNormal": "Svako vrijeme ovdje danas nastupa, pa sve metode prikazuju ista vremena. Razlikuju se u danu ponoćnog sunca ili polarne noći.",
+        "selected": "Odabrano",
+        "select": "Koristi ovu metodu",
+        "selectA11y": "Koristi: {{method}}",
+        "noTimeA11y": "{{name}}: ne nastupa",
+        "fasting": "Sehur i iftar slijede istu metodu: saudijsko Vijeće velikih učenjaka i Islamsko fikhsko vijeće primjenjuju procjenu i na post.",
+        "autoQaza": "U danu s vremenom koje nedostaje ili je procijenjeno, aplikacija nikad automatski ne označava namaz kao propušten."
+      },
+      "masjid": {
+        "title": "Slijedite svoju lokalnu džamiju",
+        "body": "Ako su džamija ili pouzdan učenjak u mjestu gdje živite odredili vaktiju, slijedite je. Ovaj vodič predstavlja dokaze, stavove i metodu koju ste odabrali; on nije fetva."
+      }
     }
   }
 }

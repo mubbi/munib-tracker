@@ -1321,7 +1321,8 @@
       "acceptanceHourBodyAsr": "Asar telah masuk — carilah waktu ijabah dengan doa, istigfar, dan selawat hingga Magrib.",
       "acceptanceHourBodyMid": "Masih ada waktu sebelum Magrib — isi menit-menit ini dengan doa yang tulus.",
       "whiteDaysTitle": "Puasa Ayyamul Bidh",
-      "whiteDaysBody": "Hari ini termasuk Ayyamul Bidh — berpuasa pada tanggal 13, 14, atau 15 adalah sunah yang dicintai."
+      "whiteDaysBody": "Hari ini termasuk Ayyamul Bidh — berpuasa pada tanggal 13, 14, atau 15 adalah sunah yang dicintai.",
+      "prayerTitleEstimated": "Waktu {{prayer}} (perkiraan)"
     },
     "items": {
       "prayer": {
@@ -7173,6 +7174,13 @@
           "shafii": "Lebih utama mengerjakannya di awal waktu (pendapat lain dalam mazhab ini lebih mengutamakan mengakhirkannya).",
           "maliki": "Lebih utama mengerjakannya di awal waktu, terutama untuk salat berjamaah.",
           "hanbali": "Lebih utama mengakhirkannya hingga sepertiga malam, jika tidak memberatkan orang lain."
+        },
+        "noTime": {
+          "title": "Ketika waktu Isya tidak pernah masuk",
+          "hanafi": "Dua pendapat, yang keduanya disebut Ibnu Abidin telah disahihkan. Pertama: Isya dan Witir tetap wajib dan waktunya diperkirakan — fatwa al-Burhan al-Kabir, yang dipilih oleh Ibnu al-Humam. Kedua: keduanya tidak wajib, karena sebabnya (waktu) tidak ada — fatwa al-Baqqali, yang kepadanya al-Halwani kembali. Radd al-Muhtar 1/362–366.",
+          "shafii": "Isya dikerjakan setelah berlalu waktu selama yang diperlukan senja untuk hilang di negeri terdekat (an-Nawawi, Raudhah ath-Thalibin 1/182). Syarah-syarah yang lebih kemudian menerapkannya menurut perbandingan dengan panjang malam (Mughni al-Muhtaj 1/302; Tuhfah al-Muhtaj 1/424).",
+          "maliki": "Kami tidak menemukan ketetapan hukum tersendiri dalam kitab-kitab yang menjadi pegangan mazhab ini. Al-Haththab menyamakan kasus ini dengan perkiraan dalam hadis Dajal dan menukil, melalui al-Qarafi, satu pendapat Syafi'i bahwa Isya tidak dikerjakan sampai senja hilang dan bahwa Subuh mengikuti fajar negeri-negeri tetangga. Mawahib al-Jalil 1/388.",
+          "hanbali": "Kami tidak menemukan nas yang tegas untuk kasus ini. Untuk hari-hari panjang Dajal, al-Buhuti mengatakan bahwa waktu-waktu salat diperkirakan menurut waktu yang ditempuhnya pada hari-hari biasa, dan bahwa malam yang panjang diperlakukan seperti siang yang panjang. Kasysyaf al-Qina' 1/256–257."
         }
       },
       "witr": {
@@ -7650,7 +7658,8 @@
       "wordByWord": "kata per kata, arti kata",
       "readingDisplay": "terjemahan, transliterasi, arti, latin, sembunyikan terjemahan",
       "masjidFinder": "masjid, mesjid, masjid utama, ikamah, jamaah, berjamaah, jumat, terdekat, arah, waktu jalan kaki, berangkat sekarang",
-      "tvFinanceTools": "zakat, sedekah, sadaqah, fidyah, mirats, warisan, keuangan, uang, kalkulator"
+      "tvFinanceTools": "zakat, sedekah, sadaqah, fidyah, mirats, warisan, keuangan, uang, kalkulator",
+      "polar": "kutub, matahari tengah malam, malam kutub, arktik, lintang tinggi, perkiraan, Norwegia, Swedia, Finlandia, Islandia"
     },
     "listenerModelsSub": "Model pendengar tilawah yang diunduh",
     "liveActivitySub": "Hitung mundur salat berikutnya di layar kunci",
@@ -7967,7 +7976,8 @@
       "ashuraAheadTitle": "Asyura dua hari lagi",
       "ashuraAheadBody": "Rencanakan puasa Asyura, bersama tanggal 9 (Tasua) atau tanggal 11.",
       "suhoorTitle": "Waktu sahur",
-      "suhoorBody": "Subuh 45 menit lagi."
+      "suhoorBody": "Subuh 45 menit lagi.",
+      "suhoorBodyEstimated": "Subuh (perkiraan) 45 menit lagi."
     },
     "calendar": {
       "recommended": "Puasa sunah",
@@ -10467,9 +10477,9 @@
             }
           },
           "remove": {
-            "family": "Ia langsung kehilangan akses ke keluarga ini. Ia tidak diberi tahu.",
+            "family": "Mereka akan langsung kehilangan akses ke keluarga ini dan menerima notifikasi bahwa mereka telah dikeluarkan.",
             "familyParent": "Ia langsung kehilangan akses ke keluarga ini dan salat anak-anak. Anak yang ia tambahkan berpindah ke orang tua lain, yang punya 30 hari untuk menegaskan ulang persetujuan.",
-            "partner": "Ia tidak akan lagi melihat lingkaran ini dan apa yang dibagikan di dalamnya. Ia tidak diberi tahu.",
+            "partner": "Mereka tidak akan lagi melihat lingkaran ini dan apa yang dibagikan di dalamnya, dan akan menerima notifikasi bahwa mereka telah dikeluarkan.",
             "khatm_group": "Ia langsung keluar dari grup. Bagian yang belum ia selesaikan kembali ke grup agar diambil orang lain."
           },
           "typeName": "Ketik namanya, {{name}}, untuk mengonfirmasi",
@@ -12244,6 +12254,107 @@
       "subtitle": "Tambahkan juga Witir yang belum ditandai saat Subuh tiba. \"Ikuti mazhab saya\" memakai pilihan qada Witir Anda atau mazhab Anda (aktif untuk Hanafi). Jika keduanya tidak ada, Anda akan ditanya.",
       "askTitle": "Apakah qada otomatis menyertakan Witir?",
       "askBody": "Witir belum ditandai sebelum Subuh. Mazhab Anda belum diatur, jadi tidak ditambahkan ke qada. Ketuk untuk memilih apakah qada otomatis menyertakan Witir."
+    }
+  },
+  "polar": {
+    "estimated": "Perkiraan",
+    "timeEstimated": "{{time}} (perkiraan)",
+    "listSeparator": ", ",
+    "kind": {
+      "normal": "Semua waktu terjadi",
+      "noTrueNight": "Tidak ada malam sejati",
+      "midnightSun": "Matahari tengah malam",
+      "polarNight": "Malam kutub"
+    },
+    "note": {
+      "noTrueNight": "Hari ini senja berlangsung sepanjang malam di sini, sehingga tanda Isya atau Subuh tidak muncul. Waktu-waktu itu mengikuti aturan lintang tinggi Anda.",
+      "midnightSun": "Hari ini matahari tidak terbenam di sini, sehingga sebagian waktu salat tidak terjadi. Waktu bertanda ≈ adalah perkiraan dari metode yang Anda pilih.",
+      "midnightSunUnavailable": "Hari ini matahari tidak terbenam di sini, sehingga sebagian waktu salat tidak terjadi dan ditampilkan sebagai —. Dewan-dewan yang dikutip dalam panduan berpendapat bahwa salat lima waktu tetap wajib ditunaikan.",
+      "polarNight": "Hari ini matahari tidak terbit di sini, atau hanya terbit sedikit sekali, sehingga sebagian waktu salat tidak terjadi. Waktu bertanda ≈ adalah perkiraan dari metode yang Anda pilih.",
+      "polarNightUnavailable": "Hari ini matahari tidak terbit di sini, atau hanya terbit sedikit sekali, sehingga sebagian waktu salat tidak terjadi dan ditampilkan sebagai —. Dewan-dewan yang dikutip dalam panduan berpendapat bahwa salat lima waktu tetap wajib ditunaikan.",
+      "link": "Cara waktu-waktu ini dihitung"
+    },
+    "setting": {
+      "title": "Wilayah kutub",
+      "subtitle": "Cara waktu salat diperkirakan pada hari-hari ketika matahari tidak terbenam atau tidak terbit.",
+      "guideTitle": "Waktu salat di lintang tinggi",
+      "guideSub": "Apa yang terjadi di tempat Anda, dalilnya, dan metode-metodenya"
+    },
+    "method": {
+      "latitude45": "Lintang 45°",
+      "nearestLatitude": "Lintang terdekat",
+      "nearestDay": "Hari terdekat",
+      "unavailable": "Tanpa perkiraan"
+    },
+    "methodDesc": {
+      "latitude45": "Waktu jam di lintang 45° pada garis bujur Anda sendiri. Dewan Fikih Islam Liga Muslim Dunia menyebut acuan ini untuk tempat di atas 66° (keputusan 6, 1406 H), dan Dewan Eropa untuk Fatwa dan Riset menegaskannya.",
+      "nearestLatitude": "Waktu-waktu di lintang terdekat pada garis bujur Anda yang semua waktunya terjadi hari ini — \"negeri terdekat\" dalam keputusan Dewan Ulama Senior Arab Saudi (keputusan 61, 1398 H) dan Dewan Fikih Islam (keputusan 3, 1402 H). Di dekat batas itu malam sangat pendek, sehingga Magrib, Isya, dan Subuh jatuh berdekatan.",
+      "nearestDay": "Waktu jam pada tanggal terdekat ketika semua waktu terjadi di tempat Anda sendiri. Ini mengikuti pemahaman hadis menurut hari-hari biasa di negeri yang sama; tidak ada keputusan dewan yang kami temukan yang menyebutnya untuk matahari yang tidak terbenam.",
+      "unavailable": "Waktu yang tidak terjadi ditampilkan sebagai —. Gunakan ini jika Anda mengikuti jadwal setempat."
+    },
+    "guide": {
+      "eyebrow": "Waktu salat",
+      "title": "Wilayah kutub",
+      "subtitle": "Ketika matahari tidak terbenam, tidak terbit, atau senja tidak pernah berakhir",
+      "today": {
+        "title": "Keadaan di tempat Anda hari ini",
+        "normal": "Setiap waktu salat terjadi di sini hari ini, masing-masing dengan tandanya sendiri di langit. Tidak ada yang diperkirakan.",
+        "noTrueNight": "Hari ini matahari terbit dan terbenam di sini, tetapi tidak pernah turun cukup jauh di bawah ufuk sehingga senja berakhir. Tanda Isya, tanda Subuh, atau keduanya tidak muncul. Terbit, Zuhur, Asar, dan Magrib terjadi seperti biasa; Isya dan Subuh ditentukan oleh aturan lintang tinggi Anda.",
+        "midnightSun": "Hari ini matahari tidak terbenam di sini, atau terbenam begitu singkat sehingga hampir tidak ada malam. Tidak ada Magrib yang memulai malam dan tidak ada fajar yang mengakhirinya, sehingga beberapa waktu salat tidak terjadi sama sekali.",
+        "polarNight": "Hari ini matahari tidak terbit di sini, atau terbit begitu singkat dan begitu rendah sehingga bayangan yang dipakai untuk Asar tidak dapat dibaca. Beberapa waktu salat tidak terjadi sama sekali.",
+        "missing": "Tidak memiliki waktunya sendiri hari ini: {{list}}.",
+        "usingMethod": "Aplikasi menampilkan perkiraan dari metode yang Anda pilih ({{method}}), ditandai ≈ atau \"Perkiraan\".",
+        "usingNone": "Anda memilih tanpa perkiraan, sehingga waktu-waktu ini ditampilkan sebagai —.",
+        "upcoming": "Ini akan berubah dalam 30 hari ke depan seiring pergantian musim.",
+        "noLocation": "Atur lokasi Anda untuk melihat apa yang berlaku di tempat Anda.",
+        "highLatitudeRule": "Aturan lintang tinggi"
+      },
+      "hadith": {
+        "title": "Hadis yang menjadi dasar perkiraan",
+        "intro": "Para ulama mengambil perintah untuk memperkirakan waktu salat dari hadis tentang hari-hari panjang Dajal ini. Hadis itu berbicara tentang hari-hari tersebut, bukan tentang garis lintang; penerapannya pada wilayah kutub adalah qiyas yang dilakukan oleh para ulama dan dewan di bawah ini.",
+        "reference": "Sahih Muslim {{number}}, Kitab Fitnah",
+        "open": "Baca hadis lengkapnya",
+        "unavailable": "Kutipan ini tidak dapat ditampilkan di sini. Buka hadis lengkapnya di pustaka."
+      },
+      "schools": {
+        "title": "Empat mazhab",
+        "intro": "Kitab-kitab klasik membahas negeri yang senjanya tidak hilang sebelum fajar, sehingga waktu Isya tidak pernah masuk. Tidak satu pun kutipan di bawah ini menetapkan hukum tentang matahari yang tetap di atas ufuk selama berminggu-minggu; dewan-dewan di bagian selanjutnya membahas kasus itu."
+      },
+      "councils": {
+        "title": "Dewan-dewan kontemporer",
+        "intro": "Lembaga-lembaga ini membahas persoalan modern tersebut secara langsung. Setiap ringkasan hanya menyatakan apa yang dikatakan keputusannya.",
+        "mwl1406": {
+          "title": "Dewan Fikih Islam, Liga Muslim Dunia — keputusan 6, sidang ke-9 (1406 H)",
+          "body": "Antara 45° dan 48°: salat pada waktunya masing-masing. Antara 48° dan 66°, pada hari-hari ketika suatu tanda tidak ada: Isya dan Subuh menurut perbandingan dengan malam di tempat terdekat yang kedua tandanya muncul, yang untuk itu Dewan mengusulkan lintang 45°. Di atas 66°: semua waktu menurut waktu jam di lintang 45°, dengan qiyas pada perkiraan dalam hadis Dajal."
+        },
+        "mwl1402": {
+          "title": "Dewan Fikih Islam, Liga Muslim Dunia — keputusan 3, sidang ke-5 (1402 H / 1982)",
+          "body": "Di tempat siang atau malam berlangsung 24 jam atau lebih: waktu salat dan puasa mengikuti wilayah terdekat yang memiliki siang dan malam yang terbedakan dalam 24 jam. Di tempat senja tidak hilang sebelum fajar: Isya, Subuh, dan awal puasa mengikuti masa terakhir ketika kedua senja masih terbedakan. Di tempat siang dan malam terbedakan: salat pada waktunya masing-masing."
+        },
+        "saudi61": {
+          "title": "Dewan Ulama Senior, Arab Saudi — keputusan 61 (1398 H), ditegaskan kembali dalam fatwa Komite Tetap 2769",
+          "body": "Di tempat siang dan malam terbedakan oleh fajar dan terbenamnya matahari, salat lima waktu dikerjakan pada waktunya masing-masing, sepanjang apa pun siangnya. Di tempat matahari tidak terbenam pada musim panas atau tidak terbit pada musim dingin, salat lima waktu dikerjakan dalam setiap 24 jam, dengan waktunya ditetapkan menurut negeri terdekat yang waktu-waktu salat lima waktunya dapat dibedakan. Puasa mengikuti aturan yang sama."
+        },
+        "ecfr": {
+          "title": "Dewan Eropa untuk Fatwa dan Riset — keputusan 2/12 (Dublin, 1424 H) dan keputusan 3/3 (Köln, 1420 H / 1999)",
+          "body": "Menegaskan keputusan 6 Dewan Fikih dan menyarankan untuk mengikutinya, seraya memandang tidak mengapa memakai perkiraan lain yang dikeluarkan oleh lembaga fatwa yang diakui, karena perkara ini termasuk ranah ijtihad. Secara terpisah membolehkan menjamak Magrib dan Isya pada musim panas ketika Isya sangat larut atau tandanya tidak ada, hanya ketika ada kebutuhan."
+        }
+      },
+      "methods": {
+        "title": "Metode-metode, dengan waktu hari ini",
+        "intro": "Setiap metode menampilkan waktu yang dihasilkannya di tempat Anda hari ini. Waktu bertanda ≈ adalah perkiraan. Pilih metode yang diikuti komunitas Anda.",
+        "introNormal": "Setiap waktu terjadi di sini hari ini, sehingga semua metode menampilkan waktu yang sama. Metode-metode itu berbeda pada hari matahari tengah malam atau malam kutub.",
+        "selected": "Dipilih",
+        "select": "Gunakan metode ini",
+        "selectA11y": "Gunakan {{method}}",
+        "noTimeA11y": "{{name}}: tidak terjadi",
+        "fasting": "Sahur dan berbuka mengikuti metode yang sama: Dewan Ulama Senior Arab Saudi dan Dewan Fikih Islam menerapkan perkiraan itu juga pada puasa.",
+        "autoQaza": "Pada hari dengan waktu yang tidak ada atau yang diperkirakan, aplikasi tidak pernah menandai salat sebagai terlewat secara otomatis."
+      },
+      "masjid": {
+        "title": "Ikuti masjid setempat Anda",
+        "body": "Jika masjid atau ulama tepercaya di tempat tinggal Anda telah menetapkan jadwal, ikutilah. Panduan ini menyajikan dalil, pendapat-pendapat, dan metode yang Anda pilih; ini bukan fatwa."
+      }
     }
   }
 }

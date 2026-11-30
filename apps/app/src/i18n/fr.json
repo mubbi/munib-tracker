@@ -1321,7 +1321,8 @@
       "acceptanceHourBodyAsr": "Asr a commencé — recherchez l'heure exaucée par la dua, l'istighfar et les salawat jusqu'au Maghrib.",
       "acceptanceHourBodyMid": "Il reste du temps avant Maghrib — remplissez ces minutes d'une dua sincère.",
       "whiteDaysTitle": "Jeûne des Jours blancs",
-      "whiteDaysBody": "Aujourd'hui est un jour d'Ayyām al-Bīḍ. Formez l'intention de jeûner pour Allah."
+      "whiteDaysBody": "Aujourd'hui est un jour d'Ayyām al-Bīḍ. Formez l'intention de jeûner pour Allah.",
+      "prayerTitleEstimated": "Heure de {{prayer}} (estimée)"
     },
     "items": {
       "prayer": {
@@ -7178,6 +7179,13 @@
           "shafii": "Il est préférable de la prier tôt (une autre position de l'école préfère la retarder).",
           "maliki": "Il est préférable de la prier tôt, surtout pour les assemblées.",
           "hanbali": "Il est préférable de la retarder jusqu'au tiers de la nuit, si cela n'est pas pénible pour les autres."
+        },
+        "noTime": {
+          "title": "Quand le temps de l'Isha n'entre jamais",
+          "hanafi": "Deux positions, qu'Ibn 'Abidin dit toutes deux authentifiées. La première : l'Isha et le Witr restent dus et un horaire leur est estimé — la fatwa d'al-Burhan al-Kabir, préférée par Ibn al-Humam. La seconde : ils ne sont pas dus, car leur cause (le temps) est absente — la fatwa d'al-Baqqali, à laquelle al-Halwani est revenu. Radd al-Muhtar 1/362–366.",
+          "shafii": "L'Isha est accompli une fois écoulé autant de temps que le crépuscule en met à disparaître dans la terre la plus proche (an-Nawawi, Rawdat at-Talibin 1/182). Des commentaires ultérieurs appliquent cela en proportion de la longueur de la nuit (Mughni al-Muhtaj 1/302 ; Tuhfat al-Muhtaj 1/424).",
+          "maliki": "Nous n'avons trouvé aucun avis distinct dans les ouvrages de référence de l'école. Al-Hattab assimile le cas à l'estimation du hadith du Dajjal et cite, par l'intermédiaire d'al-Qarafi, un avis chaféite selon lequel l'Isha n'est pas accompli tant que le crépuscule n'a pas disparu et le Fajr suit l'aube des terres voisines. Mawahib al-Jalil 1/388.",
+          "hanbali": "Nous n'avons trouvé aucun texte explicite pour ce cas. Pour les longs jours du Dajjal, al-Buhuti dit que les horaires de Salah sont estimés d'après le temps qu'ils prenaient les jours ordinaires, et qu'une longue nuit est traitée comme un long jour. Kashshaf al-Qina' 1/256–257."
         }
       },
       "witr": {
@@ -7655,7 +7663,8 @@
       "wordByWord": "mot à mot, mot par mot, gloses",
       "readingDisplay": "traduction, translittération, sens, phonétique, masquer la traduction",
       "masjidFinder": "masjid, mosquée, masjid habituel, iqamah, jamaat, assemblée, prière en groupe, jumuah, à proximité, itinéraire, temps de marche, partir maintenant",
-      "tvFinanceTools": "zakat, zakât, sadaqah, fidyah, mirath, héritage, finance, argent, calculatrice"
+      "tvFinanceTools": "zakat, zakât, sadaqah, fidyah, mirath, héritage, finance, argent, calculatrice",
+      "polar": "polaire, soleil de minuit, nuit polaire, arctique, haute latitude, estimation, Norvège, Suède, Finlande, Islande"
     },
     "listenerModelsSub": "Modèles d'écoute de récitation téléchargés",
     "liveActivitySub": "Compte à rebours jusqu'à la prochaine Salah sur l'écran verrouillé",
@@ -7972,7 +7981,8 @@
       "ashuraAheadTitle": "Achoura est dans deux jours",
       "ashuraAheadBody": "Prévoyez de jeûner Achoura, avec le 9 (Tasou'a) ou le 11.",
       "suhoorTitle": "C'est l'heure du suhoor",
-      "suhoorBody": "Le Fajr est dans 45 minutes."
+      "suhoorBody": "Le Fajr est dans 45 minutes.",
+      "suhoorBodyEstimated": "Le Fajr (estimé) est dans 45 minutes."
     },
     "calendar": {
       "recommended": "Jeûne recommandé",
@@ -10483,9 +10493,9 @@
             }
           },
           "remove": {
-            "family": "Cette personne perd immédiatement l'accès à cette famille. Elle n'est pas prévenue.",
+            "family": "Cette personne perdra immédiatement l'accès à cette famille et recevra une notification l'informant qu'elle a été retirée.",
             "familyParent": "Cette personne perd immédiatement l'accès à cette famille et à la Salah des enfants. Les enfants qu'elle a ajoutés passent à un autre parent, qui a 30 jours pour reconfirmer son consentement.",
-            "partner": "Cette personne ne verra plus ce cercle ni ce qui y est partagé. Elle n'est pas prévenue.",
+            "partner": "Cette personne ne verra plus ce cercle ni ce qui y est partagé, et recevra une notification l'informant qu'elle a été retirée.",
             "khatm_group": "Cette personne quitte immédiatement le groupe. Les parties qu'elle n'a pas terminées reviennent au groupe pour que d'autres les prennent."
           },
           "typeName": "Saisissez son nom, {{name}}, pour confirmer",
@@ -12260,6 +12270,107 @@
       "subtitle": "Ajouter aussi un Witr non coché au début du Fajr. « Suivre mon madhhab » utilise votre choix pour le qaza du Witr ou votre madhhab (activé pour les hanafites). Sans l'un ni l'autre, la question vous sera posée.",
       "askTitle": "Le qaza automatique doit-il inclure le Witr ?",
       "askBody": "Le Witr n'a pas été coché avant le Fajr. Votre madhhab n'est pas défini, il n'a donc pas été ajouté aux qaza. Touchez pour choisir si le qaza automatique inclut le Witr."
+    }
+  },
+  "polar": {
+    "estimated": "Estimé",
+    "timeEstimated": "{{time}} (estimé)",
+    "listSeparator": ", ",
+    "kind": {
+      "normal": "Tous les horaires se produisent",
+      "noTrueNight": "Pas de vraie nuit",
+      "midnightSun": "Soleil de minuit",
+      "polarNight": "Nuit polaire"
+    },
+    "note": {
+      "noTrueNight": "Le crépuscule dure toute la nuit ici aujourd'hui, si bien que le signe de l'Isha ou du Fajr n'apparaît pas. Ces horaires suivent votre règle des hautes latitudes.",
+      "midnightSun": "Le soleil ne se couche pas ici aujourd'hui, si bien que certains horaires de Salah ne se produisent pas. Les horaires marqués ≈ sont des estimations issues de la méthode que vous avez choisie.",
+      "midnightSunUnavailable": "Le soleil ne se couche pas ici aujourd'hui, si bien que certains horaires de Salah ne se produisent pas et s'affichent sous la forme —. Les conseils cités dans le guide considèrent que les cinq Salah quotidiennes restent dues.",
+      "polarNight": "Le soleil ne se lève pas ici aujourd'hui, ou à peine, si bien que certains horaires de Salah ne se produisent pas. Les horaires marqués ≈ sont des estimations issues de la méthode que vous avez choisie.",
+      "polarNightUnavailable": "Le soleil ne se lève pas ici aujourd'hui, ou à peine, si bien que certains horaires de Salah ne se produisent pas et s'affichent sous la forme —. Les conseils cités dans le guide considèrent que les cinq Salah quotidiennes restent dues.",
+      "link": "Comment ces horaires sont calculés"
+    },
+    "setting": {
+      "title": "Régions polaires",
+      "subtitle": "Comment les horaires de Salah sont estimés les jours où le soleil ne se couche pas ou ne se lève pas.",
+      "guideTitle": "Horaires de Salah aux hautes latitudes",
+      "guideSub": "Ce qui se passe là où vous êtes, les preuves et les méthodes"
+    },
+    "method": {
+      "latitude45": "45° de latitude",
+      "nearestLatitude": "Latitude la plus proche",
+      "nearestDay": "Jour le plus proche",
+      "unavailable": "Aucune estimation"
+    },
+    "methodDesc": {
+      "latitude45": "Les heures d'horloge de la latitude 45° sur votre propre méridien. Le Conseil islamique du Fiqh de la Ligue islamique mondiale désigne cette référence pour les lieux situés au-dessus de 66° (décision 6, 1406 H), et le Conseil européen de la fatwa et de la recherche la confirme.",
+      "nearestLatitude": "Les horaires de la latitude la plus proche sur votre méridien où tous les horaires se produisent aujourd'hui — « la terre la plus proche » dans les décisions du Conseil des grands savants d'Arabie saoudite (décision 61, 1398 H) et du Conseil islamique du Fiqh (décision 3, 1402 H). Près de cette limite, la nuit est très courte, si bien que Maghrib, Isha et Fajr sont très rapprochés.",
+      "nearestDay": "Les heures d'horloge de la date la plus proche à laquelle tous les horaires se sont produits chez vous. Elle suit la lecture du hadith selon les jours ordinaires de la même terre ; aucune décision de conseil que nous ayons trouvée ne la désigne pour un soleil qui ne se couche pas.",
+      "unavailable": "Un horaire qui ne se produit pas s'affiche sous la forme —. Utilisez cette option si vous suivez plutôt un calendrier local."
+    },
+    "guide": {
+      "eyebrow": "Horaires de Salah",
+      "title": "Régions polaires",
+      "subtitle": "Quand le soleil ne se couche pas, ne se lève pas, ou que le crépuscule ne finit jamais",
+      "today": {
+        "title": "Là où vous êtes aujourd'hui",
+        "normal": "Chaque horaire de Salah se produit ici aujourd'hui, chacun avec son propre signe dans le ciel. Rien n'est estimé.",
+        "noTrueNight": "Le soleil se lève et se couche ici aujourd'hui, mais il ne descend jamais assez sous l'horizon pour que le crépuscule prenne fin. Le signe de l'Isha, du Fajr, ou des deux n'apparaît pas. Le lever du soleil, Dhuhr, Asr et Maghrib se produisent comme d'habitude ; Isha et Fajr sont placés selon votre règle des hautes latitudes.",
+        "midnightSun": "Le soleil ne se couche pas ici aujourd'hui, ou se couche si brièvement qu'il n'y a pour ainsi dire pas de nuit. Il n'y a pas de Maghrib pour commencer la nuit ni d'aube pour la terminer, si bien que plusieurs horaires de Salah ne se produisent pas du tout.",
+        "polarNight": "Le soleil ne se lève pas ici aujourd'hui, ou se lève si brièvement et si bas que l'ombre utilisée pour l'Asr ne peut pas être lue. Plusieurs horaires de Salah ne se produisent pas du tout.",
+        "missing": "Sans horaire propre aujourd'hui : {{list}}.",
+        "usingMethod": "L'application affiche des estimations issues de la méthode que vous avez choisie ({{method}}), marquées ≈ ou « Estimé ».",
+        "usingNone": "Vous avez choisi de n'avoir aucune estimation, ces horaires s'affichent donc sous la forme —.",
+        "upcoming": "Cela changera dans les 30 prochains jours, avec le tournant de la saison.",
+        "noLocation": "Définissez votre lieu pour voir ce qui s'applique là où vous êtes.",
+        "highLatitudeRule": "Règle des hautes latitudes"
+      },
+      "hadith": {
+        "title": "Le hadith sur lequel repose l'estimation",
+        "intro": "Les savants tirent l'instruction d'estimer les horaires de Salah de ce hadith sur les longs jours du Dajjal. Il parle de ces jours-là, non des latitudes ; son application aux régions polaires est une analogie faite par les savants et les conseils ci-dessous.",
+        "reference": "Sahih Muslim {{number}}, Livre des troubles",
+        "open": "Lire le hadith complet",
+        "unavailable": "Le passage n'a pas pu être affiché ici. Ouvrez le hadith complet dans la bibliothèque."
+      },
+      "schools": {
+        "title": "Les quatre écoles",
+        "intro": "Les ouvrages classiques traitent d'une terre où le crépuscule ne disparaît pas avant l'aube, si bien que le temps de l'Isha n'entre jamais. Aucun des passages ci-dessous ne statue sur un soleil qui reste levé pendant des semaines ; les conseils présentés plus bas traitent de ce cas."
+      },
+      "councils": {
+        "title": "Conseils contemporains",
+        "intro": "Ces instances traitent directement la question moderne. Chaque résumé n'énonce que ce que dit la décision.",
+        "mwl1406": {
+          "title": "Conseil islamique du Fiqh, Ligue islamique mondiale — décision 6, 9e session (1406 H)",
+          "body": "Entre 45° et 48° : la Salah à ses propres horaires. Entre 48° et 66°, les jours où un signe est absent : Isha et Fajr en proportion de la nuit du lieu le plus proche où les deux signes apparaissent, pour lequel le Conseil propose la latitude 45°. Au-dessus de 66° : tous les horaires selon les heures d'horloge de la latitude 45°, par analogie avec l'estimation du hadith du Dajjal."
+        },
+        "mwl1402": {
+          "title": "Conseil islamique du Fiqh, Ligue islamique mondiale — décision 3, 5e session (1402 H / 1982)",
+          "body": "Là où le jour ou la nuit dure 24 heures ou plus : les horaires de la Salah et du jeûne suivent la région la plus proche qui a un jour et une nuit distincts en 24 heures. Là où le crépuscule ne disparaît pas avant l'aube : Isha, Fajr et le début du jeûne suivent la dernière période où les deux crépuscules étaient distincts. Là où le jour et la nuit sont distincts : la Salah à ses propres horaires."
+        },
+        "saudi61": {
+          "title": "Conseil des grands savants, Arabie saoudite — décision 61 (1398 H), reprise dans la fatwa 2769 du Comité permanent",
+          "body": "Là où le jour et la nuit se distinguent par l'aube et le coucher du soleil, les cinq Salah sont accomplies à leurs propres horaires, quelle que soit la longueur du jour. Là où le soleil ne se couche pas en été ou ne se lève pas en hiver, les cinq Salah sont accomplies toutes les 24 heures, leurs horaires étant fixés d'après la terre la plus proche où les horaires des cinq Salah peuvent être distingués. Le jeûne suit la même règle."
+        },
+        "ecfr": {
+          "title": "Conseil européen de la fatwa et de la recherche — décision 2/12 (Dublin, 1424 H) et décision 3/3 (Cologne, 1420 H / 1999)",
+          "body": "Confirme la décision 6 du Conseil du Fiqh et conseille de la suivre, tout en ne voyant aucun mal dans d'autres estimations émises par des instances de fatwa reconnues, la question relevant de l'ijtihad. Autorise par ailleurs de regrouper Maghrib et Isha en été lorsque l'Isha est très tardif ou que son signe est absent, uniquement en cas de besoin."
+        }
+      },
+      "methods": {
+        "title": "Les méthodes, avec les horaires d'aujourd'hui",
+        "intro": "Chaque méthode affiche les horaires qu'elle donne là où vous êtes aujourd'hui. Les horaires marqués ≈ sont des estimations. Choisissez celle que suit votre communauté.",
+        "introNormal": "Chaque horaire se produit ici aujourd'hui, toutes les méthodes affichent donc les mêmes horaires. Elles diffèrent un jour de soleil de minuit ou de nuit polaire.",
+        "selected": "Sélectionnée",
+        "select": "Utiliser cette méthode",
+        "selectA11y": "Utiliser {{method}}",
+        "noTimeA11y": "{{name}} : ne se produit pas",
+        "fasting": "Le suhoor et l'iftar suivent la même méthode : le Conseil des grands savants d'Arabie saoudite et le Conseil islamique du Fiqh appliquent également l'estimation au jeûne.",
+        "autoQaza": "Un jour comportant un horaire manquant ou estimé, l'application ne marque jamais automatiquement une Salah comme manquée."
+      },
+      "masjid": {
+        "title": "Suivez votre masjid local",
+        "body": "Si un masjid ou un savant de confiance là où vous vivez a établi un calendrier, suivez-le. Ce guide présente les preuves, les positions et la méthode que vous avez choisie ; ce n'est pas une fatwa."
+      }
     }
   }
 }

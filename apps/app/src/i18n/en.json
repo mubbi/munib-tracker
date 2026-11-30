@@ -1371,7 +1371,8 @@
       "whiteDaysBody": "Today is one of Ayyām al-Bīḍ — fasting the 13th, 14th or 15th is a beloved Sunnah.",
       "acceptanceHourTitle": "The hour of acceptance",
       "acceptanceHourBodyAsr": "Asr has begun — seek the accepted hour with dua, istighfar, and salawat until Maghrib.",
-      "acceptanceHourBodyMid": "Still time before Maghrib — fill these minutes with sincere dua."
+      "acceptanceHourBodyMid": "Still time before Maghrib — fill these minutes with sincere dua.",
+      "prayerTitleEstimated": "{{prayer}} time (estimated)"
     },
     "items": {
       "prayer": {
@@ -7225,6 +7226,13 @@
           "shafii": "Praying it early is preferred (another view in the school prefers delaying it).",
           "maliki": "Praying it early is preferred, especially for congregations.",
           "hanbali": "Delaying it to a third of the night is preferred, if that is not hard on others."
+        },
+        "noTime": {
+          "title": "When the time of Isha never enters",
+          "hanafi": "Two positions, which Ibn 'Abidin calls both authenticated. One: Isha and Witr remain due and a time is estimated for them — the fatwa of al-Burhan al-Kabir, preferred by Ibn al-Humam. The other: they are not due, because their cause (the time) is absent — the fatwa of al-Baqqali, to which al-Halwani returned. Radd al-Muhtar 1/362–366.",
+          "shafii": "Isha is prayed once as much time has passed as twilight takes to disappear in the nearest land (al-Nawawi, Rawdat al-Talibin 1/182). Later commentaries apply this in proportion to the length of the night (Mughni al-Muhtaj 1/302; Tuhfat al-Muhtaj 1/424).",
+          "maliki": "We found no separate ruling in the school's relied-upon books. Al-Hattab likens the case to the estimate in the hadith of the Dajjal and quotes, through al-Qarafi, a Shafi'i view that Isha is not prayed until twilight disappears and that Fajr follows the dawn of the neighboring lands. Mawahib al-Jalil 1/388.",
+          "hanbali": "We found no explicit text for this case. For the long days of the Dajjal, al-Buhuti says the Salah times are estimated by the time they took on ordinary days, and that a long night is treated like a long day. Kashshaf al-Qina' 1/256–257."
         }
       },
       "witr": {
@@ -7702,7 +7710,8 @@
       "wordByWord": "word by word, glosses",
       "readingDisplay": "translation, transliteration, meaning, roman, hide translation",
       "masjidFinder": "masjid, mosque, home masjid, iqamah, jamaat, congregation, jumuah, nearby, directions, walk time, leave now",
-      "tvFinanceTools": "zakat, sadaqah, fidyah, mirath, inheritance, finance, money, calculator"
+      "tvFinanceTools": "zakat, sadaqah, fidyah, mirath, inheritance, finance, money, calculator",
+      "polar": "polar, midnight sun, polar night, arctic, high latitude, estimate, Norway, Sweden, Finland, Iceland"
     },
     "listenerModelsSub": "Downloaded recitation listener models",
     "liveActivitySub": "Next-Salah countdown on the lock screen",
@@ -8019,7 +8028,8 @@
       "ashuraAheadTitle": "Ashura is in two days",
       "ashuraAheadBody": "Plan to fast Ashura, together with the 9th (Tasu'a) or the 11th.",
       "suhoorTitle": "Suhoor time",
-      "suhoorBody": "Fajr is in 45 minutes."
+      "suhoorBody": "Fajr is in 45 minutes.",
+      "suhoorBodyEstimated": "Fajr (estimated) is in 45 minutes."
     },
     "calendar": {
       "recommended": "Recommended fast",
@@ -10520,9 +10530,9 @@
             }
           },
           "remove": {
-            "family": "They'll lose access to this family right away. They aren't notified.",
+            "family": "They'll lose access to this family right away and get a notification that they were removed.",
             "familyParent": "They'll lose access to this family and the children's Salah right away. Any children they added pass to another parent, who has 30 days to re-confirm consent.",
-            "partner": "They'll stop seeing this circle and what's shared in it. They aren't notified.",
+            "partner": "They'll stop seeing this circle and what's shared in it, and get a notification that they were removed.",
             "khatm_group": "They'll leave the group right away. Parts they hadn't finished go back to the group for others to pick."
           },
           "typeName": "Type their name, {{name}}, to confirm",
@@ -12297,6 +12307,107 @@
       "subtitle": "Also add an unmarked Witr when Fajr begins. \"Follow my madhhab\" uses your Witr Qaza choice or your madhhab (on for Hanafi). With neither, you'll be asked.",
       "askTitle": "Should auto-Qaza include Witr?",
       "askBody": "Witr wasn't marked before Fajr. Your madhhab isn't set, so it wasn't added to Qaza. Tap to choose whether auto-Qaza includes Witr."
+    }
+  },
+  "polar": {
+    "estimated": "Estimated",
+    "timeEstimated": "{{time}} (estimated)",
+    "listSeparator": ", ",
+    "kind": {
+      "normal": "All times occur",
+      "noTrueNight": "No true night",
+      "midnightSun": "Midnight sun",
+      "polarNight": "Polar night"
+    },
+    "note": {
+      "noTrueNight": "Twilight lasts all night here today, so the sign of Isha or Fajr does not appear. Those times follow your high-latitude rule.",
+      "midnightSun": "The sun does not set here today, so some Salah times do not occur. Times marked ≈ are estimates from the method you chose.",
+      "midnightSunUnavailable": "The sun does not set here today, so some Salah times do not occur and show as —. The councils cited in the guide hold that the five daily Salah remain due.",
+      "polarNight": "The sun does not rise here today, or only just, so some Salah times do not occur. Times marked ≈ are estimates from the method you chose.",
+      "polarNightUnavailable": "The sun does not rise here today, or only just, so some Salah times do not occur and show as —. The councils cited in the guide hold that the five daily Salah remain due.",
+      "link": "How these times are worked out"
+    },
+    "setting": {
+      "title": "Polar regions",
+      "subtitle": "How Salah times are estimated on days when the sun does not set or does not rise.",
+      "guideTitle": "Salah times at high latitudes",
+      "guideSub": "What is happening where you are, the evidence, and the methods"
+    },
+    "method": {
+      "latitude45": "Latitude 45°",
+      "nearestLatitude": "Nearest latitude",
+      "nearestDay": "Nearest day",
+      "unavailable": "No estimate"
+    },
+    "methodDesc": {
+      "latitude45": "The clock times of latitude 45° on your own meridian. The Islamic Fiqh Council of the Muslim World League names this reference for places above 66° (decision 6, 1406 AH), and the European Council for Fatwa and Research confirms it.",
+      "nearestLatitude": "The times of the nearest latitude on your meridian where all the times occur today — \"the nearest land\" in the decisions of the Saudi Council of Senior Scholars (decision 61, 1398 AH) and the Islamic Fiqh Council (decision 3, 1402 AH). Close to that limit the night is very short, so Maghrib, Isha and Fajr fall close together.",
+      "nearestDay": "The clock times of the nearest date on which all the times occurred at your own place. It follows the reading of the hadith by the ordinary days of the same land; no council decision we found names it for a sun that does not set.",
+      "unavailable": "A time that does not occur shows as —. Use this if you follow a local timetable instead."
+    },
+    "guide": {
+      "eyebrow": "Salah times",
+      "title": "Polar regions",
+      "subtitle": "When the sun does not set, does not rise, or twilight never ends",
+      "today": {
+        "title": "Where you are today",
+        "normal": "Every Salah time occurs here today, each with its own sign in the sky. Nothing is estimated.",
+        "noTrueNight": "The sun rises and sets here today, but it never goes far enough below the horizon for twilight to end. The sign of Isha, of Fajr, or of both does not appear. Sunrise, Dhuhr, Asr and Maghrib occur as usual; Isha and Fajr are placed by your high-latitude rule.",
+        "midnightSun": "The sun does not set here today, or sets so briefly that there is no night to speak of. There is no Maghrib to begin the night and no dawn to end it, so several Salah times do not occur at all.",
+        "polarNight": "The sun does not rise here today, or rises so briefly and so low that the shadow used for Asr cannot be read. Several Salah times do not occur at all.",
+        "missing": "Without a time of its own today: {{list}}.",
+        "usingMethod": "The app shows estimates from the method you chose ({{method}}), marked ≈ or \"Estimated\".",
+        "usingNone": "You chose no estimate, so these times show as —.",
+        "upcoming": "This will change within the next 30 days as the season turns.",
+        "noLocation": "Set your location to see what applies where you are.",
+        "highLatitudeRule": "High-latitude rule"
+      },
+      "hadith": {
+        "title": "The hadith the estimate rests on",
+        "intro": "Scholars take the instruction to estimate the Salah times from this hadith about the long days of the Dajjal. It speaks of those days, not of latitudes; applying it to polar regions is an analogy made by the scholars and councils below.",
+        "reference": "Sahih Muslim {{number}}, the Book of Tribulations",
+        "open": "Read the full hadith",
+        "unavailable": "The passage could not be shown here. Open the full hadith in the library."
+      },
+      "schools": {
+        "title": "The four schools",
+        "intro": "The classical books discuss a land where twilight does not disappear before dawn, so the time of Isha never enters. None of the passages below rules on a sun that stays up for weeks; the councils further down address that case."
+      },
+      "councils": {
+        "title": "Contemporary councils",
+        "intro": "These bodies address the modern question directly. Each summary states only what the decision says.",
+        "mwl1406": {
+          "title": "Islamic Fiqh Council, Muslim World League — decision 6, 9th session (1406 AH)",
+          "body": "Between 45° and 48°: Salah at its own times. Between 48° and 66°, on days when a sign is absent: Isha and Fajr by proportion to the night of the nearest place where both signs appear, for which the Council proposes latitude 45°. Above 66°: all times by the clock times of latitude 45°, by analogy with the estimate in the hadith of the Dajjal."
+        },
+        "mwl1402": {
+          "title": "Islamic Fiqh Council, Muslim World League — decision 3, 5th session (1402 AH / 1982)",
+          "body": "Where day or night lasts 24 hours or more: the times of Salah and fasting follow the nearest region that has a distinct day and night within 24 hours. Where twilight does not disappear before dawn: Isha, Fajr and the start of the fast follow the last period in which the two twilights were distinct. Where day and night are distinct: Salah at its own times."
+        },
+        "saudi61": {
+          "title": "Council of Senior Scholars, Saudi Arabia — decision 61 (1398 AH), restated in Permanent Committee fatwa 2769",
+          "body": "Where day and night are distinct by dawn and sunset, the five Salah are prayed at their own times, however long the day. Where the sun does not set in summer or does not rise in winter, the five Salah are prayed in every 24 hours, their times set by the nearest land in which the times of the five Salah can be told apart. Fasting follows the same rule."
+        },
+        "ecfr": {
+          "title": "European Council for Fatwa and Research — decision 2/12 (Dublin, 1424 AH) and decision 3/3 (Cologne, 1420 AH / 1999)",
+          "body": "Confirms the Fiqh Council's decision 6 and advises following it, while seeing no harm in other estimates issued by recognized fatwa bodies, since the matter is one of ijtihad. Separately allows combining Maghrib and Isha in summer when Isha is very late or its sign is absent, only when there is a need."
+        }
+      },
+      "methods": {
+        "title": "The methods, with today's times",
+        "intro": "Each method shows the times it gives where you are today. Times marked ≈ are estimates. Choose the one your community follows.",
+        "introNormal": "Every time occurs here today, so all methods show the same times. They differ on a midnight-sun or polar-night day.",
+        "selected": "Selected",
+        "select": "Use this method",
+        "selectA11y": "Use {{method}}",
+        "noTimeA11y": "{{name}}: does not occur",
+        "fasting": "Suhoor and iftar follow the same method: the Saudi Council of Senior Scholars and the Islamic Fiqh Council apply the estimate to fasting as well.",
+        "autoQaza": "On a day with a missing or an estimated time, the app never marks a Salah as missed automatically."
+      },
+      "masjid": {
+        "title": "Follow your local masjid",
+        "body": "If a masjid or a trusted scholar where you live has set a timetable, follow it. This guide presents the evidence, the positions and the method you chose; it is not a fatwa."
+      }
     }
   }
 }

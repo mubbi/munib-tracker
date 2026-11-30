@@ -1321,7 +1321,8 @@
       "acceptanceHourBodyAsr": "Casar waa bilaabatay — raadi saacadda la aqbali karo iyadoo leh ducada, istighfar iyo salawaat ilaa Maqrib.",
       "acceptanceHourBodyMid": "Weli waxaa jira waqti ka hor Maqrib — buuxi daqiiqadahan ducada daacad ah.",
       "whiteDaysTitle": "Soonka Maalmaha Cad",
-      "whiteDaysBody": "Xusuusin subaxeed 13aad, 14aad iyo 15aad bil kasta oo Hijri ah"
+      "whiteDaysBody": "Xusuusin subaxeed 13aad, 14aad iyo 15aad bil kasta oo Hijri ah",
+      "prayerTitleEstimated": "Waqtiga {{prayer}} (qiyaas)"
     },
     "items": {
       "prayer": {
@@ -7173,6 +7174,13 @@
           "shafii": "In goor hore la tukado ayaa la door bidaa (aragti kale oo madhabka ka mid ah waxay door bidaa dib u dhigiddeeda).",
           "maliki": "In goor hore la tukado ayaa la door bidaa, gaar ahaan jamaacooyinka.",
           "hanbali": "Dib u dhigiddeeda ilaa saddex-meelood meel habeenka ayaa la door bidaa, haddii aysan ku adkayn dadka kale."
+        },
+        "noTime": {
+          "title": "Marka uusan waqtiga Cishuhu weligii gelin",
+          "hanafi": "Laba aragtiyood, oo Ibnu Caabidiin sheegay in labadaba la saxiixiyay. Mid: Cishe iyo Witir way sii waajib yihiin waqtina waa loo qiyaasaa — fatwada al-Burhaan al-Kabiir, oo uu door biday Ibnu al-Humaam. Tan kale: waajib ma aha, sababtoo ah sababtoodii (waqtiga) ayaa maqan — fatwada al-Baqqaali, oo uu al-Xalwaani ku noqday. Raddu al-Muxtaar 1/362–366.",
+          "shafii": "Cishaha waxaa la tukadaa marka uu dhaafo waqti le'eg inta uu shafaqu ku libdho dhulka ugu dhow (an-Nawawi, Rawdatu ad-Daalibiin 1/182). Sharaxyadii dambe waxay tan u dabbaqaan si saami ahaan ah dhererka habeenka (Muqni al-Muxtaaj 1/302; Tuxfatu al-Muxtaaj 1/424).",
+          "maliki": "Ma aanan helin xukun gaar ah kutubta madhabku ku tiirsan yahay. Al-Xaddaab wuxuu xaaladdan u ekaysiinayaa qiyaasta ku jirta xadiiska Dajjaalka, wuxuuna, isagoo ka soo xiganaya al-Qaraafi, soo guuriyay aragti Shaafici ah oo ah in Cishaha aan la tukan ilaa shafaqu ka libdho, iyo in Subaxu raaco waaberiga dhulalka deriska ah. Mawaahibu al-Jaliil 1/388.",
+          "hanbali": "Ma aanan helin qoraal cad oo ku saabsan xaaladdan. Maalmaha dhaadheer ee Dajjaalka, al-Buhuuti wuxuu leeyahay waqtiyada Salaadda waxaa lagu qiyaasaa waqtigii ay qaadan jireen maalmaha caadiga ah, iyo in habeen dheer loola dhaqmo sida maalin dheer. Kashshaafu al-Qinaac 1/256–257."
         }
       },
       "witr": {
@@ -7650,7 +7658,8 @@
       "wordByWord": "eray eray, macnaha erayada",
       "readingDisplay": "tarjumaad, qoraal-dhawaaq, macne, qari tarjumaadda",
       "masjidFinder": "masjid, masaajid, masjidkayga, iqaamo, jamaaco, jimce, jumuah, u dhow, jihada, waqtiga socodka, hadda bax",
-      "tvFinanceTools": "sakada, sadaqo, fidyo, dhaxal, maaliyad, lacag, xisaabiye"
+      "tvFinanceTools": "sakada, sadaqo, fidyo, dhaxal, maaliyad, lacag, xisaabiye",
+      "polar": "cirif, qorraxda saqda dhexe, habeenka cirifka, Arktik, loolka sare, qiyaas, Noorway, Iswiidhan, Finland, Aysland"
     },
     "listenerModelsSub": "Moodellada dhegeysiga tilaawada ee la soo dejiyay",
     "liveActivitySub": "Tirinta Salaadda xigta ee shaashadda qufulka",
@@ -7967,7 +7976,8 @@
       "ashuraAheadTitle": "Caashuuraa waa laba maalmood kadib",
       "ashuraAheadBody": "Qorshee inaad soonto Caashuuraa, oo la socota 9-ka (Taasuucaa) ama 11-ka.",
       "suhoorTitle": "Waqtiga suxuurta",
-      "suhoorBody": "Subaxa waxaa ka harsan 45 daqiiqo."
+      "suhoorBody": "Subaxa waxaa ka harsan 45 daqiiqo.",
+      "suhoorBodyEstimated": "Subaxa (qiyaas) waxaa ka harsan 45 daqiiqo."
     },
     "calendar": {
       "recommended": "Soon la jecel yahay",
@@ -10467,9 +10477,9 @@
             }
           },
           "remove": {
-            "family": "Isla markiiba wuu waayayaa gelitaanka qoyskan. Looma sheegayo.",
+            "family": "Isla markiiba waxay lumin doonaan helitaanka qoyskan, waxayna heli doonaan ogeysiis ah in laga saaray.",
             "familyParent": "Isla markiiba wuu waayayaa gelitaanka qoyskan iyo salaadda carruurta. Carruurtii uu ku daray waxay u gudbayaan waalid kale, oo haysta 30 maalmood si uu u xaqiijiyo oggolaanshaha.",
-            "partner": "Mar dambe ma arki doono goobaabintan iyo waxa lagu wadaago. Looma sheegayo.",
+            "partner": "Ma arki doonaan goobtan iyo wixii lagu wadaago, waxayna heli doonaan ogeysiis ah in laga saaray.",
             "khatm_group": "Isla markiiba wuu ka baxayaa kooxda. Qaybihii uusan dhammayn waxay ku noqonayaan kooxda si kuwo kale u qaataan."
           },
           "typeName": "Si aad u xaqiijiso, qor magaciisa: {{name}}",
@@ -12244,6 +12254,107 @@
       "subtitle": "Sidoo kale ku dar Witirka aan la calaamadin marka Subaxu soo galo. \"Raac madhabkayga\" wuxuu raacaa doorashadaada Qazada Witirka ama madhabkaaga (shidan Xanafiyada). Haddii midna jirin, waa lagu weydiin doonaa.",
       "askTitle": "Qazada tooska ah ma ku jiraa Witirku?",
       "askBody": "Witirka lama calaamadin ka hor Subaxa. Madhabkaaga lama dejin, sidaas darteed laguma darin Qaza. Taabo si aad u doorato in Qazada tooska ah ay ku jirto Witirku."
+    }
+  },
+  "polar": {
+    "estimated": "Qiyaas",
+    "timeEstimated": "{{time}} (qiyaas)",
+    "listSeparator": ", ",
+    "kind": {
+      "normal": "Waqtiyada oo dhan way galaan",
+      "noTrueNight": "Ma jiro habeen dhab ah",
+      "midnightSun": "Qorraxda saqda dhexe",
+      "polarNight": "Habeenka cirifka"
+    },
+    "note": {
+      "noTrueNight": "Maanta shafaqu halkan wuxuu jiraa habeenka oo dhan, sidaas darteed calaamadda Cishaha ama Subaxa ma muuqato. Waqtiyadaasi waxay raacaan xeerkaaga loolka sare.",
+      "midnightSun": "Maanta qorraxdu halkan kama dhacdo, sidaas darteed waqtiyada Salaadda qaarkood ma galaan. Waqtiyada lagu calaamadeeyay ≈ waa qiyaaso ka yimid habka aad dooratay.",
+      "midnightSunUnavailable": "Maanta qorraxdu halkan kama dhacdo, sidaas darteed waqtiyada Salaadda qaarkood ma galaan waxaana loo muujiyaa —. Golayaasha lagu xusay hagaha waxay qabaan in shanta Salaadood ee maalinlaha ahi ay weli waajib yihiin.",
+      "polarNight": "Maanta qorraxdu halkan kama soo baxdo, ama in yar uun bay soo baxdaa, sidaas darteed waqtiyada Salaadda qaarkood ma galaan. Waqtiyada lagu calaamadeeyay ≈ waa qiyaaso ka yimid habka aad dooratay.",
+      "polarNightUnavailable": "Maanta qorraxdu halkan kama soo baxdo, ama in yar uun bay soo baxdaa, sidaas darteed waqtiyada Salaadda qaarkood ma galaan waxaana loo muujiyaa —. Golayaasha lagu xusay hagaha waxay qabaan in shanta Salaadood ee maalinlaha ahi ay weli waajib yihiin.",
+      "link": "Sida waqtiyadan loo xisaabiyo"
+    },
+    "setting": {
+      "title": "Gobollada cirifka",
+      "subtitle": "Sida loo qiyaaso waqtiyada Salaadda maalmaha aysan qorraxdu dhicin ama aysan soo bixin.",
+      "guideTitle": "Waqtiyada Salaadda ee loolalka sare",
+      "guideSub": "Waxa ka dhacaya halka aad joogto, caddaymaha, iyo hababka"
+    },
+    "method": {
+      "latitude45": "Loolka 45°",
+      "nearestLatitude": "Loolka ugu dhow",
+      "nearestDay": "Maalinta ugu dhow",
+      "unavailable": "Qiyaas la'aan"
+    },
+    "methodDesc": {
+      "latitude45": "Waqtiyada saacadda ee loolka 45° ee ku yaal dhigahaaga. Golaha Fiqhiga Islaamka ee Rabidada Caalamka Islaamka ayaa tixraacan u magacaabay meelaha ka sarreeya 66° (go'aanka 6, 1406 H), Golaha Yurub ee Fatwada iyo Cilmi-baaristuna wuu xaqiijiyay.",
+      "nearestLatitude": "Waqtiyada loolka ugu dhow ee dhigahaaga ku yaal ee ay maanta waqtiyada oo dhami ka galaan — “dhulka ugu dhow” ee ku jira go'aannada Golaha Culimada Waaweyn ee Sacuudiga (go'aanka 61, 1398 H) iyo Golaha Fiqhiga Islaamka (go'aanka 3, 1402 H). Xadkaas agtiisa habeenku aad buu u gaaban yahay, sidaas darteed Maqrib, Cishe iyo Subax way isu dhow yihiin.",
+      "nearestDay": "Waqtiyada saacadda ee taariikhda ugu dhow ee ay waqtiyada oo dhami ka galeen goobtaada. Wuxuu raacaa akhrinta xadiiska ee ku salaysan maalmaha caadiga ah ee isla dhulkaas; ma jiro go'aan gole oo aan helnay oo u magacaabaya qorrax aan dhicin.",
+      "unavailable": "Waqti aan gelin waxaa loo muujiyaa —. Isticmaal kan haddii aad taa beddelkeeda raacdo jadwal deegaankaaga ah."
+    },
+    "guide": {
+      "eyebrow": "Waqtiyada Salaadda",
+      "title": "Gobollada cirifka",
+      "subtitle": "Marka aysan qorraxdu dhicin, aysan soo bixin, ama uusan shafaqu weligii dhammaan",
+      "today": {
+        "title": "Halka aad maanta joogto",
+        "normal": "Waqti kasta oo Salaad ah maanta halkan wuu ka galaa, mid kastaana wuxuu leeyahay calaamaddiisa cirka. Waxba lama qiyaaso.",
+        "noTrueNight": "Maanta qorraxdu halkan way ka soo baxdaa wayna ka dhacdaa, laakiin weligeed ufuqa hoostiisa uma fogaato in ku filan si shafaqu u dhammaado. Calaamadda Cishaha, tan Subaxa, ama labadoodaba ma muuqato. Qorrax ka soo baxa, Duhur, Casar iyo Maqrib waxay u galaan sidii caadiga ahayd; Cishe iyo Subax waxaa lagu dejiyaa xeerkaaga loolka sare.",
+        "midnightSun": "Maanta qorraxdu halkan kama dhacdo, ama waxay dhacdaa muddo aad u kooban oo aan habeen la sheego jirin. Ma jiro Maqrib habeenka bilaaba iyo waaberi dhammeeya, sidaas darteed dhowr waqti oo Salaad ah gabi ahaanba ma galaan.",
+        "polarNight": "Maanta qorraxdu halkan kama soo baxdo, ama waxay soo baxdaa muddo aad u kooban iyadoo aad u hoosaysa oo aan hooska Casarka loo isticmaalo la akhrin karin. Dhowr waqti oo Salaad ah gabi ahaanba ma galaan.",
+        "missing": "Maanta aan lahayn waqti u gaar ah: {{list}}.",
+        "usingMethod": "Abku wuxuu muujiyaa qiyaaso ka yimid habka aad dooratay ({{method}}), oo lagu calaamadeeyay ≈ ama “Qiyaas”.",
+        "usingNone": "Waxaad dooratay qiyaas la'aan, sidaas darteed waqtiyadan waxaa loo muujiyaa —.",
+        "upcoming": "Tani way isbeddeli doontaa 30-ka maalmood ee soo socda marka xilligu isbeddelo.",
+        "noLocation": "Deji goobtaada si aad u aragto waxa khuseeya halka aad joogto.",
+        "highLatitudeRule": "Xeerka loolka sare"
+      },
+      "hadith": {
+        "title": "Xadiiska qiyaastu ku tiirsan tahay",
+        "intro": "Culimadu waxay tilmaanta ah in la qiyaaso waqtiyada Salaadda ka qaataan xadiiskan ku saabsan maalmaha dhaadheer ee Dajjaalka. Wuxuu ka hadlayaa maalmahaas, ee kama hadlayo loolal; ku dabbaqidda gobollada cirifka waa isu-ekaysiin ay sameeyeen culimada iyo golayaasha hoos ku xusan.",
+        "reference": "Sahih Muslim {{number}}, Kitaabka Fitnooyinka",
+        "open": "Akhri xadiiska oo buuxa",
+        "unavailable": "Qaybtan halkan laguma muujin karin. Ka fur xadiiska oo buuxa maktabadda."
+      },
+      "schools": {
+        "title": "Afarta madhab",
+        "intro": "Kutubta hore waxay ka hadlaan dhul uusan shafaqu libdhin waaberiga ka hor, sidaas darteed waqtiga Cishuhu weligii ma galo. Qoraallada hoose midkoodna xukun kama bixiyo qorrax toddobaadyo kor joogta; golayaasha hoos ka sii xusan ayaa xaaladdaas ka hadlaya."
+      },
+      "councils": {
+        "title": "Golayaasha casriga ah",
+        "intro": "Hay'adahani waxay si toos ah uga hadlaan su'aasha casriga ah. Soo koobid kastaa waxay sheegtaa oo keliya waxa go'aanku leeyahay.",
+        "mwl1406": {
+          "title": "Golaha Fiqhiga Islaamka, Rabidada Caalamka Islaamka — go'aanka 6, kalfadhiga 9aad (1406 H)",
+          "body": "Inta u dhaxaysa 45° iyo 48°: Salaadda waqtiyadeeda. Inta u dhaxaysa 48° iyo 66°, maalmaha ay calaamad maqan tahay: Cishe iyo Subax iyadoo la eegayo saamiga habeenka meesha ugu dhow ee ay labada calaamadoodba ka muuqdaan, taas oo Goluhu u soo jeedinayo loolka 45°. Wixii ka sarreeya 66°: waqtiyada oo dhan waxaa lagu saleeyaa waqtiyada saacadda ee loolka 45°, iyadoo loo ekaysiinayo qiyaasta ku jirta xadiiska Dajjaalka."
+        },
+        "mwl1402": {
+          "title": "Golaha Fiqhiga Islaamka, Rabidada Caalamka Islaamka — go'aanka 3, kalfadhiga 5aad (1402 H / 1982)",
+          "body": "Halka maalintu ama habeenku socdo 24 saacadood ama ka badan: waqtiyada Salaadda iyo soonku waxay raacaan gobolka ugu dhow ee leh maalin iyo habeen kala soocan 24 saacadood gudahood. Halka uusan shafaqu libdhin waaberiga ka hor: Cishe, Subax iyo bilowga soonku waxay raacaan muddadii ugu dambaysay ee ay labada shafaq kala soocnaayeen. Halka maalinta iyo habeenku kala soocan yihiin: Salaadda waqtiyadeeda."
+        },
+        "saudi61": {
+          "title": "Golaha Culimada Waaweyn, Sacuudi Carabiya — go'aanka 61 (1398 H), oo lagu celiyay fatwada 2769 ee Guddiga Joogtada ah",
+          "body": "Halka maalinta iyo habeenku ku kala soocmaan waaberiga iyo qorrax dhaca, shanta Salaadood waxaa la tukadaa waqtiyadooda, si kasta oo maalintu u dheeraato. Halka aysan qorraxdu dhicin xagaaga ama aysan soo bixin jiilaalka, shanta Salaadood waxaa la tukadaa 24-kii saacadoodba, waqtiyadoodana waxaa lagu dejiyaa dhulka ugu dhow ee waqtiyada shanta Salaadood lagu kala sooci karo. Soonkuna wuxuu raacaa isla xeerkaas."
+        },
+        "ecfr": {
+          "title": "Golaha Yurub ee Fatwada iyo Cilmi-baarista — go'aanka 2/12 (Dublin, 1424 H) iyo go'aanka 3/3 (Cologne, 1420 H / 1999)",
+          "body": "Wuxuu xaqiijinayaa go'aanka 6 ee Golaha Fiqhiga wuxuuna kula talinayaa in la raaco, isagoo aan dhib u arkin qiyaaso kale oo ay soo saareen hay'ado fatwo oo la aqoonsan yahay, maadaama arrintu tahay mid ijtihaad ah. Si gaar ah wuxuu u oggolaanayaa in la isku daro Maqrib iyo Cishe xagaaga marka Cishuhu aad u dambeeyo ama calaamaddiisu maqan tahay, oo keliya marka baahi jirto."
+        }
+      },
+      "methods": {
+        "title": "Hababka, oo wata waqtiyada maanta",
+        "intro": "Hab kastaa wuxuu muujiyaa waqtiyada uu bixiyo halka aad maanta joogto. Waqtiyada lagu calaamadeeyay ≈ waa qiyaaso. Dooro midka ay bulshadaadu raacdo.",
+        "introNormal": "Waqti kastaa maanta halkan wuu ka galaa, sidaas darteed dhammaan hababku waxay muujiyaan isla waqtiyada. Waxay ku kala duwan yihiin maalin leh qorraxda saqda dhexe ama habeenka cirifka.",
+        "selected": "La doortay",
+        "select": "Isticmaal habkan",
+        "selectA11y": "Isticmaal {{method}}",
+        "noTimeA11y": "{{name}}: ma galo",
+        "fasting": "Suxuurta iyo afurku waxay raacaan isla habka: Golaha Culimada Waaweyn ee Sacuudiga iyo Golaha Fiqhiga Islaamka waxay qiyaasta ku dabbaqaan soonka sidoo kale.",
+        "autoQaza": "Maalin leh waqti maqan ama waqti la qiyaasay, abku weligiis si toos ah Salaad ugama dhigo mid dhaaftay."
+      },
+      "masjid": {
+        "title": "Raac masjidka deegaankaaga",
+        "body": "Haddii masjid ama caalim lagu kalsoon yahay oo ka jira halka aad ku nooshahay uu dejiyay jadwal, raac. Hagahani wuxuu soo bandhigayaa caddaymaha, aragtiyada iyo habka aad dooratay; ma aha fatwo."
+      }
     }
   }
 }

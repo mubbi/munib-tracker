@@ -1321,7 +1321,8 @@
       "acceptanceHourBodyAsr": "Alasiri imeingia — itafute saa ya kukubaliwa kwa dua, istighfar na swalawat hadi Magharibi.",
       "acceptanceHourBodyMid": "Bado kuna muda kabla ya Magharibi — jaza dakika hizi kwa dua ya dhati.",
       "whiteDaysTitle": "Funga ya Siku Nyeupe",
-      "whiteDaysBody": "Leo ni moja ya Ayyām al-Bīḍ — kufunga tarehe 13, 14 au 15 ni Sunna inayopendwa."
+      "whiteDaysBody": "Leo ni moja ya Ayyām al-Bīḍ — kufunga tarehe 13, 14 au 15 ni Sunna inayopendwa.",
+      "prayerTitleEstimated": "Wakati wa {{prayer}} (makadirio)"
     },
     "items": {
       "prayer": {
@@ -7173,6 +7174,13 @@
           "shafii": "Kuiswali mapema ni bora (rai nyingine katika madhehebu inapendelea kuichelewesha).",
           "maliki": "Kuiswali mapema ni bora, hasa kwa jamaa.",
           "hanbali": "Kuichelewesha hadi theluthi ya usiku ni bora, ikiwa hilo haliwatii wengine uzito."
+        },
+        "noTime": {
+          "title": "Wakati wa Isha usipoingia kamwe",
+          "hanafi": "Misimamo miwili, ambayo Ibn Abidin anasema yote miwili imesahihishwa. Wa kwanza: Isha na Witri zinabaki kuwa wajibu na wakati wake unakadiriwa — fatwa ya al-Burhan al-Kabir, iliyopendelewa na Ibn al-Humam. Wa pili: si wajibu, kwa sababu sababu yake (wakati) haipo — fatwa ya al-Baqqali, ambayo al-Halwani aliirejea. Radd al-Muhtar 1/362–366.",
+          "shafii": "Isha inaswaliwa baada ya kupita muda sawa na ule ambao shafaq huchukua kutoweka katika ardhi ya karibu zaidi (an-Nawawi, Rawdat al-Talibin 1/182). Sherehe za baadaye zinatumia hili kwa uwiano na urefu wa usiku (Mughni al-Muhtaj 1/302; Tuhfat al-Muhtaj 1/424).",
+          "maliki": "Hatukupata hukumu ya pekee katika vitabu vinavyotegemewa vya madhehebu. Al-Hattab analinganisha hali hii na makadirio yaliyo katika hadithi ya Dajjali na ananukuu, kupitia al-Qarafi, rai ya Kishafi'i kwamba Isha haiswaliwi mpaka shafaq itoweke na kwamba Alfajiri inafuata mapambazuko ya ardhi jirani. Mawahib al-Jalil 1/388.",
+          "hanbali": "Hatukupata andiko la wazi kuhusu hali hii. Kuhusu siku ndefu za Dajjali, al-Buhuti anasema nyakati za Swala zinakadiriwa kwa muda ziliochukua katika siku za kawaida, na kwamba usiku mrefu unachukuliwa kama mchana mrefu. Kashshaf al-Qina' 1/256–257."
         }
       },
       "witr": {
@@ -7650,7 +7658,8 @@
       "wordByWord": "neno kwa neno, maana za maneno",
       "readingDisplay": "tafsiri, unukuzi, maana, ficha tafsiri",
       "masjidFinder": "msikiti, masjid, msikiti wangu, iqamah, jamaa, jamaat, ijumaa, jumuah, karibu, maelekezo, muda wa kutembea, ondoka sasa",
-      "tvFinanceTools": "zaka, sadaka, fidia, mirathi, urithi, fedha, pesa, kikokotoo"
+      "tvFinanceTools": "zaka, sadaka, fidia, mirathi, urithi, fedha, pesa, kikokotoo",
+      "polar": "ncha za dunia, jua la usiku wa manane, usiku wa ncha, Aktiki, latitudo ya juu, makadirio, Norwe, Uswidi, Ufini, Aisilandi"
     },
     "listenerModelsSub": "Modeli za msikilizaji wa kisomo zilizopakuliwa",
     "liveActivitySub": "Muda uliobaki hadi Swala ijayo kwenye Skrini Iliyofungwa",
@@ -7967,7 +7976,8 @@
       "ashuraAheadTitle": "Ashura ni baada ya siku mbili",
       "ashuraAheadBody": "Panga kufunga Ashura, pamoja na tarehe 9 (Tasu'a) au tarehe 11.",
       "suhoorTitle": "Wakati wa daku",
-      "suhoorBody": "Alfajiri ni baada ya dakika 45."
+      "suhoorBody": "Alfajiri ni baada ya dakika 45.",
+      "suhoorBodyEstimated": "Alfajiri (makadirio) ni baada ya dakika 45."
     },
     "calendar": {
       "recommended": "Funga inayopendekezwa",
@@ -10467,9 +10477,9 @@
             }
           },
           "remove": {
-            "family": "Atapoteza mara moja ufikiaji wa familia hii. Hatajulishwa.",
+            "family": "Watapoteza ufikiaji wa familia hii mara moja na kupokea arifa kwamba wameondolewa.",
             "familyParent": "Atapoteza mara moja ufikiaji wa familia hii na Swala za watoto. Watoto aliowaongeza watahamia kwa mzazi mwingine, ambaye ana siku 30 kuthibitisha upya ridhaa.",
-            "partner": "Hataona tena duara hili na kinachoshirikiwa ndani yake. Hatajulishwa.",
+            "partner": "Hawataona tena duara hili wala kinachoshirikiwa ndani yake, na watapokea arifa kwamba wameondolewa.",
             "khatm_group": "Ataondoka kwenye kikundi mara moja. Sehemu ambazo hakumaliza zitarudi kwenye kikundi ili wengine wazichukue."
           },
           "typeName": "Andika jina lake, {{name}}, ili kuthibitisha",
@@ -12244,6 +12254,107 @@
       "subtitle": "Ongeza pia Witri isiyowekewa alama Alfajiri inapoingia. \"Fuata madhehebu yangu\" hutumia chaguo lako la kadha ya Witri au madhehebu yako (imewashwa kwa Hanafi). Kama hakuna kimoja wapo, utaulizwa.",
       "askTitle": "Je, kadha ya kiotomatiki ijumuishe Witri?",
       "askBody": "Witri haikuwekewa alama kabla ya Alfajiri. Madhehebu yako hayajawekwa, kwa hiyo haikuongezwa kwenye kadha. Gusa kuchagua kama kadha ya kiotomatiki ijumuishe Witri."
+    }
+  },
+  "polar": {
+    "estimated": "Makadirio",
+    "timeEstimated": "{{time}} (makadirio)",
+    "listSeparator": ", ",
+    "kind": {
+      "normal": "Nyakati zote zinaingia",
+      "noTrueNight": "Hakuna usiku kamili",
+      "midnightSun": "Jua la usiku wa manane",
+      "polarNight": "Usiku wa ncha"
+    },
+    "note": {
+      "noTrueNight": "Leo mwanga wa shafaq unadumu usiku mzima hapa, kwa hiyo alama ya Isha au ya Alfajiri haionekani. Nyakati hizo zinafuata kanuni yako ya latitudo za juu.",
+      "midnightSun": "Leo jua halitui hapa, kwa hiyo baadhi ya nyakati za Swala haziingii. Nyakati zenye alama ≈ ni makadirio kutokana na mbinu uliyochagua.",
+      "midnightSunUnavailable": "Leo jua halitui hapa, kwa hiyo baadhi ya nyakati za Swala haziingii na zinaonyeshwa kama —. Mabaraza yaliyotajwa katika mwongozo yanashikilia kwamba Swala tano za kila siku zinabaki kuwa wajibu.",
+      "polarNight": "Leo jua halichomozi hapa, au linachomoza kidogo tu, kwa hiyo baadhi ya nyakati za Swala haziingii. Nyakati zenye alama ≈ ni makadirio kutokana na mbinu uliyochagua.",
+      "polarNightUnavailable": "Leo jua halichomozi hapa, au linachomoza kidogo tu, kwa hiyo baadhi ya nyakati za Swala haziingii na zinaonyeshwa kama —. Mabaraza yaliyotajwa katika mwongozo yanashikilia kwamba Swala tano za kila siku zinabaki kuwa wajibu.",
+      "link": "Jinsi nyakati hizi zinavyopatikana"
+    },
+    "setting": {
+      "title": "Maeneo ya ncha za dunia",
+      "subtitle": "Jinsi nyakati za Swala zinavyokadiriwa katika siku ambazo jua halitui au halichomozi.",
+      "guideTitle": "Nyakati za Swala katika latitudo za juu",
+      "guideSub": "Kinachotokea mahali ulipo, ushahidi, na mbinu"
+    },
+    "method": {
+      "latitude45": "Latitudo 45°",
+      "nearestLatitude": "Latitudo ya karibu zaidi",
+      "nearestDay": "Siku ya karibu zaidi",
+      "unavailable": "Hakuna makadirio"
+    },
+    "methodDesc": {
+      "latitude45": "Nyakati za saa za latitudo 45° kwenye meridiani yako. Baraza la Fiqhi ya Kiislamu la Jumuiya ya Ulimwengu wa Kiislamu linataja rejeo hili kwa maeneo yaliyo juu ya 66° (uamuzi wa 6, 1406 H), na Baraza la Ulaya la Fatwa na Utafiti linalithibitisha.",
+      "nearestLatitude": "Nyakati za latitudo ya karibu zaidi kwenye meridiani yako ambako nyakati zote zinaingia leo — “ardhi ya karibu zaidi” katika maamuzi ya Baraza la Wanazuoni Wakubwa la Saudia (uamuzi wa 61, 1398 H) na Baraza la Fiqhi ya Kiislamu (uamuzi wa 3, 1402 H). Karibu na mpaka huo usiku ni mfupi sana, kwa hiyo Magharibi, Isha na Alfajiri zinakaribiana.",
+      "nearestDay": "Nyakati za saa za tarehe ya karibu zaidi ambayo nyakati zote ziliingia mahali pako. Inafuata usomaji wa hadithi kwa siku za kawaida za ardhi hiyo hiyo; hakuna uamuzi wa baraza tuliopata unaoitaja kwa jua lisilotua.",
+      "unavailable": "Wakati usioingia unaonyeshwa kama —. Tumia hii ikiwa badala yake unafuata ratiba ya eneo lako."
+    },
+    "guide": {
+      "eyebrow": "Nyakati za Swala",
+      "title": "Maeneo ya ncha za dunia",
+      "subtitle": "Jua lisipotua, lisipochomoza, au mwanga wa shafaq usipokwisha kamwe",
+      "today": {
+        "title": "Mahali ulipo leo",
+        "normal": "Kila wakati wa Swala unaingia hapa leo, kila mmoja na alama yake angani. Hakuna kinachokadiriwa.",
+        "noTrueNight": "Leo jua linachomoza na kutua hapa, lakini haliendi chini ya upeo wa macho kiasi cha kutosha ili mwanga wa shafaq uishe. Alama ya Isha, ya Alfajiri, au ya zote mbili haionekani. Macheo, Adhuhuri, Alasiri na Magharibi zinaingia kama kawaida; Isha na Alfajiri zinawekwa kwa kanuni yako ya latitudo za juu.",
+        "midnightSun": "Leo jua halitui hapa, au linatua kwa muda mfupi sana kiasi kwamba hakuna usiku wa kutajwa. Hakuna Magharibi ya kuanzisha usiku wala mapambazuko ya kuumaliza, kwa hiyo nyakati kadhaa za Swala haziingii kabisa.",
+        "polarNight": "Leo jua halichomozi hapa, au linachomoza kwa muda mfupi sana na chini sana kiasi kwamba kivuli kinachotumika kwa Alasiri hakiwezi kusomwa. Nyakati kadhaa za Swala haziingii kabisa.",
+        "missing": "Zisizo na wakati wake leo: {{list}}.",
+        "usingMethod": "Programu inaonyesha makadirio kutokana na mbinu uliyochagua ({{method}}), yenye alama ≈ au “Makadirio”.",
+        "usingNone": "Umechagua kutokuwa na makadirio, kwa hiyo nyakati hizi zinaonyeshwa kama —.",
+        "upcoming": "Hali hii itabadilika ndani ya siku 30 zijazo kadiri msimu unavyobadilika.",
+        "noLocation": "Weka eneo lako ili uone kinachohusika mahali ulipo.",
+        "highLatitudeRule": "Kanuni ya latitudo za juu"
+      },
+      "hadith": {
+        "title": "Hadithi ambayo makadirio yanategemea",
+        "intro": "Wanazuoni huchukua agizo la kukadiria nyakati za Swala kutoka katika hadithi hii kuhusu siku ndefu za Dajjali. Inazungumzia siku hizo, si latitudo; kuitumia kwa maeneo ya ncha za dunia ni ulinganisho uliofanywa na wanazuoni na mabaraza yaliyo hapa chini.",
+        "reference": "Sahih Muslim {{number}}, Kitabu cha Fitina",
+        "open": "Soma hadithi kamili",
+        "unavailable": "Kifungu hakikuweza kuonyeshwa hapa. Fungua hadithi kamili katika maktaba."
+      },
+      "schools": {
+        "title": "Madhehebu manne",
+        "intro": "Vitabu vya kale vinajadili ardhi ambayo mwanga wa shafaq hautoweki kabla ya mapambazuko, kwa hiyo wakati wa Isha hauingii kamwe. Hakuna kifungu kati ya vilivyo hapa chini kinachotoa hukumu kuhusu jua linalobaki juu kwa wiki kadhaa; mabaraza yaliyo chini zaidi yanashughulikia hali hiyo."
+      },
+      "councils": {
+        "title": "Mabaraza ya kisasa",
+        "intro": "Vyombo hivi vinashughulikia swali la kisasa moja kwa moja. Kila muhtasari unaeleza tu kile ambacho uamuzi unasema.",
+        "mwl1406": {
+          "title": "Baraza la Fiqhi ya Kiislamu, Jumuiya ya Ulimwengu wa Kiislamu — uamuzi wa 6, kikao cha 9 (1406 H)",
+          "body": "Kati ya 45° na 48°: Swala katika nyakati zake. Kati ya 48° na 66°, katika siku ambazo alama haipo: Isha na Alfajiri kwa uwiano na usiku wa mahali pa karibu zaidi ambapo alama zote mbili zinaonekana, ambapo Baraza linapendekeza latitudo 45°. Juu ya 66°: nyakati zote kwa nyakati za saa za latitudo 45°, kwa ulinganisho na makadirio yaliyo katika hadithi ya Dajjali."
+        },
+        "mwl1402": {
+          "title": "Baraza la Fiqhi ya Kiislamu, Jumuiya ya Ulimwengu wa Kiislamu — uamuzi wa 3, kikao cha 5 (1402 H / 1982)",
+          "body": "Mahali ambapo mchana au usiku unadumu saa 24 au zaidi: nyakati za Swala na funga zinafuata eneo la karibu zaidi lenye mchana na usiku vinavyotofautiana ndani ya saa 24. Mahali ambapo mwanga wa shafaq hautoweki kabla ya mapambazuko: Isha, Alfajiri na mwanzo wa funga vinafuata kipindi cha mwisho ambacho shafaq mbili zilitofautiana. Mahali ambapo mchana na usiku vinatofautiana: Swala katika nyakati zake."
+        },
+        "saudi61": {
+          "title": "Baraza la Wanazuoni Wakubwa, Saudia — uamuzi wa 61 (1398 H), uliorudiwa katika fatwa ya 2769 ya Kamati ya Kudumu",
+          "body": "Mahali ambapo mchana na usiku vinatofautishwa kwa mapambazuko na machweo, Swala tano zinaswaliwa katika nyakati zake, hata mchana uwe mrefu kiasi gani. Mahali ambapo jua halitui wakati wa kiangazi au halichomozi wakati wa baridi, Swala tano zinaswaliwa katika kila saa 24, nyakati zake zikiwekwa kwa ardhi ya karibu zaidi ambayo nyakati za Swala tano zinaweza kutofautishwa. Funga inafuata kanuni hiyo hiyo."
+        },
+        "ecfr": {
+          "title": "Baraza la Ulaya la Fatwa na Utafiti — uamuzi wa 2/12 (Dublin, 1424 H) na uamuzi wa 3/3 (Köln, 1420 H / 1999)",
+          "body": "Linathibitisha uamuzi wa 6 wa Baraza la Fiqhi na kushauri ufuatwe, huku likiona hakuna ubaya katika makadirio mengine yaliyotolewa na vyombo vya fatwa vinavyotambulika, kwa kuwa jambo hili ni la ijtihadi. Kando ya hilo, linaruhusu kujumuisha Magharibi na Isha wakati wa kiangazi pale Isha inapochelewa sana au alama yake haipo, pale tu panapokuwa na haja."
+        }
+      },
+      "methods": {
+        "title": "Mbinu, pamoja na nyakati za leo",
+        "intro": "Kila mbinu inaonyesha nyakati inazotoa mahali ulipo leo. Nyakati zenye alama ≈ ni makadirio. Chagua ile ambayo jamii yako inafuata.",
+        "introNormal": "Kila wakati unaingia hapa leo, kwa hiyo mbinu zote zinaonyesha nyakati zile zile. Zinatofautiana katika siku ya jua la usiku wa manane au usiku wa ncha.",
+        "selected": "Imechaguliwa",
+        "select": "Tumia mbinu hii",
+        "selectA11y": "Tumia {{method}}",
+        "noTimeA11y": "{{name}}: hauingii",
+        "fasting": "Daku na futari zinafuata mbinu ile ile: Baraza la Wanazuoni Wakubwa la Saudia na Baraza la Fiqhi ya Kiislamu yanatumia makadirio hayo kwa funga pia.",
+        "autoQaza": "Katika siku yenye wakati usiopo au uliokadiriwa, programu haiweki kamwe alama ya Swala kuwa imekosekana kiotomatiki."
+      },
+      "masjid": {
+        "title": "Fuata msikiti wa eneo lako",
+        "body": "Ikiwa msikiti au mwanazuoni unayemwamini mahali unapoishi ameweka ratiba, ifuate. Mwongozo huu unawasilisha ushahidi, misimamo na mbinu uliyochagua; si fatwa."
+      }
     }
   }
 }

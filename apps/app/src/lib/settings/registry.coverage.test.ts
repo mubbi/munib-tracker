@@ -129,6 +129,7 @@ const LOCATION_KEYS = {
   method: 1,
   madhab: 1,
   highLatitudeRule: 1,
+  polarMethod: 1,
   prayerAdjustments: 1,
   source: 1,
   updatedAt: 1,

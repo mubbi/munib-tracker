@@ -1321,7 +1321,8 @@
       "acceptanceHourBodyAsr": "İkindi vakti girdi — akşama kadar dua, istiğfar ve salavatla icabet saatini arayın.",
       "acceptanceHourBodyMid": "Akşama kadar hâlâ vakit var — bu dakikaları samimi duayla değerlendirin.",
       "whiteDaysTitle": "Eyyâm-ı Bîd hatırlatıcısı",
-      "whiteDaysBody": "Bugün Eyyâm-ı Bîd günlerinden biri — ayın 13, 14 veya 15. günü oruç tutmak sevilen bir sünnettir."
+      "whiteDaysBody": "Bugün Eyyâm-ı Bîd günlerinden biri — ayın 13, 14 veya 15. günü oruç tutmak sevilen bir sünnettir.",
+      "prayerTitleEstimated": "{{prayer}} vakti (tahminî)"
     },
     "items": {
       "prayer": {
@@ -7173,6 +7174,13 @@
           "shafii": "Erken kılmak daha faziletlidir (mezhepteki diğer bir görüş geciktirmeyi tercih eder).",
           "maliki": "Erken kılmak daha faziletlidir, özellikle cemaatler için.",
           "hanbali": "Başkalarına zor gelmiyorsa gecenin üçte birine kadar geciktirmek daha faziletlidir."
+        },
+        "noTime": {
+          "title": "Yatsı vakti hiç girmediğinde",
+          "hanafi": "İki görüş vardır; İbn Âbidîn ikisinin de tashih edildiğini söyler. Birincisi: Yatsı ve Vitir yükümlülüğü devam eder ve onlar için bir vakit tahmin edilir — el-Burhânü'l-Kebîr'in fetvası; İbnü'l-Hümâm bunu tercih etmiştir. Diğeri: sebepleri (vakit) bulunmadığı için yükümlülük yoktur — el-Bakkâlî'nin fetvası; el-Halvânî de bu görüşe dönmüştür. Reddü'l-Muhtâr 1/362–366.",
+          "shafii": "Yatsı, en yakın beldede alacakaranlığın kaybolması için gereken süre kadar vakit geçince kılınır (Nevevî, Ravzatü't-Tâlibîn 1/182). Sonraki şerhler bunu gecenin uzunluğuna oranla uygular (Muğni'l-Muhtâc 1/302; Tuhfetü'l-Muhtâc 1/424).",
+          "maliki": "Mezhebin mutemed kitaplarında ayrı bir hüküm bulamadık. El-Hattâb bu durumu Deccal hadisindeki tahmine benzetir ve el-Karâfî aracılığıyla, alacakaranlık kaybolmadıkça Yatsının kılınmayacağı ve Sabahın komşu beldelerin fecrine uyacağı yönünde bir Şafii görüşü nakleder. Mevâhibü'l-Celîl 1/388.",
+          "hanbali": "Bu durum için açık bir metin bulamadık. Deccal'in uzun günleri hakkında el-Buhûtî, namaz vakitlerinin olağan günlerde tuttukları süreye göre tahmin edildiğini ve uzun gecenin uzun gündüz gibi değerlendirildiğini söyler. Keşşâfü'l-Kınâ' 1/256–257."
         }
       },
       "witr": {
@@ -7650,7 +7658,8 @@
       "wordByWord": "kelime kelime, kelime anlamları",
       "readingDisplay": "meal, çeviri, okunuş, transliterasyon, anlam, latin, meali gizle",
       "masjidFinder": "cami, mescit, mescid, kendi camim, kamet, cemaat, cuma, yakındaki, yol tarifi, yürüme süresi, şimdi çık",
-      "tvFinanceTools": "zekât, zekât, sadaka, fidye, miras, finans, para, hesap makinesi"
+      "tvFinanceTools": "zekât, zekât, sadaka, fidye, miras, finans, para, hesap makinesi",
+      "polar": "kutup, gece yarısı güneşi, kutup gecesi, arktik, yüksek enlem, tahmin, Norveç, İsveç, Finlandiya, İzlanda"
     },
     "listenerModelsSub": "İndirilen tilavet dinleyici modelleri",
     "liveActivitySub": "Kilit ekranında sonraki namaza geri sayım",
@@ -7967,7 +7976,8 @@
       "ashuraAheadTitle": "Aşure'ye iki gün kaldı",
       "ashuraAheadBody": "Aşure orucunu, 9'u (Tâsûâ) veya 11'i ile birlikte planlayın.",
       "suhoorTitle": "Sahur vakti",
-      "suhoorBody": "İmsaka 45 dakika kaldı."
+      "suhoorBody": "İmsaka 45 dakika kaldı.",
+      "suhoorBodyEstimated": "İmsaka (tahminî) 45 dakika kaldı."
     },
     "calendar": {
       "recommended": "Tavsiye edilen oruç",
@@ -10467,9 +10477,9 @@
             }
           },
           "remove": {
-            "family": "Bu aileye erişimini hemen kaybeder. Kendisine bildirilmez.",
+            "family": "Bu aileye erişimini hemen kaybeder ve çıkarıldığına dair bir bildirim alır.",
             "familyParent": "Bu aileye ve çocukların namazına erişimini hemen kaybeder. Eklediği çocuklar başka bir ebeveyne geçer; o ebeveynin onayı yeniden vermek için 30 günü olur.",
-            "partner": "Artık bu halkayı ve içinde paylaşılanları göremez. Kendisine bildirilmez.",
+            "partner": "Bu halkayı ve içinde paylaşılanları artık görmez ve çıkarıldığına dair bir bildirim alır.",
             "khatm_group": "Gruptan hemen ayrılır. Bitirmediği bölümler başkaları alabilsin diye gruba geri döner."
           },
           "typeName": "Onaylamak için adını yazın: {{name}}",
@@ -12244,6 +12254,107 @@
       "subtitle": "Sabah vakti girdiğinde işaretlenmemiş Vitri de ekle. \"Mezhebimi izle\" Vitir kazası tercihinizi veya mezhebinizi (Hanefiler için açık) kullanır. İkisi de yoksa size sorulur.",
       "askTitle": "Otomatik kaza Vitri de kapsasın mı?",
       "askBody": "Vitir sabahtan önce işaretlenmedi. Mezhebiniz ayarlanmadığı için kazaya eklenmedi. Otomatik kazanın Vitri kapsayıp kapsamayacağını seçmek için dokunun."
+    }
+  },
+  "polar": {
+    "estimated": "Tahminî",
+    "timeEstimated": "{{time}} (tahminî)",
+    "listSeparator": ", ",
+    "kind": {
+      "normal": "Bütün vakitler gerçekleşiyor",
+      "noTrueNight": "Gerçek gece yok",
+      "midnightSun": "Gece yarısı güneşi",
+      "polarNight": "Kutup gecesi"
+    },
+    "note": {
+      "noTrueNight": "Bugün burada alacakaranlık bütün gece sürüyor, bu yüzden Yatsı veya Sabah vaktinin alâmeti görünmüyor. Bu vakitler yüksek enlem kuralınıza uyar.",
+      "midnightSun": "Bugün burada güneş batmıyor, bu yüzden bazı namaz vakitleri gerçekleşmiyor. ≈ ile işaretli vakitler, seçtiğiniz yönteme göre yapılan tahminlerdir.",
+      "midnightSunUnavailable": "Bugün burada güneş batmıyor, bu yüzden bazı namaz vakitleri gerçekleşmiyor ve — olarak gösteriliyor. Rehberde anılan kurullar, beş vakit namazın yükümlülüğünün devam ettiği görüşündedir.",
+      "polarNight": "Bugün burada güneş doğmuyor ya da ancak doğuyor, bu yüzden bazı namaz vakitleri gerçekleşmiyor. ≈ ile işaretli vakitler, seçtiğiniz yönteme göre yapılan tahminlerdir.",
+      "polarNightUnavailable": "Bugün burada güneş doğmuyor ya da ancak doğuyor, bu yüzden bazı namaz vakitleri gerçekleşmiyor ve — olarak gösteriliyor. Rehberde anılan kurullar, beş vakit namazın yükümlülüğünün devam ettiği görüşündedir.",
+      "link": "Bu vakitler nasıl belirleniyor"
+    },
+    "setting": {
+      "title": "Kutup bölgeleri",
+      "subtitle": "Güneşin batmadığı veya doğmadığı günlerde namaz vakitlerinin nasıl tahmin edileceği.",
+      "guideTitle": "Yüksek enlemlerde namaz vakitleri",
+      "guideSub": "Bulunduğunuz yerde neler olduğu, deliller ve yöntemler"
+    },
+    "method": {
+      "latitude45": "45° enlemi",
+      "nearestLatitude": "En yakın enlem",
+      "nearestDay": "En yakın gün",
+      "unavailable": "Tahmin yok"
+    },
+    "methodDesc": {
+      "latitude45": "Kendi meridyeniniz üzerinde 45° enleminin saat vakitleri. Dünya İslam Birliği'ne bağlı İslam Fıkıh Konseyi, 66°'nin üzerindeki yerler için bu ölçüyü belirtir (karar 6, h. 1406); Avrupa Fetva ve Araştırma Konseyi de bunu teyit eder.",
+      "nearestLatitude": "Meridyeniniz üzerinde bugün bütün vakitlerin gerçekleştiği en yakın enlemin vakitleri — Suudi Büyük Âlimler Kurulu'nun (karar 61, h. 1398) ve İslam Fıkıh Konseyi'nin (karar 3, h. 1402) kararlarındaki “en yakın belde”. Bu sınıra yakın yerlerde gece çok kısadır, bu yüzden Akşam, Yatsı ve Sabah birbirine yakın düşer.",
+      "nearestDay": "Kendi bulunduğunuz yerde bütün vakitlerin gerçekleştiği en yakın tarihin saat vakitleri. Hadisin, aynı beldenin olağan günlerine göre anlaşılmasına dayanır; bulduğumuz hiçbir kurul kararı, batmayan güneş için bu yöntemi belirtmez.",
+      "unavailable": "Gerçekleşmeyen vakit — olarak gösterilir. Bunun yerine yerel bir vakit çizelgesine uyuyorsanız bunu kullanın."
+    },
+    "guide": {
+      "eyebrow": "Namaz vakitleri",
+      "title": "Kutup bölgeleri",
+      "subtitle": "Güneş batmadığında, doğmadığında veya alacakaranlık hiç bitmediğinde",
+      "today": {
+        "title": "Bugün bulunduğunuz yer",
+        "normal": "Bugün burada her namaz vakti, gökyüzündeki kendi alâmetiyle gerçekleşiyor. Hiçbir vakit tahminî değil.",
+        "noTrueNight": "Bugün burada güneş doğuyor ve batıyor, ama alacakaranlığın bitmesine yetecek kadar ufkun altına hiç inmiyor. Yatsının, Sabahın veya her ikisinin alâmeti görünmüyor. Gün doğumu, Öğle, İkindi ve Akşam her zamanki gibi gerçekleşiyor; Yatsı ve Sabah yüksek enlem kuralınıza göre belirleniyor.",
+        "midnightSun": "Bugün burada güneş batmıyor ya da o kadar kısa süre batıyor ki sözü edilecek bir gece olmuyor. Geceyi başlatacak bir Akşam ve onu bitirecek bir fecir yok, bu yüzden birkaç namaz vakti hiç gerçekleşmiyor.",
+        "polarNight": "Bugün burada güneş doğmuyor ya da o kadar kısa süre ve o kadar alçaktan doğuyor ki İkindi için kullanılan gölge okunamıyor. Birkaç namaz vakti hiç gerçekleşmiyor.",
+        "missing": "Bugün kendi vakti olmayanlar: {{list}}.",
+        "usingMethod": "Uygulama, seçtiğiniz yönteme ({{method}}) göre yapılan tahminleri ≈ veya “Tahminî” işaretiyle gösterir.",
+        "usingNone": "Tahmin yok seçeneğini seçtiniz, bu yüzden bu vakitler — olarak gösteriliyor.",
+        "upcoming": "Mevsim döndükçe bu durum önümüzdeki 30 gün içinde değişecek.",
+        "noLocation": "Bulunduğunuz yerde neyin geçerli olduğunu görmek için konumunuzu ayarlayın.",
+        "highLatitudeRule": "Yüksek enlem kuralı"
+      },
+      "hadith": {
+        "title": "Tahminin dayandığı hadis",
+        "intro": "Âlimler, namaz vakitlerini tahmin etme talimatını Deccal'in uzun günleriyle ilgili bu hadisten alırlar. Hadis o günlerden söz eder, enlemlerden değil; onu kutup bölgelerine uygulamak, aşağıdaki âlimlerin ve kurulların yaptığı bir kıyastır.",
+        "reference": "Sahîh-i Müslim {{number}}, Fitneler Kitabı",
+        "open": "Hadisin tamamını oku",
+        "unavailable": "Bu bölüm burada gösterilemedi. Hadisin tamamını kütüphanede açın."
+      },
+      "schools": {
+        "title": "Dört mezhep",
+        "intro": "Klasik kitaplar, alacakaranlığın fecirden önce kaybolmadığı ve bu yüzden Yatsı vaktinin hiç girmediği bir beldeyi ele alır. Aşağıdaki metinlerin hiçbiri, haftalarca batmayan bir güneş hakkında hüküm vermez; bu durumu daha aşağıdaki kurullar ele alır."
+      },
+      "councils": {
+        "title": "Çağdaş kurullar",
+        "intro": "Bu kurumlar günümüzdeki soruyu doğrudan ele alır. Her özet yalnızca kararın söylediğini aktarır.",
+        "mwl1406": {
+          "title": "İslam Fıkıh Konseyi, Dünya İslam Birliği — karar 6, 9. oturum (h. 1406)",
+          "body": "45° ile 48° arasında: namaz kendi vakitlerinde. 48° ile 66° arasında, bir alâmetin bulunmadığı günlerde: Yatsı ve Sabah, her iki alâmetin de göründüğü en yakın yerin gecesine oranla belirlenir; Konsey bunun için 45° enlemini önerir. 66°'nin üzerinde: bütün vakitler, Deccal hadisindeki tahmine kıyasla, 45° enleminin saat vakitlerine göre."
+        },
+        "mwl1402": {
+          "title": "İslam Fıkıh Konseyi, Dünya İslam Birliği — karar 3, 5. oturum (h. 1402 / 1982)",
+          "body": "Gündüzün veya gecenin 24 saat ya da daha uzun sürdüğü yerlerde: namaz ve oruç vakitleri, 24 saat içinde belirgin bir gündüzü ve gecesi olan en yakın bölgeye uyar. Alacakaranlığın fecirden önce kaybolmadığı yerlerde: Yatsı, Sabah ve orucun başlangıcı, iki alacakaranlığın birbirinden ayırt edildiği son döneme uyar. Gündüz ile gecenin belirgin olduğu yerlerde: namaz kendi vakitlerinde."
+        },
+        "saudi61": {
+          "title": "Büyük Âlimler Kurulu, Suudi Arabistan — karar 61 (h. 1398), Daimî Komite'nin 2769 numaralı fetvasında yinelenmiştir",
+          "body": "Gündüz ile gecenin fecir ve güneşin batışıyla ayırt edildiği yerlerde, gündüz ne kadar uzun olursa olsun, beş vakit namaz kendi vakitlerinde kılınır. Güneşin yazın batmadığı veya kışın doğmadığı yerlerde beş vakit namaz her 24 saatte kılınır; vakitleri, beş namazın vakitlerinin birbirinden ayırt edilebildiği en yakın beldeye göre belirlenir. Oruç da aynı kurala uyar."
+        },
+        "ecfr": {
+          "title": "Avrupa Fetva ve Araştırma Konseyi — karar 2/12 (Dublin, h. 1424) ve karar 3/3 (Köln, h. 1420 / 1999)",
+          "body": "Fıkıh Konseyi'nin 6 numaralı kararını teyit eder ve ona uyulmasını tavsiye eder; mesele içtihadî olduğu için, tanınmış fetva kurumlarının yayımladığı diğer tahminlerde de bir sakınca görmez. Ayrıca, Yatsı çok geç olduğunda veya alâmeti bulunmadığında yazın Akşam ile Yatsının birleştirilmesine, yalnızca ihtiyaç olduğunda izin verir."
+        }
+      },
+      "methods": {
+        "title": "Yöntemler ve bugünün vakitleri",
+        "intro": "Her yöntem, bugün bulunduğunuz yerde verdiği vakitleri gösterir. ≈ ile işaretli vakitler tahmindir. Cemaatinizin uyduğu yöntemi seçin.",
+        "introNormal": "Bugün burada her vakit gerçekleşiyor, bu yüzden bütün yöntemler aynı vakitleri gösteriyor. Yöntemler, gece yarısı güneşi veya kutup gecesi olan bir günde farklılaşır.",
+        "selected": "Seçili",
+        "select": "Bu yöntemi kullan",
+        "selectA11y": "{{method}} yöntemini kullan",
+        "noTimeA11y": "{{name}}: gerçekleşmiyor",
+        "fasting": "Sahur ve iftar da aynı yönteme uyar: Suudi Büyük Âlimler Kurulu ve İslam Fıkıh Konseyi tahmini oruca da uygular.",
+        "autoQaza": "Vakti eksik veya tahminî olan bir günde uygulama hiçbir namazı kendiliğinden kaçırılmış olarak işaretlemez."
+      },
+      "masjid": {
+        "title": "Yerel caminize uyun",
+        "body": "Yaşadığınız yerde bir cami veya güvenilir bir âlim bir vakit çizelgesi belirlemişse ona uyun. Bu rehber delilleri, görüşleri ve seçtiğiniz yöntemi sunar; fetva değildir."
+      }
     }
   }
 }

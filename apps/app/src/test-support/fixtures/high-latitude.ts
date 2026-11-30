@@ -1,9 +1,11 @@
 import { DEFAULT_LOCATION, type StoredLocation } from "@/lib/location";
+import type { PolarMethodKey } from "@/lib/prayer-times";
 
 /**
  * Tromsø (69.65°N): midnight sun in June (no Fajr / sunrise / Maghrib / Isha —
  * `adhan` returns Invalid Date for them even with the high-latitude rule) and
- * polar night in December (Fajr / Isha twilight, but no sunrise / Maghrib).
+ * polar night in December (Fajr / Isha twilight, but no sunrise / Maghrib, and
+ * no sun to read Asr from).
  */
 export const TROMSO: StoredLocation = {
   ...DEFAULT_LOCATION,
@@ -15,7 +17,15 @@ export const TROMSO: StoredLocation = {
   timeZone: "Europe/Oslo",
   source: "device",
   updatedAt: "2026-06-01T00:00:00.000Z",
+  // The plain astronomical result (missing times stay missing) — what the
+  // "never substitute a time" suites assert. Estimates: `tromsoWith(method)`.
+  polarMethod: "unavailable",
 };
+
+/** Tromsø with a polar estimation method (`latitude45` is what a new location defaults to). */
+export function tromsoWith(polarMethod: PolarMethodKey): StoredLocation {
+  return { ...TROMSO, polarMethod };
+}
 
 /** Normal-latitude control with every marker. */
 export const MAKKAH_SET: StoredLocation = {

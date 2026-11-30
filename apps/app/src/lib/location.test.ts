@@ -16,7 +16,7 @@ import {
   reverseGeocodeCacheKey,
   searchLocations,
 } from "@/lib/location";
-import { computePrayerTimes } from "@/lib/prayer-times";
+import { computePrayerTimes, DEFAULT_POLAR_METHOD } from "@/lib/prayer-times";
 import { fakeResponse, mockFetch } from "@/test-support/fetch";
 import { loadOnPlatform, usePlatformSwitch } from "@/test-support/platform";
 
@@ -320,11 +320,20 @@ describe("location extras", () => {
         highLatitudeRule: "seventhofthenight" as never,
         prayerAdjustments: { fajr: 2 } as never,
       }),
-    ).toEqual({ highLatitudeRule: "seventhofthenight", adjustments: { fajr: 2 } });
+    ).toEqual({
+      highLatitudeRule: "seventhofthenight",
+      adjustments: { fajr: 2 },
+      polarMethod: DEFAULT_POLAR_METHOD,
+    });
     expect(locationCalcExtras(DEFAULT_LOCATION)).toEqual({
       highLatitudeRule: undefined,
       adjustments: undefined,
+      polarMethod: DEFAULT_POLAR_METHOD,
     });
+    // The user's own polar method wins over the default.
+    expect(locationCalcExtras({ ...DEFAULT_LOCATION, polarMethod: "nearestDay" }).polarMethod).toBe(
+      "nearestDay",
+    );
   });
 
   describe("getLocationPermissionGranted", () => {

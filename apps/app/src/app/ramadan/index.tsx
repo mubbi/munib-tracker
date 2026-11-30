@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { FastStatusSheet } from "@/components/fast-status-sheet";
 import { HijriAdjustLink } from "@/components/hijri/hijri-adjust-link";
+import { PolarTimesNote } from "@/components/polar/polar-times-note";
 import { ReciteAlongButton } from "@/components/quran/recite-along-button";
 import { RamadanFiqhCard } from "@/components/ramadan/ramadan-fiqh-card";
 import { RamadanMakeUpOffer } from "@/components/ramadan/ramadan-make-up-offer";

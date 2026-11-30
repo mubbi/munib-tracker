@@ -1321,7 +1321,8 @@
       "acceptanceHourBodyAsr": "Ka hyrë ikindia — kërkoni orën e pranimit me dua, istigfar dhe salavat deri në aksham.",
       "acceptanceHourBodyMid": "Ka ende kohë para akshamit — mbushini këto minuta me dua të sinqertë.",
       "whiteDaysTitle": "Agjërimi i Ditëve të Bardha",
-      "whiteDaysBody": "Sot është një nga Ditët e Bardha (Ejjamul-Bid) — agjërimi më 13, 14 ose 15 të muajit është sunet i dashur."
+      "whiteDaysBody": "Sot është një nga Ditët e Bardha (Ejjamul-Bid) — agjërimi më 13, 14 ose 15 të muajit është sunet i dashur.",
+      "prayerTitleEstimated": "{{prayer}}: erdhi koha (e vlerësuar)"
     },
     "items": {
       "prayer": {
@@ -7173,6 +7174,13 @@
           "shafii": "Preferohet falja herët (një pikëpamje tjetër në medhheb preferon vonimin).",
           "maliki": "Preferohet falja herët, sidomos për xhematet.",
           "hanbali": "Preferohet vonimi deri në një të tretën e natës, nëse kjo nuk i vështirëson të tjerët."
+        },
+        "noTime": {
+          "title": "Kur koha e jacisë nuk hyn kurrë",
+          "hanafi": "Dy qëndrime, për të cilat Ibn Abidini thotë se të dyja janë vërtetuar si të sakta. I pari: jacia dhe vitri mbeten detyrim dhe për to vlerësohet një kohë — fetvaja e el-Burhan el-Kebirit, e parapëlqyer nga Ibn el-Humami. Tjetri: nuk janë detyrim, sepse shkaku i tyre (koha) mungon — fetvaja e el-Bekaliut, te e cila u kthye el-Halvani. Redd el-Muhtar 1/362–366.",
+          "shafii": "Jacia falet pasi të ketë kaluar aq kohë sa i duhet muzgut për t'u zhdukur në tokën më të afërt (en-Neveviu, Revdat et-Talibin 1/182). Komentimet e mëvonshme e zbatojnë këtë në përpjesëtim me gjatësinë e natës (Mugni el-Muhtaxh 1/302; Tuhfet el-Muhtaxh 1/424).",
+          "maliki": "Nuk gjetëm gjykim të veçantë në librat e mbështetur të medhhebit. El-Hatabi e krahason rastin me vlerësimin në hadithin e Dexhallit dhe citon, përmes el-Karafiut, një mendim shafii se jacia nuk falet derisa të zhduket muzgu dhe se sabahu ndjek agimin e tokave fqinje. Mevahib el-Xhelil 1/388.",
+          "hanbali": "Nuk gjetëm tekst të qartë për këtë rast. Për ditët e gjata të Dexhallit, el-Buhuti thotë se kohët e namazit vlerësohen sipas kohës që zinin në ditët e zakonshme, dhe se një natë e gjatë trajtohet si një ditë e gjatë. Keshaf el-Kina' 1/256–257."
         }
       },
       "witr": {
@@ -7650,7 +7658,8 @@
       "wordByWord": "fjalë për fjalë, shënime",
       "readingDisplay": "përkthim, transliterim, kuptim, fshih përkthimin",
       "masjidFinder": "xhami, mosque, masjid, xhamia kryesore, ikamet, iqamah, xhemat, xhuma, aty pranë, drejtime, kohë ecjeje, nisuni tani",
-      "tvFinanceTools": "zekat, sadaka, fidje, mirath, trashëgimi, financë, para, kalkulator"
+      "tvFinanceTools": "zekat, sadaka, fidje, mirath, trashëgimi, financë, para, kalkulator",
+      "polar": "polar, dielli i mesnatës, natë polare, Arktik, gjerësi e lartë gjeografike, vlerësim, Norvegji, Suedi, Finlandë, Islandë"
     },
     "listenerModelsSub": "Modelet e shkarkuara të dëgjuesit të recitimit",
     "liveActivitySub": "Numërimi mbrapsht deri te namazi i radhës në ekranin e kyçjes",
@@ -7967,7 +7976,8 @@
       "ashuraAheadTitle": "Ashura është pas dy ditësh",
       "ashuraAheadBody": "Planifikoni të agjëroni Ashuren, bashkë me datën 9 (Tasua) ose 11.",
       "suhoorTitle": "Koha e syfyrit",
-      "suhoorBody": "Sabahu është pas 45 minutash."
+      "suhoorBody": "Sabahu është pas 45 minutash.",
+      "suhoorBodyEstimated": "Sabahu (i vlerësuar) është pas 45 minutash."
     },
     "calendar": {
       "recommended": "Agjërim i rekomanduar",
@@ -10467,9 +10477,9 @@
             }
           },
           "remove": {
-            "family": "E humb menjëherë qasjen në këtë familje. Nuk njoftohet.",
+            "family": "Do të humbasë menjëherë qasjen në këtë familje dhe do të marrë një njoftim se është hequr.",
             "familyParent": "E humb menjëherë qasjen në këtë familje dhe në namazin e fëmijëve. Fëmijët që ka shtuar kalojnë te një prind tjetër, i cili ka 30 ditë për ta rikonfirmuar pëlqimin.",
-            "partner": "Nuk do ta shohë më këtë rreth dhe atë që ndahet në të. Nuk njoftohet.",
+            "partner": "Nuk do ta shohë më këtë rreth dhe çfarë ndahet në të, dhe do të marrë një njoftim se është hequr.",
             "khatm_group": "Del menjëherë nga grupi. Pjesët që nuk i ka përfunduar kthehen në grup që t'i marrin të tjerët."
           },
           "typeName": "Për ta konfirmuar, shkruani emrin: {{name}}",
@@ -12244,6 +12254,107 @@
       "subtitle": "Shto edhe vitrin e pashënuar kur hyn sabahu. \"Ndiq medhhebin tim\" përdor zgjedhjen tuaj për kazanë e vitrit ose medhhebin tuaj (aktiv për hanefitë). Nëse nuk ka asnjërën, do t'ju pyesim.",
       "askTitle": "A ta përfshijë kazaja automatike vitrin?",
       "askBody": "Vitri nuk u shënua para sabahut. Medhhebi juaj nuk është caktuar, ndaj nuk u shtua te kazaja. Prekni për të zgjedhur nëse kazaja automatike e përfshin vitrin."
+    }
+  },
+  "polar": {
+    "estimated": "E vlerësuar",
+    "timeEstimated": "{{time}} (e vlerësuar)",
+    "listSeparator": ", ",
+    "kind": {
+      "normal": "Të gjitha kohët ndodhin",
+      "noTrueNight": "Nuk ka natë të vërtetë",
+      "midnightSun": "Dielli i mesnatës",
+      "polarNight": "Nata polare"
+    },
+    "note": {
+      "noTrueNight": "Muzgu këtu sot zgjat gjithë natën, prandaj shenja e jacisë ose e sabahut nuk shfaqet. Këto kohë ndjekin rregullin tuaj të gjerësive të larta.",
+      "midnightSun": "Dielli këtu sot nuk perëndon, prandaj disa kohë të namazit nuk ndodhin. Kohët e shënuara me ≈ janë vlerësime sipas metodës që keni zgjedhur.",
+      "midnightSunUnavailable": "Dielli këtu sot nuk perëndon, prandaj disa kohë të namazit nuk ndodhin dhe shfaqen si —. Këshillat e cituara në udhëzues mbajnë qëndrimin se pesë namazet ditore mbeten detyrim.",
+      "polarNight": "Dielli këtu sot nuk lind, ose lind vetëm paksa, prandaj disa kohë të namazit nuk ndodhin. Kohët e shënuara me ≈ janë vlerësime sipas metodës që keni zgjedhur.",
+      "polarNightUnavailable": "Dielli këtu sot nuk lind, ose lind vetëm paksa, prandaj disa kohë të namazit nuk ndodhin dhe shfaqen si —. Këshillat e cituara në udhëzues mbajnë qëndrimin se pesë namazet ditore mbeten detyrim.",
+      "link": "Si përcaktohen këto kohë"
+    },
+    "setting": {
+      "title": "Rajonet polare",
+      "subtitle": "Si vlerësohen kohët e namazit në ditët kur dielli nuk perëndon ose nuk lind.",
+      "guideTitle": "Kohët e namazit në gjerësi të larta gjeografike",
+      "guideSub": "Çfarë po ndodh aty ku ndodheni, argumentet dhe metodat"
+    },
+    "method": {
+      "latitude45": "Gjerësia 45°",
+      "nearestLatitude": "Gjerësia më e afërt",
+      "nearestDay": "Dita më e afërt",
+      "unavailable": "Pa vlerësim"
+    },
+    "methodDesc": {
+      "latitude45": "Kohët sipas orës të gjerësisë 45° në meridianin tuaj. Këshilli Islam i Fikhut i Lidhjes Botërore Islame e përmend këtë referencë për vendet mbi 66° (vendimi 6, 1406 h.), dhe Këshilli Evropian për Fetva dhe Kërkime e konfirmon.",
+      "nearestLatitude": "Kohët e gjerësisë më të afërt në meridianin tuaj ku sot ndodhin të gjitha kohët — „toka më e afërt“ në vendimet e Këshillit të Dijetarëve të Mëdhenj të Arabisë Saudite (vendimi 61, 1398 h.) dhe të Këshillit Islam të Fikhut (vendimi 3, 1402 h.). Pranë këtij kufiri nata është shumë e shkurtër, prandaj akshami, jacia dhe sabahu bien afër njëri-tjetrit.",
+      "nearestDay": "Kohët sipas orës të datës më të afërt në të cilën të gjitha kohët kanë ndodhur në vendin tuaj. Ndjek leximin e hadithit sipas ditëve të zakonshme të së njëjtës tokë; asnjë vendim këshilli që gjetëm nuk e përmend atë për një diell që nuk perëndon.",
+      "unavailable": "Një kohë që nuk ndodh shfaqet si —. Përdoreni këtë nëse në vend të kësaj ndiqni një takvim vendor."
+    },
+    "guide": {
+      "eyebrow": "Kohët e namazit",
+      "title": "Rajonet polare",
+      "subtitle": "Kur dielli nuk perëndon, nuk lind, ose muzgu nuk mbaron kurrë",
+      "today": {
+        "title": "Ku ndodheni sot",
+        "normal": "Çdo kohë namazi ndodh këtu sot, secila me shenjën e vet në qiell. Asgjë nuk vlerësohet.",
+        "noTrueNight": "Dielli këtu sot lind dhe perëndon, por nuk zbret kurrë aq poshtë horizontit sa të mbarojë muzgu. Shenja e jacisë, e sabahut, ose e të dyjave nuk shfaqet. Lindja e diellit, dreka, ikindia dhe akshami ndodhin si zakonisht; jacia dhe sabahu vendosen sipas rregullit tuaj të gjerësive të larta.",
+        "midnightSun": "Dielli këtu sot nuk perëndon, ose perëndon aq shkurt sa nuk ka natë për t'u përmendur. Nuk ka aksham që ta fillojë natën dhe as agim që ta mbarojë, prandaj disa kohë namazi nuk ndodhin fare.",
+        "polarNight": "Dielli këtu sot nuk lind, ose lind aq shkurt dhe aq ulët sa hija që përdoret për ikindinë nuk mund të lexohet. Disa kohë namazi nuk ndodhin fare.",
+        "missing": "Sot pa kohë të vetën: {{list}}.",
+        "usingMethod": "Aplikacioni shfaq vlerësime sipas metodës që keni zgjedhur ({{method}}), të shënuara me ≈ ose „E vlerësuar“.",
+        "usingNone": "Keni zgjedhur pa vlerësim, prandaj këto kohë shfaqen si —.",
+        "upcoming": "Kjo do të ndryshojë brenda 30 ditëve të ardhshme, me ndërrimin e stinës.",
+        "noLocation": "Vendosni vendndodhjen për të parë çfarë vlen aty ku ndodheni.",
+        "highLatitudeRule": "Rregulli i gjerësive të larta"
+      },
+      "hadith": {
+        "title": "Hadithi mbi të cilin mbështetet vlerësimi",
+        "intro": "Dijetarët e marrin udhëzimin për të vlerësuar kohët e namazit nga ky hadith për ditët e gjata të Dexhallit. Ai flet për ato ditë, jo për gjerësi gjeografike; zbatimi i tij në rajonet polare është një analogji e bërë nga dijetarët dhe këshillat më poshtë.",
+        "reference": "Sahih Muslim {{number}}, Libri i Sprovave",
+        "open": "Lexo hadithin e plotë",
+        "unavailable": "Pjesa nuk mund të shfaqej këtu. Hapeni hadithin e plotë në bibliotekë."
+      },
+      "schools": {
+        "title": "Katër medhhebet",
+        "intro": "Librat klasikë diskutojnë një tokë ku muzgu nuk zhduket para agimit, kështu që koha e jacisë nuk hyn kurrë. Asnjë nga pjesët më poshtë nuk jep gjykim për një diell që qëndron lart me javë; këshillat më tej e trajtojnë atë rast."
+      },
+      "councils": {
+        "title": "Këshillat bashkëkohore",
+        "intro": "Këto organe e trajtojnë drejtpërdrejt çështjen bashkëkohore. Çdo përmbledhje thotë vetëm atë që thotë vendimi.",
+        "mwl1406": {
+          "title": "Këshilli Islam i Fikhut, Lidhja Botërore Islame — vendimi 6, sesioni i 9-të (1406 h.)",
+          "body": "Midis 45° dhe 48°: namazi në kohët e veta. Midis 48° dhe 66°, në ditët kur një shenjë mungon: jacia dhe sabahu në përpjesëtim me natën e vendit më të afërt ku shfaqen të dyja shenjat, për të cilin Këshilli propozon gjerësinë 45°. Mbi 66°: të gjitha kohët sipas kohëve të orës të gjerësisë 45°, me analogji me vlerësimin në hadithin e Dexhallit."
+        },
+        "mwl1402": {
+          "title": "Këshilli Islam i Fikhut, Lidhja Botërore Islame — vendimi 3, sesioni i 5-të (1402 h. / 1982)",
+          "body": "Aty ku dita ose nata zgjat 24 orë ose më shumë: kohët e namazit dhe të agjërimit ndjekin rajonin më të afërt që ka ditë dhe natë të dallueshme brenda 24 orëve. Aty ku muzgu nuk zhduket para agimit: jacia, sabahu dhe fillimi i agjërimit ndjekin periudhën e fundit në të cilën dy muzgjet ishin të dallueshme. Aty ku dita dhe nata janë të dallueshme: namazi në kohët e veta."
+        },
+        "saudi61": {
+          "title": "Këshilli i Dijetarëve të Mëdhenj, Arabia Saudite — vendimi 61 (1398 h.), i ripohuar në fetvanë 2769 të Komisionit të Përhershëm",
+          "body": "Aty ku dita dhe nata dallohen me agimin dhe perëndimin e diellit, pesë namazet falen në kohët e veta, sado e gjatë të jetë dita. Aty ku dielli nuk perëndon në verë ose nuk lind në dimër, pesë namazet falen në çdo 24 orë, dhe kohët e tyre caktohen sipas tokës më të afërt në të cilën kohët e pesë namazeve mund të dallohen. Agjërimi ndjek të njëjtin rregull."
+        },
+        "ecfr": {
+          "title": "Këshilli Evropian për Fetva dhe Kërkime — vendimi 2/12 (Dublin, 1424 h.) dhe vendimi 3/3 (Këln, 1420 h. / 1999)",
+          "body": "Konfirmon vendimin 6 të Këshillit të Fikhut dhe këshillon që të ndiqet, ndërkohë që nuk sheh të keqe në vlerësime të tjera të nxjerra nga organe të njohura të fetvasë, meqë çështja është çështje ixhtihadi. Veçmas lejon bashkimin e akshamit dhe jacisë në verë kur jacia është shumë vonë ose shenja e saj mungon, vetëm kur ka nevojë."
+        }
+      },
+      "methods": {
+        "title": "Metodat, me kohët e sotme",
+        "intro": "Çdo metodë tregon kohët që jep aty ku ndodheni sot. Kohët e shënuara me ≈ janë vlerësime. Zgjidhni atë që ndjek bashkësia juaj.",
+        "introNormal": "Çdo kohë ndodh këtu sot, prandaj të gjitha metodat tregojnë të njëjtat kohë. Ato ndryshojnë në një ditë me diell mesnate ose me natë polare.",
+        "selected": "E zgjedhur",
+        "select": "Përdor këtë metodë",
+        "selectA11y": "Përdor {{method}}",
+        "noTimeA11y": "{{name}}: nuk ndodh",
+        "fasting": "Syfyri dhe iftari ndjekin të njëjtën metodë: Këshilli i Dijetarëve të Mëdhenj i Arabisë Saudite dhe Këshilli Islam i Fikhut e zbatojnë vlerësimin edhe për agjërimin.",
+        "autoQaza": "Në një ditë me një kohë që mungon ose është e vlerësuar, aplikacioni nuk e shënon kurrë automatikisht një namaz si të lënë."
+      },
+      "masjid": {
+        "title": "Ndiqni xhaminë tuaj vendore",
+        "body": "Nëse një xhami ose një dijetar i besuar aty ku jetoni ka caktuar një takvim, ndiqeni atë. Ky udhëzues paraqet argumentet, qëndrimet dhe metodën që keni zgjedhur; ai nuk është fetva."
+      }
     }
   }
 }

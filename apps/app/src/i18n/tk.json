@@ -1321,7 +1321,8 @@
       "acceptanceHourBodyAsr": "Ikindi wagty başlady — Agşama çenli doga, istigfar we salawat bilen kabul bolýan wagty gözläň.",
       "acceptanceHourBodyMid": "Agşama çenli entek wagt bar — bu minutlary yhlasly doga bilen dolduryň.",
       "whiteDaysTitle": "Ak günleriň orazasy",
-      "whiteDaysBody": "Şu gün Aýýam al-Biz günleriniň biridir — 13, 14 ýa-da 15-de oraza tutmak söýgüli sünnetdir."
+      "whiteDaysBody": "Şu gün Aýýam al-Biz günleriniň biridir — 13, 14 ýa-da 15-de oraza tutmak söýgüli sünnetdir.",
+      "prayerTitleEstimated": "{{prayer}} wagty (takmyny)"
     },
     "items": {
       "prayer": {
@@ -7173,6 +7174,13 @@
           "shafii": "Ir okamak has gowudyr (mezhepdäki başga bir garaýyş gijikdirmegi has gowy görýär).",
           "maliki": "Ir okamak has gowudyr, esasan hem jemagatlar üçin.",
           "hanbali": "Başgalara kyn düşmese, gijäniň üçden birine çenli gijikdirmek has gowudyr."
+        },
+        "noTime": {
+          "title": "Ýassy wagty asla girmedik mahaly",
+          "hanafi": "Iki garaýyş bar; Ibn Abidin ikisini hem sahyh hasaplanan diýip atlandyrýar. Birinjisi: Ýassy we Witr borç bolmagynda galýar we olar üçin wagt çaklanýar — el-Burhan el-Kebiriň fetwasy, ony Ibn el-Humam ileri tutupdyr. Beýlekisi: olar borç däl, sebäbi olaryň sebäbi (wagt) ýok — el-Bakkalynyň fetwasy, el-Halwany hem şoňa gaýdyp gelipdir. Reddül-Muhtar 1/362–366.",
+          "shafii": "Ýassy iň ýakyn ýurtda şapagyň ýitmegi üçin gerek bolan wagt ýaly wagt geçenden soň okalýar (en-Newewi, Rawzatut-Talibin 1/182). Soňraky şerhler muny gijäniň uzynlygyna gatnaşyk boýunça ulanýarlar (Mugnil-Muhtaj 1/302; Tuhfetül-Muhtaj 1/424).",
+          "maliki": "Mezhebiň daýanylýan kitaplarynda aýratyn höküm tapmadyk. El-Hattab bu ýagdaýy Depjal hadysyndaky takmyna meňzedýär we el-Karafynyň üsti bilen bir Şafygy garaýşyny getirýär: şapak ýitýänçä Ýassy okalmaýar, Ertir bolsa goňşy ýurtlaryň daňyna eýerýär. Mewahibül-Jelil 1/388.",
+          "hanbali": "Bu ýagdaý üçin aç-açan tekst tapmadyk. Depjalyň uzyn günleri barada el-Buhuty namaz wagtlarynyň adaty günlerde alan wagtyna görä çaklanýandygyny we uzyn gijä uzyn gündiz ýaly garalýandygyny aýdýar. Keşşaful-Kyna 1/256–257."
         }
       },
       "witr": {
@@ -7650,7 +7658,8 @@
       "wordByWord": "söz-söz, sözme-söz, söz manylary",
       "readingDisplay": "terjime, transliterasiýa, many, latyn, terjimäni gizle",
       "masjidFinder": "metjit, mosque, masjid, esasy metjit, ykamat, jemagat, juma, ýakyn, ugur, pyýada wagty, häzir çykmak",
-      "tvFinanceTools": "zekat, sadaka, fidýä, miras, maliýe, pul, kalkulýator"
+      "tvFinanceTools": "zekat, sadaka, fidýä, miras, maliýe, pul, kalkulýator",
+      "polar": "polýar, ýary gije güni, polýar gijesi, arktika, beýik giňlik, takmyn, Norwegiýa, Şwesiýa, Finlýandiýa, Islandiýa"
     },
     "listenerModelsSub": "Ýüklenen kyraat diňleýji modelleri",
     "liveActivitySub": "Gulp ekranynda indiki namaza çenli wagt",
@@ -7967,7 +7976,8 @@
       "ashuraAheadTitle": "Aşura gününe iki gün galdy",
       "ashuraAheadBody": "Aşura orazasyny 9-njy (Tasua) ýa-da 11-nji gün bilen bile tutmagy meýilleşdiriň.",
       "suhoorTitle": "Sahur wagty",
-      "suhoorBody": "Ertir namazyna 45 minut galdy."
+      "suhoorBody": "Ertir namazyna 45 minut galdy.",
+      "suhoorBodyEstimated": "Ertir namazyna (takmyny) 45 minut galdy."
     },
     "calendar": {
       "recommended": "Maslahat berilýän oraza",
@@ -10467,9 +10477,9 @@
             }
           },
           "remove": {
-            "family": "Ol bu maşgala girmek mümkinçiligini derrew ýitirer. Oňa habar berilmez.",
+            "family": "Ol bu maşgala girişini derrew ýitirer we çykarylandygy barada bildiriş alar.",
             "familyParent": "Ol bu maşgala we çagalaryň namazyna girmek mümkinçiligini derrew ýitirer. Onuň goşan çagalary başga ene-ata geçer; onuň razylygy täzeden tassyklamak üçin 30 güni bolar.",
-            "partner": "Ol indi bu topary we onda paýlaşylanlary görmez. Oňa habar berilmez.",
+            "partner": "Ol bu tegelegi we onda paýlaşylanlary indi görmez we çykarylandygy barada bildiriş alar.",
             "khatm_group": "Ol topardan derrew çykar. Gutarmadyk bölekleri beýlekiler alar ýaly topara gaýdar."
           },
           "typeName": "Tassyklamak üçin adyny ýazyň: {{name}}",
@@ -12244,6 +12254,107 @@
       "subtitle": "Ertir girende bellenmedik Witri hem goş. \"Mezhebime eýer\" Witr kazasy boýunça saýlawyňyza ýa-da mezhebiňize (Hanafy üçin açyk) esaslanýar. Ikisi hem ýok bolsa, sizden soralar.",
       "askTitle": "Awtomatik kaza Witri hem öz içine alsynmy?",
       "askBody": "Witr Ertirden öň bellenmedi. Mezhebiňiz saýlanmandyr, şonuň üçin kaza goşulmady. Awtomatik kazanyň Witri öz içine alýandygyny saýlamak üçin basyň."
+    }
+  },
+  "polar": {
+    "estimated": "Takmyny",
+    "timeEstimated": "{{time}} (takmyny)",
+    "listSeparator": ", ",
+    "kind": {
+      "normal": "Ähli wagtlar girýär",
+      "noTrueNight": "Hakyky gije ýok",
+      "midnightSun": "Ýary gije güni",
+      "polarNight": "Polýar gijesi"
+    },
+    "note": {
+      "noTrueNight": "Şu gün bu ýerde şapak uzak gije dowam edýär, şonuň üçin Ýassynyň ýa-da Ertiriň alamaty görünmeýär. Şol wagtlar ýokary giňlik düzgüniňize görä kesgitlenýär.",
+      "midnightSun": "Şu gün bu ýerde gün ýaşmaýar, şonuň üçin käbir namaz wagtlary girmeýär. ≈ bilen bellenen wagtlar siziň saýlan usulyňyz boýunça takmynlardyr.",
+      "midnightSunUnavailable": "Şu gün bu ýerde gün ýaşmaýar, şonuň üçin käbir namaz wagtlary girmeýär we — görnüşinde görkezilýär. Gollanmada getirilen geňeşler bäş wagt namazyň borç bolmagynda galýandygyny aýdýarlar.",
+      "polarNight": "Şu gün bu ýerde gün dogmaýar ýa-da zordan dogýar, şonuň üçin käbir namaz wagtlary girmeýär. ≈ bilen bellenen wagtlar siziň saýlan usulyňyz boýunça takmynlardyr.",
+      "polarNightUnavailable": "Şu gün bu ýerde gün dogmaýar ýa-da zordan dogýar, şonuň üçin käbir namaz wagtlary girmeýär we — görnüşinde görkezilýär. Gollanmada getirilen geňeşler bäş wagt namazyň borç bolmagynda galýandygyny aýdýarlar.",
+      "link": "Bu wagtlar nähili kesgitlenýär"
+    },
+    "setting": {
+      "title": "Polýar sebitler",
+      "subtitle": "Gün ýaşmaýan ýa-da dogmaýan günlerde namaz wagtlarynyň nähili çaklanýandygy.",
+      "guideTitle": "Ýokary giňliklerde namaz wagtlary",
+      "guideSub": "Siziň bolýan ýeriňizde näme bolýar, deliller we usullar"
+    },
+    "method": {
+      "latitude45": "45° giňlik",
+      "nearestLatitude": "Iň ýakyn giňlik",
+      "nearestDay": "Iň ýakyn gün",
+      "unavailable": "Takmyn ýok"
+    },
+    "methodDesc": {
+      "latitude45": "Öz meridianyňyzdaky 45° giňligiň sagat wagtlary. Bütindünýä Yslam Ligasynyň Yslam Fykh Geňeşi 66°-dan ýokardaky ýerler üçin şu ölçegi görkezýär (6-njy karar, hijri 1406), Ýewropa Fetwa we Barlag Geňeşi hem muny tassyklaýar.",
+      "nearestLatitude": "Meridianyňyzda şu gün ähli wagtlar girýän iň ýakyn giňligiň wagtlary — Saud Arabystanynyň Uly Alymlar Geňeşiniň (61-nji karar, hijri 1398) we Yslam Fykh Geňeşiniň (3-nji karar, hijri 1402) kararlaryndaky “iň ýakyn ýurt”. Şol çäge ýakyn ýerde gije örän gysga bolýar, şonuň üçin Agşam, Ýassy we Ertir biri-birine ýakyn düşýär.",
+      "nearestDay": "Öz bolýan ýeriňizde ähli wagtlar giren iň ýakyn senäniň sagat wagtlary. Ol hadysy şol ýurduň adaty günleri boýunça düşünmäge esaslanýar; biziň tapan hiç bir geňeş kararymyz ýaşmaýan gün üçin bu usuly görkezmeýär.",
+      "unavailable": "Girmeýän wagt — görnüşinde görkezilýär. Muňa derek ýerli wagt tertibine eýerýän bolsaňyz, şuny saýlaň."
+    },
+    "guide": {
+      "eyebrow": "Namaz wagtlary",
+      "title": "Polýar sebitler",
+      "subtitle": "Gün ýaşmasa, dogmasa ýa-da şapak asla gutarmasa",
+      "today": {
+        "title": "Şu gün siziň bolýan ýeriňiz",
+        "normal": "Şu gün bu ýerde her bir namaz wagty asmandaky öz alamaty bilen girýär. Hiç zat çaklanmaýar.",
+        "noTrueNight": "Şu gün bu ýerde gün dogýar we ýaşýar, ýöne şapak gutarar ýaly gözýetimden ýeterlik aşak hiç haçan düşmeýär. Ýassynyň, Ertiriň ýa-da ikisiniň hem alamaty görünmeýär. Gün dogşy, Öýle, Ikindi we Agşam adatdakysy ýaly girýär; Ýassy we Ertir ýokary giňlik düzgüniňiz boýunça kesgitlenýär.",
+        "midnightSun": "Şu gün bu ýerde gün ýaşmaýar ýa-da şeýle gysga wagtlyk ýaşýar welin, gije diýer ýaly gije bolmaýar. Gijäni başlaýan Agşam hem, ony gutarýan daň hem ýok, şonuň üçin birnäçe namaz wagty asla girmeýär.",
+        "polarNight": "Şu gün bu ýerde gün dogmaýar ýa-da şeýle gysga wagtlyk we şeýle pesden dogýar welin, Ikindi üçin ulanylýan kölegäni okap bolmaýar. Birnäçe namaz wagty asla girmeýär.",
+        "missing": "Şu gün öz wagty ýok: {{list}}.",
+        "usingMethod": "Programma siziň saýlan usulyňyz ({{method}}) boýunça takmynlary ≈ ýa-da “Takmyny” belgisi bilen görkezýär.",
+        "usingNone": "Siz takmynsyz görnüşi saýladyňyz, şonuň üçin bu wagtlar — görnüşinde görkezilýär.",
+        "upcoming": "Pasyl üýtgedigiçe bu ýagdaý öňümizdäki 30 günüň içinde üýtgär.",
+        "noLocation": "Siziň bolýan ýeriňizde nämäniň ulanylýandygyny görmek üçin ýerleşişiňizi belläň.",
+        "highLatitudeRule": "Ýokary giňlik düzgüni"
+      },
+      "hadith": {
+        "title": "Takmynyň esaslanýan hadysy",
+        "intro": "Alymlar namaz wagtlaryny çaklamak görkezmesini Depjalyň uzyn günleri baradaky şu hadysdan alýarlar. Hadys şol günler barada aýdýar, giňlikler barada däl; ony polýar sebitlere ulanmak aşakdaky alymlaryň we geňeşleriň eden kyýasydyr.",
+        "reference": "Sahyh Muslim {{number}}, Fitneler kitaby",
+        "open": "Hadysy doly oka",
+        "unavailable": "Bu bölegi şu ýerde görkezip bolmady. Hadysyň doly tekstini kitaphanada açyň."
+      },
+      "schools": {
+        "title": "Dört mezhep",
+        "intro": "Nusgawy kitaplarda şapagyň daň atmazdan öň ýitmeýän, şonuň üçin Ýassy wagtynyň asla girmeýän ýurdy ara alnyp maslahatlaşylýar. Aşakdaky bölekleriň hiç biri hepdeläp ýaşmaýan gün barada höküm çykarmaýar; ol ýagdaýa has aşakdaky geňeşler garaýar."
+      },
+      "councils": {
+        "title": "Häzirki zaman geňeşleri",
+        "intro": "Bu guramalar häzirki zaman meselesine gönüden-göni garaýarlar. Her bir gysgaça beýan diňe kararda aýdylany habar berýär.",
+        "mwl1406": {
+          "title": "Yslam Fykh Geňeşi, Bütindünýä Yslam Ligasy — 6-njy karar, 9-njy mejlis (hijri 1406)",
+          "body": "45° bilen 48° aralygynda: namaz öz wagtlarynda. 48° bilen 66° aralygynda, alamat bolmadyk günlerde: Ýassy we Ertir iki alamat hem görünýän iň ýakyn ýeriň gijesine gatnaşyk boýunça kesgitlenýär; Geňeş munuň üçin 45° giňligi teklip edýär. 66°-dan ýokarda: ähli wagtlar, Depjal hadysyndaky takmyna kyýas edip, 45° giňligiň sagat wagtlary boýunça."
+        },
+        "mwl1402": {
+          "title": "Yslam Fykh Geňeşi, Bütindünýä Yslam Ligasy — 3-nji karar, 5-nji mejlis (hijri 1402 / 1982)",
+          "body": "Gündiziň ýa-da gijäniň 24 sagat ýa-da ondan köp dowam edýän ýerlerinde: namaz we oraza wagtlary 24 sagadyň içinde gündizi we gijesi aýdyň tapawutlanýan iň ýakyn sebite eýerýär. Şapagyň daň atmazdan öň ýitmeýän ýerlerinde: Ýassy, Ertir we orazanyň başlanmagy iki şapagyň biri-birinden tapawutlanan soňky döwrüne eýerýär. Gündiz bilen gijäniň aýdyň tapawutlanýan ýerlerinde: namaz öz wagtlarynda."
+        },
+        "saudi61": {
+          "title": "Uly Alymlar Geňeşi, Saud Arabystany — 61-nji karar (hijri 1398), Hemişelik Komitetiň 2769-njy fetwasynda gaýtadan beýan edilen",
+          "body": "Gündiz bilen gijäniň daň atmagy we günüň ýaşmagy bilen tapawutlanýan ýerlerinde, gündiz näçe uzyn bolsa-da, bäş wagt namaz öz wagtlarynda okalýar. Günüň tomsuna ýaşmaýan ýa-da gyşyna dogmaýan ýerlerinde bäş wagt namaz her 24 sagatda okalýar; olaryň wagtlary bäş namazyň wagtlaryny biri-birinden tapawutlandyryp bolýan iň ýakyn ýurt boýunça kesgitlenýär. Oraza hem şol düzgüne eýerýär."
+        },
+        "ecfr": {
+          "title": "Ýewropa Fetwa we Barlag Geňeşi — 2/12 karar (Dublin, hijri 1424) we 3/3 karar (Kýoln, hijri 1420 / 1999)",
+          "body": "Fykh Geňeşiniň 6-njy kararyny tassyklaýar we oňa eýermegi maslahat berýär; mesele ijtihat meselesi bolany üçin, ykrar edilen fetwa guramalarynyň çykaran beýleki takmynlarynda hem zyýan görmeýär. Mundan aýratynlykda, Ýassy örän giç bolanda ýa-da onuň alamaty bolmadyk mahaly tomsuna Agşam bilen Ýassyny jemlemäge diňe zerurlyk bolanda rugsat berýär."
+        }
+      },
+      "methods": {
+        "title": "Usullar we şu günüň wagtlary",
+        "intro": "Her bir usul şu gün siziň bolýan ýeriňizde berýän wagtlaryny görkezýär. ≈ bilen bellenen wagtlar takmynlardyr. Jemagatyňyzyň eýerýän usulyny saýlaň.",
+        "introNormal": "Şu gün bu ýerde her bir wagt girýär, şonuň üçin ähli usullar birmeňzeş wagtlary görkezýär. Olar ýary gije güni ýa-da polýar gijesi bolan günde tapawutlanýar.",
+        "selected": "Saýlanan",
+        "select": "Şu usuly ulan",
+        "selectA11y": "{{method}} usulyny ulan",
+        "noTimeA11y": "{{name}}: girmeýär",
+        "fasting": "Sahur we iftar hem şol usula eýerýär: Saud Arabystanynyň Uly Alymlar Geňeşi we Yslam Fykh Geňeşi takmyny oraza hem ulanýarlar.",
+        "autoQaza": "Wagty ýok ýa-da takmyny wagty bolan günde programma hiç haçan namazy awtomatik usulda sypdyrylan diýip bellemeýär."
+      },
+      "masjid": {
+        "title": "Ýerli metjidiňize eýeriň",
+        "body": "Eger ýaşaýan ýeriňizdäki metjit ýa-da ynamdar alym wagt tertibini kesgitlän bolsa, şoňa eýeriň. Bu gollanma delilleri, garaýyşlary we siziň saýlan usulyňyzy hödürleýär; bu fetwa däl."
+      }
     }
   }
 }

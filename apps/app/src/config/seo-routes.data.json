@@ -792,6 +792,17 @@
     "description": "Track and make up missed fasts (qaza fasting). Estimate missed Ramadan fasts and record each make-up as you go.",
     "keywords": ["qaza roza", "missed fasts", "make up fasts", "ramadan qaza", "fasting tracker"]
   },
+  "/polar-times": {
+    "title": "Salah Times in Polar Regions — Midnight Sun & Polar Night",
+    "description": "What happens to Salah times where the sun does not set or rise: the hadith, the four schools, council decisions and each estimation method with today's times for your location.",
+    "keywords": [
+      "salah times polar regions",
+      "prayer times midnight sun",
+      "prayer times polar night",
+      "isha time high latitude",
+      "fasting long days"
+    ]
+  },
   "/last-third-night": {
     "title": "Last Third of Night Calculator — Best Tahajjud Time",
     "description": "Calculate when the last third of the night begins and mid-night from Maghrib and Fajr. Auto-detect from your location or enter times manually — ideal for Tahajjud and dua.",
