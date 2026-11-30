@@ -6,7 +6,8 @@ import { asRepository, buildMockRepository } from "../test-support/repositories"
 import type { ReportOssContentDownloadFailureDto } from "./dto/oss-content-failure.dto";
 import { OssContentFailuresService } from "./oss-content-failures.service";
 
-vi.mock("./oss-content-failure-rate-limit", () => ({
+vi.mock("./oss-content-failure-rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./oss-content-failure-rate-limit")>()),
   isOssContentFailureRateLimited: vi.fn(async () => false),
 }));
 

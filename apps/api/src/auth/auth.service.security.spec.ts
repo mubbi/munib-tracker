@@ -233,18 +233,37 @@ describe("AuthService security regressions", () => {
       expect(second.userId).toBe(first.userId);
     });
 
-    it("falls back to the legacy plaintext column and upgrades the row", async () => {
+    it("never reads the legacy plaintext column", async () => {
       const { service, repo } = await setup();
       const users = repo(UserEntity);
+      // A row that (impossibly, after the erase migration) still has only the
+      // plaintext id must not be resumable by presenting that id.
       const legacy = await users.save(
         users.create({ id: randomUUID(), accountType: "guest", deviceId: DEVICE_ID }),
       );
+      const find = vi.spyOn(users, "findOne");
 
       const session = await service.createGuestSession({ deviceId: DEVICE_ID });
 
-      expect(session.userId).toBe(legacy.id);
-      const row = await users.findOneByOrFail({ id: legacy.id });
-      expect(row.deviceIdHash).toBe(hashDeviceId(DEVICE_ID));
+      expect(session.userId).not.toBe(legacy.id);
+      for (const [options] of find.mock.calls) {
+        expect(Object.keys((options as { where: object }).where)).not.toContain("deviceId");
+      }
+    });
+
+    it("resumes a guest whose plaintext id was erased (hash only, as after the migration)", async () => {
+      const { service, repo } = await setup();
+      const users = repo(UserEntity);
+      const migrated = await users.save(
+        users.create({
+          id: randomUUID(),
+          accountType: "guest",
+          deviceId: null,
+          deviceIdHash: hashDeviceId(DEVICE_ID),
+        }),
+      );
+      const session = await service.createGuestSession({ deviceId: DEVICE_ID });
+      expect(session.userId).toBe(migrated.id);
       await expect(users.count()).resolves.toBe(1);
     });
 

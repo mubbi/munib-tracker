@@ -9,7 +9,8 @@ import type { SubmitAppFeedbackDto } from "./dto/app-feedback.dto";
 
 const isAppFeedbackRateLimited = vi.fn();
 
-vi.mock("./app-feedback-rate-limit", () => ({
+vi.mock("./app-feedback-rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./app-feedback-rate-limit")>()),
   isAppFeedbackRateLimited: (...args: unknown[]) => isAppFeedbackRateLimited(...args),
 }));
 

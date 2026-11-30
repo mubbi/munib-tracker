@@ -1,13 +1,14 @@
 import { type ArgumentsHost, BadRequestException, HttpStatus, Logger } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { RateLimitExceededException } from "./durable-rate-limit";
 import { errorClassName, routeTemplate, SafeExceptionFilter } from "./safe-exception.filter";
 
 class QueryFailedError extends Error {}
 
 function hostFor(req: Record<string, unknown>, headersSent = false) {
   const json = vi.fn();
-  const res = { headersSent, status: vi.fn(() => res), json };
+  const res = { headersSent, status: vi.fn(() => res), json, setHeader: vi.fn() };
   const host = {
     getType: () => "http",
     switchToHttp: () => ({ getResponse: () => res, getRequest: () => req }),
@@ -56,6 +57,23 @@ describe("SafeExceptionFilter", () => {
     expect(json).toHaveBeenCalledWith(
       expect.objectContaining({ statusCode: 400, message: "deviceId is too short" }),
     );
+  });
+
+  it("sends Retry-After with a rate-limit 429 and keeps the normal body", () => {
+    const { host, res, json } = hostFor(REQ);
+    new SafeExceptionFilter().catch(
+      new RateLimitExceededException("Too many sync requests", 42),
+      host,
+    );
+    expect(res.setHeader).toHaveBeenCalledWith("Retry-After", "42");
+    expect(res.status).toHaveBeenCalledWith(429);
+    expect(json).toHaveBeenCalledWith({ statusCode: 429, message: "Too many sync requests" });
+  });
+
+  it("adds no Retry-After to other errors", () => {
+    const { host, res } = hostFor(REQ);
+    new SafeExceptionFilter().catch(new BadRequestException("nope"), host);
+    expect(res.setHeader).not.toHaveBeenCalled();
   });
 
   it("doesn't write a second response once headers are sent", () => {

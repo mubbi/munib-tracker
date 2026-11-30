@@ -3,18 +3,12 @@ import {
   APP_FEEDBACK_MAX_RATING,
   APP_FEEDBACK_MIN_RATING,
 } from "@munib-tracker/shared/reviews/triggers.js";
-import {
-  BadRequestException,
-  HttpException,
-  HttpStatus,
-  Injectable,
-  UnauthorizedException,
-} from "@nestjs/common";
+import { BadRequestException, Injectable, UnauthorizedException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { AuthService } from "../auth/auth.service";
 import { AppFeedbackEntity } from "../database/entities";
-import { isAppFeedbackRateLimited } from "./app-feedback-rate-limit";
+import { appFeedbackRateLimitExceeded, isAppFeedbackRateLimited } from "./app-feedback-rate-limit";
 import { SubmitAppFeedbackDto } from "./dto/app-feedback.dto";
 
 @Injectable()
@@ -43,9 +37,9 @@ export class AppFeedbackService {
     const user = await this.authService.getCurrentUser(accessToken);
 
     if (await isAppFeedbackRateLimited(user.userId)) {
-      throw new HttpException(
+      throw await appFeedbackRateLimitExceeded(
+        user.userId,
         "Feedback rate limit exceeded. Try again later.",
-        HttpStatus.TOO_MANY_REQUESTS,
       );
     }
 

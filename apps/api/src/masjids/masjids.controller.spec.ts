@@ -1,5 +1,6 @@
 import { HttpException, ValidationPipe } from "@nestjs/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RateLimitExceededException } from "../common/durable-rate-limit";
 import { buildRequest, buildResponse } from "../test-support/http";
 import { MasjidDetailParamsDto, MasjidListQueryDto } from "./dto/masjid.dto";
 import { MasjidsController } from "./masjids.controller";
@@ -67,6 +68,32 @@ describe("MasjidsController", () => {
     const { controller, service, res } = setup();
     await controller.detail({ osmType: "way", osmId: "42" }, buildRequest({ ip: "1.1.1.1" }), res);
     expect(service.detail).toHaveBeenCalledWith("way", "42", "1.1.1.1");
+  });
+
+  it("tells a rate-limited client how long to wait (Retry-After), body unchanged", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-11-30T00:00:00.000Z"));
+      const { controller, res } = setup();
+      const req = buildRequest({ ip: "9.9.9.9" });
+      const detail = () => controller.detail({ osmType: "node", osmId: "1" }, req, res);
+      for (let i = 0; i < 120; i += 1) await detail();
+
+      vi.setSystemTime(new Date("2026-11-30T00:00:25.000Z"));
+      const first = (await detail().catch((e: unknown) => e)) as RateLimitExceededException;
+      expect(first).toBeInstanceOf(RateLimitExceededException);
+      expect(first.getStatus()).toBe(429);
+      expect(first.getResponse()).toBe("Too many masjid requests");
+      const waitAt25s = first.retryAfterSeconds;
+      expect(waitAt25s).toBeGreaterThanOrEqual(1);
+
+      // It counts down with the window rather than restarting on each refusal.
+      vi.setSystemTime(new Date("2026-11-30T00:00:35.000Z"));
+      const second = (await detail().catch((e: unknown) => e)) as RateLimitExceededException;
+      expect(second.retryAfterSeconds).toBe(waitAt25s - 10);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("serves a stale detail uncached and rate-limits details after 120 calls", async () => {
@@ -163,6 +190,29 @@ describe("OverpassClient", () => {
     vi.stubGlobal("fetch", fetchMock);
     await expect(new OverpassClient().query("x")).rejects.toThrow("400");
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the validated OVERPASS_URL from config, not the raw environment", async () => {
+    vi.stubEnv("OVERPASS_URL", "https://raw-env.example/api");
+    const fetchMock = vi.fn(
+      async (_url: string) => new Response(JSON.stringify({ elements: [] }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const config = {
+      get: (key: string) =>
+        key === "OVERPASS_URL" ? "https://a.example/api, https://b.example/api" : undefined,
+    };
+    try {
+      await new OverpassClient(config as never).query("x");
+      expect(fetchMock.mock.calls[0]?.[0]).toBe("https://a.example/api");
+
+      // Unset in config = the default public mirrors (the raw env is not consulted).
+      fetchMock.mockClear();
+      await new OverpassClient({ get: () => undefined } as never).query("x");
+      expect(fetchMock.mock.calls[0]?.[0]).toBe(DEFAULT_OVERPASS_URLS[0]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("names the failure without a mirror count when only one URL is configured", async () => {

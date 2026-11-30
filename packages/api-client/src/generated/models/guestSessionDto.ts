@@ -9,4 +9,6 @@
 export interface GuestSessionDto {
   /** Optional stable device id to reuse guest sessions */
   deviceId?: string;
+  /** Web clients (`x-munib-tracker-client: web`) only: set to true to receive the session as HttpOnly cookies and `{ user }` instead of tokens in the JSON body. Ignored for native clients. Optional so web bundles that predate it (cached PWA shells) keep getting the token response they expect. */
+  cookieSession?: boolean;
 }

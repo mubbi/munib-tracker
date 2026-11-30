@@ -116,7 +116,10 @@ export async function createApp(
   // `X-Forwarded-For` with the real client address — so `req.ip` is resolved
   // from that one hop and a client-forged first XFF value is ignored.
   // `TRUST_PROXY_HOPS` overrides for other hosts; local dev trusts no proxy.
-  const proxyHops = trustProxyHops();
+  const proxyHops = trustProxyHops({
+    TRUST_PROXY_HOPS: configService.get("TRUST_PROXY_HOPS", { infer: true }),
+    VERCEL: process.env.VERCEL,
+  });
   if (proxyHops > 0) {
     app.set("trust proxy", proxyHops);
   }
@@ -149,7 +152,9 @@ export async function createApp(
   app.enableCors({
     origin: corsOrigins,
     credentials: corsOrigins !== false,
-    exposedHeaders: APP_VERSION_CORS_EXPOSED_HEADERS,
+    // `Retry-After` (429 from the shared limiter) must be readable by the web
+    // app's cross-origin fetch, like the app-version headers.
+    exposedHeaders: [...APP_VERSION_CORS_EXPOSED_HEADERS, "Retry-After"],
   });
 
   app.setGlobalPrefix("api/v1", {

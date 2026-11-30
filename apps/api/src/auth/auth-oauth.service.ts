@@ -1,7 +1,5 @@
 import {
   BadRequestException,
-  HttpException,
-  HttpStatus,
   Injectable,
   Logger,
   UnauthorizedException,
@@ -26,7 +24,7 @@ import {
   setAccessTokenCookie,
   setRefreshTokenCookie,
 } from "./auth-cookies";
-import { isAuthOAuthRateLimited } from "./auth-rate-limit";
+import { authRateLimitExceeded, isAuthOAuthRateLimited } from "./auth-rate-limit";
 import type {
   AuthAppleBodyDto,
   AuthAppleOauthBodyDto,
@@ -251,6 +249,11 @@ export class AuthOAuthService {
     res.redirect(302, returnUrl.toString());
   }
 
+  /** `true` for the web client (`x-munib-tracker-client: web`), which gets cookie sessions. */
+  isWebClient(req: Request): boolean {
+    return isWebAuthClient(req);
+  }
+
   resolveAccessToken(req: Request, authorization?: string): string {
     return resolveAccessTokenFromRequest(req, authorization);
   }
@@ -287,8 +290,9 @@ export class AuthOAuthService {
   }
 
   private async assertOAuthRateLimit(req: Request): Promise<void> {
-    if (await isAuthOAuthRateLimited(`ip:${clientIp(req)}`)) {
-      throw new HttpException("Too many OAuth attempts", HttpStatus.TOO_MANY_REQUESTS);
+    const identity = `ip:${clientIp(req)}`;
+    if (await isAuthOAuthRateLimited(identity)) {
+      throw await authRateLimitExceeded("oauth", identity, "Too many OAuth attempts");
     }
   }
 }

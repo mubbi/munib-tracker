@@ -6,6 +6,8 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { Request, Response } from "express";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { RateLimitExceededException } from "../src/common/durable-rate-limit";
+import { SafeExceptionFilter } from "../src/common/safe-exception.filter";
 import { createApp } from "../src/create-app";
 
 /**
@@ -23,6 +25,20 @@ describe("createApp bootstrap (e2e)", () => {
       .getInstance()
       .post("/__test/raw-body", (req: Request & { rawBody?: Buffer }, res: Response) => {
         res.json({ body: req.body, hasRawBody: Buffer.isBuffer(req.rawBody) });
+      });
+    // A handler refused by the shared limiter, answered by the real global filter.
+    app
+      .getHttpAdapter()
+      .getInstance()
+      .get("/__test/rate-limited", (req: Request, res: Response) => {
+        const host = {
+          getType: () => "http",
+          switchToHttp: () => ({ getRequest: () => req, getResponse: () => res }),
+        };
+        new SafeExceptionFilter().catch(
+          new RateLimitExceededException("Too many sync requests", 37),
+          host as never,
+        );
       });
     await app.init();
   }, 30_000);
@@ -137,6 +153,18 @@ describe("createApp bootstrap (e2e)", () => {
       expect(callback.status).toBe(400);
       expect(callback.body.message).toContain("Apple sign-in session expired");
     });
+  });
+
+  it("sends Retry-After on a rate-limit 429 and lets the web app read it cross-origin", async () => {
+    const response = await http()
+      .get("/__test/rate-limited")
+      .set("Origin", "https://app.example.test")
+      .expect(429);
+    expect(response.headers["retry-after"]).toBe("37");
+    expect(response.body).toEqual({ statusCode: 429, message: "Too many sync requests" });
+    expect(String(response.headers["access-control-expose-headers"]).toLowerCase()).toContain(
+      "retry-after",
+    );
   });
 
   it("answers the public probes with status only", async () => {

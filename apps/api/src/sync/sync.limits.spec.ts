@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuthTestingModule } from "../../test/support/testing-module";
 import { AuthService } from "../auth/auth.service";
 import { AuthProvider } from "../auth/dto/auth.dto";
-import { resetMemoryRateLimits } from "../common/durable-rate-limit";
+import { RateLimitExceededException, resetMemoryRateLimits } from "../common/durable-rate-limit";
 import { SyncRecordEntity } from "../database/entities";
 import type { SyncRecordDto } from "./dto/sync.dto";
 import { resetSyncUsageCache, SyncService } from "./sync.service";
@@ -65,6 +65,26 @@ describe("SyncService limits (API-SEC-3)", () => {
       await expect(blocked).rejects.toBeInstanceOf(HttpException);
       await expect(blocked).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
       await expect(stored(session.userId)).resolves.toHaveLength(0);
+    });
+
+    it("tells the client how long to wait (Retry-After) on a sync 429", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.setSystemTime(new Date("2026-06-01T00:00:00.000Z"));
+        const session = await signIn();
+        for (let call = 0; call < 4; call += 1) await syncService.pull(session.accessToken);
+
+        vi.setSystemTime(new Date("2026-06-01T00:00:20.000Z"));
+        const error = await syncService.pull(session.accessToken).catch((e: unknown) => e);
+
+        expect(error).toBeInstanceOf(RateLimitExceededException);
+        const { retryAfterSeconds } = error as RateLimitExceededException;
+        // The minute window (mocked to 4 calls) refused the call 20 s in:
+        // 40 s until it frees up.
+        expect(retryAfterSeconds).toBe(40);
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it("answers 429 once a user is over the pull limit", async () => {

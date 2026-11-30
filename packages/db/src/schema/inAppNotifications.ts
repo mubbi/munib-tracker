@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   index,
   integer,
@@ -30,6 +31,8 @@ export const inAppNotificationsTable = pgTable(
     broadcastId: integer("broadcastId"),
     readAt: timestamp("readAt", { mode: "date" }),
     clickedAt: timestamp("clickedAt", { mode: "date" }),
+    /** Family digest push receipt (API migration 1720000025000); NULL for broadcast rows. */
+    pushedAt: timestamp("pushedAt", { mode: "date" }),
     createdAt: timestampNowOptional("createdAt"),
   },
   (table) => [
@@ -37,6 +40,9 @@ export const inAppNotificationsTable = pgTable(
     index("in_app_notifications_user_read_idx").on(table.userId, table.readAt),
     index("in_app_notifications_broadcastId_idx").on(table.broadcastId),
     uniqueIndex("in_app_notifications_user_dedupe").on(table.userId, table.dedupeKey),
+    index("in_app_notifications_digest_unpushed_idx")
+      .on(table.createdAt)
+      .where(sql`"pushedAt" IS NULL AND "dedupeKey" LIKE 'circle:digest:%'`),
   ],
 );
 

@@ -1,4 +1,4 @@
-import { Controller, Get, HttpException, HttpStatus, Param, Query, Req, Res } from "@nestjs/common";
+import { Controller, Get, Param, Query, Req, Res } from "@nestjs/common";
 import {
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -16,7 +16,11 @@ import {
   MasjidListResponseDto,
 } from "./dto/masjid.dto";
 import { MasjidsService } from "./masjids.service";
-import { isMasjidDetailRateLimited, isMasjidListRateLimited } from "./masjids-rate-limit";
+import {
+  isMasjidDetailRateLimited,
+  isMasjidListRateLimited,
+  masjidRateLimitExceeded,
+} from "./masjids-rate-limit";
 
 /** Public data, no auth, no user id: shared caches may keep it briefly. */
 const CACHE_CONTROL = "public, max-age=3600, stale-while-revalidate=86400";
@@ -43,7 +47,7 @@ export class MasjidsController {
   ): Promise<MasjidListResponseDto> {
     const ip = clientIp(req);
     if (await isMasjidListRateLimited(ip)) {
-      throw new HttpException("Too many masjid requests", HttpStatus.TOO_MANY_REQUESTS);
+      throw await masjidRateLimitExceeded("list", ip);
     }
     const result = await this.masjidsService.list(query.cell, ip);
     res.setHeader("Cache-Control", result.stale ? "no-store" : CACHE_CONTROL);
@@ -65,7 +69,7 @@ export class MasjidsController {
   ): Promise<MasjidDetailDto> {
     const ip = clientIp(req);
     if (await isMasjidDetailRateLimited(ip)) {
-      throw new HttpException("Too many masjid requests", HttpStatus.TOO_MANY_REQUESTS);
+      throw await masjidRateLimitExceeded("detail", ip);
     }
     const result = await this.masjidsService.detail(params.osmType, params.osmId, ip);
     res.setHeader("Cache-Control", result.stale ? "no-store" : CACHE_CONTROL);

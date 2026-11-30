@@ -22,7 +22,7 @@
     "transit": "echo transit"
   },
   "engines": {
-    "node": "22.x"
+    "node": "24.x"
   },
   "dependencies": {
     "@munib-tracker/live-activity-delivery": "workspace:*",

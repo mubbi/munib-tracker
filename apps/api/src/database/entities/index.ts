@@ -42,9 +42,10 @@ export class UserEntity {
   displayName?: string | null;
 
   /**
-   * Legacy plaintext guest device id. No longer written for new rows (see
-   * `deviceIdHash`); kept so a rollback still finds older guests. Follow-up:
-   * null it out and drop the column once every client has resumed by hash.
+   * Legacy plaintext guest device id - dead column. Never read or written by
+   * the API (see `deviceIdHash`); migration `NullLegacyUserDeviceId` erased
+   * every value. Kept nullable for one release so the schema still matches the
+   * previous build; follow-up: drop the column and this property.
    */
   @Column({ type: "varchar", length: 128, nullable: true })
   deviceId?: string | null;
@@ -440,6 +441,8 @@ export class UserMediaEntity {
 @Index("in_app_notifications_user_read_idx", ["userId", "readAt"])
 @Index("in_app_notifications_broadcastId_idx", ["broadcastId"])
 @Index("in_app_notifications_user_dedupe", ["userId", "dedupeKey"], { unique: true })
+/** Partial index (unpushed digest rows) from migration 1720000025000. */
+@Index("in_app_notifications_digest_unpushed_idx", { synchronize: false })
 export class InAppNotificationEntity {
   @PrimaryGeneratedColumn()
   id!: number;
@@ -477,6 +480,14 @@ export class InAppNotificationEntity {
 
   @Column({ type: TIMESTAMP_TYPE, nullable: true })
   clickedAt?: Date | null;
+
+  /**
+   * When the OS push for this row went out. Set by the weekly family digest
+   * only (a NULL digest row is retried by a later pass); other rows leave it
+   * NULL. Migration 1720000025000.
+   */
+  @Column({ type: TIMESTAMP_TYPE, nullable: true })
+  pushedAt?: Date | null;
 
   @CreateDateColumn({ type: TIMESTAMP_TYPE })
   createdAt!: Date;

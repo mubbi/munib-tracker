@@ -10,8 +10,6 @@ import {
   BadRequestException,
   ForbiddenException,
   GoneException,
-  HttpException,
-  HttpStatus,
   Injectable,
   Logger,
   UnauthorizedException,
@@ -42,6 +40,7 @@ import {
 } from "../database/entities";
 import { buildTombstoneEmail, isTombstoneValue } from "./account-tombstone";
 import {
+  authRateLimitExceeded,
   isAuthDeleteAccountRateLimited,
   isAuthGuestCreateRateLimited,
   isAuthGuestRateLimited,
@@ -255,11 +254,11 @@ export class AuthService {
     // The limiter key lands in Redis: use the hash there too, never the credential.
     const rateKey = deviceIdHash ? `device:${deviceIdHash}` : `ip:${clientIp}`;
     if (await isAuthGuestRateLimited(rateKey)) {
-      throw new HttpException("Too many guest session requests", HttpStatus.TOO_MANY_REQUESTS);
+      throw await authRateLimitExceeded("guest", rateKey, "Too many guest session requests");
     }
 
     if (deviceId && deviceIdHash) {
-      const existingUser = await this.findGuestByDeviceId(deviceId, deviceIdHash);
+      const existingUser = await this.findGuestByDeviceIdHash(deviceIdHash);
       if (existingUser) {
         return this.issueSession(existingUser);
       }
@@ -268,7 +267,11 @@ export class AuthService {
     // New accounts are also capped per IP so rotating random deviceIds (each a
     // fresh `device:` bucket above) cannot mint unlimited accounts.
     if (await isAuthGuestCreateRateLimited(`ip:${clientIp}`)) {
-      throw new HttpException("Too many guest session requests", HttpStatus.TOO_MANY_REQUESTS);
+      throw await authRateLimitExceeded(
+        "guest-create",
+        `ip:${clientIp}`,
+        "Too many guest session requests",
+      );
     }
 
     // Always server-mint the user id — never use client deviceId as primary key.
@@ -299,7 +302,11 @@ export class AuthService {
     options: { pollSecret?: boolean } = {},
   ): Promise<TvPairingCreateResponseDto> {
     if (await isAuthTvPairCreateRateLimited(`ip:${clientIp}`)) {
-      throw new HttpException("Too many TV pairing requests", HttpStatus.TOO_MANY_REQUESTS);
+      throw await authRateLimitExceeded(
+        "tv-pair-create",
+        `ip:${clientIp}`,
+        "Too many TV pairing requests",
+      );
     }
     // Code-only pairings are disabled: the on-screen code would be the
     // credential. A TV build that predates poll secrets gets 410 here, which it
@@ -349,7 +356,11 @@ export class AuthService {
     pollSecret?: string,
   ): Promise<TvPairingStatusResponseDto> {
     if (await isAuthTvPairPollRateLimited(`ip:${clientIp}`)) {
-      throw new HttpException("Too many TV pairing polls", HttpStatus.TOO_MANY_REQUESTS);
+      throw await authRateLimitExceeded(
+        "tv-pair-poll",
+        `ip:${clientIp}`,
+        "Too many TV pairing polls",
+      );
     }
 
     // The code-only route never reads the store while the legacy flow is off:
@@ -386,7 +397,11 @@ export class AuthService {
    */
   async claimTvPairing(accessToken: string, code: string, clientIp = "unknown"): Promise<void> {
     if (await isAuthTvPairClaimRateLimited(`ip:${clientIp}`)) {
-      throw new HttpException("Too many TV pairing claims", HttpStatus.TOO_MANY_REQUESTS);
+      throw await authRateLimitExceeded(
+        "tv-pair-claim",
+        `ip:${clientIp}`,
+        "Too many TV pairing claims",
+      );
     }
 
     const { user } = await this.getSessionByAccessToken(accessToken);
@@ -434,7 +449,7 @@ export class AuthService {
     clientIp = "unknown",
   ): Promise<AuthSessionResponseDto> {
     if (await isAuthOAuthRateLimited(`ip:${clientIp}`)) {
-      throw new HttpException("Too many OAuth attempts", HttpStatus.TOO_MANY_REQUESTS);
+      throw await authRateLimitExceeded("oauth", `ip:${clientIp}`, "Too many OAuth attempts");
     }
     this.assertLegacyRedirectUriAllowed(dto.redirectUri);
     const profile = await this.oauthProvider.exchange(provider, dto);
@@ -460,7 +475,7 @@ export class AuthService {
   ): Promise<AuthSessionResponseDto> {
     // Same budget as sign-in: each call is an outbound provider exchange.
     if (await isAuthOAuthRateLimited(`ip:${clientIp}`)) {
-      throw new HttpException("Too many OAuth attempts", HttpStatus.TOO_MANY_REQUESTS);
+      throw await authRateLimitExceeded("oauth", `ip:${clientIp}`, "Too many OAuth attempts");
     }
     const { user } = await this.getSessionByAccessToken(accessToken);
 
@@ -505,7 +520,7 @@ export class AuthService {
     clientIp = "unknown",
   ): Promise<AuthSessionResponseDto> {
     if (await isAuthRefreshRateLimited(`ip:${clientIp}`)) {
-      throw new HttpException("Too many refresh attempts", HttpStatus.TOO_MANY_REQUESTS);
+      throw await authRateLimitExceeded("refresh", `ip:${clientIp}`, "Too many refresh attempts");
     }
     const now = new Date();
     const presented = refreshTokenLookupValues(refreshToken);
@@ -685,7 +700,11 @@ export class AuthService {
     clientIp = "unknown",
   ): Promise<void> {
     if (await isAuthDeleteAccountRateLimited(`ip:${clientIp}`)) {
-      throw new HttpException("Too many delete account requests", HttpStatus.TOO_MANY_REQUESTS);
+      throw await authRateLimitExceeded(
+        "delete-account",
+        `ip:${clientIp}`,
+        "Too many delete account requests",
+      );
     }
 
     // getSessionByAccessToken already rejects closed (tombstoned) accounts.
@@ -786,7 +805,11 @@ export class AuthService {
     clientIp = "unknown",
   ): Promise<void> {
     if (await isAuthResetAppDataRateLimited(`ip:${clientIp}`)) {
-      throw new HttpException("Too many app data reset requests", HttpStatus.TOO_MANY_REQUESTS);
+      throw await authRateLimitExceeded(
+        "reset-app-data",
+        `ip:${clientIp}`,
+        "Too many app data reset requests",
+      );
     }
 
     const { user } = await this.getSessionByAccessToken(accessToken);
@@ -893,25 +916,12 @@ export class AuthService {
   }
 
   /**
-   * Guest lookup by device-id hash, falling back to the legacy plaintext column
-   * for rows the migration backfill did not cover (written by an older build
-   * while the release rolled out). A legacy hit is upgraded with its hash.
+   * Guest lookup by device-id hash only. The legacy plaintext `users.deviceId`
+   * column is never read: migration `NullLegacyUserDeviceId` backfilled every
+   * hash and erased the plaintext.
    */
-  private async findGuestByDeviceId(
-    deviceId: string,
-    deviceIdHash: string,
-  ): Promise<UserEntity | null> {
-    const byHash = await this.usersRepository.findOne({
-      where: { deviceIdHash, accountType: "guest" },
-    });
-    if (byHash) return byHash;
-
-    const legacy = await this.usersRepository.findOne({
-      where: { deviceId, accountType: "guest" },
-    });
-    if (!legacy) return null;
-    legacy.deviceIdHash = deviceIdHash;
-    return this.usersRepository.save(legacy);
+  private findGuestByDeviceIdHash(deviceIdHash: string): Promise<UserEntity | null> {
+    return this.usersRepository.findOne({ where: { deviceIdHash, accountType: "guest" } });
   }
 
   /**

@@ -40,6 +40,7 @@ function setup() {
     usesRefreshCookie: vi.fn().mockReturnValue(false),
     revokeCookieRefreshSession: vi.fn().mockResolvedValue(undefined),
     issueSessionResponse: vi.fn().mockResolvedValue(WEB_RESPONSE),
+    isWebClient: vi.fn().mockReturnValue(false),
     completeGoogleNative: vi.fn().mockResolvedValue(SESSION),
     completeGoogleOauth: vi.fn().mockResolvedValue(SESSION),
     completeAppleNative: vi.fn().mockResolvedValue(SESSION),
@@ -76,7 +77,11 @@ describe("AuthController", () => {
     ["no ip at all", {}, "unknown"],
   ])("rate-limits guest creation by the %s", async (_label, overrides, ip) => {
     const { controller, authService } = setup();
-    await controller.createGuestSession({ deviceId: "d" }, buildRequest(overrides));
+    await controller.createGuestSession(
+      { deviceId: "d" },
+      buildRequest(overrides),
+      buildResponse(),
+    );
     expect(authService.createGuestSession).toHaveBeenCalledWith({ deviceId: "d" }, ip);
   });
 
@@ -86,12 +91,40 @@ describe("AuthController", () => {
       await controller.createGuestSession(
         {},
         buildRequest({ headers: { "x-forwarded-for": `${spoof}, 10.0.0.7` } }),
+        buildResponse(),
       );
     }
     expect(authService.createGuestSession.mock.calls.map(([, ip]) => ip)).toEqual([
       "10.0.0.7",
       "10.0.0.7",
     ]);
+  });
+
+  it("returns guest tokens in the body to native clients", async () => {
+    const { controller, oauth, req, res } = setup();
+    await expect(controller.createGuestSession({ deviceId: "d" }, req, res)).resolves.toBe(SESSION);
+    // Even if a native client sent the flag, it is not a web client.
+    await expect(
+      controller.createGuestSession({ deviceId: "d", cookieSession: true }, req, res),
+    ).resolves.toBe(SESSION);
+    expect(oauth.issueSessionResponse).not.toHaveBeenCalled();
+  });
+
+  it("issues a web guest session as cookies when the web client asks for it", async () => {
+    const { controller, authService, oauth, req, res } = setup();
+    oauth.isWebClient.mockReturnValue(true);
+    await expect(
+      controller.createGuestSession({ deviceId: "d", cookieSession: true }, req, res),
+    ).resolves.toBe(WEB_RESPONSE);
+    expect(authService.getCurrentUser).toHaveBeenCalledWith(SESSION.accessToken);
+    expect(oauth.issueSessionResponse).toHaveBeenCalledWith(req, res, SESSION, USER);
+  });
+
+  it("keeps the token response for web bundles that do not ask for cookies", async () => {
+    const { controller, oauth, req, res } = setup();
+    oauth.isWebClient.mockReturnValue(true);
+    await expect(controller.createGuestSession({ deviceId: "d" }, req, res)).resolves.toBe(SESSION);
+    expect(oauth.issueSessionResponse).not.toHaveBeenCalled();
   });
 
   it("creates a TV pairing", async () => {

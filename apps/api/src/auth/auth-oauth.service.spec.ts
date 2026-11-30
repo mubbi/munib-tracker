@@ -1,5 +1,6 @@
 import { UnauthorizedException } from "@nestjs/common";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { RateLimitExceededException } from "../common/durable-rate-limit";
 import type { EnvironmentVariables } from "../config/env.schema";
 import { buildSession } from "../test-support/fixtures/session";
 import { buildAuthUser } from "../test-support/fixtures/user";
@@ -23,7 +24,10 @@ import {
 } from "./google-access-token";
 import type { OAuthProviderService } from "./oauth-provider.service";
 
-vi.mock("./auth-rate-limit", () => ({ isAuthOAuthRateLimited: vi.fn() }));
+vi.mock("./auth-rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./auth-rate-limit")>()),
+  isAuthOAuthRateLimited: vi.fn(),
+}));
 
 vi.mock("./google-access-token", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./google-access-token")>();
@@ -105,6 +109,20 @@ describe("AuthOAuthService", () => {
         [REFRESH_TOKEN_COOKIE, SESSION.refreshToken],
         [ACCESS_TOKEN_COOKIE, SESSION.accessToken],
       ]);
+    });
+  });
+
+  describe("OAuth rate limit Retry-After", () => {
+    it("refuses with a 429 that carries the seconds to wait", async () => {
+      const { service, res } = setup();
+      vi.mocked(isAuthOAuthRateLimited).mockResolvedValueOnce(true);
+      const error = await service
+        .completeGoogleNative(buildRequest(), res, { accessToken: "tok" })
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(RateLimitExceededException);
+      expect(error).toMatchObject({ status: 429, message: "Too many OAuth attempts" });
+      // No live bucket here (the limiter is mocked): the full window is reported.
+      expect((error as RateLimitExceededException).retryAfterSeconds).toBe(60 * 60);
     });
   });
 

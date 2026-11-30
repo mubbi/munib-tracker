@@ -321,4 +321,72 @@ describe("FamilyDigestService (D40)", () => {
       quiet: 1,
     });
   });
+
+  it("skips a family whose parents have all left (nobody owed, not even quiet)", async () => {
+    const ali = await addChild("Ali");
+    await signal(ali, "2026-11-23", ALL);
+    await bed.dataSource
+      .getRepository(CircleMemberEntity)
+      .update({ circleId: familyId, memberId: owner.userId }, { leftAt: DUE });
+    await bed.dataSource
+      .getRepository(CircleMemberEntity)
+      .update({ circleId: familyId, memberId: coParent.userId }, { leftAt: DUE });
+
+    await expect(bed.familyDigest.run(DUE)).resolves.toEqual({
+      weekKey: WEEK,
+      delivered: 0,
+      quiet: 0,
+    });
+    expect(await digestRows()).toHaveLength(0);
+  });
+
+  it("pushes nothing when the first insert fails with a non-Error value", async () => {
+    const ali = await addChild("Ali");
+    await signal(ali, "2026-11-23", ALL);
+    await addToken(owner);
+    const repo = bed.dataSource.getRepository(InAppNotificationEntity);
+    vi.spyOn(repo, "insert").mockRejectedValueOnce("driver exploded");
+    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+    await expect(bed.familyDigest.run(DUE)).rejects.toBe("driver exploded");
+
+    expect(sentTo()).toHaveLength(0);
+    expect(warn.mock.calls.map(([line]) => line)).toEqual([
+      "family digest inbox insert failed: error",
+    ]);
+    warn.mockRestore();
+    vi.mocked(repo.insert).mockRestore();
+  });
+
+  it("stamps unpushed digest rows it cannot rebuild a push for, without pushing them", async () => {
+    await addToken(owner);
+    const repo = bed.dataSource.getRepository(InAppNotificationEntity);
+    const base = { userId: owner.userId, kind: "circle", title: "t", body: "b" };
+    await repo.save([
+      { ...base, dedupeKey: `circle:digest:${familyId}:2026-W47`, routeData: null },
+      {
+        ...base,
+        dedupeKey: `circle:digest:${familyId}:2026-W46`,
+        routeData: { circleId: 42, prayed: 1, possible: 5 },
+      },
+      {
+        ...base,
+        dedupeKey: `circle:digest:${familyId}:2026-W45`,
+        routeData: { circleId: familyId, prayed: "1", possible: 5 },
+      },
+      {
+        ...base,
+        dedupeKey: `circle:digest:${familyId}:2026-W44`,
+        routeData: { circleId: familyId, prayed: 1, possible: null },
+      },
+    ]);
+    await repo.update({ kind: "circle" }, { createdAt: new Date(DUE.getTime() - 30 * 60_000) });
+
+    await expect(bed.familyDigest.pushUnpushed(DUE)).resolves.toBe(0);
+
+    expect(sentTo()).toHaveLength(0);
+    expect((await digestRows()).map((row) => row.pushedAt)).toEqual([DUE, DUE, DUE, DUE]);
+    // Stamped, so a later pass never retries them.
+    await expect(bed.familyDigest.pushUnpushed(DUE)).resolves.toBe(0);
+  });
 });

@@ -16,6 +16,16 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthSessionResponseDto"
+                }
+              }
+            }
+          },
           "201": {
             "description": "",
             "content": {
@@ -4174,8 +4184,56 @@
             "type": "string",
             "description": "Optional stable device id to reuse guest sessions",
             "example": "device-abc-123"
+          },
+          "cookieSession": {
+            "type": "boolean",
+            "description": "Web clients (`x-munib-tracker-client: web`) only: set to true to receive the session as HttpOnly cookies and `{ user }` instead of tokens in the JSON body. Ignored for native clients. Optional so web bundles that predate it (cached PWA shells) keep getting the token response they expect."
           }
         }
+      },
+      "AuthUserResponseDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "accountType": {
+            "type": "string",
+            "enum": [
+              "guest",
+              "user"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "google",
+              "apple",
+              "facebook"
+            ]
+          },
+          "email": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "accountType"
+        ]
+      },
+      "WebAuthSessionResponseDto": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AuthUserResponseDto"
+          }
+        },
+        "required": [
+          "user"
+        ]
       },
       "AuthSessionResponseDto": {
         "type": "object",
@@ -4327,50 +4385,6 @@
         },
         "required": [
           "accessToken"
-        ]
-      },
-      "AuthUserResponseDto": {
-        "type": "object",
-        "properties": {
-          "userId": {
-            "type": "string"
-          },
-          "accountType": {
-            "type": "string",
-            "enum": [
-              "guest",
-              "user"
-            ]
-          },
-          "provider": {
-            "type": "string",
-            "enum": [
-              "google",
-              "apple",
-              "facebook"
-            ]
-          },
-          "email": {
-            "type": "string"
-          },
-          "displayName": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "userId",
-          "accountType"
-        ]
-      },
-      "WebAuthSessionResponseDto": {
-        "type": "object",
-        "properties": {
-          "user": {
-            "$ref": "#/components/schemas/AuthUserResponseDto"
-          }
-        },
-        "required": [
-          "user"
         ]
       },
       "AuthGoogleOauthBodyDto": {

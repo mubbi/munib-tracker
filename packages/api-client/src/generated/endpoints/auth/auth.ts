@@ -77,7 +77,7 @@ export const authControllerCreateGuestSession = (
 ) => {
 
 
-      return apiFetch<AuthSessionResponseDto>(
+      return apiFetch<WebAuthSessionResponseDto | AuthSessionResponseDto>(
       {url: `/api/v1/auth/guest`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: guestSessionDto, signal

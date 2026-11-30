@@ -70,6 +70,21 @@ describe("trustProxyHops", () => {
   });
 
   it.each([
+    [0, { VERCEL: "1", TRUST_PROXY_HOPS: 0 }, 0],
+    [3, { TRUST_PROXY_HOPS: 3 }, 3],
+  ])("honours the validated numeric TRUST_PROXY_HOPS=%s", (_label, env, want) => {
+    expect(trustProxyHops(env)).toBe(want);
+  });
+
+  it.each([[11], [-1], [1.5], [Number.NaN]])(
+    "never widens trust for an out-of-range number %s",
+    (value) => {
+      expect(trustProxyHops({ TRUST_PROXY_HOPS: value })).toBe(0);
+      expect(trustProxyHops({ TRUST_PROXY_HOPS: value, VERCEL: "1" })).toBe(1);
+    },
+  );
+
+  it.each([
     ["non-numeric", "yes"],
     ["fractional", "1.5"],
     ["negative", "-1"],

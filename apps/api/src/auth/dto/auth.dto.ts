@@ -60,6 +60,14 @@ export class GuestSessionDto {
   // value (the app uses `dev_<uuid>`); the server never mints a weak one.
   @MaxLength(128)
   deviceId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Web clients (`x-munib-tracker-client: web`) only: set to true to receive the session as HttpOnly cookies and `{ user }` instead of tokens in the JSON body. Ignored for native clients. Optional so web bundles that predate it (cached PWA shells) keep getting the token response they expect.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  cookieSession?: boolean;
 }
 
 export class OAuthCallbackDto {

@@ -62,11 +62,21 @@ export class AuthController {
   @ApiOperation({ summary: "Create or resume a guest session" })
   @ApiBody({ type: GuestSessionDto })
   @ApiCreatedResponse({ type: AuthSessionResponseDto })
-  createGuestSession(
+  @ApiOkResponse({ type: WebAuthSessionResponseDto })
+  async createGuestSession(
     @LenientBody() dto: GuestSessionDto,
     @Req() req: Request,
-  ): Promise<AuthSessionResponseDto> {
-    return this.authService.createGuestSession(dto, clientIp(req));
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<AuthSessionResponseDto | WebAuthSessionResponseDto> {
+    const session = await this.authService.createGuestSession(dto, clientIp(req));
+    // Web guests that ask for it get HttpOnly cookies, like every other web
+    // session - never tokens the page could read or store. Opt-in (not the web
+    // header alone) because cached web bundles still expect tokens in the body.
+    if (dto.cookieSession === true && this.authOAuthService.isWebClient(req)) {
+      const user = await this.authService.getCurrentUser(session.accessToken);
+      return this.authOAuthService.issueSessionResponse(req, res, session, user);
+    }
+    return session;
   }
 
   @Post("tv/pairing")

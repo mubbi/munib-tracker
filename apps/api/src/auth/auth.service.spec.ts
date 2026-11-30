@@ -5,6 +5,7 @@ import type { ObjectLiteral, Repository } from "typeorm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAuthTestingModule } from "../../test/support/testing-module";
 import { AttachmentStorageService } from "../common/attachment-storage.service";
+import { RateLimitExceededException } from "../common/durable-rate-limit";
 import {
   AuthSessionEntity,
   ContentReportAttachmentEntity,
@@ -23,6 +24,7 @@ import {
 import { buildTombstoneEmail, isTombstoneValue } from "./account-tombstone";
 import { AuthService, hashRefreshToken, REFRESH_REUSE_GRACE_MS } from "./auth.service";
 import {
+  AUTH_RATE_LIMITS,
   isAuthDeleteAccountRateLimited,
   isAuthGuestCreateRateLimited,
   isAuthGuestRateLimited,
@@ -141,7 +143,28 @@ describe("AuthService", () => {
     ])("responds 429 to %s over quota", async (_label, limiter, call) => {
       const { service } = await setup();
       vi.mocked(limiter).mockResolvedValueOnce(true);
-      await expect(call(service)).rejects.toMatchObject({ status: 429 });
+      const error = await call(service).catch((e: unknown) => e);
+      expect(error).toMatchObject({ status: 429 });
+      // Every auth 429 tells the client when to retry (sent as `Retry-After`).
+      expect(error).toBeInstanceOf(RateLimitExceededException);
+      expect((error as RateLimitExceededException).retryAfterSeconds).toBeGreaterThanOrEqual(1);
+    });
+
+    it("reports the time left in the real window, with the body unchanged", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-11-30T00:00:00.000Z"));
+      const { service } = await setup();
+      const { limit, windowMs } = AUTH_RATE_LIMITS["tv-pair-create"];
+      const create = () => service.createTvPairing("7.7.7.7", { pollSecret: true });
+      for (let call = 0; call < limit; call += 1) await create();
+
+      vi.setSystemTime(new Date("2026-11-30T00:10:00.000Z"));
+      const error = (await create().catch((e: unknown) => e)) as RateLimitExceededException;
+
+      expect(error).toBeInstanceOf(RateLimitExceededException);
+      expect(error.getStatus()).toBe(429);
+      expect(error.getResponse()).toBe("Too many TV pairing requests");
+      expect(error.retryAfterSeconds).toBe(windowMs / 1000 - 600);
     });
   });
 

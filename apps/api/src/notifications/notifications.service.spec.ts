@@ -427,36 +427,38 @@ describe("NotificationsService", () => {
       expect(JSON.stringify(row)).not.toContain("device-secret");
     });
 
-    it("matches a legacy plaintext row and upgrades it to the hash", async () => {
+    it("matches on the hash only — never on the raw device id", async () => {
       const { service, accessToken, userId, pushTokens } = await setup();
-      const legacy = await pushTokens.save({
+      // A plaintext value can't exist after migration 1720000017000; if one did,
+      // it must not be matched (no plaintext comparison path).
+      const raw = await pushTokens.save({
         userId,
-        token: "ExponentPushToken[legacy]",
+        token: "ExponentPushToken[raw]",
         deviceId: "device-legacy",
         platform: "expo",
       });
 
-      const updated = await service.upsertPushToken(accessToken, {
+      const created = await service.upsertPushToken(accessToken, {
         token: "ExponentPushToken[rotated]",
         deviceId: "device-legacy",
         platform: "expo",
       });
 
-      expect(updated.id).toBe(legacy.id);
-      expect(await pushTokens.find()).toMatchObject([
-        {
-          id: legacy.id,
-          token: "ExponentPushToken[rotated]",
-          deviceId: hashDeviceId("device-legacy"),
-        },
-      ]);
+      expect(created.id).not.toBe(raw.id);
+      expect(await pushTokens.findOneByOrFail({ id: created.id })).toMatchObject({
+        deviceId: hashDeviceId("device-legacy"),
+      });
+      expect(await pushTokens.findOneByOrFail({ id: raw.id })).toMatchObject({
+        token: "ExponentPushToken[raw]",
+        deviceId: "device-legacy",
+      });
     });
 
-    it("removes both hashed and legacy plaintext rows on sign-out", async () => {
+    it("removes by the device id's hash only on sign-out", async () => {
       const { service, accessToken, userId, pushTokens } = await setup();
       await pushTokens.save({
         userId,
-        token: "ExponentPushToken[legacy]",
+        token: "ExponentPushToken[raw]",
         deviceId: "device-1",
         platform: "expo",
       });
@@ -468,9 +470,11 @@ describe("NotificationsService", () => {
       });
 
       await expect(service.removePushToken(accessToken, { deviceId: "device-1" })).resolves.toEqual(
-        { removed: 2 },
+        { removed: 1 },
       );
-      expect(await pushTokens.count({ where: { userId } })).toBe(0);
+      expect((await pushTokens.find({ where: { userId } })).map((row) => row.token)).toEqual([
+        "ExponentPushToken[raw]",
+      ]);
     });
   });
 

@@ -131,15 +131,12 @@ export class NotificationsService {
     deviceId: string | null,
     dto: UpsertPushTokenDto,
   ): Promise<PushTokenEntity> {
-    // The guest device id is a bearer credential (API-SEC-10): store only its
-    // SHA-256, as `users.deviceIdHash` does. Rows written before the hash (the
-    // migration backfills them) still match on the plaintext and are upgraded.
+    // The guest device id is a bearer credential (API-SEC-10): only its SHA-256
+    // is stored and matched (migration 1720000017000 hashed every older row).
     const deviceIdHash = deviceId ? hashDeviceId(deviceId) : null;
     let row: PushTokenEntity | null = null;
-    if (deviceId && deviceIdHash) {
-      row =
-        (await this.pushTokenRepository.findOne({ where: { userId, deviceId: deviceIdHash } })) ??
-        (await this.pushTokenRepository.findOne({ where: { userId, deviceId } }));
+    if (deviceIdHash) {
+      row = await this.pushTokenRepository.findOne({ where: { userId, deviceId: deviceIdHash } });
     }
     if (!row) {
       row = await this.pushTokenRepository.findOne({ where: { userId, token } });
@@ -208,12 +205,11 @@ export class NotificationsService {
     }
     let removed = 0;
     if (deviceId) {
-      // Hashed rows, plus any legacy plaintext row not yet backfilled.
       removed +=
         (
           await this.pushTokenRepository.delete({
             userId: user.userId,
-            deviceId: In([hashDeviceId(deviceId), deviceId]),
+            deviceId: hashDeviceId(deviceId),
           })
         ).affected ?? 0;
     }
