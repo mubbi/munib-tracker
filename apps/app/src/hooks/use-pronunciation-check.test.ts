@@ -52,7 +52,13 @@ let mockMatrix = toyLogprobs(READ_CLEAR);
 const mockRecorder = {
   model: { pieces: TOY_PIECES, corpus: TOY_CORPUS, version: "toy" },
   startTake: jest.fn(() => Promise.resolve()),
-  finishTake: jest.fn(() => Promise.resolve(mockMatrix)),
+  finishTake: jest.fn(() =>
+    Promise.resolve({
+      matrix: mockMatrix,
+      voiced: new Uint8Array(mockMatrix.timeSteps).fill(1),
+      durationMs: 800,
+    }),
+  ),
   cancelTake: jest.fn(() => Promise.resolve()),
   dispose: jest.fn(() => Promise.resolve()),
 };
@@ -125,13 +131,69 @@ describe("usePronunciationCheck", () => {
     expect(view.result.current.state.verdicts?.[2].state).toBe("listen-again");
   });
 
-  it("shows no marks when the take doesn't fit the ayah", async () => {
+  it("says none of the ayah's words were heard when the take is another passage", async () => {
     const view = await takeOf(READ_OTHER);
     expect(view.result.current.state).toMatchObject({
       status: "no-fit",
-      noFit: "different-passage",
+      noFit: "not-heard",
       verdicts: null,
     });
+  });
+
+  it("shows word states live and ends the take on its own after the last word", async () => {
+    type Callbacks = { onLive?: (run: unknown) => void };
+    let callbacks: Callbacks = {};
+    mockRecorder.startTake.mockImplementationOnce(((_capture: unknown, cb: Callbacks) => {
+      callbacks = cb;
+      return Promise.resolve();
+    }) as never);
+    const runOf = (frames: readonly (number | null)[]) => ({
+      matrix: toyLogprobs(frames),
+      voiced: Uint8Array.from(frames, (f) => (f == null ? 0 : 1)),
+      durationMs: frames.length * 80,
+    });
+    const view = await renderHook(() => usePronunciationCheck());
+    await act(async () => {
+      await view.result.current.start(TARGET);
+    });
+    expect(view.result.current.live).toMatchObject({ cursor: 0, done: 0 });
+
+    // "بسم ربك" read, then a short pause: two words done, the cursor on "قل".
+    await act(async () => {
+      callbacks.onLive?.(runOf([...READ_CLEAR.slice(0, 7), null, null, null, null]));
+    });
+    expect(view.result.current.state.status).toBe("listening");
+    expect(view.result.current.live).toMatchObject({ cursor: 2, done: 2, lost: false });
+    expect(view.result.current.live?.verdicts.map((v) => v.state)).toEqual(["clear", "clear"]);
+
+    // The whole ayah, then a 1.2 s pause: the take ends and is assessed.
+    await act(async () => {
+      callbacks.onLive?.(runOf([...READ_CLEAR, ...Array.from({ length: 15 }, () => null)]));
+    });
+    expect(mockRecorder.finishTake).toHaveBeenCalledTimes(1);
+    expect(view.result.current.state).toMatchObject({ status: "result", auto: true });
+  });
+
+  it("says when recitation is heard but none of the ayah's words are found", async () => {
+    type Callbacks = { onLive?: (run: unknown) => void };
+    let callbacks: Callbacks = {};
+    mockRecorder.startTake.mockImplementationOnce(((_capture: unknown, cb: Callbacks) => {
+      callbacks = cb;
+      return Promise.resolve();
+    }) as never);
+    const view = await renderHook(() => usePronunciationCheck());
+    await act(async () => {
+      await view.result.current.start(TARGET);
+    });
+    const frames = Array.from({ length: 48 }, (_, i) => (i % 2 ? 8 : null));
+    await act(async () => {
+      callbacks.onLive?.({
+        matrix: toyLogprobs(frames),
+        voiced: new Uint8Array(frames.length).fill(1),
+        durationMs: frames.length * 80,
+      });
+    });
+    expect(view.result.current.live).toMatchObject({ cursor: 0, done: 0, lost: true });
   });
 
   it("asks for the model before anything starts", async () => {

@@ -5,6 +5,7 @@ import { TOY_CORPUS, TOY_PIECES, TOY_VOCAB } from "@/test-support/quran-pronunci
 import {
   buildLattice,
   buildPieceIndex,
+  corpusIndex,
   engineWordTexts,
   expectedAyah,
   letterCount,
@@ -65,5 +66,38 @@ describe("expected ayah + lattice", () => {
 
   it("returns null when the text can't be spelled with the vocab", () => {
     expect(buildLattice([{ text: "زز" }], TOY_PIECES)).toBeNull();
+  });
+});
+
+describe("corpus edge cases", () => {
+  it("skips corpus rows without clean text", () => {
+    const index = corpusIndex([
+      { surah: 2, ayah: 1, text_clean: "" },
+      null as unknown as { surah: number; ayah: number; text_clean: string },
+      { surah: 2, ayah: 2, text_clean: "ربك" },
+    ]);
+    expect([...index.keys()]).toEqual(["2:2"]);
+  });
+
+  it("returns null for a row with no Arabic words", () => {
+    expect(expectedAyah(2, 1, new Map([["2:1", "123 ۝"]]))).toBeNull();
+  });
+
+  it("marks nothing optional when the corpus has no basmala row", () => {
+    const ayah = expectedAyah(5, 1, new Map([["5:1", "بسم ربك قل"]]));
+    expect(ayah?.words.map((w) => !!w.optional)).toEqual([false, false, false]);
+  });
+
+  it("marks nothing optional when a first ayah does not open with the basmala", () => {
+    const corpus = new Map([
+      ["1:1", "بسم"],
+      ["5:1", "ربك قل"],
+    ]);
+    expect(expectedAyah(5, 1, corpus)?.words.some((w) => w.optional)).toBe(false);
+  });
+
+  it("ignores vocab matches that no spelled prefix reaches", () => {
+    // "سم" and "بك" both match inside " سمبك", but nothing spells the leading " س".
+    expect(buildLattice([{ text: "سمبك" }], TOY_PIECES)).toBeNull();
   });
 });

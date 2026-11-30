@@ -157,3 +157,59 @@ describe("toStudyVerdicts (word grouping via align-words)", () => {
     ]);
   });
 });
+
+describe("assessAyahDetailed edge cases", () => {
+  const detailed = (
+    frames: readonly (number | null)[],
+    overrides: Partial<Parameters<typeof assessAyahDetailed>[0]> = {},
+  ) =>
+    assessAyahDetailed({
+      matrix: toyLogprobs(frames),
+      expected: toyAyah(),
+      pieces: TOY_PIECES,
+      thresholds: TOY_THRESHOLDS,
+      mode: "full",
+      ...overrides,
+    });
+
+  it("reports no-text when the ayah can't be spelled with the vocab", () => {
+    const detail = detailed(READ_CLEAR, {
+      expected: { surah: 5, ayah: 2, words: [{ text: "زز" }] },
+    });
+    expect(detail.assessment).toEqual({ status: "no-fit", reason: "no-text" });
+    expect(detail.alignment).toBeNull();
+    expect(detail.scores).toEqual([]);
+  });
+
+  it("keeps the full reading (basmala included) when the reciter read it", () => {
+    const withBasmala = [null, 1, null, 2, null, null, ...READ_CLEAR];
+    const detail = detailed(withBasmala, { expected: toyAyah(5, 1) });
+    expect(detail.assessment.status).toBe("ok");
+    expect(detail.engineWords).toEqual([0, 1, 2, 3]);
+  });
+
+  it("gives up with too-many-flags when the flagged share is over the limit", () => {
+    const detail = detailed(READ_SUBSTITUTED, {
+      thresholds: { ...TOY_THRESHOLDS, maxFlaggedShare: 0 },
+    });
+    expect(detail.assessment).toEqual({ status: "no-fit", reason: "too-many-flags" });
+    expect(detail.scores).toHaveLength(3);
+  });
+});
+
+describe("toStudyVerdicts with readTo", () => {
+  it("only marks study words whose engine words were all read", () => {
+    const assessed = {
+      words: [0, 1, 2].map((word) => ({
+        word,
+        state: "clear" as PronunciationWordState,
+        startMs: word * 100,
+        endMs: word * 100 + 100,
+      })),
+    };
+    expect(toStudyVerdicts(assessed, [[0], [], [1, 2], [1]], 2)).toEqual([
+      { index: 0, state: "clear", startMs: 0, endMs: 100 },
+      { index: 3, state: "clear", startMs: 100, endMs: 200 },
+    ]);
+  });
+});

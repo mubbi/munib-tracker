@@ -40,6 +40,7 @@ export function offsetFromCalibrationRead(
     .sort((a, b) => a - b);
   if (values.length < CALIBRATION_MIN_WORDS) return { ok: false, reason: "not-enough" };
   const p20 = values[Math.floor((values.length - 1) * 0.2)];
+  if (p20 === undefined) return { ok: false, reason: "not-enough" };
   if (p20 >= clearThreshold) return { ok: true, offset: 0 };
   return { ok: true, offset: clampCalibrationOffset(p20 - clearThreshold - CALIBRATION_MARGIN) };
 }

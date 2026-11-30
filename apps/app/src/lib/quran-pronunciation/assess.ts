@@ -127,17 +127,22 @@ export function assessAyahDetailed(input: AssessInput): AssessDetail {
     return { ...detail, assessment: { status: "no-fit", reason: "different-passage" } };
   }
   const states = best.scores.map((score) => wordVerdict(score, thresholds, mode, input.offset));
-  // Verdicts for optional words never count (they are not on screen).
-  const shown = states.filter((_, i) => !input.expected.words[best.engineWords[i]]?.optional);
+  // scores, engineWords and windows are one entry per aligned word, in step.
+  const words: AssessedWord[] = [];
+  const shown: PronunciationWordState[] = [];
+  for (const [i, state] of states.entries()) {
+    const word = best.engineWords[i];
+    const window = windows[i];
+    if (word === undefined || window === undefined) {
+      throw new RangeError("assessAyah: scores, engine words and windows are out of step");
+    }
+    // Verdicts for optional words never count (they are not on screen).
+    if (!input.expected.words[word]?.optional) shown.push(state);
+    words.push({ word, state, startMs: window.startMs, endMs: window.endMs });
+  }
   if (flaggedShare(shown) > thresholds.maxFlaggedShare) {
     return { ...detail, assessment: { status: "no-fit", reason: "too-many-flags" } };
   }
-  const words: AssessedWord[] = best.scores.map((_, i) => ({
-    word: best.engineWords[i],
-    state: states[i],
-    startMs: windows[i].startMs,
-    endMs: windows[i].endMs,
-  }));
   return { ...detail, assessment: { status: "ok", mode, words } };
 }
 
@@ -151,21 +156,32 @@ export function assessAyah(input: AssessInput): AyahAssessment {
  * splits). A study word takes the worst state of the engine words covering it;
  * a study word no aligned engine word covers stays "Not sure" — never a guessed
  * flag.
+ *
+ * `readTo` (live view, or a take stopped part-way): only engine words below it
+ * were read, so study words that need any engine word at or past it — or that
+ * map onto none — get no verdict at all ("not read yet").
  */
 export function toStudyVerdicts(
-  assessment: Extract<AyahAssessment, { status: "ok" }>,
+  assessment: { words: readonly AssessedWord[] },
   studyToEngine: readonly (readonly number[])[],
+  readTo?: number,
 ): StudyWordVerdict[] {
   const byEngine = new Map<number, AssessedWord>();
   for (const word of assessment.words) byEngine.set(word.word, word);
-  return studyToEngine.map((engine, index) => {
+  const out: StudyWordVerdict[] = [];
+  studyToEngine.forEach((engine, index) => {
+    if (readTo != null && (!engine.length || engine.some((e) => e >= readTo))) return;
     const covered = engine.map((e) => byEngine.get(e)).filter((w): w is AssessedWord => !!w);
-    if (!covered.length) return { index, state: "not-sure" as PronunciationWordState };
-    return {
+    if (!covered.length) {
+      out.push({ index, state: "not-sure" as PronunciationWordState });
+      return;
+    }
+    out.push({
       index,
       state: combineStates(covered.map((w) => w.state)),
       startMs: Math.min(...covered.map((w) => w.startMs)),
       endMs: Math.max(...covered.map((w) => w.endMs)),
-    };
+    });
   });
+  return out;
 }

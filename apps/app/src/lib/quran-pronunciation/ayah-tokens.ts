@@ -102,8 +102,8 @@ export function expectedAyah(
     const basmala = cleanWords(corpus.get("1:1") ?? "");
     const n = basmala.length;
     const prefixed =
-      n > 0 && words.length > n && basmala.every((word, i) => word === words[i].text);
-    if (prefixed) for (let i = 0; i < n; i++) words[i].optional = true;
+      n > 0 && words.length > n && basmala.every((word, i) => word === words[i]?.text);
+    if (prefixed) for (const word of words.slice(0, n)) word.optional = true;
   }
   return { surah, ayah, words };
 }

@@ -71,3 +71,43 @@ describe("forceAlign (NF-3.24 CTC forced alignment)", () => {
     expect(forceAlign(toyLogprobs([1, 2]), lattice(), TOY_PIECES)).toBeNull();
   });
 });
+
+describe("forceAlign edge cases", () => {
+  it("returns null for an empty take, an empty text or a lattice without edges", () => {
+    const l = lattice();
+    expect(forceAlign(toyLogprobs([]), l, TOY_PIECES)).toBeNull();
+    expect(forceAlign(toyLogprobs(READ_CLEAR), { ...l, text: "" }, TOY_PIECES)).toBeNull();
+    expect(forceAlign(toyLogprobs(READ_CLEAR), { ...l, edges: [] }, TOY_PIECES)).toBeNull();
+  });
+
+  it("lets a harakat filler frame stand in for a blank between pieces", () => {
+    // Filler piece 5 where the clear reading has blanks.
+    const withFillers = READ_CLEAR.map((piece) => piece ?? 5);
+    const a = forceAlign(toyLogprobs(withFillers), lattice(), TOY_PIECES);
+    expect(a?.emissions.map((e) => e.pieceId)).toEqual([1, 2, 3, 4]);
+    expect(a?.score).toBeCloseTo(0, 5);
+  });
+
+  it("keeps trailing blanks inside the ayah when garbage frames cost something", () => {
+    const frames = [...READ_CLEAR, null, null, null];
+    const free = forceAlign(toyLogprobs(frames), lattice(), TOY_PIECES);
+    const penalised = forceAlign(toyLogprobs(frames), lattice(), TOY_PIECES, {
+      garbagePenalty: -1,
+    });
+    expect(penalised?.emissions.map((e) => e.pieceId)).toEqual([1, 2, 3, 4]);
+    expect(penalised?.emissions.at(-1)?.startFrame).toBe(9);
+    expect(penalised?.score).toBeCloseTo(free?.score ?? Number.NaN, 5);
+  });
+
+  it("ends on the last piece when the take stops right on it", () => {
+    const frames = READ_CLEAR.slice(0, -1);
+    const a = forceAlign(toyLogprobs(frames), lattice(), TOY_PIECES, { garbagePenalty: -1 });
+    expect(a?.emissions.at(-1)).toMatchObject({ pieceId: 4, startFrame: 9, endFrame: 9 });
+  });
+
+  it("ignores a positive garbage penalty (clamped to 0)", () => {
+    const a = forceAlign(toyLogprobs(READ_PADDED), lattice(), TOY_PIECES, { garbagePenalty: 2 });
+    const b = forceAlign(toyLogprobs(READ_PADDED), lattice(), TOY_PIECES);
+    expect(a).toEqual(b);
+  });
+});

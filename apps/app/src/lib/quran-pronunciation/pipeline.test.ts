@@ -3,7 +3,8 @@ import { claimMicrophone, microphoneOwner, releaseMicrophone } from "@/lib/speec
 
 import { openPronunciationRecorder } from "./pipeline";
 
-const mockRunner = { run: jest.fn(async () => ({ frames: 1 })), release: jest.fn(async () => {}) };
+const MATRIX = { logprobs: new Float32Array(0), timeSteps: 0, vocabSize: 1 };
+const mockRunner = { run: jest.fn(async () => MATRIX), release: jest.fn(async () => {}) };
 
 jest.mock("@/lib/quran-companion/audio/audio-mode", () => ({
   enterRecordMode: jest.fn(async () => {}),
@@ -48,7 +49,10 @@ describe("openPronunciationRecorder — microphone ownership", () => {
     expect(microphoneOwner()).toBe("pronunciation");
 
     feed(new Float32Array(16_000));
-    await expect(recorder.finishTake(500)).resolves.toEqual({ frames: 1 });
+    await expect(recorder.finishTake(500)).resolves.toMatchObject({
+      matrix: MATRIX,
+      durationMs: 1000,
+    });
     expect(capture.stop).toHaveBeenCalledTimes(1);
     expect(microphoneOwner()).toBeNull();
     await recorder.dispose();
@@ -69,7 +73,10 @@ describe("openPronunciationRecorder — microphone ownership", () => {
     expect(microphoneOwner()).toBe("tasbeeh-voice");
 
     // The screen finishes the interrupted take: the audio heard so far is assessed.
-    await expect(recorder.finishTake(500)).resolves.toEqual({ frames: 1 });
+    await expect(recorder.finishTake(500)).resolves.toMatchObject({
+      matrix: MATRIX,
+      durationMs: 1000,
+    });
     expect(microphoneOwner()).toBe("tasbeeh-voice");
     releaseMicrophone(other);
     await recorder.dispose();

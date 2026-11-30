@@ -1,10 +1,10 @@
-import { getLocalDateString } from "@munib-tracker/shared/utils";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import { habitTitle } from "@/components/sunnah-habits/habit-row";
 import { Button } from "@/components/ui/button";
 import { Spacing } from "@/constants/theme";
+import { useToday } from "@/hooks/use-today";
 import { creditableAyahs } from "@/lib/quran-companion/reading-credit";
 import type { PracticeSummary } from "@/lib/quran-companion/types";
 import { resolveHabit } from "@/lib/sunnah-habits";
@@ -37,7 +37,7 @@ export function PracticeHabitDoneButton({
   const ready = useSunnahHabitsReady();
   const state = useSunnahHabits();
   const actions = useSunnahHabitsActions();
-  const today = getLocalDateString();
+  const today = useToday();
   const credited = creditableAyahs(summary).length;
 
   if (!ready || !habitId) return null;

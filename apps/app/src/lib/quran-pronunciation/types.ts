@@ -118,7 +118,19 @@ export type AssessedWord = {
   endMs: number;
 };
 
-export type NoFitReason = "too-short" | "different-passage" | "too-many-flags" | "no-text";
+/**
+ * Why a take got no per-word states. `different-passage` / `too-many-flags` are
+ * what `assessAyah` (and the eval) report; the screen turns them into
+ * `not-heard` (every word shown as unheard) and a flagged result (D77).
+ * `no-speech` = the microphone picked up no recitation at all.
+ */
+export type NoFitReason =
+  | "too-short"
+  | "different-passage"
+  | "too-many-flags"
+  | "no-text"
+  | "no-speech"
+  | "not-heard";
 
 export type AyahAssessment =
   | { status: "ok"; mode: AssessmentMode; words: AssessedWord[] }
