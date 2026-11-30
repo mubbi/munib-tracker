@@ -9,6 +9,13 @@
  *   `undici` / global `fetch`, database and Redis drivers, `web-push`, APNs …
  * - global `fetch`, `WebSocket`, `EventSource` and jsdom's `XMLHttpRequest`, so
  *   the failure names the URL instead of surfacing as a generic "fetch failed".
+ * - `dns` (`lookup`, `lookupService`, every `resolve*` / `reverse`, the
+ *   promise API and `Resolver` instances) for non-loopback names — a lookup is
+ *   itself egress (DNS exfiltration) even when no socket follows.
+ * - `dgram` (UDP) `send` / `connect` to non-loopback addresses.
+ *
+ * Not covered: `child_process` (a spawned `curl`) and `worker_threads` workers,
+ * which start a fresh realm without these patches.
  *
  * Only loopback hosts are allowed (supertest / in-process Nest servers in the
  * API e2e suite listen on an ephemeral localhost port; SQLite is in-memory).
@@ -20,8 +27,12 @@
  * "fetch")`, or `vi.mock()` the client module. Those replace the guarded global,
  * so a mocked test never sees the guard.
  *
- * Escape hatch for opt-in, local-only evals: `TEST_ALLOW_NETWORK=1`.
+ * Escape hatch for opt-in, local-only evals: `TEST_ALLOW_NETWORK=1`. It is
+ * refused when `CI` is set, so a stray variable in a workflow can never switch
+ * the guard off silently.
  */
+import dgram from "node:dgram";
+import dns from "node:dns";
 import net from "node:net";
 import { afterEach } from "vitest";
 
@@ -157,9 +168,127 @@ function install(state: GuardState) {
     };
     xhrProto[GUARD] = true;
   }
+
+  installDnsGuard(block);
+  installDgramGuard(block);
 }
 
-if (process.env.TEST_ALLOW_NETWORK !== "1") {
+const DNS_RESOLVE_METHODS = [
+  "resolve",
+  "resolve4",
+  "resolve6",
+  "resolveAny",
+  "resolveCaa",
+  "resolveCname",
+  "resolveMx",
+  "resolveNaptr",
+  "resolveNs",
+  "resolvePtr",
+  "resolveSoa",
+  "resolveSrv",
+  "resolveTlsa",
+  "resolveTxt",
+  "reverse",
+] as const;
+
+type Patchable = Record<string, unknown> & { [GUARD]?: boolean };
+type Block = (target: string) => NetworkBlockedError;
+
+/**
+ * Wraps `target[name]` so a call whose first argument is a non-loopback host
+ * fails: callback APIs throw synchronously (like the socket guard), promise
+ * APIs reject.
+ */
+function guardHostMethod(
+  target: Patchable,
+  name: string,
+  label: string,
+  block: Block,
+  mode: "throw" | "reject",
+): void {
+  const real = target[name];
+  if (typeof real !== "function" || (real as { [GUARD]?: boolean })[GUARD]) return;
+  const guarded = function guardedDns(this: unknown, ...args: unknown[]) {
+    const host = typeof args[0] === "string" ? args[0] : undefined;
+    if (host !== undefined && !isLoopbackHost(host)) {
+      const error = block(`${label} ${host}`);
+      if (mode === "reject") return Promise.reject(error);
+      throw error;
+    }
+    return (real as (...a: unknown[]) => unknown).apply(this, args);
+  };
+  Object.assign(guarded, { [GUARD]: true });
+  target[name] = guarded;
+}
+
+function installDnsGuard(block: Block): void {
+  const callbackApi = dns as unknown as Patchable;
+  const promiseApi = dns.promises as unknown as Patchable;
+  for (const name of ["lookup", "lookupService", ...DNS_RESOLVE_METHODS]) {
+    guardHostMethod(callbackApi, name, `dns.${name}`, block, "throw");
+    guardHostMethod(promiseApi, name, `dns.promises.${name}`, block, "reject");
+  }
+  // `new dns.Resolver()` instances use the prototype methods.
+  const resolverProtos: Array<[Patchable, string, "throw" | "reject"]> = [
+    [dns.Resolver.prototype as unknown as Patchable, "dns.Resolver", "throw"],
+    [dns.promises.Resolver.prototype as unknown as Patchable, "dns.promises.Resolver", "reject"],
+  ];
+  for (const [proto, label, mode] of resolverProtos) {
+    for (const name of DNS_RESOLVE_METHODS) {
+      guardHostMethod(proto, name, `${label}#${name}`, block, mode);
+    }
+  }
+}
+
+/** The address string a `dgram` `send` / `connect` call targets (the msg is never it). */
+function dgramAddress(args: unknown[], skipFirst: boolean): string | undefined {
+  const rest = skipFirst ? args.slice(1) : args;
+  const address = rest.find((arg) => typeof arg === "string");
+  return typeof address === "string" ? address : undefined;
+}
+
+function installDgramGuard(block: Block): void {
+  const proto = dgram.Socket.prototype as unknown as Patchable;
+  if (proto[GUARD]) return;
+  for (const [name, skipFirst] of [
+    ["send", true],
+    ["connect", false],
+  ] as const) {
+    const real = proto[name] as (...a: unknown[]) => unknown;
+    proto[name] = function guardedDgram(this: unknown, ...args: unknown[]) {
+      // No address = the socket's connected peer (already checked) or localhost.
+      const address = dgramAddress(args, skipFirst);
+      if (address !== undefined && !isLoopbackHost(address)) {
+        throw block(`dgram.${name} ${address}`);
+      }
+      return real.apply(this, args);
+    };
+  }
+  proto[GUARD] = true;
+}
+
+/** `CI` as GitHub Actions and most providers set it (`"true"` / `"1"`), not `"false"` / `"0"`. */
+function isCiEnv(env: NodeJS.ProcessEnv): boolean {
+  const ci = env.CI?.trim().toLowerCase();
+  return ci !== undefined && ci !== "" && ci !== "false" && ci !== "0";
+}
+
+/**
+ * Whether the guard installs for this environment. `TEST_ALLOW_NETWORK=1`
+ * disables it locally; under `CI` that escape hatch is refused with an error.
+ */
+export function isNetworkGuardEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (env.TEST_ALLOW_NETWORK !== "1") return true;
+  if (isCiEnv(env)) {
+    throw new Error(
+      "[no-network] TEST_ALLOW_NETWORK=1 is not allowed when CI is set — tests in CI " +
+        "must never reach the network. Remove it from the workflow / environment.",
+    );
+  }
+  return false;
+}
+
+if (isNetworkGuardEnabled()) {
   // One state per worker process: the patched builtins outlive a test file's
   // module graph, so the next file must read the same violation list.
   const host = process as unknown as { [GUARD]?: GuardState };
