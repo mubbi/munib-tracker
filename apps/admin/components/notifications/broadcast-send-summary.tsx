@@ -1,14 +1,17 @@
 import type { AdminBroadcastFilters } from "@munib-tracker/shared";
 import { adminBroadcastCategoryLabel } from "@munib-tracker/shared";
 import type { ReactNode } from "react";
-import { estimateImmediateBroadcastDuration } from "@/lib/notifications/broadcastEstimate";
+import {
+  estimateImmediateBroadcastDuration,
+  USER_LOCAL_SPREAD_LABEL,
+} from "@/lib/notifications/broadcastEstimate";
 import { formatBroadcastFilterSummary } from "@/lib/notifications/broadcastFilterUtils";
 import { formatNumber } from "@/lib/utils";
 
 const SCHEDULE_LABELS: Record<string, string> = {
   immediate: "Immediately",
   fixed_utc: "Fixed UTC",
-  user_local: "User local time",
+  user_local: "Each user's local time",
 };
 
 export type BroadcastSendSummaryProps = {
@@ -43,7 +46,8 @@ function scheduleDetail(
   if (!scheduleDate || !scheduleTime) return "Date/time required";
   const when = `${scheduleDate} ${scheduleTime}`;
   if (scheduleMode === "fixed_utc") return `${when} UTC`;
-  return `${when} per user timezone`;
+  // Users without a reported zone (older app builds) fall back to UTC.
+  return `${when} in each user's time zone (UTC for older app versions)`;
 }
 
 function SummaryItem({ label, value, full }: { label: string; value: ReactNode; full?: boolean }) {
@@ -95,6 +99,9 @@ export function BroadcastSendSummary({
       />
       {scheduleMode === "immediate" && estimate && estimate.batchCount > 0 ? (
         <SummaryItem label="Est. duration" value={estimate.label} />
+      ) : null}
+      {scheduleMode === "user_local" ? (
+        <SummaryItem label="Delivery spread" value={USER_LOCAL_SPREAD_LABEL} />
       ) : null}
       {linkType !== "none" ? (
         <SummaryItem label="Tap action" value={<span className="capitalize">{linkType}</span>} />

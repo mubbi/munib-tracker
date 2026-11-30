@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { oauthFlowCookieOptions } from "@/lib/auth/cookie-options";
 import { buildGoogleSignInUrl } from "@/lib/auth/google";
 import { createOAuthState, STATE_COOKIE } from "@/lib/auth/oauth-state";
+import { createPkceVerifier, PKCE_COOKIE, pkceChallengeS256 } from "@/lib/auth/pkce";
 import { isAuthConfigured } from "@/lib/env";
 
 export async function GET(): Promise<NextResponse> {
@@ -8,15 +10,12 @@ export async function GET(): Promise<NextResponse> {
     return NextResponse.json({ error: "Auth is not configured" }, { status: 503 });
   }
   const state = await createOAuthState();
-  const url = buildGoogleSignInUrl(state);
+  const verifier = createPkceVerifier();
+  const url = buildGoogleSignInUrl(state, pkceChallengeS256(verifier));
   const response = NextResponse.redirect(url);
-  response.cookies.set(STATE_COOKIE, state, {
-    httpOnly: true,
-    secure: process.env.ADMIN_URL?.startsWith("https") ?? false,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 600,
-  });
+  const cookie = oauthFlowCookieOptions();
+  response.cookies.set(STATE_COOKIE, state, cookie);
+  response.cookies.set(PKCE_COOKIE, verifier, cookie);
   return response;
 }
 

@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { clientIpFromHeaders } from "../client-ip";
 import type { ActionContext } from "./action-guards";
 import type { AdminSessionPayload } from "./session";
 import { getSession } from "./session";
@@ -14,8 +15,7 @@ export async function requirePageSession(): Promise<AdminSessionPayload> {
 
 export async function getRequestMeta(): Promise<{ ipAddress?: string; userAgent?: string }> {
   const h = await headers();
-  const forwarded = h.get("x-forwarded-for");
-  const ipAddress = forwarded?.split(",")[0]?.trim() ?? h.get("x-real-ip") ?? undefined;
+  const ipAddress = clientIpFromHeaders(h);
   const userAgent = h.get("user-agent") ?? undefined;
   return { ipAddress, userAgent };
 }

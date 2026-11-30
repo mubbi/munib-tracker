@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PAGE_SIZE, pageOffset, parsePage, takePage } from "./pagination";
+import { MAX_PAGE, PAGE_SIZE, pageOffset, parsePage, takePage } from "./pagination";
 
 describe("parsePage", () => {
   it("defaults to 1 for undefined", () => {
@@ -16,6 +16,13 @@ describe("parsePage", () => {
   it("floors positive numbers", () => {
     expect(parsePage("2")).toBe(2);
     expect(parsePage("2.9")).toBe(2);
+  });
+
+  it("clamps huge and infinite pages so OFFSET stays bounded", () => {
+    expect(parsePage("99999999999")).toBe(MAX_PAGE);
+    expect(parsePage("1e308")).toBe(MAX_PAGE);
+    expect(parsePage("Infinity")).toBe(1);
+    expect(pageOffset(parsePage("1e308"))).toBe((MAX_PAGE - 1) * PAGE_SIZE);
   });
 });
 

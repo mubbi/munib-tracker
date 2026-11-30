@@ -18,23 +18,32 @@ import { APP_LOCALE_CODES } from "@munib-tracker/shared/i18n";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { writeAuditLog } from "@/lib/audit";
 import {
-  AdminActionForbiddenError,
+  type ActionResult,
   AdminActionValidationError,
-  assertBroadcastActions,
-} from "@/lib/auth/action-guards";
+  toActionFailure,
+} from "@/lib/action-errors";
+import { auditEntry, writeAuditLog } from "@/lib/audit";
+import { assertBroadcastActions } from "@/lib/auth/action-guards";
 import { getActionContext } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db";
+import { getAdminEnv } from "@/lib/env";
 import {
   countAudienceUsers,
   normalizeBroadcastFilters,
 } from "@/lib/notifications/broadcastAudience";
 import {
+  broadcastDedupePrefix,
+  type CreatedBroadcast,
+  createBroadcastOnce,
+  drizzleBroadcastCreateTransaction,
+} from "@/lib/notifications/broadcastCreate";
+import {
   buildBroadcastRouteData,
   parseScheduledWallClock,
   validateBroadcastLink,
 } from "@/lib/notifications/broadcastRouteData";
+import { checkTypedConfirmation } from "@/lib/notifications/broadcastSafeguards";
 
 const filtersSchema = z.object({
   locales: z
@@ -51,6 +60,8 @@ const filtersSchema = z.object({
 });
 
 const createBroadcastSchema = z.object({
+  /** Client-generated per wizard session; makes a repeated submit idempotent. */
+  requestId: z.uuid("Missing send request id — reload the page"),
   title: z.string().trim().min(1, "Title is required").max(ADMIN_BROADCAST_TITLE_MAX),
   body: z.string().trim().min(1, "Body is required").max(ADMIN_BROADCAST_BODY_MAX),
   subtitle: z.string().trim().max(ADMIN_BROADCAST_SUBTITLE_MAX).optional(),
@@ -64,135 +75,166 @@ const createBroadcastSchema = z.object({
   internalScreen: z.enum(ADMIN_BROADCAST_INTERNAL_SCREENS).optional(),
   externalUrl: z.string().trim().optional(),
   filters: filtersSchema.optional(),
+  /** Audience size the sender typed (required above the large-broadcast threshold). */
+  confirmedAudience: z.number().int().nonnegative().optional(),
 });
 
 export type CreateBroadcastInput = z.infer<typeof createBroadcastSchema>;
 
+/** Shared validators throw plain `Error`s with admin-facing text — surface them as validation. */
+function asValidation<T>(run: () => T): T {
+  try {
+    return run();
+  } catch (err) {
+    throw new AdminActionValidationError(err instanceof Error ? err.message : "Invalid input");
+  }
+}
+
 export async function createAdminBroadcast(
   raw: CreateBroadcastInput,
-): Promise<{ broadcastId: number; totalUsers: number; scheduled: boolean }> {
-  const ctx = await getActionContext();
-  assertBroadcastActions(ctx);
+): Promise<ActionResult<CreatedBroadcast>> {
+  try {
+    const ctx = await getActionContext();
+    assertBroadcastActions(ctx);
 
-  const parsed = createBroadcastSchema.safeParse(raw);
-  if (!parsed.success) {
-    const first = parsed.error.issues[0]?.message ?? "Invalid broadcast input";
-    throw new AdminActionValidationError(first);
-  }
-
-  const input = parsed.data;
-  if (!input.sendInApp && !input.sendPush) {
-    throw new AdminActionValidationError("Enable at least one of in-app or push delivery");
-  }
-
-  validateBroadcastLink(input.linkType, input.internalScreen, input.externalUrl);
-
-  const audience = "all_linked" as const;
-  const filters = normalizeBroadcastFilters(input.filters ?? {});
-
-  let scheduledAt: Date | null = null;
-  let scheduledWallClock = null;
-  if (input.scheduleMode !== "immediate") {
-    if (!input.scheduleDate?.trim() || !input.scheduleTime?.trim()) {
-      throw new AdminActionValidationError("Schedule date and time are required");
+    const parsed = createBroadcastSchema.safeParse(raw);
+    if (!parsed.success) {
+      const first = parsed.error.issues[0]?.message ?? "Invalid broadcast input";
+      throw new AdminActionValidationError(first);
     }
-    const parsedSchedule = parseScheduledWallClock(
-      input.scheduleMode,
-      input.scheduleDate,
-      input.scheduleTime,
+
+    const input = parsed.data;
+    if (!input.sendInApp && !input.sendPush) {
+      throw new AdminActionValidationError("Enable at least one of in-app or push delivery");
+    }
+
+    asValidation(() =>
+      validateBroadcastLink(input.linkType, input.internalScreen, input.externalUrl),
     );
-    scheduledAt = parsedSchedule.scheduledAt;
-    scheduledWallClock = parsedSchedule.scheduledWallClock;
-  }
 
-  const totalUsers = await countAudienceUsers({ audience, filters });
-  if (totalUsers === 0) {
-    throw new AdminActionValidationError("No users match the selected filters");
-  }
+    const audience = "all_linked" as const;
+    const filters = normalizeBroadcastFilters(input.filters ?? {});
 
-  const db = getDb();
-  const [row] = await db
-    .insert(adminBroadcastsTable)
-    .values({
-      status: input.scheduleMode === "immediate" ? "pending" : "scheduled",
-      category: input.category,
-      audience,
-      title: input.title,
-      body: input.body,
-      subtitle: input.subtitle?.trim() ? input.subtitle.trim() : null,
-      routeData: null,
-      filters,
-      scheduleMode: input.scheduleMode,
-      scheduledAt,
-      scheduledWallClock,
-      linkType: input.linkType,
-      externalUrl: input.linkType === "external" ? (input.externalUrl?.trim() ?? null) : null,
-      sendInApp: input.sendInApp,
-      sendPush: input.sendPush,
-      dedupeKeyPrefix: "admin-broadcast-pending",
-      cursorUserId: "",
+    let scheduledAt: Date | null = null;
+    let scheduledWallClock = null;
+    if (input.scheduleMode !== "immediate") {
+      if (!input.scheduleDate?.trim() || !input.scheduleTime?.trim()) {
+        throw new AdminActionValidationError("Schedule date and time are required");
+      }
+      const parsedSchedule = asValidation(() =>
+        parseScheduledWallClock(
+          input.scheduleMode,
+          input.scheduleDate ?? "",
+          input.scheduleTime ?? "",
+        ),
+      );
+      scheduledAt = parsedSchedule.scheduledAt;
+      scheduledWallClock = parsedSchedule.scheduledWallClock;
+    }
+
+    // Counted outside the transaction: the pool has one connection, and a query
+    // through getDb() inside db.transaction() would wait on itself.
+    const totalUsers = await countAudienceUsers({ audience, filters });
+    if (totalUsers === 0) {
+      throw new AdminActionValidationError("No users match the selected filters");
+    }
+
+    // Large-broadcast safeguard: the typed size must match the server's count now.
+    const threshold = getAdminEnv().ADMIN_BROADCAST_CONFIRM_THRESHOLD;
+    const confirmation = checkTypedConfirmation({
+      serverCount: totalUsers,
+      typed: input.confirmedAudience,
+      threshold,
+    });
+    if (confirmation.required && !confirmation.ok) {
+      throw new AdminActionValidationError(
+        confirmation.typed == null
+          ? `This broadcast reaches ${totalUsers} users — type the audience size to confirm.`
+          : `The audience is now ${totalUsers} users (you confirmed ${confirmation.typed}). Check the review step and type the new number.`,
+      );
+    }
+
+    const dedupeKeyPrefix = broadcastDedupePrefix(input.requestId);
+    const scheduled = input.scheduleMode !== "immediate";
+    const created = await createBroadcastOnce(drizzleBroadcastCreateTransaction(getDb()), {
+      adminUserId: ctx.adminUserId,
+      dedupeKeyPrefix,
       totalUsers,
-      createdByAdminId: ctx.adminUserId,
-      createdByEmail: ctx.email,
-    })
-    .returning({ id: adminBroadcastsTable.id });
+      scheduled,
+      values: (id) => ({
+        id,
+        status: scheduled ? "scheduled" : "pending",
+        category: input.category,
+        audience,
+        title: input.title,
+        body: input.body,
+        subtitle: input.subtitle?.trim() ? input.subtitle.trim() : null,
+        routeData: buildBroadcastRouteData({
+          broadcastId: id,
+          linkType: input.linkType,
+          internalScreen: input.internalScreen,
+          externalUrl: input.externalUrl,
+        }),
+        filters,
+        scheduleMode: input.scheduleMode,
+        scheduledAt,
+        scheduledWallClock,
+        linkType: input.linkType,
+        externalUrl: input.linkType === "external" ? (input.externalUrl?.trim() ?? null) : null,
+        sendInApp: input.sendInApp,
+        sendPush: input.sendPush,
+        dedupeKeyPrefix,
+        cursorUserId: "",
+        totalUsers,
+        createdByAdminId: ctx.adminUserId,
+        createdByEmail: ctx.email,
+      }),
+      audit: (id) =>
+        auditEntry(ctx, "create_admin_broadcast", "admin_broadcast", String(id), {
+          category: input.category,
+          audience,
+          filters,
+          scheduleMode: input.scheduleMode,
+          sendInApp: input.sendInApp,
+          sendPush: input.sendPush,
+          totalUsers,
+          title: input.title,
+          requestId: input.requestId,
+          ...(confirmation.required
+            ? {
+                large_audience: true,
+                confirmedAudience: confirmation.typed,
+                confirmThreshold: threshold,
+              }
+            : {}),
+        }),
+    });
 
-  const broadcastId = row.id;
-  const dedupeKeyPrefix = `admin-broadcast-${broadcastId}`;
-  const routeData = buildBroadcastRouteData({
-    broadcastId,
-    linkType: input.linkType,
-    internalScreen: input.internalScreen,
-    externalUrl: input.externalUrl,
-  });
-
-  await db
-    .update(adminBroadcastsTable)
-    .set({ dedupeKeyPrefix, routeData })
-    .where(eq(adminBroadcastsTable.id, broadcastId));
-
-  await writeAuditLog({
-    adminUserId: ctx.adminUserId,
-    adminEmail: ctx.email,
-    adminRole: ctx.role,
-    action: "create_admin_broadcast",
-    targetType: "admin_broadcast",
-    targetId: String(broadcastId),
-    metadata: {
-      category: input.category,
-      audience,
-      filters,
-      scheduleMode: input.scheduleMode,
-      sendInApp: input.sendInApp,
-      sendPush: input.sendPush,
-      totalUsers,
-      title: input.title,
-    },
-    ipAddress: ctx.ipAddress,
-  });
-
-  revalidatePath("/notifications");
-  revalidatePath("/notifications/broadcasts");
-  return {
-    broadcastId,
-    totalUsers,
-    scheduled: input.scheduleMode !== "immediate",
-  };
+    revalidatePath("/notifications");
+    revalidatePath("/notifications/broadcasts");
+    return { ok: true, data: created };
+  } catch (error) {
+    return toActionFailure(error);
+  }
 }
 
 export async function previewBroadcastAudience(input: {
   filters?: AdminBroadcastFilters;
-}): Promise<{ totalUsers: number }> {
-  const ctx = await getActionContext();
-  assertBroadcastActions(ctx);
-  // Server actions are directly POSTable — validate like createAdminBroadcast does.
-  const parsed = filtersSchema.safeParse(input?.filters ?? {});
-  if (!parsed.success) {
-    throw new AdminActionValidationError(parsed.error.issues[0]?.message ?? "Invalid filters");
+}): Promise<ActionResult<{ totalUsers: number }>> {
+  try {
+    const ctx = await getActionContext();
+    assertBroadcastActions(ctx);
+    // Server actions are directly POSTable — validate like createAdminBroadcast does.
+    const parsed = filtersSchema.safeParse(input?.filters ?? {});
+    if (!parsed.success) {
+      throw new AdminActionValidationError(parsed.error.issues[0]?.message ?? "Invalid filters");
+    }
+    const filters = normalizeBroadcastFilters(parsed.data);
+    const totalUsers = await countAudienceUsers({ audience: "all_linked", filters });
+    return { ok: true, data: { totalUsers } };
+  } catch (error) {
+    return toActionFailure(error);
   }
-  const filters = normalizeBroadcastFilters(parsed.data);
-  const totalUsers = await countAudienceUsers({ audience: "all_linked", filters });
-  return { totalUsers };
 }
 
 function assertBroadcastId(broadcastId: unknown): asserts broadcastId is number {
@@ -201,83 +243,94 @@ function assertBroadcastId(broadcastId: unknown): asserts broadcastId is number 
   }
 }
 
-const RESUMABLE_STATUSES = new Set(["failed", "processing", "pending"]);
-const CANCELLABLE_STATUSES = new Set(["pending", "scheduled", "processing"]);
+const RESUMABLE_STATUSES = ["failed", "processing", "pending"] as const;
+const CANCELLABLE_STATUSES = ["pending", "scheduled", "processing"] as const;
 
-export async function cancelAdminBroadcast(broadcastId: number): Promise<void> {
-  const ctx = await getActionContext();
-  assertBroadcastActions(ctx);
-  assertBroadcastId(broadcastId);
+export async function cancelAdminBroadcast(broadcastId: number): Promise<ActionResult<null>> {
+  try {
+    const ctx = await getActionContext();
+    assertBroadcastActions(ctx);
+    assertBroadcastId(broadcastId);
 
-  const db = getDb();
-  const [row] = await db
-    .select({ id: adminBroadcastsTable.id, status: adminBroadcastsTable.status })
-    .from(adminBroadcastsTable)
-    .where(eq(adminBroadcastsTable.id, broadcastId))
-    .limit(1);
+    await getDb().transaction(async (tx) => {
+      // Row lock: an in-flight batch's completion / failure UPDATE waits for this
+      // and then no longer matches (those only apply to active statuses), so a
+      // Cancel is never overwritten with `completed`.
+      const [row] = await tx
+        .select({ status: adminBroadcastsTable.status })
+        .from(adminBroadcastsTable)
+        .where(eq(adminBroadcastsTable.id, broadcastId))
+        .limit(1)
+        .for("update");
+      if (!row) throw new AdminActionValidationError("Broadcast not found");
+      if (!(CANCELLABLE_STATUSES as readonly string[]).includes(row.status)) {
+        throw new AdminActionValidationError(
+          `Cannot cancel a broadcast with status "${row.status}"`,
+        );
+      }
+      await tx
+        .update(adminBroadcastsTable)
+        .set({ status: "cancelled", completedAt: new Date(), errorMessage: null })
+        .where(eq(adminBroadcastsTable.id, broadcastId));
+      await writeAuditLog(
+        auditEntry(ctx, "cancel_admin_broadcast", "admin_broadcast", String(broadcastId), {
+          previousStatus: row.status,
+        }),
+        tx,
+      );
+    });
 
-  if (!row) throw new AdminActionValidationError("Broadcast not found");
-  if (!CANCELLABLE_STATUSES.has(row.status)) {
-    throw new AdminActionValidationError(`Cannot cancel a broadcast with status "${row.status}"`);
+    revalidatePath("/notifications/broadcasts");
+    return { ok: true, data: null };
+  } catch (error) {
+    return toActionFailure(error);
   }
-
-  await db
-    .update(adminBroadcastsTable)
-    .set({ status: "cancelled", completedAt: new Date(), errorMessage: null })
-    .where(eq(adminBroadcastsTable.id, broadcastId));
-
-  await writeAuditLog({
-    adminUserId: ctx.adminUserId,
-    adminEmail: ctx.email,
-    adminRole: ctx.role,
-    action: "cancel_admin_broadcast",
-    targetType: "admin_broadcast",
-    targetId: String(broadcastId),
-    metadata: { previousStatus: row.status },
-    ipAddress: ctx.ipAddress,
-  });
-
-  revalidatePath("/notifications/broadcasts");
 }
 
-export async function resumeAdminBroadcast(broadcastId: number): Promise<void> {
-  const ctx = await getActionContext();
-  assertBroadcastActions(ctx);
-  assertBroadcastId(broadcastId);
+export async function resumeAdminBroadcast(broadcastId: number): Promise<ActionResult<null>> {
+  try {
+    const ctx = await getActionContext();
+    assertBroadcastActions(ctx);
+    assertBroadcastId(broadcastId);
 
-  const db = getDb();
-  const [row] = await db
-    .select()
-    .from(adminBroadcastsTable)
-    .where(eq(adminBroadcastsTable.id, broadcastId))
-    .limit(1);
+    await getDb().transaction(async (tx) => {
+      const [row] = await tx
+        .select({
+          status: adminBroadcastsTable.status,
+          scheduleMode: adminBroadcastsTable.scheduleMode,
+        })
+        .from(adminBroadcastsTable)
+        .where(eq(adminBroadcastsTable.id, broadcastId))
+        .limit(1)
+        .for("update");
 
-  if (!row) throw new AdminActionValidationError("Broadcast not found");
-  if (row.status === "completed" || row.status === "cancelled") {
-    throw new AdminActionValidationError(`Cannot resume a broadcast with status "${row.status}"`);
+      if (!row) throw new AdminActionValidationError("Broadcast not found");
+      if (row.status === "completed" || row.status === "cancelled") {
+        throw new AdminActionValidationError(
+          `Cannot resume a broadcast with status "${row.status}"`,
+        );
+      }
+      if (!(RESUMABLE_STATUSES as readonly string[]).includes(row.status)) {
+        throw new AdminActionValidationError(`Broadcast is already ${row.status}`);
+      }
+
+      const nextStatus = row.scheduleMode === "immediate" ? "pending" : "scheduled";
+      await tx
+        .update(adminBroadcastsTable)
+        .set({ status: nextStatus, errorMessage: null, completedAt: null })
+        .where(eq(adminBroadcastsTable.id, broadcastId));
+      await writeAuditLog(
+        auditEntry(ctx, "resume_admin_broadcast", "admin_broadcast", String(broadcastId), {
+          previousStatus: row.status,
+          nextStatus,
+        }),
+        tx,
+      );
+    });
+
+    revalidatePath("/notifications/broadcasts");
+    return { ok: true, data: null };
+  } catch (error) {
+    return toActionFailure(error);
   }
-  if (!RESUMABLE_STATUSES.has(row.status)) {
-    throw new AdminActionValidationError(`Broadcast is already ${row.status}`);
-  }
-
-  const nextStatus = row.scheduleMode === "immediate" ? "pending" : "scheduled";
-  await db
-    .update(adminBroadcastsTable)
-    .set({ status: nextStatus, errorMessage: null, completedAt: null })
-    .where(eq(adminBroadcastsTable.id, broadcastId));
-
-  await writeAuditLog({
-    adminUserId: ctx.adminUserId,
-    adminEmail: ctx.email,
-    adminRole: ctx.role,
-    action: "resume_admin_broadcast",
-    targetType: "admin_broadcast",
-    targetId: String(broadcastId),
-    metadata: { previousStatus: row.status, nextStatus },
-    ipAddress: ctx.ipAddress,
-  });
-
-  revalidatePath("/notifications/broadcasts");
 }
-
-export { AdminActionForbiddenError, AdminActionValidationError };

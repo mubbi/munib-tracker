@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { CONTENT_REPORT_STATUSES } from "@munib-tracker/shared/types/content-report";
 import { Flag } from "lucide-react";
 import { notFound } from "next/navigation";
+import { ActionErrorAlert } from "@/components/ui/action-error-alert";
 import { AdminLink } from "@/components/ui/admin-link";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
@@ -12,15 +13,19 @@ import { DataTable, PageShell, SectionCard } from "@/components/ui/shell";
 import { triageContentReport } from "@/lib/actions/reports";
 import { getActionContext, requirePageSession } from "@/lib/auth/guards";
 import { assertModuleAccess } from "@/lib/auth/module-guard";
-import { canModerateReports } from "@/lib/permissions";
+import { runFormAction } from "@/lib/form-action";
+import { canModerateReports, canViewUserData } from "@/lib/permissions";
+import { auditPersonalDataAccess } from "@/lib/pii-audit";
+import { identityViewEvent } from "@/lib/pii-audit-core";
 import { getContentReport } from "@/lib/queries/reports";
 import { formatBytes, formatDate } from "@/lib/utils";
 
 type ReportDetailProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string }>;
 };
 
-export default async function ReportDetailPage({ params }: ReportDetailProps) {
+export default async function ReportDetailPage({ params, searchParams }: ReportDetailProps) {
   const session = await requirePageSession();
   assertModuleAccess(session.role, "/reports");
   const { id } = await params;
@@ -28,6 +33,15 @@ export default async function ReportDetailPage({ params }: ReportDetailProps) {
   if (!detail) notFound();
 
   const { report, attachments } = detail;
+  // Identifiers are only rendered for support / super_admin — only those views are audited.
+  await auditPersonalDataAccess(
+    session,
+    identityViewEvent(session.role, {
+      action: "view_content_report",
+      targetType: "content_report",
+      targetId: report.id,
+    }),
+  );
   const canTriage = canModerateReports(session.role);
 
   return (
@@ -42,6 +56,7 @@ export default async function ReportDetailPage({ params }: ReportDetailProps) {
         </AdminLink>
       }
     >
+      <ActionErrorAlert error={(await searchParams).error} />
       <SectionCard title="Details">
         <DescriptionList
           items={[
@@ -49,10 +64,12 @@ export default async function ReportDetailPage({ params }: ReportDetailProps) {
             { term: "Issue", description: report.issueType },
             {
               term: "User",
-              description: (
+              description: canViewUserData(session.role) ? (
                 <AdminLink href={`/users/${report.userId}`} className="font-mono text-xs">
                   {report.userEmail ?? report.userId}
                 </AdminLink>
+              ) : (
+                <span className="text-xs text-fg-faint">hidden</span>
               ),
             },
             { term: "Platform", description: report.platform ?? "—" },
@@ -80,12 +97,13 @@ export default async function ReportDetailPage({ params }: ReportDetailProps) {
             className="flex flex-col gap-3"
             action={async (formData) => {
               "use server";
-              const ctx = await getActionContext();
-              await triageContentReport(ctx, {
-                id: report.id,
-                status: String(formData.get("status") ?? ""),
-                adminNotes: String(formData.get("adminNotes") ?? ""),
-              });
+              await runFormAction(`/reports/${report.id}`, async () =>
+                triageContentReport(await getActionContext(), {
+                  id: report.id,
+                  status: String(formData.get("status") ?? ""),
+                  adminNotes: String(formData.get("adminNotes") ?? ""),
+                }),
+              );
             }}
           >
             {/* biome-ignore lint/a11y/noLabelWithoutControl: Select is a native <select> via component */}

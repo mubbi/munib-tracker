@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { UserCog } from "lucide-react";
 import { notFound } from "next/navigation";
+import { ActionErrorAlert } from "@/components/ui/action-error-alert";
 import { AdminLink } from "@/components/ui/admin-link";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
@@ -13,24 +14,40 @@ import {
   revokeUserSession,
   sendTestPushToUser,
 } from "@/lib/actions/support";
+import { assertUserDataAccess } from "@/lib/auth/action-guards";
 import { getActionContext, requirePageSession } from "@/lib/auth/guards";
 import { assertModuleAccess } from "@/lib/auth/module-guard";
+import { displayDeviceId, displayStoredDeviceId } from "@/lib/device-id";
+import { runFormAction } from "@/lib/form-action";
 import { canPerformSupportActions } from "@/lib/permissions";
+import { auditPersonalDataAccess } from "@/lib/pii-audit";
+import { identityViewEvent } from "@/lib/pii-audit-core";
 import { getUserDetail } from "@/lib/queries/users";
 import { formatDate, formatNumber, maskEmail } from "@/lib/utils";
 
 type UserDetailPageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string }>;
 };
 
-export default async function UserDetailPage({ params }: UserDetailPageProps) {
+export default async function UserDetailPage({ params, searchParams }: UserDetailPageProps) {
   const session = await requirePageSession();
   assertModuleAccess(session.role, "/users");
+  // Belt and braces with the module guard: user-level data is support + super_admin only.
+  assertUserDataAccess(session.role);
   const { id: userId } = await params;
   if (!userId?.trim()) notFound();
 
   const detail = await getUserDetail(userId);
   if (!detail) notFound();
+  await auditPersonalDataAccess(
+    session,
+    identityViewEvent(session.role, {
+      action: "view_user",
+      targetType: "user",
+      targetId: detail.user.id,
+    }),
+  );
 
   const canAct = canPerformSupportActions(session.role);
 
@@ -46,6 +63,7 @@ export default async function UserDetailPage({ params }: UserDetailPageProps) {
         </AdminLink>
       }
     >
+      <ActionErrorAlert error={(await searchParams).error} />
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard label="Account type" value={detail.user.accountType} />
         <StatCard label="Auth sessions" value={formatNumber(detail.sessions.length)} />
@@ -62,7 +80,13 @@ export default async function UserDetailPage({ params }: UserDetailPageProps) {
             { term: "Email", description: detail.user.email ? maskEmail(detail.user.email) : "—" },
             { term: "Display name", description: detail.user.displayName ?? "—" },
             { term: "Provider", description: detail.user.provider ?? "—" },
-            { term: "Device ID", description: detail.user.deviceId ?? "—" },
+            {
+              // New guests store only sha256(deviceId); legacy rows keep the plaintext.
+              term: detail.user.deviceId ? "Device ID" : "Device ID (hash)",
+              description: (
+                <span className="font-mono text-xs">{displayDeviceId(detail.user)}</span>
+              ),
+            },
             { term: "Created", description: formatDate(detail.user.createdAt) },
           ]}
         />
@@ -95,8 +119,9 @@ export default async function UserDetailPage({ params }: UserDetailPageProps) {
                       "use server";
                       // Re-resolve the session at call time: render-time closures would let a
                       // revoked / demoted admin replay the encrypted bound args.
-                      const ctx = await getActionContext();
-                      await revokeUserSession(ctx, s.id, userId);
+                      await runFormAction(`/users/${userId}`, async () =>
+                        revokeUserSession(await getActionContext(), s.id, userId),
+                      );
                     }}
                   >
                     <ConfirmSubmit
@@ -126,7 +151,14 @@ export default async function UserDetailPage({ params }: UserDetailPageProps) {
             },
             { key: "client", header: "Client", render: (t) => t.clientPlatform ?? "—" },
             { key: "locale", header: "Locale", render: (t) => t.locale ?? "—" },
-            { key: "device", header: "Device", render: (t) => t.deviceId ?? "—" },
+            {
+              key: "device",
+              // push_tokens.deviceId holds sha256(device id); legacy rows may be plaintext.
+              header: "Device (hash)",
+              render: (t) => (
+                <span className="font-mono text-xs">{displayStoredDeviceId(t.deviceId)}</span>
+              ),
+            },
           ]}
         />
         {canAct ? (
@@ -136,8 +168,9 @@ export default async function UserDetailPage({ params }: UserDetailPageProps) {
                 "use server";
                 // Re-resolve the session at call time: render-time closures would let a
                 // revoked / demoted admin replay the encrypted bound args.
-                const ctx = await getActionContext();
-                await sendTestPushToUser(ctx, userId);
+                await runFormAction(`/users/${userId}`, async () =>
+                  sendTestPushToUser(await getActionContext(), userId),
+                );
               }}
             >
               <ConfirmSubmit message="Send a delivery-test push?" confirmLabel="Send">
@@ -149,8 +182,9 @@ export default async function UserDetailPage({ params }: UserDetailPageProps) {
                 "use server";
                 // Re-resolve the session at call time: render-time closures would let a
                 // revoked / demoted admin replay the encrypted bound args.
-                const ctx = await getActionContext();
-                await clearUserPushTokens(ctx, userId);
+                await runFormAction(`/users/${userId}`, async () =>
+                  clearUserPushTokens(await getActionContext(), userId),
+                );
               }}
             >
               <ConfirmSubmit message="Clear all push tokens for this user?" confirmLabel="Clear">
@@ -162,8 +196,9 @@ export default async function UserDetailPage({ params }: UserDetailPageProps) {
                 "use server";
                 // Re-resolve the session at call time: render-time closures would let a
                 // revoked / demoted admin replay the encrypted bound args.
-                const ctx = await getActionContext();
-                await markAllNotificationsRead(ctx, userId);
+                await runFormAction(`/users/${userId}`, async () =>
+                  markAllNotificationsRead(await getActionContext(), userId),
+                );
               }}
             >
               <ConfirmSubmit

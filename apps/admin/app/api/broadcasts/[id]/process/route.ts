@@ -1,11 +1,20 @@
-import { BROADCAST_BATCH_GUARD } from "@munib-tracker/shared";
 import { NextResponse } from "next/server";
+import { auditEntry, writeAuditLog } from "@/lib/audit";
 import { rejectCrossOrigin } from "@/lib/auth/csrf";
-import { requirePageSession } from "@/lib/auth/guards";
+import { getRequestMeta, requirePageSession } from "@/lib/auth/guards";
 import { assertModuleAccess } from "@/lib/auth/module-guard";
-import { processBroadcastBatch } from "@/lib/notifications/broadcastProcessor";
+import { createRunBudget, PROCESS_ROUTE_MAX_DURATION_S } from "@/lib/notifications/broadcastBudget";
+import {
+  describeBroadcastError,
+  runBroadcastWithinBudget,
+} from "@/lib/notifications/broadcastProcessor";
 import { canSendBroadcasts } from "@/lib/permissions";
 
+/**
+ * Must equal PROCESS_ROUTE_MAX_DURATION_S (Next needs a literal here). The run
+ * budget only starts a batch while a worst-case batch still fits, so a request
+ * never hits this limit mid-batch.
+ */
 export const maxDuration = 60;
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -22,22 +31,34 @@ export async function POST(request: Request, context: RouteContext): Promise<Nex
 
   const { id: raw } = await context.params;
   const broadcastId = Number(raw);
-  if (!Number.isFinite(broadcastId) || broadcastId <= 0) {
+  if (!Number.isSafeInteger(broadcastId) || broadcastId <= 0) {
     return NextResponse.json({ error: "Invalid broadcast id" }, { status: 400 });
   }
 
+  const { ipAddress } = await getRequestMeta();
+  const ctx = { ...session, ipAddress };
+  const budget = createRunBudget(PROCESS_ROUTE_MAX_DURATION_S);
+
   try {
-    let result = await processBroadcastBatch(broadcastId);
-    let guard = 1;
-    while (!result.done && result.waiting !== true && guard < BROADCAST_BATCH_GUARD) {
-      guard += 1;
-      result = await processBroadcastBatch(broadcastId);
-    }
+    const result = await runBroadcastWithinBudget(broadcastId, budget);
+    // Every manual trigger is audited (one row per request, not per batch).
+    await writeAuditLog(
+      auditEntry(ctx, "process_admin_broadcast", "admin_broadcast", String(broadcastId), {
+        batches: result.batches,
+        done: result.done,
+        waiting: result.waiting === true,
+        status: result.broadcast.status,
+        usersProcessed: result.broadcast.usersProcessed,
+        durationMs: budget.elapsedMs(),
+      }),
+    ).catch((err: unknown) => {
+      console.error("[admin broadcasts] audit write failed:", describeBroadcastError(err));
+    });
 
     return NextResponse.json({
       done: result.done,
       waiting: result.waiting === true,
-      batchesProcessed: guard,
+      batchesProcessed: result.batches,
       broadcast: {
         id: result.broadcast.id,
         status: result.broadcast.status,
@@ -53,8 +74,18 @@ export async function POST(request: Request, context: RouteContext): Promise<Nex
       },
     });
   } catch (err) {
-    // Raw driver / push errors stay in server logs; the client gets a stable message.
-    console.error("[admin broadcasts] manual process failed:", broadcastId, err);
+    // Error class + message only — never the raw object (driver detail, tokens, endpoints).
+    console.error(
+      "[admin broadcasts] manual process failed:",
+      broadcastId,
+      describeBroadcastError(err),
+    );
+    await writeAuditLog(
+      auditEntry(ctx, "process_admin_broadcast", "admin_broadcast", String(broadcastId), {
+        failed: true,
+        durationMs: budget.elapsedMs(),
+      }),
+    ).catch(() => undefined);
     return NextResponse.json({ error: "Broadcast processing failed" }, { status: 500 });
   }
 }

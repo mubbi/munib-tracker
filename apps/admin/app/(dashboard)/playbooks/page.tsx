@@ -4,8 +4,8 @@ import { OFFICIAL_GUIDES_URL, OFFICIAL_SITE_ORIGIN } from "@munib-tracker/shared
 import { BookOpen } from "lucide-react";
 import Link from "next/link";
 import { CannedRepliesManager } from "@/components/support/canned-replies";
+import { ActionErrorAlert } from "@/components/ui/action-error-alert";
 import { ADMIN_LINK_CLASS } from "@/components/ui/admin-link";
-import { Alert } from "@/components/ui/alert";
 import { DataTable, PageShell, SectionCard } from "@/components/ui/shell";
 import { requirePageSession } from "@/lib/auth/guards";
 import { assertModuleAccess } from "@/lib/auth/module-guard";
@@ -77,11 +77,7 @@ export default async function PlaybooksPage({ searchParams }: PlaybooksPageProps
       icon={<BookOpen className="h-5 w-5" />}
       description="Munib runbooks for content reports, accounts, push, releases, and broadcasts."
     >
-      {params.error ? (
-        <Alert variant="error" className="mb-4">
-          {params.error}
-        </Alert>
-      ) : null}
+      <ActionErrorAlert error={params.error} />
 
       <SectionCard title="Runbook links">
         <ul className="space-y-2 text-sm">

@@ -1,5 +1,5 @@
 import { pushTokensTable } from "@munib-tracker/db/schema";
-import { inArray } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import type { PushTargetRow } from "./pushDelivery";
 
@@ -41,5 +41,31 @@ export async function prunePushTokens(tokens: readonly string[]): Promise<void> 
       .where(inArray(pushTokensTable.token, [...new Set(tokens)]));
   } catch {
     // Retried naturally on the next broadcast that hits the same token.
+  }
+}
+
+/**
+ * Store each token's latest Expo ticket (`push_tokens.expoTicketId/At`) so the
+ * API's receipt check prunes tokens Expo later reports DeviceNotRegistered
+ * (that error usually arrives in the receipt, not the ticket). Best-effort and
+ * after delivery — it never affects a batch's claim or counters.
+ */
+export async function recordExpoTickets(
+  tickets: readonly { token: string; ticketId: string }[],
+): Promise<void> {
+  if (tickets.length === 0) return;
+  try {
+    const values = sql.join(
+      tickets.map((t) => sql`(${t.token}, ${t.ticketId})`),
+      sql`, `,
+    );
+    await getDb().execute(sql`
+      update ${pushTokensTable}
+      set "expoTicketId" = v.ticket_id, "expoTicketAt" = now()
+      from (values ${values}) as v(token, ticket_id)
+      where ${pushTokensTable.token} = v.token
+    `);
+  } catch {
+    // Receipts are a hygiene signal; the next broadcast records fresh tickets.
   }
 }

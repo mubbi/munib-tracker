@@ -1,33 +1,20 @@
+import { AdminActionForbiddenError } from "../action-errors";
 import {
   canManageAdmins,
   canModerateReports,
   canPerformSupportActions,
   canSendBroadcasts,
+  canViewUserData,
 } from "../permissions";
 import type { AdminSessionPayload } from "./session";
 
 export type ActionContext = AdminSessionPayload & { ipAddress?: string };
 
-export class AdminActionForbiddenError extends Error {
-  constructor(message = "Forbidden") {
-    super(message);
-    this.name = "AdminActionForbiddenError";
-  }
-}
-
-export class AdminActionValidationError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "AdminActionValidationError";
-  }
-}
-
-export function formatActionError(error: unknown): string {
-  if (error instanceof AdminActionValidationError || error instanceof AdminActionForbiddenError) {
-    return error.message;
-  }
-  return "Something went wrong. Please try again.";
-}
+export {
+  AdminActionForbiddenError,
+  AdminActionValidationError,
+  formatActionError,
+} from "../action-errors";
 
 export function assertAuthenticated(ctx: ActionContext): void {
   if (!ctx.adminUserId || !ctx.email || !ctx.role) {
@@ -42,25 +29,17 @@ export function assertSupportActions(ctx: ActionContext): void {
   }
 }
 
+/** User-level data (Users module, user detail, user actions): support + super_admin. */
+export function assertUserDataAccess(role: ActionContext["role"]): void {
+  if (!canViewUserData(role)) {
+    throw new AdminActionForbiddenError("User data requires super_admin or support role");
+  }
+}
+
 export function assertManageAdmins(ctx: ActionContext): void {
   assertAuthenticated(ctx);
   if (!canManageAdmins(ctx.role)) {
     throw new AdminActionForbiddenError("Admin management requires super_admin role");
-  }
-}
-
-/** super_admin-only gate for irreversible / highest-risk actions (e.g. account closure). */
-export function assertSuperAdminOnly(ctx: ActionContext): void {
-  assertAuthenticated(ctx);
-  if (ctx.role !== "super_admin") {
-    throw new AdminActionForbiddenError("This action requires super_admin role");
-  }
-}
-
-export function assertBreakGlassOps(ctx: ActionContext): void {
-  assertAuthenticated(ctx);
-  if (ctx.role !== "super_admin" && ctx.role !== "ops") {
-    throw new AdminActionForbiddenError("Break-glass requires super_admin or ops role");
   }
 }
 
@@ -69,13 +48,6 @@ export function assertOpsActions(ctx: ActionContext): void {
   assertAuthenticated(ctx);
   if (ctx.role !== "super_admin" && ctx.role !== "ops") {
     throw new AdminActionForbiddenError("This action requires super_admin or ops role");
-  }
-}
-
-export function assertComplianceActions(ctx: ActionContext): void {
-  assertAuthenticated(ctx);
-  if (ctx.role !== "super_admin" && ctx.role !== "support") {
-    throw new AdminActionForbiddenError("Compliance actions require super_admin or support role");
   }
 }
 

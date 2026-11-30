@@ -1,5 +1,4 @@
 import type { CannedReply } from "@munib-tracker/db/schema";
-import { redirect } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Field, FormActions } from "@/components/ui/field";
@@ -10,8 +9,8 @@ import {
   deleteCannedReply,
   updateCannedReply,
 } from "@/lib/actions/canned-replies";
-import { formatActionError } from "@/lib/auth/action-guards";
-import { getRequestMeta, requirePageSession } from "@/lib/auth/guards";
+import { getActionContext } from "@/lib/auth/guards";
+import { runFormAction } from "@/lib/form-action";
 
 function tagsToText(tags: string[] | null): string {
   return tags?.join(", ") ?? "";
@@ -29,7 +28,7 @@ function payload(formData: FormData) {
 /**
  * Manage reusable support responses (`canned_replies`). Read-only for roles that
  * can't act; full create/edit/delete for support + super_admin. Validation
- * errors surface via the `/playbooks?error=` banner.
+ * errors redirect to `/playbooks?error=<code>` (fixed messages, see `lib/action-errors.ts`).
  */
 export function CannedRepliesManager({ rows, canAct }: { rows: CannedReply[]; canAct: boolean }) {
   return (
@@ -42,13 +41,9 @@ export function CannedRepliesManager({ rows, canAct }: { rows: CannedReply[]; ca
           className="space-y-5"
           action={async (formData) => {
             "use server";
-            try {
-              const s = await requirePageSession();
-              const m = await getRequestMeta();
-              await createCannedReply({ ...s, ipAddress: m.ipAddress }, payload(formData));
-            } catch (error) {
-              redirect(`/playbooks?error=${encodeURIComponent(formatActionError(error))}`);
-            }
+            await runFormAction("/playbooks", async () =>
+              createCannedReply(await getActionContext(), payload(formData)),
+            );
           }}
         >
           <div className="grid gap-4 sm:grid-cols-2">
@@ -94,17 +89,9 @@ export function CannedRepliesManager({ rows, canAct }: { rows: CannedReply[]; ca
                   className="space-y-4"
                   action={async (formData) => {
                     "use server";
-                    try {
-                      const s = await requirePageSession();
-                      const m = await getRequestMeta();
-                      await updateCannedReply(
-                        { ...s, ipAddress: m.ipAddress },
-                        reply.id,
-                        payload(formData),
-                      );
-                    } catch (error) {
-                      redirect(`/playbooks?error=${encodeURIComponent(formatActionError(error))}`);
-                    }
+                    await runFormAction("/playbooks", async () =>
+                      updateCannedReply(await getActionContext(), reply.id, payload(formData)),
+                    );
                   }}
                 >
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -141,13 +128,9 @@ export function CannedRepliesManager({ rows, canAct }: { rows: CannedReply[]; ca
                   className="mt-3 flex justify-end border-t border-line pt-3"
                   action={async () => {
                     "use server";
-                    try {
-                      const s = await requirePageSession();
-                      const m = await getRequestMeta();
-                      await deleteCannedReply({ ...s, ipAddress: m.ipAddress }, reply.id);
-                    } catch (error) {
-                      redirect(`/playbooks?error=${encodeURIComponent(formatActionError(error))}`);
-                    }
+                    await runFormAction("/playbooks", async () =>
+                      deleteCannedReply(await getActionContext(), reply.id),
+                    );
                   }}
                 >
                   <ConfirmSubmit

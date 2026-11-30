@@ -24,7 +24,6 @@ export type DashboardMetricsFilters = MetricsDateRange & {
 };
 
 export type AuthAbuseFilters = MetricsDateRange & {
-  ipPrefix?: string;
   platform?: ClientPlatform;
 };
 
@@ -220,9 +219,7 @@ export async function getAuthAbuseStats(filters: AuthAbuseFilters = {}) {
   ]);
 
   return {
-    tokenReuseEvents: 0,
     sessions7d: sessions7d[0]?.count ?? 0,
-    topIps: [] as { ipAddress: string | null; count: number }[],
     sessionsByDay: recentByDay,
     note: "IP-level abuse signals require enriching auth_sessions; showing session volume only.",
   };

@@ -9,6 +9,7 @@ import { Select } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchForm } from "@/components/ui/search-form";
 import { DataTable, PageShell } from "@/components/ui/shell";
+import { assertUserDataAccess } from "@/lib/auth/action-guards";
 import { requirePageSession } from "@/lib/auth/guards";
 import { assertModuleAccess } from "@/lib/auth/module-guard";
 import {
@@ -18,6 +19,8 @@ import {
   parseDateRangeParams,
 } from "@/lib/filters";
 import { PAGE_SIZE, pageOffset, parsePage, takePage } from "@/lib/pagination";
+import { auditPersonalDataAccess } from "@/lib/pii-audit";
+import { identitySearchEvent } from "@/lib/pii-audit-core";
 import { searchUsersExtended } from "@/lib/queries/users";
 import { formatDate, maskEmail } from "@/lib/utils";
 
@@ -36,6 +39,8 @@ type UsersPageProps = {
 export default async function UsersPage({ searchParams }: UsersPageProps) {
   const session = await requirePageSession();
   assertModuleAccess(session.role, "/users");
+  // Belt and braces with the module guard: user-level data is support + super_admin only.
+  assertUserDataAccess(session.role);
   const params = await searchParams;
   const q = params.q ?? "";
   const page = parsePage(params.page);
@@ -70,6 +75,16 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
       accountType,
     }),
     PAGE_SIZE,
+  );
+  // Every Users search can match identity (email, device id, user id).
+  await auditPersonalDataAccess(
+    session,
+    identitySearchEvent(session.role, {
+      module: "users",
+      query: q,
+      resultCount: users.length,
+      hasMore: hasNext,
+    }),
   );
 
   return (

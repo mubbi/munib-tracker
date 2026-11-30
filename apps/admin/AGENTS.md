@@ -10,7 +10,10 @@ Ops console at `apps/admin` (`@munib-tracker/admin`). Full product docs: [`docs/
 - **Allowlist** `admin_users` with `enabled`; roles: `super_admin` | `support` | `ops` | `content` | `analytics`
 - **Nav / RBAC:** `lib/permissions.ts`
 - **Sign-in gate:** `components/ui/admin-sign-in-gate.tsx` — Google UI only after `?iAmAdmin=1` or `iAmAdmin()` in console
-- **Local bypass:** `ADMIN_DEV_BYPASS_AUTH=1` + `NODE_ENV=development` + no `VERCEL` + loopback/unset `ADMIN_URL` → synthetic super_admin via `isLocalAuthBypassEnabled()` (never on preview/prod)
+- **Local bypass:** `ADMIN_DEV_BYPASS_AUTH=1` (off in `.env.example`) + `NODE_ENV=development` + no `VERCEL` + loopback/unset `ADMIN_URL` + a loopback request `Host` → synthetic super_admin via `isLocalAuthBypassEnabled(requestHostHeaders(headers))` (never on preview/prod, LAN or tunnels)
+- **Action errors:** expected failures are `AdminActionValidationError` / `AdminActionForbiddenError` with a fixed code (`lib/action-errors.ts`). Client-called server actions return `ActionResult` (`{ ok: false, error }`); inline form closures wrap their body in `runFormAction(path, …)` (`lib/form-action.ts`) and the page renders `<ActionErrorAlert error={searchParams.error} />`. Never put free text in `?error=`
+- **Transactions:** the serverless pool has ONE connection — inside `db.transaction(async (tx) => …)` use only `tx` (a `getDb()` query there waits on itself). Write the audit row with `writeAuditLog(entry, tx)` in the same transaction as the change
+- **Broadcast delivery:** batches are claimed before any push — cursor compare-and-set (`claimBroadcastBatch`) for immediate / fixed_utc, per-user rows in `admin_broadcast_deliveries` (`claimUserLocalDeliveries`) for `user_local`, whose zone maths lives in `lib/notifications/localTime.ts`; keep new delivery code behind that claim and inside the run budget (`lib/notifications/broadcastBudget.ts`). See [`docs/ADMIN_BROADCASTS.md`](../../docs/ADMIN_BROADCASTS.md#delivery-guarantees)
 - **Security boundaries:** `lib/actions/*` helpers that take an `ActionContext` are `server-only`, never `"use server"` — call them from inline actions after `getActionContext()` (enforced by `lib/actions/server-action-boundary.test.ts`). Cookie-authenticated POST route handlers call `rejectCrossOrigin()` (`lib/auth/csrf.ts`). Response headers live in `lib/security-headers.ts`.
 
 ## Do
@@ -23,7 +26,8 @@ Ops console at `apps/admin` (`@munib-tracker/admin`). Full product docs: [`docs/
 - Marketing contact inbox: `/contact-messages` (module 14) — triage + admin notes on `contact_messages`
 - Qur'an practice analytics: `/quran-practice` (module 15) — aggregate-only stats parsed from `sync_records` practice blobs (`lib/quran-practice-stats.ts`); no per-user rows
 - Broadcast fan-out: `BROADCAST_USER_BATCH_SIZE` from `@munib-tracker/shared/admin-broadcasts`; product user ids are **UUIDs**
-- Platform health: Nest `GET /api/v1/health` (via `API_URL`) — includes Redis snapshot when `REDIS_URL` is set on the API
+- Platform health: Nest `GET /api/v1/health` (via `API_URL`) — liveness only, the body is just `{ status }` (no Redis / service detail; API-SEC-13). `/platform` shows HTTP status + round trip and whether the admin's own cron-lock `REDIS_URL` is set
+- Ops routes: `GET /api/cron` (bearer `ADMIN_CRON_SECRET`) lists the cron bucket index from `lib/admin-cron-buckets.ts`; `GET /api/health/db` is the admin DB probe
 - Optional `REDIS_URL` / `REDIS_KEY_PREFIX` (same Redis as API) for broadcast cron leader locks
 - Migrations status: TypeORM `migrations` table (not `__drizzle_migrations`)
 

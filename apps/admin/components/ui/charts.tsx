@@ -18,7 +18,8 @@ export const CHART_COLORS = [
 ] as const;
 
 export function chartColor(index: number): string {
-  return CHART_COLORS[index % CHART_COLORS.length];
+  const slot = ((index % CHART_COLORS.length) + CHART_COLORS.length) % CHART_COLORS.length;
+  return CHART_COLORS[slot] ?? CHART_COLORS[0];
 }
 
 function defaultFormat(n: number): string {

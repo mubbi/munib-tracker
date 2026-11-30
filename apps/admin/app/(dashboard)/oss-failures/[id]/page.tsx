@@ -9,6 +9,9 @@ import { PageShell, SectionCard } from "@/components/ui/shell";
 import { requirePageSession } from "@/lib/auth/guards";
 import { assertModuleAccess } from "@/lib/auth/module-guard";
 import { humanizeEnum } from "@/lib/display";
+import { canViewUserData } from "@/lib/permissions";
+import { auditPersonalDataAccess } from "@/lib/pii-audit";
+import { identityViewEvent } from "@/lib/pii-audit-core";
 import { getOssContentFailureById } from "@/lib/queries/oss-content-failures";
 import { formatDate, safeExternalHref } from "@/lib/utils";
 
@@ -22,6 +25,14 @@ export default async function OssFailureDetailPage({ params }: OssFailureDetailP
   const { id } = await params;
   const row = await getOssContentFailureById(id);
   if (!row) notFound();
+  await auditPersonalDataAccess(
+    session,
+    identityViewEvent(
+      session.role,
+      { action: "view_oss_failure", targetType: "oss_failure", targetId: row.id },
+      { hasIdentity: Boolean(row.userId) },
+    ),
+  );
   const sourceHref = safeExternalHref(row.sourceUrl);
 
   return (
@@ -72,10 +83,12 @@ export default async function OssFailureDetailPage({ params }: OssFailureDetailP
             },
             {
               term: "User",
-              description: (
+              description: canViewUserData(session.role) ? (
                 <AdminLink href={`/users/${row.userId}`} className="font-mono text-xs">
                   {row.userEmail ?? row.userId}
                 </AdminLink>
+              ) : (
+                <span className="text-xs text-fg-faint">hidden</span>
               ),
             },
             { term: "Platform", description: `${row.platform} · ${row.appVersion}` },

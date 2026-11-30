@@ -11,7 +11,7 @@ import {
 } from "@munib-tracker/shared/types/content-report";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { writeAuditLog } from "../audit";
+import { auditEntry, writeAuditLog } from "../audit";
 import {
   type ActionContext,
   AdminActionValidationError,
@@ -20,25 +20,8 @@ import {
 } from "../auth/action-guards";
 import { getDb } from "../db";
 import { updateContentReportStatus } from "../queries/reports";
-
-function audit(
-  ctx: ActionContext,
-  action: string,
-  targetType: string,
-  targetId: string,
-  metadata?: Record<string, unknown>,
-) {
-  return writeAuditLog({
-    adminUserId: ctx.adminUserId,
-    adminEmail: ctx.email,
-    adminRole: ctx.role,
-    action,
-    targetType,
-    targetId,
-    metadata,
-    ipAddress: ctx.ipAddress,
-  });
-}
+import { isUuid } from "../query-conditions";
+import { normalizeAdminNotes } from "./notes";
 
 export async function triageContentReport(
   ctx: ActionContext,
@@ -47,32 +30,42 @@ export async function triageContentReport(
   assertModerateReports(ctx);
   const status = input.status.trim() as ContentReportStatus;
   if (!(CONTENT_REPORT_STATUSES as readonly string[]).includes(status)) {
-    throw new AdminActionValidationError("Invalid report status");
+    throw new AdminActionValidationError("Invalid report status", "invalid_status");
   }
-  const notes = input.adminNotes?.trim() ?? null;
-  const updated = await updateContentReportStatus(input.id, {
-    status,
-    adminNotes: notes,
+  const adminNotes = normalizeAdminNotes(input.adminNotes);
+  await getDb().transaction(async (tx) => {
+    const updated = await updateContentReportStatus(input.id, { status, adminNotes }, tx);
+    if (!updated) {
+      throw new AdminActionValidationError("Report not found", "not_found");
+    }
+    await writeAuditLog(
+      auditEntry(ctx, "triage_content_report", "content_report", input.id, { status }),
+      tx,
+    );
   });
-  if (!updated) {
-    throw new AdminActionValidationError("Report not found");
-  }
-  await audit(ctx, "triage_content_report", "content_report", input.id, { status });
   revalidatePath("/reports");
   revalidatePath(`/reports/${input.id}`);
 }
 
 export async function deleteUserMedia(ctx: ActionContext, mediaId: string) {
   assertSupportActions(ctx);
-  const db = getDb();
-  const [row] = await db
-    .delete(userMediaTable)
-    .where(eq(userMediaTable.id, mediaId))
-    .returning({ id: userMediaTable.id, userId: userMediaTable.userId });
-  if (!row) {
-    throw new AdminActionValidationError("Media not found");
+  if (!isUuid(mediaId)) {
+    throw new AdminActionValidationError("Media not found", "not_found");
   }
-  await audit(ctx, "delete_user_media", "user_media", mediaId, { userId: row.userId });
+  const userId = await getDb().transaction(async (tx) => {
+    const [row] = await tx
+      .delete(userMediaTable)
+      .where(eq(userMediaTable.id, mediaId))
+      .returning({ id: userMediaTable.id, userId: userMediaTable.userId });
+    if (!row) {
+      throw new AdminActionValidationError("Media not found", "not_found");
+    }
+    await writeAuditLog(
+      auditEntry(ctx, "delete_user_media", "user_media", mediaId, { userId: row.userId }),
+      tx,
+    );
+    return row.userId;
+  });
   revalidatePath("/media");
-  revalidatePath(`/users/${row.userId}`);
+  revalidatePath(`/users/${userId}`);
 }

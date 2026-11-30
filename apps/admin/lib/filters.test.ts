@@ -148,3 +148,32 @@ describe("parseDateRangeParams", () => {
     expect(range.preset).toBe("30d");
   });
 });
+
+describe("date parsing and presets edge cases", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("returns undefined for an unparseable end date", () => {
+    expect(parseDateEnd("not-a-date")).toBeUndefined();
+  });
+
+  it.each([
+    ["30d", 30],
+    ["90d", 90],
+  ])("resolves the %s preset to midnight %i days back", (period, days) => {
+    vi.useFakeTimers();
+    const now = new Date(2024, 5, 15, 12, 0, 0);
+    vi.setSystemTime(now);
+    const expectedFrom = new Date(2024, 5, 15 - days, 0, 0, 0, 0);
+    expect(resolveDateRange(period, undefined, undefined)).toEqual({
+      from: expectedFrom,
+      to: now,
+      preset: period,
+    });
+  });
+
+  it("ignores an unknown period", () => {
+    expect(resolveDateRange("14d", undefined, undefined)).toEqual({});
+  });
+});

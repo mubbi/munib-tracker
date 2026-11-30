@@ -1,6 +1,6 @@
 /**
  * HTTP cron buckets for external schedulers (e.g. cron-job.org).
- * Admin jobs are separate from API notification crons in apps/api/src/cron/buckets.ts.
+ * Admin jobs are separate from the API's own notification crons (live-activities / surface-push modules).
  */
 
 export type AdminCronHttpBucket = {

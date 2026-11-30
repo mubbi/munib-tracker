@@ -23,6 +23,9 @@ import {
   parseDateRangeParams,
 } from "@/lib/filters";
 import { PAGE_SIZE, pageOffset, parsePage, takePage } from "@/lib/pagination";
+import { canViewUserData } from "@/lib/permissions";
+import { auditPersonalDataAccess } from "@/lib/pii-audit";
+import { identitySearchEvent } from "@/lib/pii-audit-core";
 import {
   getOssContentFailureStats,
   listOssContentFailures,
@@ -53,6 +56,7 @@ function truncate(value: string, max = 64): string {
 export default async function OssFailuresPage({ searchParams }: OssFailuresPageProps) {
   const session = await requirePageSession();
   assertModuleAccess(session.role, "/oss-failures");
+  const showIdentity = canViewUserData(session.role);
   const params = await searchParams;
   const q = cleanParam(params.q);
   const page = parsePage(params.page);
@@ -70,6 +74,7 @@ export default async function OssFailuresPage({ searchParams }: OssFailuresPageP
     sourceProvider,
     platform,
     q,
+    includeUserIdentity: showIdentity,
   };
 
   const filterActive = hasActiveFilters(
@@ -99,6 +104,15 @@ export default async function OssFailuresPage({ searchParams }: OssFailuresPageP
     getOssContentFailureStats(filters),
   ]);
   const { rows, hasNext } = takePage(rowsRaw);
+  await auditPersonalDataAccess(
+    session,
+    identitySearchEvent(session.role, {
+      module: "oss_failures",
+      query: q,
+      resultCount: rows.length,
+      hasMore: hasNext,
+    }),
+  );
 
   const kindChartData = stats.byKind.map((r) => ({
     label: humanizeEnum(r.contentKind),
@@ -119,7 +133,11 @@ export default async function OssFailuresPage({ searchParams }: OssFailuresPageP
       <SearchForm
         action="/oss-failures"
         defaultValue={q ?? ""}
-        placeholder="Search content key, URL, provider, meta, or user email…"
+        placeholder={
+          showIdentity
+            ? "Search content key, URL, provider, meta, or user email…"
+            : "Search content key, URL, provider, or meta…"
+        }
       />
 
       <FilterBar action="/oss-failures" active={filterActive} hidden={{ q }}>
@@ -269,10 +287,12 @@ export default async function OssFailuresPage({ searchParams }: OssFailuresPageP
               key: "user",
               header: "User",
               render: (row) =>
-                row.userId ? (
+                !row.userId ? (
+                  "—"
+                ) : showIdentity ? (
                   <AdminLink href={`/users/${row.userId}`}>{maskEmail(row.userEmail)}</AdminLink>
                 ) : (
-                  "—"
+                  <span className="text-xs text-fg-faint">hidden</span>
                 ),
             },
             {

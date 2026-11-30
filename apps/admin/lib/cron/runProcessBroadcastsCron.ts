@@ -9,12 +9,21 @@ const BUCKET_ID = "process-broadcasts";
 /** ~14 minutes — slightly under the typical 15m external cron interval. */
 const BROADCAST_CRON_LOCK_MS = 14 * 60 * 1000;
 
-export async function runProcessBroadcastsCron(): Promise<{
+export type ProcessBroadcastsCronResult = {
   ok: true;
   processed: number[];
   skipped?: boolean;
-}> {
-  getAdminEnv();
+  /** `CRON_DISABLED` is set — nothing ran (the dashboard shows the same flag). */
+  disabled?: boolean;
+};
+
+export async function runProcessBroadcastsCron(): Promise<ProcessBroadcastsCronResult> {
+  // Kill switch first: no lock, no DB, no `cron_runs` row (the dashboard's stall
+  // alert is suppressed while the flag is on). Manual sends from the wizard are
+  // operator-driven and still allowed.
+  if (getAdminEnv().CRON_DISABLED) {
+    return { ok: true, processed: [], skipped: true, disabled: true };
+  }
   const dayBucket = new Date().toISOString().slice(0, 13); // YYYY-MM-DDTHH
   const acquired = await tryAcquireCronLock(BUCKET_ID, dayBucket, BROADCAST_CRON_LOCK_MS);
   if (!acquired) {

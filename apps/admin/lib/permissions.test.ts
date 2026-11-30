@@ -7,6 +7,7 @@ import {
   canModerateReports,
   canPerformSupportActions,
   canSendBroadcasts,
+  canViewUserData,
   NAV_ITEMS,
   type NavItem,
   visibleNavItems,
@@ -78,11 +79,16 @@ describe("visibleNavItems", () => {
     }
   });
 
-  it("shows dashboard and users for every role", () => {
+  it("shows the dashboard for every role", () => {
+    for (const role of ROLES) {
+      expect(visibleNavItems(role).map((item) => item.module)).toContain("1");
+    }
+  });
+
+  it("shows the Users module only to support and super_admin (ADM-18)", () => {
     for (const role of ROLES) {
       const modules = visibleNavItems(role).map((item) => item.module);
-      expect(modules).toContain("1");
-      expect(modules).toContain("2");
+      expect(modules.includes("2"), role).toBe(role === "super_admin" || role === "support");
     }
   });
 });
@@ -158,5 +164,24 @@ describe("Qur'an practice module", () => {
     expect(canAccessModule("ops", item)).toBe(true);
     expect(canAccessModule("content", item)).toBe(true);
     expect(canAccessModule("support", item)).toBe(false);
+  });
+});
+
+describe("canViewUserData (ADM-18 role matrix)", () => {
+  it.each([
+    ["super_admin", true],
+    ["support", true],
+    ["ops", false],
+    ["analytics", false],
+    ["content", false],
+  ] as const)("%s → %s", (role, expected) => {
+    expect(canViewUserData(role)).toBe(expected);
+  });
+
+  it("matches access to the Users module for every role", () => {
+    const usersItem = requireNavItem("2");
+    for (const role of ROLES) {
+      expect(canAccessModule(role, usersItem), role).toBe(canViewUserData(role));
+    }
   });
 });

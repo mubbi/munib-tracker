@@ -9,7 +9,7 @@ export function getGoogleRedirectUri(): string {
   return `${ADMIN_URL.replace(/\/$/, "")}/api/auth/callback/google`;
 }
 
-export function buildGoogleSignInUrl(state: string): string {
+export function buildGoogleSignInUrl(state: string, codeChallenge: string): string {
   const { GOOGLE_CLIENT_ID } = requireAdminEnv();
   const params = new URLSearchParams({
     client_id: GOOGLE_CLIENT_ID,
@@ -19,6 +19,8 @@ export function buildGoogleSignInUrl(state: string): string {
     access_type: "online",
     prompt: "select_account",
     state,
+    code_challenge: codeChallenge,
+    code_challenge_method: "S256",
   });
   return `${GOOGLE_AUTH_URL}?${params.toString()}`;
 }
@@ -34,7 +36,10 @@ function formatGoogleTokenError(data: GoogleTokenError, status: number): string 
   return `Google token exchange failed: ${detail}`;
 }
 
-export async function exchangeGoogleCode(code: string): Promise<{ accessToken: string }> {
+export async function exchangeGoogleCode(
+  code: string,
+  codeVerifier: string,
+): Promise<{ accessToken: string }> {
   const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } = requireAdminEnv();
   const redirectUri = getGoogleRedirectUri();
   const response = await fetch(GOOGLE_TOKEN_URL, {
@@ -49,6 +54,7 @@ export async function exchangeGoogleCode(code: string): Promise<{ accessToken: s
       client_secret: GOOGLE_CLIENT_SECRET.trim(),
       redirect_uri: redirectUri,
       grant_type: "authorization_code",
+      code_verifier: codeVerifier,
     }),
   });
 

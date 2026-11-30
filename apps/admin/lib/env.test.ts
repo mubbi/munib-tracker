@@ -57,3 +57,24 @@ describe("session secret enforcement", () => {
     expect(() => requireAdminEnv()).not.toThrow();
   });
 });
+
+describe("CRON_DISABLED", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ["1", true],
+    ["true", true],
+    ["0", false],
+    ["", false],
+  ])(
+    "parses %j as %s (the flag the broadcast cron and dashboard both read)",
+    async (raw, expected) => {
+      vi.stubEnv("NODE_ENV", "development"); // re-parse on every call
+      vi.stubEnv("CRON_DISABLED", raw);
+      const { getAdminEnv } = await freshEnv();
+      expect(getAdminEnv().CRON_DISABLED).toBe(expected);
+    },
+  );
+});

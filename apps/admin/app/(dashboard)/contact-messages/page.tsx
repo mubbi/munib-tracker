@@ -19,6 +19,8 @@ import {
   parseDateRangeParams,
 } from "@/lib/filters";
 import { PAGE_SIZE, pageOffset, parsePage, takePage } from "@/lib/pagination";
+import { auditPersonalDataAccess } from "@/lib/pii-audit";
+import { identitySearchEvent } from "@/lib/pii-audit-core";
 import {
   CONTACT_MESSAGE_STATUSES,
   type ContactMessageFilters,
@@ -76,6 +78,16 @@ export default async function ContactMessagesPage({ searchParams }: ContactMessa
     getContactMessageStatusCounts(),
   ]);
   const { rows, hasNext } = takePage(rowsPlus);
+  // Contact search matches sender name / email (module is support / super_admin only).
+  await auditPersonalDataAccess(
+    session,
+    identitySearchEvent(session.role, {
+      module: "contact_messages",
+      query: q,
+      resultCount: rows.length,
+      hasMore: hasNext,
+    }),
+  );
 
   const countByStatus = Object.fromEntries(statusCounts.map((s) => [s.status, Number(s.count)]));
   const total = statusCounts.reduce((sum, s) => sum + Number(s.count), 0);

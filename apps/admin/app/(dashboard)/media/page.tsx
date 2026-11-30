@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { ImageIcon } from "lucide-react";
+import { ActionErrorAlert } from "@/components/ui/action-error-alert";
 import { AdminLink } from "@/components/ui/admin-link";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Pagination } from "@/components/ui/pagination";
@@ -8,13 +9,14 @@ import { DataTable, PageShell, StatCard } from "@/components/ui/shell";
 import { deleteUserMedia } from "@/lib/actions/reports";
 import { getActionContext, requirePageSession } from "@/lib/auth/guards";
 import { assertModuleAccess } from "@/lib/auth/module-guard";
+import { runFormAction } from "@/lib/form-action";
 import { PAGE_SIZE, pageOffset, parsePage, takePage } from "@/lib/pagination";
-import { canPerformSupportActions } from "@/lib/permissions";
+import { canPerformSupportActions, canViewUserData } from "@/lib/permissions";
 import { countUserMedia, listUserMedia } from "@/lib/queries/media";
 import { formatBytes, formatDate, formatNumber, maskEmail } from "@/lib/utils";
 
 type MediaPageProps = {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; error?: string }>;
 };
 
 export default async function MediaPage({ searchParams }: MediaPageProps) {
@@ -28,6 +30,8 @@ export default async function MediaPage({ searchParams }: MediaPageProps) {
   ]);
   const { rows: media, hasNext } = takePage(rows, PAGE_SIZE);
   const canAct = canPerformSupportActions(session.role);
+  // Ops can moderate media volume but not see whose it is.
+  const showIdentity = canViewUserData(session.role);
 
   return (
     <PageShell
@@ -36,6 +40,7 @@ export default async function MediaPage({ searchParams }: MediaPageProps) {
       icon={<ImageIcon className="h-5 w-5" />}
       description="Private custom-adhkar images. Takedown removes the DB row (clean Cloudinary separately if needed)."
     >
+      <ActionErrorAlert error={params.error} />
       <StatCard label="Total media" value={formatNumber(total)} />
       <DataTable
         rows={media}
@@ -45,11 +50,14 @@ export default async function MediaPage({ searchParams }: MediaPageProps) {
           {
             key: "user",
             header: "User",
-            render: (m) => (
-              <AdminLink href={`/users/${m.userId}`} className="text-sm">
-                {m.userEmail ? maskEmail(m.userEmail) : m.userId.slice(0, 8)}
-              </AdminLink>
-            ),
+            render: (m) =>
+              showIdentity ? (
+                <AdminLink href={`/users/${m.userId}`} className="text-sm">
+                  {m.userEmail ? maskEmail(m.userEmail) : m.userId.slice(0, 8)}
+                </AdminLink>
+              ) : (
+                <span className="text-xs text-fg-faint">hidden</span>
+              ),
           },
           { key: "file", header: "Filename", render: (m) => m.filename },
           { key: "mime", header: "Type", render: (m) => m.mimeType },
@@ -63,8 +71,9 @@ export default async function MediaPage({ searchParams }: MediaPageProps) {
                 <form
                   action={async () => {
                     "use server";
-                    const ctx = await getActionContext();
-                    await deleteUserMedia(ctx, m.id);
+                    await runFormAction("/media", async () =>
+                      deleteUserMedia(await getActionContext(), m.id),
+                    );
                   }}
                 >
                   <ConfirmSubmit

@@ -1,24 +1,29 @@
 import "server-only";
 import { syncRecordsTable } from "@munib-tracker/db/schema";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, sql } from "drizzle-orm";
 import { getDb } from "../db";
 import {
+  createPrefsSummarizer,
+  createSessionSummarizer,
   PRACTICE_ENTITIES,
   type PracticePrefsStats,
   type PracticeSessionStats,
-  summarizePrefs,
-  summarizeSessions,
+  type Summarizer,
 } from "../quran-practice-stats";
 
 /**
  * Qur'an practice (module 15): aggregates from the three synced practice blobs.
  * Only signed-in users sync, and each keeps their newest 30 session summaries.
  *
- * `sync_records.data` is declared `jsonb` in Drizzle but is `text` in the real
- * DDL (TypeORM `simple-json`), so JSON reads cast with `::text::jsonb` — safe for
- * either column type. Prefs and sessions are small and summarised in TypeScript
- * (`quran-practice-stats.ts`); memorization maps can hold 6,236 records per user,
- * so they are summarised in SQL and never leave the database.
+ * `sync_records.data` is a `text` column holding JSON (TypeORM `simple-json`;
+ * Drizzle maps it with a JSON.parse custom type). SQL that needs JSON operators
+ * casts with `::jsonb`. Blob pages select the raw text instead of the mapped
+ * column so one malformed row is skipped by `unwrapBlob` rather than throwing
+ * inside the driver mapping and failing the page. Prefs and sessions are streamed page by page (keyset on
+ * id) through incremental summarizers (`quran-practice-stats.ts`), so memory is
+ * bounded by one page; memorization maps can hold 6,236 records per user, so
+ * they are summarised in SQL and never leave the database. The overview is
+ * cached per instance for 5 minutes (`generatedAt` is when it was computed).
  */
 
 export type MemorizationStats = {
@@ -37,13 +42,34 @@ export type QuranPracticeOverview = {
   generatedAt: Date;
 };
 
-async function liveBlobs(entity: string): Promise<string[]> {
+/** Rows per keyset page when streaming practice blobs through a summarizer. */
+const BLOB_PAGE_SIZE = 500;
+
+/**
+ * Feed every live blob of `entity` to `summarizer`, one keyset page (by id) at a
+ * time — memory stays bounded by a page instead of holding every user's blob.
+ */
+async function summarizeLiveBlobs<T>(entity: string, summarizer: Summarizer<T>): Promise<T> {
   const db = getDb();
-  const rows = await db
-    .select({ data: sql<string>`${syncRecordsTable.data}::text` })
-    .from(syncRecordsTable)
-    .where(and(eq(syncRecordsTable.entity, entity), isNull(syncRecordsTable.deletedAt)));
-  return rows.map((r) => r.data);
+  let cursor: string | null = null;
+  for (;;) {
+    const rows: { id: string; data: string }[] = await db
+      .select({ id: syncRecordsTable.id, data: sql<string>`${syncRecordsTable.data}::text` })
+      .from(syncRecordsTable)
+      .where(
+        and(
+          eq(syncRecordsTable.entity, entity),
+          isNull(syncRecordsTable.deletedAt),
+          cursor ? gt(syncRecordsTable.id, cursor) : undefined,
+        ),
+      )
+      .orderBy(asc(syncRecordsTable.id))
+      .limit(BLOB_PAGE_SIZE);
+    for (const row of rows) summarizer.add(row.data);
+    const last = rows.at(-1);
+    if (!last || rows.length < BLOB_PAGE_SIZE) return summarizer.result();
+    cursor = last.id;
+  }
 }
 
 /** `today` is a `YYYY-MM-DD` day; `nextReviewAt` (`n`) uses the same format. */
@@ -51,7 +77,7 @@ async function memorizationStats(today: string): Promise<MemorizationStats> {
   const db = getDb();
   const result = await db.execute(sql`
     with maps as (
-      select (${syncRecordsTable.data})::text::jsonb -> 'value' -> 'records' as records
+      select (${syncRecordsTable.data})::jsonb -> 'value' -> 'records' as records
       from ${syncRecordsTable}
       where ${syncRecordsTable.entity} = ${PRACTICE_ENTITIES.memorization}
         and ${syncRecordsTable.deletedAt} is null
@@ -84,17 +110,26 @@ function utcDay(now: Date): string {
   return now.toISOString().slice(0, 10);
 }
 
+async function loadQuranPracticeOverview(now: Date): Promise<QuranPracticeOverview> {
+  // Sequential on purpose: the serverless pool has one connection anyway.
+  const sessions = await summarizeLiveBlobs(
+    PRACTICE_ENTITIES.sessions,
+    createSessionSummarizer(now),
+  );
+  const prefs = await summarizeLiveBlobs(PRACTICE_ENTITIES.prefs, createPrefsSummarizer());
+  // Users are spread across time zones; a UTC day is close enough for a backlog count.
+  const memorization = await memorizationStats(utcDay(now));
+  return { sessions, prefs, memorization, generatedAt: now };
+}
+
+/** Aggregates change slowly — reuse a computed overview per instance for 5 minutes. */
+const OVERVIEW_TTL_MS = 5 * 60 * 1000;
+let cachedOverview: QuranPracticeOverview | null = null;
+
 export async function getQuranPracticeOverview(now = new Date()): Promise<QuranPracticeOverview> {
-  const [sessionBlobs, prefBlobs, memorization] = await Promise.all([
-    liveBlobs(PRACTICE_ENTITIES.sessions),
-    liveBlobs(PRACTICE_ENTITIES.prefs),
-    // Users are spread across time zones; a UTC day is close enough for a backlog count.
-    memorizationStats(utcDay(now)),
-  ]);
-  return {
-    sessions: summarizeSessions(sessionBlobs, now),
-    prefs: summarizePrefs(prefBlobs),
-    memorization,
-    generatedAt: now,
-  };
+  if (cachedOverview && now.getTime() - cachedOverview.generatedAt.getTime() < OVERVIEW_TTL_MS) {
+    return cachedOverview;
+  }
+  cachedOverview = await loadQuranPracticeOverview(now);
+  return cachedOverview;
 }

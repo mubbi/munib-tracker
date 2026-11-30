@@ -15,90 +15,93 @@ import {
   inAppNotificationsTable,
   pushTokensTable,
 } from "@munib-tracker/db/schema";
-import { and, count, eq, gte, isNull } from "drizzle-orm";
+import { and, eq, gte, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { changeAdminAccess, drizzleAdminAccessTransaction } from "@/lib/admin-access";
 import { isAppVersionPlatform, isValidAppVersion } from "@/lib/app-versions";
-import { writeAuditLog } from "@/lib/audit";
+import { type AuditInput, auditEntry, writeAuditLog } from "@/lib/audit";
 import {
   type ActionContext,
-  AdminActionForbiddenError,
   AdminActionValidationError,
   assertManageAdmins,
   assertOpsActions,
   assertSupportActions,
 } from "@/lib/auth/action-guards";
-import { getDb } from "@/lib/db";
-import { prunePushTokens } from "@/lib/notifications/broadcastPushLoader";
+import { type AdminTx, getDb } from "@/lib/db";
+import { prunePushTokens, recordExpoTickets } from "@/lib/notifications/broadcastPushLoader";
 import { type PushTargetRow, sendBroadcastPush } from "@/lib/notifications/pushDelivery";
 import { requireUserExists } from "@/lib/queries/users";
+import { isUuid } from "@/lib/query-conditions";
 import { normalizeEmail } from "@/lib/utils";
 
-async function audit(
-  ctx: ActionContext,
-  action: string,
-  targetType?: string,
-  targetId?: string,
-  metadata?: Record<string, unknown>,
-) {
-  await writeAuditLog({
-    adminUserId: ctx.adminUserId,
-    adminEmail: ctx.email,
-    adminRole: ctx.role,
-    action,
-    targetType,
-    targetId,
-    metadata,
-    ipAddress: ctx.ipAddress,
+/** Run `change` and its audit row in one transaction. */
+async function auditedChange<T>(
+  audit: (result: T) => AuditInput,
+  change: (tx: AdminTx) => Promise<T>,
+): Promise<T> {
+  return getDb().transaction(async (tx) => {
+    const result = await change(tx);
+    await writeAuditLog(audit(result), tx);
+    return result;
   });
 }
 
 function assertValidAdminRole(role: string): asserts role is AdminRole {
   if (!(ADMIN_ROLES as readonly string[]).includes(role)) {
-    throw new AdminActionForbiddenError("Invalid admin role");
+    throw new AdminActionValidationError("Invalid admin role", "invalid_role");
   }
 }
 
-/** Block demoting/disabling the target if it would leave zero active super admins. */
-async function assertNotLastSuperAdmin(targetAdminUserId: number): Promise<void> {
-  const db = getDb();
-  const [target] = await db
-    .select({ role: adminUsersTable.role, enabled: adminUsersTable.enabled })
-    .from(adminUsersTable)
-    .where(eq(adminUsersTable.id, targetAdminUserId))
-    .limit(1);
-  if (target?.role !== "super_admin" || !target.enabled) return;
-  const [{ value }] = await db
-    .select({ value: count() })
-    .from(adminUsersTable)
-    .where(and(eq(adminUsersTable.role, "super_admin"), eq(adminUsersTable.enabled, true)));
-  if (Number(value) <= 1) {
-    throw new AdminActionForbiddenError("Cannot demote or disable the last active super_admin");
+function assertUserId(userId: string): void {
+  if (!isUuid(userId)) {
+    throw new AdminActionValidationError("User not found", "not_found");
   }
+}
+
+const adminEmailSchema = z.email().max(320);
+
+/** Server-side validation + normalisation for an allowlisted admin email. */
+export function parseAdminEmail(raw: string): string {
+  const email = normalizeEmail(raw);
+  if (!adminEmailSchema.safeParse(email).success) {
+    throw new AdminActionValidationError("Enter a valid email address", "invalid_email");
+  }
+  return email;
 }
 
 export async function revokeUserSession(ctx: ActionContext, sessionId: string, userId: string) {
   assertSupportActions(ctx);
-  const db = getDb();
-  await db
-    .delete(authSessionsTable)
-    .where(and(eq(authSessionsTable.id, sessionId), eq(authSessionsTable.userId, userId)));
-  await audit(ctx, "revoke_user_session", "user", userId, { sessionId });
+  assertUserId(userId);
+  if (!isUuid(sessionId)) {
+    throw new AdminActionValidationError("Session not found", "not_found");
+  }
+  await auditedChange(
+    () => auditEntry(ctx, "revoke_user_session", "user", userId, { sessionId }),
+    (tx) =>
+      tx
+        .delete(authSessionsTable)
+        .where(and(eq(authSessionsTable.id, sessionId), eq(authSessionsTable.userId, userId))),
+  );
   revalidatePath(`/users/${userId}`);
 }
 
 export async function clearUserPushTokens(ctx: ActionContext, userId: string) {
   assertSupportActions(ctx);
-  const db = getDb();
-  await db.delete(pushTokensTable).where(eq(pushTokensTable.userId, userId));
-  await audit(ctx, "clear_push_tokens", "user", userId);
+  assertUserId(userId);
+  await auditedChange(
+    () => auditEntry(ctx, "clear_push_tokens", "user", userId),
+    (tx) => tx.delete(pushTokensTable).where(eq(pushTokensTable.userId, userId)),
+  );
   revalidatePath(`/users/${userId}`);
 }
 
 export async function revokeAdminSession(ctx: ActionContext, sessionId: number) {
   assertManageAdmins(ctx);
-  const db = getDb();
-  await db.delete(adminSessionsTable).where(eq(adminSessionsTable.id, sessionId));
-  await audit(ctx, "revoke_admin_session", "admin_session", String(sessionId));
+  await auditedChange(
+    () => auditEntry(ctx, "revoke_admin_session", "admin_session", String(sessionId)),
+    (tx) => tx.delete(adminSessionsTable).where(eq(adminSessionsTable.id, sessionId)),
+  );
   revalidatePath("/administration");
 }
 
@@ -108,53 +111,45 @@ export async function createAdminUser(
 ) {
   assertManageAdmins(ctx);
   assertValidAdminRole(input.role);
-  const db = getDb();
-  await db.insert(adminUsersTable).values({
-    email: normalizeEmail(input.email),
-    role: input.role,
-    createdByAdminId: ctx.adminUserId,
-  });
-  await audit(ctx, "create_admin_user", "admin_user", input.email, { role: input.role });
+  const email = parseAdminEmail(input.email);
+  await auditedChange(
+    // targetId is the normalised email (the allowlist key), matching sign-in rows.
+    (id: number) =>
+      auditEntry(ctx, "create_admin_user", "admin_user", email, { role: input.role, id }),
+    async (tx) => {
+      const [row] = await tx
+        .insert(adminUsersTable)
+        .values({ email, role: input.role, createdByAdminId: ctx.adminUserId })
+        .onConflictDoNothing({ target: adminUsersTable.email })
+        .returning({ id: adminUsersTable.id });
+      if (!row) {
+        throw new AdminActionValidationError(
+          "An admin with that email already exists",
+          "admin_exists",
+        );
+      }
+      return row.id;
+    },
+  );
   revalidatePath("/administration");
 }
 
 export async function toggleAdminUser(ctx: ActionContext, adminUserId: number, enabled: boolean) {
   assertManageAdmins(ctx);
-  if (adminUserId === ctx.adminUserId) {
-    throw new AdminActionForbiddenError("You cannot disable your own account");
-  }
-  if (!enabled) {
-    await assertNotLastSuperAdmin(adminUserId);
-  }
-  const db = getDb();
-  await db
-    .update(adminUsersTable)
-    .set({ enabled, updatedAt: new Date() })
-    .where(eq(adminUsersTable.id, adminUserId));
-  await audit(
-    ctx,
-    enabled ? "enable_admin_user" : "disable_admin_user",
-    "admin_user",
-    String(adminUserId),
-  );
+  await changeAdminAccess(drizzleAdminAccessTransaction(getDb()), ctx, adminUserId, {
+    kind: "enabled",
+    enabled,
+  });
   revalidatePath("/administration");
 }
 
 export async function updateAdminRole(ctx: ActionContext, adminUserId: number, role: AdminRole) {
   assertManageAdmins(ctx);
   assertValidAdminRole(role);
-  if (adminUserId === ctx.adminUserId) {
-    throw new AdminActionForbiddenError("You cannot change your own role");
-  }
-  if (role !== "super_admin") {
-    await assertNotLastSuperAdmin(adminUserId);
-  }
-  const db = getDb();
-  await db
-    .update(adminUsersTable)
-    .set({ role, updatedAt: new Date() })
-    .where(eq(adminUsersTable.id, adminUserId));
-  await audit(ctx, "update_admin_role", "admin_user", String(adminUserId), { role });
+  await changeAdminAccess(drizzleAdminAccessTransaction(getDb()), ctx, adminUserId, {
+    kind: "role",
+    role,
+  });
   revalidatePath("/administration");
 }
 
@@ -172,40 +167,49 @@ export async function upsertAppVersion(
   assertOpsActions(ctx);
   const platform = input.platform.trim().toLowerCase();
   if (!isAppVersionPlatform(platform)) {
-    throw new AdminActionForbiddenError("Platform must be ios, android, or web");
+    throw new AdminActionValidationError(
+      "Platform must be ios, android, or web",
+      "invalid_platform",
+    );
   }
   const latestVersion = input.latestVersion.trim();
   const minSoftVersion = input.minSoftVersion.trim();
   const minHardVersion = input.minHardVersion.trim();
   if (![latestVersion, minSoftVersion, minHardVersion].every(isValidAppVersion)) {
-    throw new AdminActionForbiddenError("Versions must be in x.y.z format (e.g. 1.2.0)");
+    throw new AdminActionValidationError(
+      "Versions must be in x.y.z format (e.g. 1.2.0)",
+      "invalid_version",
+    );
   }
   const message = input.message?.trim().slice(0, 500) || null;
   const storeUrl = input.storeUrl?.trim() || null;
   if (storeUrl && !/^https:\/\//i.test(storeUrl)) {
-    throw new AdminActionForbiddenError("Store URL must start with https://");
+    throw new AdminActionValidationError("Store URL must start with https://", "invalid_store_url");
   }
 
-  const db = getDb();
-  await db
-    .insert(appVersionsTable)
-    .values({ platform, latestVersion, minSoftVersion, minHardVersion, message, storeUrl })
-    .onConflictDoUpdate({
-      target: appVersionsTable.platform,
-      set: {
+  await auditedChange(
+    () =>
+      auditEntry(ctx, "upsert_app_version", "app_version", platform, {
         latestVersion,
         minSoftVersion,
         minHardVersion,
-        message,
-        storeUrl,
-        updatedAt: new Date(),
-      },
-    });
-  await audit(ctx, "upsert_app_version", "app_version", platform, {
-    latestVersion,
-    minSoftVersion,
-    minHardVersion,
-  });
+      }),
+    (tx) =>
+      tx
+        .insert(appVersionsTable)
+        .values({ platform, latestVersion, minSoftVersion, minHardVersion, message, storeUrl })
+        .onConflictDoUpdate({
+          target: appVersionsTable.platform,
+          set: {
+            latestVersion,
+            minSoftVersion,
+            minHardVersion,
+            message,
+            storeUrl,
+            updatedAt: new Date(),
+          },
+        }),
+  );
   revalidatePath("/versions");
 }
 
@@ -213,22 +217,28 @@ export async function deleteAppVersion(ctx: ActionContext, platform: string) {
   assertOpsActions(ctx);
   const p = platform.trim().toLowerCase();
   if (!isAppVersionPlatform(p)) {
-    throw new AdminActionForbiddenError("Unknown platform");
+    throw new AdminActionValidationError("Unknown platform", "invalid_platform");
   }
-  const db = getDb();
-  await db.delete(appVersionsTable).where(eq(appVersionsTable.platform, p));
-  await audit(ctx, "delete_app_version", "app_version", p);
+  await auditedChange(
+    () => auditEntry(ctx, "delete_app_version", "app_version", p),
+    (tx) => tx.delete(appVersionsTable).where(eq(appVersionsTable.platform, p)),
+  );
   revalidatePath("/versions");
 }
 
 export async function markAllNotificationsRead(ctx: ActionContext, userId: string) {
   assertSupportActions(ctx);
-  const db = getDb();
-  await db
-    .update(inAppNotificationsTable)
-    .set({ readAt: new Date() })
-    .where(and(eq(inAppNotificationsTable.userId, userId), isNull(inAppNotificationsTable.readAt)));
-  await audit(ctx, "mark_all_notifications_read", "user", userId);
+  assertUserId(userId);
+  await auditedChange(
+    () => auditEntry(ctx, "mark_all_notifications_read", "user", userId),
+    (tx) =>
+      tx
+        .update(inAppNotificationsTable)
+        .set({ readAt: new Date() })
+        .where(
+          and(eq(inAppNotificationsTable.userId, userId), isNull(inAppNotificationsTable.readAt)),
+        ),
+  );
   revalidatePath(`/users/${userId}`);
 }
 
@@ -252,6 +262,7 @@ export async function sendTestPushToUser(ctx: ActionContext, userId: string) {
   if (recent) {
     throw new AdminActionValidationError(
       "A test push was sent to this user in the last minute — please wait.",
+      "test_push_throttled",
     );
   }
 
@@ -265,10 +276,10 @@ export async function sendTestPushToUser(ctx: ActionContext, userId: string) {
     .where(eq(pushTokensTable.userId, userId));
 
   if (tokens.length === 0) {
-    throw new AdminActionValidationError("User has no push tokens registered");
+    throw new AdminActionValidationError("User has no push tokens registered", "no_push_tokens");
   }
 
-  const { invalidTokens, ...stats } = await sendBroadcastPush(tokens, {
+  const { invalidTokens, expoTickets, ...stats } = await sendBroadcastPush(tokens, {
     title: "Test notification",
     body: "Delivery test from Munib Tracker support — no action needed.",
     collapseId: `admin_test_${userId}`,
@@ -276,13 +287,17 @@ export async function sendTestPushToUser(ctx: ActionContext, userId: string) {
   // Dead tokens found by a support test are pruned like broadcast fan-out; raw
   // token strings never leave the server action.
   await prunePushTokens(invalidTokens);
-  await audit(ctx, "send_test_push", "user", userId, {
-    tokens: tokens.length,
-    expoSent: stats.expoSent,
-    webSent: stats.webSent,
-    failed: stats.failed,
-    pruned: invalidTokens.length,
-  });
+  await recordExpoTickets(expoTickets);
+  // The push already left the server, so this audit can't share a transaction with it.
+  await writeAuditLog(
+    auditEntry(ctx, "send_test_push", "user", userId, {
+      tokens: tokens.length,
+      expoSent: stats.expoSent,
+      webSent: stats.webSent,
+      failed: stats.failed,
+      pruned: invalidTokens.length,
+    }),
+  );
   revalidatePath(`/users/${userId}`);
   return stats;
 }

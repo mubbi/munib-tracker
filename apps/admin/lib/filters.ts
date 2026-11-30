@@ -53,6 +53,17 @@ export function parseClientPlatform(raw: string | undefined): ClientPlatform | u
   return undefined;
 }
 
+/**
+ * Length of each rolling preset. Every `DATE_PRESETS` entry except "custom"
+ * must be here — a missing one silently resolved to "no date range".
+ */
+const PRESET_DAYS: Record<Exclude<DatePreset, "custom">, number> = {
+  "7d": 7,
+  "30d": 30,
+  "90d": 90,
+  "365d": 365,
+};
+
 /** Resolve `period` preset or explicit `from`/`to` into a date range. */
 export function resolveDateRange(
   period: string | undefined,
@@ -67,14 +78,12 @@ export function resolveDateRange(
   }
 
   if (period && period !== "custom" && DATE_PRESETS.includes(period as DatePreset)) {
-    const days = period === "7d" ? 7 : period === "30d" ? 30 : period === "90d" ? 90 : null;
-    if (days) {
-      const to = new Date();
-      const from = new Date();
-      from.setDate(from.getDate() - days);
-      from.setHours(0, 0, 0, 0);
-      return { from, to, preset: period as DatePreset };
-    }
+    const preset = period as Exclude<DatePreset, "custom">;
+    const to = new Date();
+    const from = new Date();
+    from.setDate(from.getDate() - PRESET_DAYS[preset]);
+    from.setHours(0, 0, 0, 0);
+    return { from, to, preset };
   }
 
   return {};

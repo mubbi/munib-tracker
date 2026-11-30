@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { Mail } from "lucide-react";
 import { notFound } from "next/navigation";
+import { ActionErrorAlert } from "@/components/ui/action-error-alert";
 import { AdminLink } from "@/components/ui/admin-link";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
@@ -12,20 +13,36 @@ import { triageContactMessage } from "@/lib/actions/contact-messages";
 import { getActionContext, requirePageSession } from "@/lib/auth/guards";
 import { assertModuleAccess } from "@/lib/auth/module-guard";
 import { humanizeEnum } from "@/lib/display";
+import { runFormAction } from "@/lib/form-action";
 import { canPerformSupportActions } from "@/lib/permissions";
+import { auditPersonalDataAccess } from "@/lib/pii-audit";
+import { identityViewEvent } from "@/lib/pii-audit-core";
 import { CONTACT_MESSAGE_STATUSES, getContactMessage } from "@/lib/queries/contact-messages";
 import { formatDate } from "@/lib/utils";
 
 type ContactMessageDetailProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string }>;
 };
 
-export default async function ContactMessageDetailPage({ params }: ContactMessageDetailProps) {
+export default async function ContactMessageDetailPage({
+  params,
+  searchParams,
+}: ContactMessageDetailProps) {
   const session = await requirePageSession();
   assertModuleAccess(session.role, "/contact-messages");
   const { id } = await params;
   const message = await getContactMessage(id);
   if (!message) notFound();
+  // The module is support / super_admin only and always shows the sender's name and email.
+  await auditPersonalDataAccess(
+    session,
+    identityViewEvent(session.role, {
+      action: "view_contact_message",
+      targetType: "contact_message",
+      targetId: message.id,
+    }),
+  );
 
   const canTriage = canPerformSupportActions(session.role);
 
@@ -41,6 +58,7 @@ export default async function ContactMessageDetailPage({ params }: ContactMessag
         </AdminLink>
       }
     >
+      <ActionErrorAlert error={(await searchParams).error} />
       <SectionCard title="Details">
         <DescriptionList
           items={[
@@ -81,12 +99,13 @@ export default async function ContactMessageDetailPage({ params }: ContactMessag
             className="flex flex-col gap-3"
             action={async (formData) => {
               "use server";
-              const ctx = await getActionContext();
-              await triageContactMessage(ctx, {
-                id: message.id,
-                status: String(formData.get("status") ?? ""),
-                adminNotes: String(formData.get("adminNotes") ?? ""),
-              });
+              await runFormAction(`/contact-messages/${message.id}`, async () =>
+                triageContactMessage(await getActionContext(), {
+                  id: message.id,
+                  status: String(formData.get("status") ?? ""),
+                  adminNotes: String(formData.get("adminNotes") ?? ""),
+                }),
+              );
             }}
           >
             {/* biome-ignore lint/a11y/noLabelWithoutControl: Select is a native <select> via component */}

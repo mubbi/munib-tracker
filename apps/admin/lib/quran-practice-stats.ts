@@ -118,10 +118,13 @@ function toCounts(map: Map<string, number>, labels?: Record<string, string>): Co
 }
 
 function median(values: number[]): number | null {
-  if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  const upper = sorted[mid];
+  if (upper === undefined) return null;
+  if (sorted.length % 2) return upper;
+  const lower = sorted[mid - 1];
+  return lower === undefined ? upper : (lower + upper) / 2;
 }
 
 function share(part: number, whole: number): number | null {
@@ -174,14 +177,29 @@ function readSessions(blob: Record<string, unknown>): SessionItem[] {
   return out;
 }
 
-/** Session stats from every user's `quran_practice_sessions` blob. */
-export function summarizeSessions(blobs: unknown[], now: Date): PracticeSessionStats {
+export type Summarizer<T> = { add(data: unknown): void; result(): T };
+
+/**
+ * Incremental session stats: feed blobs one at a time (e.g. page by page from
+ * the DB) so the whole table never sits in memory. Only per-session numbers for
+ * the last 30 days (for the median) are retained.
+ */
+export function createSessionSummarizer(now: Date): Summarizer<PracticeSessionStats> {
   const nowMs = now.getTime();
   const since7 = nowMs - 7 * DAY_MS;
   const since30 = nowMs - 30 * DAY_MS;
-  const startOfToday = new Date(now);
-  startOfToday.setHours(0, 0, 0, 0);
-  const dayZero = startOfToday.getTime() - 13 * DAY_MS;
+  // Local calendar days, not 24 h steps: a DST change makes one day 23 or 25
+  // hours long, and fixed-length maths pushed late sessions out of the window.
+  const dayZeroDate = new Date(now);
+  dayZeroDate.setHours(0, 0, 0, 0);
+  dayZeroDate.setDate(dayZeroDate.getDate() - 13);
+  const dayZero = dayZeroDate.getTime();
+  /** Calendar days from `dayZero` (midnights differ by 23–25 h around DST, so round). */
+  const dayIndex = (ms: number): number => {
+    const midnight = new Date(ms);
+    midnight.setHours(0, 0, 0, 0);
+    return Math.round((midnight.getTime() - dayZero) / DAY_MS);
+  };
 
   let users = 0;
   let stored = 0;
@@ -200,64 +218,75 @@ export function summarizeSessions(blobs: unknown[], now: Date): PracticeSessionS
   let tryAgain = 0;
   let notReached = 0;
 
-  for (const data of blobs) {
-    const blob = unwrapBlob(data);
-    if (!blob) continue;
-    const items = readSessions(blob);
-    if (!items.length) continue;
-    users++;
-    stored += items.length;
-    for (const s of items) {
-      if (s.endedAt > nowMs) continue;
-      if (s.endedAt >= since7) last7++;
-      if (s.endedAt >= dayZero) {
-        const day = Math.floor((s.endedAt - dayZero) / DAY_MS);
-        if (day >= 0 && day < 14) daily[day]++;
-      }
-      if (s.endedAt < since30) continue;
-      last30++;
-      durations.push(s.durationMs / 1000);
-      ayahTotal += Math.max(1, s.ayahEnd - s.ayahStart + 1);
-      tally(modes, s.mode);
-      tally(engines, s.engine);
-      tally(surahs, `Surah ${s.surah}`);
-      if (s.engine !== "none") {
-        listenerSessions++;
-        const h = s.matched + s.corrected;
-        if (h + s.uncertain + s.confirmedMismatch === 0) nothingHeard++;
-        heard += h;
-        notSure += s.uncertain;
-        tryAgain += s.confirmedMismatch;
-        notReached += s.notReached;
-      }
-    }
-  }
-
-  const words = heard + notSure + tryAgain + notReached;
   return {
-    users,
-    stored,
-    last7Days: last7,
-    last30Days: last30,
-    dailyLast14: daily,
-    medianDurationSec: median(durations),
-    meanAyahs: last30 ? ayahTotal / last30 : null,
-    modes: toCounts(modes, MODE_LABEL),
-    engines: toCounts(engines, ENGINE_LABEL),
-    topSurahs: toCounts(surahs).slice(0, 10),
-    listener: {
-      sessions: listenerSessions,
-      nothingHeard,
-      heardShare: share(heard, words),
-      notSureShare: share(notSure, words),
-      tryAgainShare: share(tryAgain, words),
-      notReachedShare: share(notReached, words),
+    add(data) {
+      const blob = unwrapBlob(data);
+      if (!blob) return;
+      const items = readSessions(blob);
+      if (!items.length) return;
+      users++;
+      stored += items.length;
+      for (const s of items) {
+        if (s.endedAt > nowMs) continue;
+        if (s.endedAt >= since7) last7++;
+        if (s.endedAt >= dayZero) {
+          const day = dayIndex(s.endedAt);
+          const current = daily[day];
+          if (current !== undefined) daily[day] = current + 1;
+        }
+        if (s.endedAt < since30) continue;
+        last30++;
+        durations.push(s.durationMs / 1000);
+        ayahTotal += Math.max(1, s.ayahEnd - s.ayahStart + 1);
+        tally(modes, s.mode);
+        tally(engines, s.engine);
+        tally(surahs, `Surah ${s.surah}`);
+        if (s.engine !== "none") {
+          listenerSessions++;
+          const h = s.matched + s.corrected;
+          if (h + s.uncertain + s.confirmedMismatch === 0) nothingHeard++;
+          heard += h;
+          notSure += s.uncertain;
+          tryAgain += s.confirmedMismatch;
+          notReached += s.notReached;
+        }
+      }
+    },
+    result() {
+      const words = heard + notSure + tryAgain + notReached;
+      return {
+        users,
+        stored,
+        last7Days: last7,
+        last30Days: last30,
+        dailyLast14: [...daily],
+        medianDurationSec: median(durations),
+        meanAyahs: last30 ? ayahTotal / last30 : null,
+        modes: toCounts(modes, MODE_LABEL),
+        engines: toCounts(engines, ENGINE_LABEL),
+        topSurahs: toCounts(surahs).slice(0, 10),
+        listener: {
+          sessions: listenerSessions,
+          nothingHeard,
+          heardShare: share(heard, words),
+          notSureShare: share(notSure, words),
+          tryAgainShare: share(tryAgain, words),
+          notReachedShare: share(notReached, words),
+        },
+      };
     },
   };
 }
 
-/** Preference mix from every user's `quran_companion_prefs` blob. */
-export function summarizePrefs(blobs: unknown[]): PracticePrefsStats {
+/** Session stats from every user's `quran_practice_sessions` blob. */
+export function summarizeSessions(blobs: unknown[], now: Date): PracticeSessionStats {
+  const summarizer = createSessionSummarizer(now);
+  for (const data of blobs) summarizer.add(data);
+  return summarizer.result();
+}
+
+/** Incremental preference mix — see {@link createSessionSummarizer}. */
+export function createPrefsSummarizer(): Summarizer<PracticePrefsStats> {
   let users = 0;
   const defaultModes = new Map<string, number>();
   const engineChoices = new Map<string, number>();
@@ -269,35 +298,45 @@ export function summarizePrefs(blobs: unknown[]): PracticePrefsStats {
   let autoAdvanceOn = 0;
   let pronunciationConsented = 0;
 
-  for (const data of blobs) {
-    const p = unwrapBlob(data);
-    if (!p) continue;
-    users++;
-    if (typeof p.defaultMode === "string") tally(defaultModes, p.defaultMode);
-    if (typeof p.engineChoice === "string") tally(engineChoices, p.engineChoice);
-    if (typeof p.feedbackTiming === "string") tally(feedbackTiming, p.feedbackTiming);
-    if (typeof p.dailyRevisionLimit === "number") {
-      tally(dailyLimits, `${p.dailyRevisionLimit} a day`);
-    }
-    if (typeof p.hearBeforeRecite === "string") tally(hearBeforeRecite, p.hearBeforeRecite);
-    if (p.revisionReminder === true) revisionReminderOn++;
-    if (p.wifiOnlyDownload !== false) wifiOnlyOn++;
-    if (p.autoAdvance !== false) autoAdvanceOn++;
-    if (typeof p.pronunciationConsentAt === "string") pronunciationConsented++;
-  }
-
   return {
-    users,
-    defaultModes: toCounts(defaultModes, MODE_LABEL),
-    engineChoices: toCounts(engineChoices, ENGINE_LABEL),
-    feedbackTiming: toCounts(feedbackTiming, TIMING_LABEL),
-    dailyLimits: toCounts(dailyLimits),
-    hearBeforeRecite: toCounts(hearBeforeRecite, HEAR_LABEL),
-    revisionReminderOn,
-    wifiOnlyOn,
-    autoAdvanceOn,
-    pronunciationConsented,
+    add(data) {
+      const p = unwrapBlob(data);
+      if (!p) return;
+      users++;
+      if (typeof p.defaultMode === "string") tally(defaultModes, p.defaultMode);
+      if (typeof p.engineChoice === "string") tally(engineChoices, p.engineChoice);
+      if (typeof p.feedbackTiming === "string") tally(feedbackTiming, p.feedbackTiming);
+      if (typeof p.dailyRevisionLimit === "number") {
+        tally(dailyLimits, `${p.dailyRevisionLimit} a day`);
+      }
+      if (typeof p.hearBeforeRecite === "string") tally(hearBeforeRecite, p.hearBeforeRecite);
+      if (p.revisionReminder === true) revisionReminderOn++;
+      if (p.wifiOnlyDownload !== false) wifiOnlyOn++;
+      if (p.autoAdvance !== false) autoAdvanceOn++;
+      if (typeof p.pronunciationConsentAt === "string") pronunciationConsented++;
+    },
+    result() {
+      return {
+        users,
+        defaultModes: toCounts(defaultModes, MODE_LABEL),
+        engineChoices: toCounts(engineChoices, ENGINE_LABEL),
+        feedbackTiming: toCounts(feedbackTiming, TIMING_LABEL),
+        dailyLimits: toCounts(dailyLimits),
+        hearBeforeRecite: toCounts(hearBeforeRecite, HEAR_LABEL),
+        revisionReminderOn,
+        wifiOnlyOn,
+        autoAdvanceOn,
+        pronunciationConsented,
+      };
+    },
   };
+}
+
+/** Preference mix from every user's `quran_companion_prefs` blob. */
+export function summarizePrefs(blobs: unknown[]): PracticePrefsStats {
+  const summarizer = createPrefsSummarizer();
+  for (const data of blobs) summarizer.add(data);
+  return summarizer.result();
 }
 
 /** Format a 0–1 share as a whole percent, or an em dash when there is no data. */

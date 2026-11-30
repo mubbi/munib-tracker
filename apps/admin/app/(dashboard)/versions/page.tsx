@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { Pencil, Smartphone, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ActionErrorAlert } from "@/components/ui/action-error-alert";
 import { Alert } from "@/components/ui/alert";
 import { buttonClasses } from "@/components/ui/button";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
@@ -11,20 +12,21 @@ import { Input, Select } from "@/components/ui/input";
 import { DataTable, PageShell, SectionCard } from "@/components/ui/shell";
 import { deleteAppVersion, upsertAppVersion } from "@/lib/actions/support";
 import { APP_VERSION_PLATFORMS } from "@/lib/app-versions";
-import { getRequestMeta, requirePageSession } from "@/lib/auth/guards";
+import { getActionContext, requirePageSession } from "@/lib/auth/guards";
 import { assertModuleAccess } from "@/lib/auth/module-guard";
+import { runFormAction } from "@/lib/form-action";
 import { canManageAppVersions } from "@/lib/permissions";
 import { getAppVersions } from "@/lib/queries/metrics";
 import { formatDate } from "@/lib/utils";
 
-type VersionsPageProps = { searchParams: Promise<{ edit?: string }> };
+type VersionsPageProps = { searchParams: Promise<{ edit?: string; error?: string }> };
 
 export default async function VersionsPage({ searchParams }: VersionsPageProps) {
   const session = await requirePageSession();
   assertModuleAccess(session.role, "/versions");
   const versions = await getAppVersions();
   const canManage = canManageAppVersions(session.role);
-  const { edit } = await searchParams;
+  const { edit, error } = await searchParams;
   const editing = canManage && edit ? versions.find((v) => v.platform === edit) : undefined;
 
   return (
@@ -34,6 +36,7 @@ export default async function VersionsPage({ searchParams }: VersionsPageProps) 
       icon={<Smartphone className="h-5 w-5" />}
       description="Per-platform latest, soft, and hard minimum versions. Soft = dismissible card; hard = blocking update."
     >
+      <ActionErrorAlert error={error} />
       {canManage ? (
         <SectionCard
           title={editing ? `Edit ${editing.platform}` : "Add or update a platform"}
@@ -50,18 +53,15 @@ export default async function VersionsPage({ searchParams }: VersionsPageProps) 
             className="space-y-5"
             action={async (formData) => {
               "use server";
-              const s = await requirePageSession();
-              const m = await getRequestMeta();
-              await upsertAppVersion(
-                { ...s, ipAddress: m.ipAddress },
-                {
+              await runFormAction("/versions", async () =>
+                upsertAppVersion(await getActionContext(), {
                   platform: String(formData.get("platform") ?? ""),
                   latestVersion: String(formData.get("latestVersion") ?? ""),
                   minSoftVersion: String(formData.get("minSoftVersion") ?? ""),
                   minHardVersion: String(formData.get("minHardVersion") ?? ""),
                   message: String(formData.get("message") ?? ""),
                   storeUrl: String(formData.get("storeUrl") ?? ""),
-                },
+                }),
               );
               redirect("/versions");
             }}
@@ -179,9 +179,9 @@ export default async function VersionsPage({ searchParams }: VersionsPageProps) 
                         <form
                           action={async () => {
                             "use server";
-                            const s = await requirePageSession();
-                            const m = await getRequestMeta();
-                            await deleteAppVersion({ ...s, ipAddress: m.ipAddress }, v.platform);
+                            await runFormAction("/versions", async () =>
+                              deleteAppVersion(await getActionContext(), v.platform),
+                            );
                           }}
                         >
                           <ConfirmSubmit

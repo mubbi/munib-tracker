@@ -9,7 +9,7 @@ import {
 } from "@munib-tracker/db/schema";
 import { count, desc, eq, ilike } from "drizzle-orm";
 import { getDb } from "../db";
-import { dateRangeOn, whereAll } from "../query-conditions";
+import { containsPattern, dateRangeOn, normalizeSearchTerm, whereAll } from "../query-conditions";
 
 export type AuditLogFilters = {
   from?: Date;
@@ -69,11 +69,11 @@ export async function listAdminSessions(filters: AdminSessionFilters = {}) {
 
 export async function listAuditLog(limit = 100, offset = 0, filters: AuditLogFilters = {}) {
   const db = getDb();
-  const trimmedEmail = filters.adminEmail?.trim();
+  const trimmedEmail = normalizeSearchTerm(filters.adminEmail);
   const where = whereAll([
     dateRangeOn(adminAuditLogTable.createdAt, filters.from, filters.to),
     filters.action ? eq(adminAuditLogTable.action, filters.action) : undefined,
-    trimmedEmail ? ilike(adminAuditLogTable.adminEmail, `%${trimmedEmail}%`) : undefined,
+    trimmedEmail ? ilike(adminAuditLogTable.adminEmail, containsPattern(trimmedEmail)) : undefined,
     filters.targetType ? eq(adminAuditLogTable.targetType, filters.targetType) : undefined,
   ]);
   return db
@@ -87,11 +87,11 @@ export async function listAuditLog(limit = 100, offset = 0, filters: AuditLogFil
 
 export async function getAuditActionCounts(filters: AuditLogFilters = {}) {
   const db = getDb();
-  const trimmedEmail = filters.adminEmail?.trim();
+  const trimmedEmail = normalizeSearchTerm(filters.adminEmail);
   const where = whereAll([
     dateRangeOn(adminAuditLogTable.createdAt, filters.from, filters.to),
     filters.action ? eq(adminAuditLogTable.action, filters.action) : undefined,
-    trimmedEmail ? ilike(adminAuditLogTable.adminEmail, `%${trimmedEmail}%`) : undefined,
+    trimmedEmail ? ilike(adminAuditLogTable.adminEmail, containsPattern(trimmedEmail)) : undefined,
     filters.targetType ? eq(adminAuditLogTable.targetType, filters.targetType) : undefined,
   ]);
   return db

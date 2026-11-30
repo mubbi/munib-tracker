@@ -1,12 +1,12 @@
 import "server-only";
-import type { AdminRole } from "@munib-tracker/db/schema";
+import type { AdminAuditRole } from "@munib-tracker/db/schema";
 import { adminAuditLogTable } from "@munib-tracker/db/schema";
-import { getDb } from "./db";
+import { type AdminExecutor, getDb } from "./db";
 
 export type AuditInput = {
   adminUserId?: number | null;
   adminEmail: string;
-  adminRole: AdminRole;
+  adminRole: AdminAuditRole;
   action: string;
   targetType?: string;
   targetId?: string;
@@ -14,8 +14,14 @@ export type AuditInput = {
   ipAddress?: string;
 };
 
-export async function writeAuditLog(input: AuditInput): Promise<number> {
-  const db = getDb();
+/**
+ * Insert one `admin_audit_log` row. Pass the open transaction (`tx`) so the audit
+ * row commits — or rolls back — together with the change it records.
+ */
+export async function writeAuditLog(
+  input: AuditInput,
+  db: AdminExecutor = getDb(),
+): Promise<number> {
   const [row] = await db
     .insert(adminAuditLogTable)
     .values({
@@ -29,5 +35,26 @@ export async function writeAuditLog(input: AuditInput): Promise<number> {
       ipAddress: input.ipAddress ?? null,
     })
     .returning({ id: adminAuditLogTable.id });
+  if (!row) throw new Error("audit log: INSERT … RETURNING returned no row");
   return row.id;
+}
+
+/** Audit row for an action performed by the admin in `ctx`. */
+export function auditEntry(
+  ctx: { adminUserId: number; email: string; role: AdminAuditRole; ipAddress?: string },
+  action: string,
+  targetType?: string,
+  targetId?: string,
+  metadata?: Record<string, unknown>,
+): AuditInput {
+  return {
+    adminUserId: ctx.adminUserId,
+    adminEmail: ctx.email,
+    adminRole: ctx.role,
+    action,
+    targetType,
+    targetId,
+    metadata,
+    ipAddress: ctx.ipAddress,
+  };
 }
