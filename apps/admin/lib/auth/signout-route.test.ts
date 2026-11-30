@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/auth/csrf", () => ({ rejectCrossOrigin: () => null }));
 vi.mock("@/lib/audit", () => ({ writeAuditLog: vi.fn() }));
@@ -8,15 +8,32 @@ vi.mock("@/lib/auth/session", () => ({
   revokeSession: vi.fn(),
 }));
 
-/** getAdminEnv() memoises outside development — load fresh modules per case. */
-async function signOut(adminUrl: string | undefined) {
+type SignOutRoute = typeof import("@/app/api/auth/signout/route");
+
+/**
+ * The route (and `next/server` behind it) is imported once: re-importing it per case after
+ * `vi.resetModules()` cost several seconds cold and timed out under parallel test load.
+ * `getAdminEnv()` memoises outside development, so each case runs with NODE_ENV=development,
+ * which makes it re-read `ADMIN_URL` on every call.
+ */
+let route: SignOutRoute;
+
+beforeAll(async () => {
+  route = await import("@/app/api/auth/signout/route");
+}, 60_000);
+
+function signOut(adminUrl: string | undefined) {
   vi.stubEnv("ADMIN_URL", adminUrl);
-  vi.resetModules();
-  const { POST } = await import("@/app/api/auth/signout/route");
-  return POST(new Request("https://admin.munibtracker.app/api/auth/signout", { method: "POST" }));
+  return route.POST(
+    new Request("https://admin.munibtracker.app/api/auth/signout", { method: "POST" }),
+  );
 }
 
 describe("POST /api/auth/signout", () => {
+  beforeEach(() => {
+    vi.stubEnv("NODE_ENV", "development");
+  });
+
   afterEach(() => {
     vi.unstubAllEnvs();
   });
