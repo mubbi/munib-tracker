@@ -48,6 +48,10 @@ export function normalizeClientIp(raw: string | null | undefined): string {
   if (value.startsWith("[") && value.includes("]")) value = value.slice(1, value.indexOf("]"));
   const zone = value.indexOf("%");
   if (zone !== -1) value = value.slice(0, zone);
+  // `%eth0`, `[]`, `[%x]` … are empty once the brackets / zone are gone: an
+  // empty key would read as "no IP" downstream and skip the per-IP limit.
+  value = value.trim();
+  if (!value) return UNKNOWN_IP;
 
   if (isIP(value) === 6) {
     const groups = expandIpv6(value);

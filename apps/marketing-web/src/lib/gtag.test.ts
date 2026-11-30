@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   applyAnalyticsFromCookiePreferences,
+  contentGroup,
   ensureGtag,
   getGaMeasurementId,
   isGoogleAnalyticsConfigured,
   isGoogleAnalyticsReady,
+  pageViewPath,
   trackGtagEvent,
   trackGtagPageView,
 } from "./gtag";
@@ -162,6 +164,40 @@ describe("gtag", () => {
     });
   });
 
+  describe("page views never carry the query string or hash", () => {
+    it("strips ?query and #hash from page_path and page_location", () => {
+      process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID = "G-TEST";
+      const gtagSpy = vi.fn();
+      (globalThis as BrowserGtagGlobal).gtag = gtagSpy;
+
+      trackGtagPageView("/en/features/hadith?token=secret&utm_source=x#section-2", "Hadith");
+      const params = gtagSpy.mock.calls.find((c) => c[1] === "page_view")?.[2] as {
+        page_path: string;
+        page_location: string;
+      };
+      expect(params.page_path).toBe("/en/features/hadith");
+      expect(params.page_location).not.toMatch(/[?#]/);
+      expect(params.page_location.endsWith("/en/features/hadith")).toBe(true);
+      expect(gtagSpy).toHaveBeenCalledWith("config", "G-TEST", {
+        page_path: "/en/features/hadith",
+      });
+    });
+
+    it.each([
+      ["/a?b=1", "/a"],
+      ["/a#h", "/a"],
+      ["/a?b=1#h", "/a"],
+      ["/a", "/a"],
+      ["/a#h?b=1", "/a"],
+      ["/en/contact?email=a%40example.com&token=abc", "/en/contact"],
+      ["?token=abc", ""],
+      ["#access_token=abc", ""],
+      ["", ""],
+    ])("pageViewPath(%s) -> %s", (input, out) => {
+      expect(pageViewPath(input)).toBe(out);
+    });
+  });
+
   describe("isGoogleAnalyticsReady", () => {
     it.each([
       ["no measurement id", "", true, false],
@@ -202,6 +238,69 @@ describe("gtag", () => {
         "page_view",
         expect.objectContaining({ page_title: "Doc title" }),
       );
+    });
+  });
+
+  describe("contentGroup", () => {
+    it.each([
+      ["/", "home", ""],
+      ["/en", "home", "en"],
+      ["/en/features", "features_hub", "en"],
+      ["/en/features/qibla-finder", "feature", "en"],
+      ["/ar/compare", "compare_hub", "ar"],
+      ["/ar/compare/muslim-pro", "comparison", "ar"],
+      ["/ur/for", "audience_hub", "ur"],
+      ["/ur/for/reverts", "audience", "ur"],
+      ["/en/resources/salah", "guides_hub", "en"],
+      ["/en/resources/salah/how-to-pray", "guide", "en"],
+      ["/en/privacy-policy?ref=x", "privacy_policy", "en"],
+      ["/sitemap/x", "x", ""],
+    ])("%s -> %s (%s)", (path, content_group, page_language) => {
+      expect(contentGroup(path)).toEqual({ content_group, page_language });
+    });
+  });
+
+  describe("without browser globals", () => {
+    it("omits page_title and page_location when document and location are missing", () => {
+      process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID = "G-TEST";
+      const gtagSpy = vi.fn();
+      (globalThis as BrowserGtagGlobal).gtag = gtagSpy;
+      vi.stubGlobal("document", undefined);
+      vi.stubGlobal("location", undefined);
+      try {
+        trackGtagPageView("/en/faq");
+      } finally {
+        vi.unstubAllGlobals();
+      }
+      expect(gtagSpy).toHaveBeenCalledWith("event", "page_view", {
+        page_path: "/en/faq",
+        page_title: undefined,
+        page_location: undefined,
+      });
+    });
+
+    it("returns no gtag runtime and skips consent when there is no global object", () => {
+      const realGlobal = globalThis;
+      const spy = vi.fn();
+      (realGlobal as BrowserGtagGlobal).gtag = spy;
+      Object.defineProperty(realGlobal, "globalThis", {
+        configurable: true,
+        writable: true,
+        value: undefined,
+      });
+      let runtime: unknown;
+      try {
+        runtime = ensureGtag();
+        applyAnalyticsFromCookiePreferences({ essential: true, analytics: true });
+      } finally {
+        Object.defineProperty(realGlobal, "globalThis", {
+          configurable: true,
+          writable: true,
+          value: realGlobal,
+        });
+      }
+      expect(runtime).toBeNull();
+      expect(spy).not.toHaveBeenCalled();
     });
   });
 });

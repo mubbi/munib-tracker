@@ -8,6 +8,7 @@ import {
   getGitHubContributorsGraphUrl,
   getGitHubRepoUrl,
   getMarketingAttributionNotice,
+  hasTrustedGitHubUrls,
 } from "./github-contributors";
 
 vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
@@ -34,6 +35,58 @@ describe("filterHumanContributors", () => {
       stub({ login: "some-bot[bot]" }),
     ]);
     expect(result.map((c) => c.login)).toEqual(["mubbi"]);
+  });
+
+  it("keeps GitHub avatar CDN and github.com URLs", () => {
+    const ok = stub({
+      login: "ok",
+      avatar_url: "https://avatars.githubusercontent.com/u/1?v=4",
+      html_url: "https://github.com/ok",
+    });
+    expect(filterHumanContributors([ok])).toEqual([ok]);
+  });
+
+  it.each([
+    ["javascript: profile link", { html_url: "javascript:alert(1)" }],
+    ["http profile link", { html_url: "http://github.com/x" }],
+    ["lookalike profile host", { html_url: "https://github.com.evil.example/x" }],
+    ["credentials in profile link", { html_url: "https://github.com@evil.example/x" }],
+    ["foreign avatar host", { avatar_url: "https://evil.example/a.png" }],
+    ["http avatar", { avatar_url: "http://avatars.githubusercontent.com/u/1" }],
+    ["data: avatar", { avatar_url: "data:image/svg+xml,<svg/>" }],
+    ["non-string avatar", { avatar_url: 42 as unknown as string }],
+    ["missing profile link", { html_url: undefined as unknown as string }],
+    ["relative (unparseable) profile link", { html_url: "github.com/x" }],
+    ["unparseable avatar", { avatar_url: "https://" }],
+    ["password-only credentials in profile link", { html_url: "https://:secret@github.com/x" }],
+    ["username in avatar link", { avatar_url: "https://user@avatars.githubusercontent.com/u/1" }],
+    ["profile link on the avatar CDN", { html_url: "https://avatars.githubusercontent.com/x" }],
+    ["subdomain profile host", { html_url: "https://gist.github.com/x" }],
+  ])("drops entries with a %s", (_label, override) => {
+    expect(filterHumanContributors([stub({ login: "bad", ...override })])).toEqual([]);
+  });
+});
+
+describe("hasTrustedGitHubUrls", () => {
+  it("accepts a github.com avatar and normalises host case", () => {
+    expect(
+      hasTrustedGitHubUrls(
+        stub({
+          login: "ok",
+          html_url: "https://GitHub.com/ok",
+          avatar_url: "https://github.com/ok.png",
+        }),
+      ),
+    ).toBe(true);
+  });
+
+  it("requires both links to be trusted", () => {
+    expect(hasTrustedGitHubUrls(stub({ login: "a", avatar_url: "ftp://github.com/a.png" }))).toBe(
+      false,
+    );
+    expect(hasTrustedGitHubUrls(stub({ login: "b", html_url: "https://evil.example/b" }))).toBe(
+      false,
+    );
   });
 });
 
