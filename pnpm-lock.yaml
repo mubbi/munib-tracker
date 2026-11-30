@@ -188,28 +188,17 @@ overrides:
   '@types/node': ^24
   postcss@<=8.5.22: '>=8.5.23'
   uuid@<11.1.1: '>=11.1.1'
-  tar@<7.5.7: '>=7.5.7'
   diff@>=6.0.0 <8.0.3: '>=8.0.3'
-  tar@<=7.5.2: '>=7.5.3'
-  tar@<7.5.8: '>=7.5.8'
-  minimatch@>=5.0.0 <5.1.7: '>=5.1.7'
   minimatch@>=5.0.0 <5.1.8: '>=5.1.8'
   ajv@>=7.0.0-alpha.0 <8.18.0: '>=8.18.0'
-  tar@<=7.5.9: '>=7.5.10'
-  tar@<=7.5.10: '>=7.5.11'
-  tar@<=7.5.3: '>=7.5.4'
   node-forge@<1.4.3: ^1.4.3
   yaml@>=2.0.0 <2.8.3: '>=2.8.3'
-  lodash@>=4.0.0 <=4.17.23: '>=4.18.0'
   lodash@<=4.17.23: '>=4.18.0'
   '@fastify/static@>=8.0.0 <=9.1.0': '>=9.1.1'
   '@xmldom/xmldom': 0.8.15
   '@tootallnate/once@<2.0.1': '>=2.0.1'
-  joi@<17.13.6: '>=17.13.6'
-  tar@<=7.5.15: '>=7.5.16'
   tar@<=7.5.20: '>=7.5.21'
-  multer@>=1.0.0 <2.3.0: '>=2.3.0'
-  multer@>=2.0.0-alpha.1 <2.3.0: '>=2.3.0'
+  multer@<2.3.0: '>=2.3.0'
   ts-deepmerge@<8.0.0: '>=8.0.0'
   js-yaml@>=3.0.0 <4.0.0: 3.15.2
   js-yaml@>=4.0.0: 4.3.2
@@ -223,7 +212,6 @@ overrides:
   '@react-native/metro-config': 0.88.1
   browserslist@<=4.28.6: '>=4.28.7'
   qs@>=2.2.5 <6.16.1: ^6.16.1
-  decode-uri-component@<=0.4.2: '>=0.4.3'
   ip-address@<10.7.4: ^10.7.4
   moment@<2.31.0: ^2.31.0
   source-map-js@<1.2.2: ^1.2.2
@@ -238,6 +226,7 @@ patchedDependencies:
   '@react-native-async-storage/async-storage@3.1.1': 2d2dcdc0d8b9f87df90ffe9461fe527458bbc4ef7093aa4e4c8dba42d745618b
   '@tilawa/core@0.4.0': 23a04920f07f8b94da0ac09f383618d02443d65efd419a4c00693d3aecd6da1f
   brace-expansion@5.0.13: 39c99f030f20e77726778cf683c9beaaf92c3f7f4cf7450f2b3eb5d5bcae3521
+  expo-audio@58.0.12: b85624a8912d95e9225b64cb10e240de7f8c76cb58f33fcf3caf6ef000cbf1fa
   expo-file-system@58.0.15: f9d0091f2d7ae80fd90da42190991fbb2d0a7b6cf2bbd63d70b793748c956173
   expo-image-picker@58.0.10: 00e74816969e598b4d1b89cbd275ca5483a4b6b8f8c210c2760d9213cefc1e56
   expo-location@58.0.23: 56f6e65204e63986780f9f9a0e4c885bf7e83a21e396c1759d795e5568ae00dc
@@ -579,7 +568,7 @@ importers:
         version: 58.1.2(expo@58.1.0)
       expo-audio:
         specifier: ~58.0.12
-        version: 58.0.12(expo-asset@58.0.21(@typescript/typescript6@6.0.2)(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+        version: 58.0.12(patch_hash=b85624a8912d95e9225b64cb10e240de7f8c76cb58f33fcf3caf6ef000cbf1fa)(expo-asset@58.0.21(@typescript/typescript6@6.0.2)(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       expo-auth-session:
         specifier: ~58.0.20
         version: 58.0.20(@typescript/typescript6@6.0.2)(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)
@@ -888,9 +877,6 @@ importers:
       '@typescript/native':
         specifier: npm:typescript@^7.0.2
         version: typescript@7.0.2
-      '@vitejs/plugin-react':
-        specifier: ^6.3.0
-        version: 6.3.0(babel-plugin-react-compiler@1.0.0)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
       '@vitest/coverage-v8':
         specifier: ^5.1.1
         version: 5.1.1(jsdom@31.0.1(@noble/hashes@1.8.0))(vitest@5.1.1)
@@ -931,18 +917,27 @@ importers:
       '@munib-tracker/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
+      '@munib-tracker/vitest-config':
+        specifier: workspace:*
+        version: link:../vitest-config
       '@types/node':
         specifier: ^24
         version: 24.19.2
       '@typescript/native':
         specifier: npm:typescript@^7.0.2
         version: typescript@7.0.2
+      '@vitest/coverage-v8':
+        specifier: ^5.1.1
+        version: 5.1.1(jsdom@31.0.1(@noble/hashes@2.4.0))(vitest@5.1.1)
       orval:
         specifier: ^8.49.0
         version: 8.49.0(@tanstack/react-query@5.108.4(@types/react@19.3.1)(react@19.3.1))(typedoc-plugin-markdown@4.12.0(typedoc@0.28.19(@typescript/typescript6@6.0.2)))(typedoc@0.28.19(@typescript/typescript6@6.0.2))(zod@4.6.7)
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
+      vitest:
+        specifier: ^5.1.1
+        version: 5.1.1(@types/node@24.19.2)(@vitest/coverage-v8@5.1.1)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/api-contract: {}
 
@@ -17312,7 +17307,7 @@ snapshots:
       - supports-color
       - typescript
 
-  expo-audio@58.0.12(expo-asset@58.0.21(@typescript/typescript6@6.0.2)(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1):
+  expo-audio@58.0.12(patch_hash=b85624a8912d95e9225b64cb10e240de7f8c76cb58f33fcf3caf6ef000cbf1fa)(expo-asset@58.0.21(@typescript/typescript6@6.0.2)(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1):
     dependencies:
       expo: 58.1.0(60bab57584ac10abd73217db3a7bcaf8)
       expo-asset: 58.0.21(@typescript/typescript6@6.0.2)(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)

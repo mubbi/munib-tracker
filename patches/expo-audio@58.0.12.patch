@@ -1,0 +1,433 @@
+diff --git a/android/src/main/java/expo/modules/audio/AudioPlayer.kt b/android/src/main/java/expo/modules/audio/AudioPlayer.kt
+index fb2d0b57fb8718df04e5c073b70837b2658f2c16..18a9f01cbe8302b5031630605e1d81f9e7f93830 100644
+--- a/android/src/main/java/expo/modules/audio/AudioPlayer.kt
++++ b/android/src/main/java/expo/modules/audio/AudioPlayer.kt
+@@ -23,6 +23,7 @@ import java.lang.ref.WeakReference
+ 
+ private const val PLAYBACK_STATUS_UPDATE = "playbackStatusUpdate"
+ private const val AUDIO_SAMPLE_UPDATE = "audioSampleUpdate"
++private const val LOCK_SCREEN_SEEK_REQUEST = "lockScreenSeekRequest"
+ private const val SEEK_JUMP_INTERVAL_MS: Long = 10_000
+ 
+ @UnstableApi
+@@ -200,6 +201,10 @@ class AudioPlayer(
+     )
+   }
+ 
++  override fun requestQueueSeek(positionSeconds: Double) {
++    emit(LOCK_SCREEN_SEEK_REQUEST, mapOf("position" to positionSeconds))
++  }
++
+   override fun assignBasicMediaSession() {
+     mediaSession.release()
+     mediaSession = buildBasicMediaSession(context, ref) { requestPlay() }
+diff --git a/android/src/main/java/expo/modules/audio/AudioRecords.kt b/android/src/main/java/expo/modules/audio/AudioRecords.kt
+index b6b3b73c3d1422a8023e2d943c54d7714c6354b6..1df8badabfb088f1002bcc40168439afc22a12a3 100644
+--- a/android/src/main/java/expo/modules/audio/AudioRecords.kt
++++ b/android/src/main/java/expo/modules/audio/AudioRecords.kt
+@@ -57,7 +57,11 @@ class Metadata(
+   @Field val title: String?,
+   @Field val artist: String?,
+   @Field val albumTitle: String?,
+-  @Field val artworkUrl: URL?
++  @Field val artworkUrl: URL?,
++  // Queue timeline (seconds): when `queueDuration` > 0 the media session reports the whole queue
++  // (position = queueStartTime + player position) and seeks go to JS via `lockScreenSeekRequest`.
++  @Field val queueStartTime: Double? = null,
++  @Field val queueDuration: Double? = null
+ ) : Record
+ 
+ enum class AndroidOutputFormat(val value: String) : Enumerable {
+diff --git a/android/src/main/java/expo/modules/audio/LockScreenPlayable.kt b/android/src/main/java/expo/modules/audio/LockScreenPlayable.kt
+index 7ac4a57d9501e1b5451529e6ecb430de499ce56c..beb09c3955ad2ea4724aa5d2d352846c31952c0b 100644
+--- a/android/src/main/java/expo/modules/audio/LockScreenPlayable.kt
++++ b/android/src/main/java/expo/modules/audio/LockScreenPlayable.kt
+@@ -26,6 +26,9 @@ interface LockScreenPlayable : Playable {
+ 
+   fun previousTrack() = Unit
+ 
++  /** Lock-screen seek on a JS-owned queue timeline (see [Metadata.queueDuration]). */
++  fun requestQueueSeek(positionSeconds: Double) = Unit
++
+   fun setActiveForLockScreen(
+     active: Boolean,
+     metadata: Metadata? = null,
+diff --git a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
+index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..65526b633c3b354b3c04fd557c6dc69326dfe342 100644
+--- a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
++++ b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
+@@ -451,7 +451,9 @@ class AudioControlsService : MediaSessionService() {
+ 
+       appContext?.mainQueue?.launch {
+         val context = appContext?.reactContext ?: return@launch
+-        val sessionPlayer = MetadataInjectingPlayer(resolveSessionPlayer(playable, options)).apply {
++        val sessionPlayer = MetadataInjectingPlayer(resolveSessionPlayer(playable, options)) { seconds ->
++          playable.requestQueueSeek(seconds)
++        }.apply {
+           updateMetadata(metadata)
+         }
+         // Distinguish this lock-screen session from the basic session built in
+@@ -534,7 +536,9 @@ class AudioControlsService : MediaSessionService() {
+       sessionMetadataPlayer = null
+       appContext?.mainQueue?.launch {
+         val context = appContext?.reactContext ?: return@launch
+-        val sessionPlayer = MetadataInjectingPlayer(resolveSessionPlayer(playable, options)).apply {
++        val sessionPlayer = MetadataInjectingPlayer(resolveSessionPlayer(playable, options)) { seconds ->
++          playable.requestQueueSeek(seconds)
++        }.apply {
+           updateMetadata(metadata)
+         }
+         val session = MediaSession.Builder(context, sessionPlayer)
+@@ -562,6 +566,10 @@ class AudioControlsService : MediaSessionService() {
+   }
+ 
+   fun seekForward() {
++    sessionMetadataPlayer?.takeIf { it.hasQueueTimeline }?.let {
++      it.seekForward()
++      return
++    }
+     currentPlayable?.player?.let { player ->
+       val intervalMs = seekIntervalMs(currentOptions?.seekForwardIntervalSeconds)
+       player.seekTo(player.currentPosition + intervalMs)
+@@ -569,6 +577,10 @@ class AudioControlsService : MediaSessionService() {
+   }
+ 
+   fun seekBackward() {
++    sessionMetadataPlayer?.takeIf { it.hasQueueTimeline }?.let {
++      it.seekBack()
++      return
++    }
+     currentPlayable?.player?.let { player ->
+       val intervalMs = seekIntervalMs(currentOptions?.seekBackwardIntervalSeconds)
+       player.seekTo((player.currentPosition - intervalMs).coerceAtLeast(0))
+diff --git a/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt b/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt
+index 18203a364d17dcf3de95d22a20175308e3363889..6d7ff7d63b6c007848d0981bdce290a90944e533 100644
+--- a/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt
++++ b/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt
+@@ -16,12 +16,86 @@ import java.util.IdentityHashMap
+ // metadata updates without replacing the active media item on the real ExoPlayer instance.
+ @UnstableApi
+ internal class MetadataInjectingPlayer(
+-  player: Player
++  player: Player,
++  private val onQueueSeek: ((Double) -> Unit)? = null
+ ) : ForwardingPlayer(player) {
+   private val handler = Handler(applicationLooper)
+   private val listeners = IdentityHashMap<Player.Listener, Player.Listener>()
+   private var injectedMetadata: Metadata? = null
+ 
++  // Queue timeline (ms) from the lock-screen metadata: the session then shows the whole queue
++  // instead of the current file, and seeks are handed to JS (which owns the queue).
++  private val queueTimelineMs: Pair<Long, Long>?
++    get() {
++      val total = injectedMetadata?.queueDuration ?: return null
++      if (!total.isFinite() || total <= 0.0) return null
++      val start = injectedMetadata?.queueStartTime?.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
++      return (start * 1000).toLong() to (total * 1000).toLong()
++    }
++
++  val hasQueueTimeline: Boolean
++    get() = onQueueSeek != null && queueTimelineMs != null
++
++  override fun getDuration(): Long = queueTimelineMs?.second ?: super.getDuration()
++
++  override fun getContentDuration(): Long = queueTimelineMs?.second ?: super.getContentDuration()
++
++  override fun getCurrentPosition(): Long {
++    val timeline = queueTimelineMs ?: return super.getCurrentPosition()
++    return (timeline.first + super.getCurrentPosition()).coerceAtMost(timeline.second)
++  }
++
++  override fun getContentPosition(): Long {
++    val timeline = queueTimelineMs ?: return super.getContentPosition()
++    return (timeline.first + super.getContentPosition()).coerceAtMost(timeline.second)
++  }
++
++  override fun getBufferedPosition(): Long {
++    val timeline = queueTimelineMs ?: return super.getBufferedPosition()
++    return (timeline.first + super.getBufferedPosition()).coerceAtMost(timeline.second)
++  }
++
++  override fun getContentBufferedPosition(): Long {
++    val timeline = queueTimelineMs ?: return super.getContentBufferedPosition()
++    return (timeline.first + super.getContentBufferedPosition()).coerceAtMost(timeline.second)
++  }
++
++  private fun requestQueueSeek(positionMs: Long): Boolean {
++    val callback = onQueueSeek ?: return false
++    val timeline = queueTimelineMs ?: return false
++    callback(positionMs.coerceIn(0L, timeline.second) / 1000.0)
++    return true
++  }
++
++  override fun seekTo(positionMs: Long) {
++    if (!requestQueueSeek(positionMs)) super.seekTo(positionMs)
++  }
++
++  override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
++    if (!requestQueueSeek(positionMs)) super.seekTo(mediaItemIndex, positionMs)
++  }
++
++  override fun seekForward() {
++    if (!requestQueueSeek(currentPosition + seekForwardIncrement)) super.seekForward()
++  }
++
++  override fun seekBack() {
++    if (!requestQueueSeek(currentPosition - seekBackIncrement)) super.seekBack()
++  }
++
++  // On a queue timeline the OS must not offer previous / next: they would only restart or end the
++  // current file (the queue lives in JS), so the system UI falls back to the seek buttons.
++  override fun getAvailableCommands(): Player.Commands {
++    val commands = super.getAvailableCommands()
++    if (!hasQueueTimeline) return commands
++    return commands.buildUpon().removeAll(*QUEUE_TIMELINE_HIDDEN_COMMANDS).build()
++  }
++
++  override fun isCommandAvailable(command: Int): Boolean {
++    if (hasQueueTimeline && command in QUEUE_TIMELINE_HIDDEN_COMMANDS) return false
++    return super.isCommandAvailable(command)
++  }
++
+   override fun addListener(listener: Player.Listener) {
+     val forwardingListener = synchronized(listeners) {
+       listeners.getOrPut(listener) { MetadataForwardingListener(listener) }
+@@ -55,10 +129,32 @@ internal class MetadataInjectingPlayer(
+     }
+ 
+     val previousMetadata = mediaMetadata
++    val hadQueueTimeline = hasQueueTimeline
++    val previousQueueTimeline = queueTimelineMs
+     injectedMetadata = metadata
+     val newMetadata = mediaMetadata
+ 
+-    if (previousMetadata == newMetadata) {
++    if (hadQueueTimeline != hasQueueTimeline) {
++      val commands = availableCommands
++      val commandEvents = Player.Events(
++        FlagSet.Builder()
++          .add(Player.EVENT_AVAILABLE_COMMANDS_CHANGED)
++          .build()
++      )
++      val currentListeners = synchronized(listeners) {
++        listeners.keys.toList()
++      }
++      currentListeners.forEach {
++        it.onAvailableCommandsChanged(commands)
++      }
++      currentListeners.forEach {
++        it.onEvents(this, commandEvents)
++      }
++    }
++
++    // A timeline-only change (same title/artist) still has to reach the session so the OS re-reads
++    // the queue duration / position.
++    if (previousMetadata == newMetadata && previousQueueTimeline == queueTimelineMs) {
+       return
+     }
+ 
+@@ -89,5 +185,18 @@ internal class MetadataInjectingPlayer(
+     override fun onEvents(player: Player, events: Player.Events) {
+       listener.onEvents(this@MetadataInjectingPlayer, events)
+     }
++
++    override fun onAvailableCommandsChanged(availableCommands: Player.Commands) {
++      listener.onAvailableCommandsChanged(this@MetadataInjectingPlayer.availableCommands)
++    }
++  }
++
++  private companion object {
++    val QUEUE_TIMELINE_HIDDEN_COMMANDS = intArrayOf(
++      Player.COMMAND_SEEK_TO_PREVIOUS,
++      Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
++      Player.COMMAND_SEEK_TO_NEXT,
++      Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM
++    )
+   }
+ }
+diff --git a/build/Audio.types.d.ts b/build/Audio.types.d.ts
+index 332b0c2f38310616c6bff64cb86fc8d5688d1280..43eae1fe40b50e494e589651489f4729a9b16203 100644
+--- a/build/Audio.types.d.ts
++++ b/build/Audio.types.d.ts
+@@ -670,6 +670,10 @@ export type AudioMetadata = {
+     artist?: string;
+     albumTitle?: string;
+     artworkUrl?: string;
++    /** Seconds of a JS-managed queue that precede this player's source. (munib-tracker patch) */
++    queueStartTime?: number;
++    /** Total seconds of a JS-managed queue; lock-screen seeks then emit `lockScreenSeekRequest`. (munib-tracker patch) */
++    queueDuration?: number;
+ };
+ /**
+  * Loop mode for audio playlist playback.
+diff --git a/build/AudioModule.types.d.ts b/build/AudioModule.types.d.ts
+index 0d63c9b949cfae7a101902fc3bb70fcf46094f68..86baf0a0d2677f2efed259af15937c7187b7fa26 100644
+--- a/build/AudioModule.types.d.ts
++++ b/build/AudioModule.types.d.ts
+@@ -222,6 +222,10 @@ export type AudioEvents = {
+     playbackStatusUpdate(status: AudioStatus): void;
+     /** Fired when audio sampling is enabled and new sample data is available. */
+     audioSampleUpdate(data: AudioSample): void;
++    /** Lock-screen seek on a queue timeline; `position` is the queue-wide target in seconds. (munib-tracker patch) */
++    lockScreenSeekRequest(event: {
++        position: number;
++    }): void;
+ };
+ export declare class AudioRecorder extends SharedObject<RecordingEvents> {
+     /**
+diff --git a/ios/AudioPlayer.swift b/ios/AudioPlayer.swift
+index 0f68a52003416eb0e7be03d44dba1be76cd38116..b216a19af88a71b07bc1996b234c898abca2da7f 100644
+--- a/ios/AudioPlayer.swift
++++ b/ios/AudioPlayer.swift
+@@ -4,6 +4,7 @@ import Combine
+ private enum AudioConstants {
+   static let playbackStatus = "playbackStatusUpdate"
+   static let audioSample = "audioSampleUpdate"
++  static let lockScreenSeekRequest = "lockScreenSeekRequest"
+ }
+ 
+ public class AudioPlayer: SharedRef<AVPlayer>, Playable, LockScreenPlayable {
+@@ -182,6 +183,11 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable, LockScreenPlayable {
+     }
+   }
+ 
++  /// Lock-screen seek on a queue timeline: JS owns the queue, so hand it the queue-wide target.
++  func requestQueueSeek(to seconds: Double) {
++    self.emit(event: AudioConstants.lockScreenSeekRequest, payload: ["position": seconds])
++  }
++
+   func updateStatus(with dict: [String: Any]) {
+     // Reading currentTime waits on the player's lock while a source swap pauses it.
+     var arguments = currentStatus(knownCurrentTime: dict["currentTime"] as? Double)
+diff --git a/ios/AudioRecords.swift b/ios/AudioRecords.swift
+index 7b8b42175d2dceb0be8d178d91b69465c5a84c09..9c6605a9dcab399a86334d01f145de80090d02d7 100644
+--- a/ios/AudioRecords.swift
++++ b/ios/AudioRecords.swift
+@@ -74,6 +74,11 @@ struct Metadata: Record {
+   @Field var artist: String?
+   @Field var albumTitle: String?
+   @Field var artworkUrl: URL?
++  // Queue timeline (seconds): when `queueDuration` > 0 the Now Playing panel shows the whole
++  // queue (elapsed = queueStartTime + currentTime) and lock-screen seeks are routed to JS via
++  // the `lockScreenSeekRequest` event instead of seeking this player.
++  @Field var queueStartTime: Double?
++  @Field var queueDuration: Double?
+ }
+ 
+ struct LockScreenOptions: Record {
+diff --git a/ios/MediaController.swift b/ios/MediaController.swift
+index 9b66e45411fab8e869144994c35c54c947626cf2..0c10ecb7595d188347b46824223f9600f6cc5ba3 100644
+--- a/ios/MediaController.swift
++++ b/ios/MediaController.swift
+@@ -19,6 +19,7 @@ protocol LockScreenPlayable: AnyObject {
+   func pause()
+   func nextTrack()
+   func previousTrack()
++  func requestQueueSeek(to seconds: Double)
+ }
+ 
+ extension LockScreenPlayable {
+@@ -33,6 +34,17 @@ extension LockScreenPlayable {
+   func nextTrack() {}
+ 
+   func previousTrack() {}
++
++  func requestQueueSeek(to seconds: Double) {}
++
++  /// Queue-wide timeline from the lock-screen metadata, when the JS queue supplied one.
++  var queueTimeline: (start: Double, total: Double)? {
++    guard let total = metadata?.queueDuration, total.isFinite, total > 0 else {
++      return nil
++    }
++    let start = metadata?.queueStartTime ?? 0
++    return (start: start.isFinite ? max(0, start) : 0, total: total)
++  }
+ }
+ 
+ class MediaController {
+@@ -125,6 +137,9 @@ class MediaController {
+       info[MPNowPlayingInfoPropertyIsLiveStream] = true
+       info.removeValue(forKey: MPMediaItemPropertyPlaybackDuration)
+       info.removeValue(forKey: MPNowPlayingInfoPropertyElapsedPlaybackTime)
++    } else if let timeline = playable.queueTimeline {
++      info[MPMediaItemPropertyPlaybackDuration] = timeline.total
++      info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = min(timeline.start + playable.currentTime, timeline.total)
+     } else {
+       info[MPMediaItemPropertyPlaybackDuration] = playable.duration
+       info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = playable.currentTime
+@@ -336,6 +351,11 @@ class MediaController {
+         return .commandFailed
+       }
+ 
++      if playable.queueTimeline != nil {
++        playable.requestQueueSeek(to: event.positionTime)
++        return .success
++      }
++
+       let seekTime = MediaController.cmTime(seconds: event.positionTime)
+       playable.lockScreenPlayer.seek(to: seekTime)
+ 
+@@ -351,6 +371,12 @@ class MediaController {
+         return .commandFailed
+       }
+ 
++      if let timeline = playable.queueTimeline {
++        let target = timeline.start + playable.currentTime + event.interval
++        playable.requestQueueSeek(to: min(max(0, target), timeline.total))
++        return .success
++      }
++
+       let currentTime = playable.lockScreenPlayer.currentTime()
+       let seekTime = currentTime + MediaController.cmTime(seconds: event.interval)
+       playable.lockScreenPlayer.seek(to: seekTime, toleranceBefore: .zero, toleranceAfter: .zero)
+@@ -367,6 +393,12 @@ class MediaController {
+         return .commandFailed
+       }
+ 
++      if let timeline = playable.queueTimeline {
++        let target = timeline.start + playable.currentTime - event.interval
++        playable.requestQueueSeek(to: min(max(0, target), timeline.total))
++        return .success
++      }
++
+       let currentTime = playable.lockScreenPlayer.currentTime()
+       let seekTime = currentTime - MediaController.cmTime(seconds: event.interval)
+       playable.lockScreenPlayer.seek(to: seekTime, toleranceBefore: .zero, toleranceAfter: .zero)
+diff --git a/src/Audio.types.ts b/src/Audio.types.ts
+index fe5f5c3a08d2be39b0fdb1da6ae6b158931cac4c..ef9320feff2cb9a5ea6a560cfba68e0e778d38c7 100644
+--- a/src/Audio.types.ts
++++ b/src/Audio.types.ts
+@@ -716,6 +716,17 @@ export type AudioMetadata = {
+   artist?: string;
+   albumTitle?: string;
+   artworkUrl?: string;
++  /**
++   * Seconds of a JS-managed queue that precede this player's source. Used with `queueDuration`.
++   * (munib-tracker patch)
++   */
++  queueStartTime?: number;
++  /**
++   * Total seconds of a JS-managed queue. When > 0, the lock screen shows the whole queue's time
++   * and lock-screen seeks emit `lockScreenSeekRequest` instead of seeking this player.
++   * (munib-tracker patch)
++   */
++  queueDuration?: number;
+ };
+ 
+ /**
+diff --git a/src/AudioModule.types.ts b/src/AudioModule.types.ts
+index 3194a8ebd1b91793d03a1692c563b5d2e83c2738..95a54d4f7b4797c6c3c4efa2d562fdba66d0b9de 100644
+--- a/src/AudioModule.types.ts
++++ b/src/AudioModule.types.ts
+@@ -281,6 +281,11 @@ export type AudioEvents = {
+   playbackStatusUpdate(status: AudioStatus): void;
+   /** Fired when audio sampling is enabled and new sample data is available. */
+   audioSampleUpdate(data: AudioSample): void;
++  /**
++   * Fired when a lock-screen seek targets a queue timeline (`AudioMetadata.queueDuration`).
++   * `position` is the queue-wide target in seconds. (munib-tracker patch)
++   */
++  lockScreenSeekRequest(event: { position: number }): void;
+ };
+ 
+ export declare class AudioRecorder extends SharedObject<RecordingEvents> {

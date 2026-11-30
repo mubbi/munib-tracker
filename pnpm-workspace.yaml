@@ -30,28 +30,17 @@ overrides:
   "@types/node": ^24
   "postcss@<=8.5.22": ">=8.5.23"
   "uuid@<11.1.1": ">=11.1.1"
-  "tar@<7.5.7": ">=7.5.7"
   "diff@>=6.0.0 <8.0.3": ">=8.0.3"
-  "tar@<=7.5.2": ">=7.5.3"
-  "tar@<7.5.8": ">=7.5.8"
-  "minimatch@>=5.0.0 <5.1.7": ">=5.1.7"
   "minimatch@>=5.0.0 <5.1.8": ">=5.1.8"
   "ajv@>=7.0.0-alpha.0 <8.18.0": ">=8.18.0"
-  "tar@<=7.5.9": ">=7.5.10"
-  "tar@<=7.5.10": ">=7.5.11"
-  "tar@<=7.5.3": ">=7.5.4"
   "node-forge@<1.4.3": ^1.4.3
   "yaml@>=2.0.0 <2.8.3": ">=2.8.3"
-  "lodash@>=4.0.0 <=4.17.23": ">=4.18.0"
   "lodash@<=4.17.23": ">=4.18.0"
   "@fastify/static@>=8.0.0 <=9.1.0": ">=9.1.1"
   "@xmldom/xmldom": 0.8.15
   "@tootallnate/once@<2.0.1": ">=2.0.1"
-  "joi@<17.13.6": ">=17.13.6"
-  "tar@<=7.5.15": ">=7.5.16"
   "tar@<=7.5.20": ">=7.5.21"
-  "multer@>=1.0.0 <2.3.0": ">=2.3.0"
-  "multer@>=2.0.0-alpha.1 <2.3.0": ">=2.3.0"
+  "multer@<2.3.0": ">=2.3.0"
   "ts-deepmerge@<8.0.0": ">=8.0.0"
   "js-yaml@>=3.0.0 <4.0.0": 3.15.2
   "js-yaml@>=4.0.0": 4.3.2
@@ -66,7 +55,6 @@ overrides:
   "@react-native/metro-config": 0.88.1
   "browserslist@<=4.28.6": ">=4.28.7"
   "qs@>=2.2.5 <6.16.1": ^6.16.1
-  "decode-uri-component@<=0.4.2": ">=0.4.3"
   "ip-address@<10.7.4": ^10.7.4
   "moment@<2.31.0": ^2.31.0
   "source-map-js@<1.2.2": ^1.2.2
@@ -79,17 +67,44 @@ overrides:
   "minimatch@>=7.0.0 <11.0.1": ^11.0.1
 
 patchedDependencies:
+  # Each patch is pinned to an exact version: a version bump silently drops it, so re-check/refresh
+  # (or retire) the patch on every bump of the package.
+  # Restores the callable `module.exports = expand` (plus named exports) that brace-expansion@1 had, so
+  # CJS consumers such as minimatch@3 keep working with the globally pinned brace-expansion@5.
+  # Bumping the pin needs a regenerated patch (the old 5.0.9 patch was deleted).
   brace-expansion@5.0.13: patches/brace-expansion@5.0.13.patch
+  # Android build.gradle moved to expo-module-gradle-plugin (drops deprecated ExpoModulesCorePlugin.gradle
+  # helpers) + consumer-rules.pro, Kotlin module tweak, iOS scene-delegate launch handling.
   expo-quick-actions@6.0.2: patches/expo-quick-actions@6.0.2.patch
+  # Drops JSON import attributes (`with { type: "json" }`) and closes long takes in blocks
+  # during recording (yazinsai/tilawa#35) so `timing: "stop"` evaluation stays tractable.
   "@tilawa/core@0.4.0": patches/@tilawa__core@0.4.0.patch
+  # Android: pin onnxruntime AARs to 1.24.3, replace Gradle 9-removed VersionNumber. iOS: resolve the JSI
+  # runtime dynamically (RN 0.88 dropped RCTCxxBridge), pin onnxruntime-c to the binding version, avoid the
+  # TajweedFormer `OrtGetApiBase` symbol clash.
   onnxruntime-react-native@1.24.3: patches/onnxruntime-react-native@1.24.3.patch
+  # Makes native removeWatchAsync cleanup best-effort so rejected calls never become unhandled rejections.
   expo-location@58.0.23: patches/expo-location@58.0.23.patch
+  # Android manifest: drops `tools:replace="android:authorities"` on FileSystemFileProvider.
   expo-file-system@58.0.15: patches/expo-file-system@58.0.15.patch
+  # Android manifest: drops `tools:replace="android:exported"` on ExpoCropImageActivity.
   expo-image-picker@58.0.10: patches/expo-image-picker@58.0.10.patch
+  # Android VirtualView: dispatch the SvgOnLayoutEvent via post() instead of inside onDraw (Fabric/Reanimated
+  # Binder IPC on the UI thread could ANR).
   react-native-svg@15.16.1: patches/react-native-svg@15.16.1.patch
+  # Android gamma ImageLoader: start Fresco requests off the main thread (Priority.<clinit> ANRs low-RAM
+  # devices when NativeTabs set an image icon).
   react-native-screens@4.30.1: patches/react-native-screens@4.30.1.patch
+  # tvOS support: adds the tvOS platform to the podspec and excludes SharedStorage code paths (no tvOS
+  # slice in SharedAsyncStorage.xcframework), as already done for visionOS.
   "@react-native-async-storage/async-storage@3.1.1": patches/@react-native-async-storage__async-storage@3.1.1.patch
+  # Apple moduleScanner: scan-modules timeout 5s -> 30s (override via EXPO_MODULE_SCAN_TIMEOUT_MS).
   expo-modules-autolinking@58.1.0: patches/expo-modules-autolinking@58.1.0.patch
+  # Lock screen / media notification: optional queue timeline in the metadata (`queueStartTime` +
+  # `queueDuration`) so a JS-driven queue (a surah, ayah by ayah) shows the whole queue's time, and its
+  # seek bar / skip buttons emit `lockScreenSeekRequest` to JS instead of seeking the current file. On
+  # Android the OS previous/next commands are hidden while that timeline is active.
+  expo-audio@58.0.12: patches/expo-audio@58.0.12.patch
 
 minimumReleaseAgeExclude:
   - "@quran-lab/tajweedformer@4.0.2"
