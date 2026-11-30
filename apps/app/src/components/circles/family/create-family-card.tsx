@@ -8,6 +8,7 @@ import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Spacing } from "@/constants/theme";
+import { attempt } from "@/lib/attempt";
 import { createCircle } from "@/lib/circles/api";
 import { useCircleMutation } from "@/lib/circles/hooks";
 import { isTV } from "@/lib/platform/is-tv";
@@ -35,14 +36,17 @@ export function CreateFamilyCard() {
   }
 
   const onCreate = async () => {
-    try {
+    const result = await attempt(async () => {
       await create.mutateAsync({
         name: name.trim(),
         displayName: displayName.trim() || undefined,
       });
       toast.success(t("family.created"));
-    } catch (error) {
-      toast.error(requestFailureMessage(t, error, { fallback: t("uiFeedback.actionFailed") }));
+    });
+    if (!result.ok) {
+      toast.error(
+        requestFailureMessage(t, result.error, { fallback: t("uiFeedback.actionFailed") }),
+      );
     }
   };
 

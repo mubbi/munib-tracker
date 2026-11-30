@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 import {
   applyTasbeehAudioMode,
@@ -35,7 +35,10 @@ export function useTasbeehSound({
   const engineRef = useRef<TasbeehSoundEngine | null>(null);
   const depsRef = useRef<TasbeehAudioDeps | null>(null);
   const volumeRef = useRef(volume);
-  volumeRef.current = volume;
+  // Read when the engine is created (async, below); synced after commit.
+  useLayoutEffect(() => {
+    volumeRef.current = volume;
+  }, [volume]);
 
   useEffect(() => {
     if (!enabled) return undefined;

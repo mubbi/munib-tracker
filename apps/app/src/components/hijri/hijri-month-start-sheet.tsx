@@ -11,6 +11,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { BorderWidth, Radius, Spacing } from "@/constants/theme";
 import { useHijriAdjustment, useHijriRead } from "@/hooks/use-hijri-adjustment";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { attempt } from "@/lib/attempt";
 import { hijriBaseCalendar, hijriMonthLabel, hijriPredictionSource } from "@/lib/hijri";
 import { hijriMonthFromIndex, hijriMonthIndex, monthStartChoices } from "@/lib/hijri-adjustment";
 import { setHijriMonthStart } from "@/lib/hijri-adjustment-actions";
@@ -67,11 +68,9 @@ export function HijriMonthStartSheet({ visible, year, month, onClose }: HijriMon
 
   const choose = async (date: string | null) => {
     setSaving(true);
-    try {
-      await setHijriMonthStart(current.year, current.month, date);
-    } finally {
-      setSaving(false);
-    }
+    const result = await attempt(() => setHijriMonthStart(current.year, current.month, date));
+    setSaving(false);
+    if (!result.ok) throw result.error;
   };
 
   return (

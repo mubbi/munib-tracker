@@ -1,5 +1,5 @@
 import { SymbolView } from "expo-symbols";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 
@@ -8,6 +8,7 @@ import { PressableScale } from "@/components/ui/pressable-scale";
 import { BorderWidth, Radius, Spacing } from "@/constants/theme";
 import { PIN_LENGTH } from "@/features/pin-lock/lib/pin-crypto";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { useWebKeyHandler } from "@/hooks/use-web-key-handler";
 import { useIsRTL } from "@/lib/rtl";
 
 const KEYPAD_ROWS: { id: string; keys: string[] }[] = [
@@ -53,6 +54,14 @@ interface PinKeypadProps {
   loading?: boolean;
 }
 
+/**
+ * Web keyboard entry: the most recently mounted keypad owns the keyboard (the
+ * lock screen over an open "Change PIN" sheet, say), so one key press never
+ * types into two PIN fields.
+ */
+let nextKeypadId = 0;
+const keypadStack: number[] = [];
+
 export function PinKeypad({
   onDigit,
   onBackspace,
@@ -63,6 +72,33 @@ export function PinKeypad({
   const { t } = useTranslation();
   const { keySize, rowWidth, gap } = useKeypadMetrics();
   const rtl = useIsRTL();
+  const [keypadId] = useState(() => {
+    nextKeypadId += 1;
+    return nextKeypadId;
+  });
+
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    keypadStack.push(keypadId);
+    return () => {
+      const index = keypadStack.lastIndexOf(keypadId);
+      if (index >= 0) keypadStack.splice(index, 1);
+    };
+  }, [keypadId]);
+
+  // Web: type the PIN with the number keys (top row or numpad) and Backspace.
+  useWebKeyHandler((event) => {
+    if (keypadStack[keypadStack.length - 1] !== keypadId) return undefined;
+    if (/^[0-9]$/.test(event.key)) {
+      onDigit(event.key);
+      return true;
+    }
+    if (event.key === "Backspace") {
+      onBackspace();
+      return true;
+    }
+    return undefined;
+  }, !disabled && !loading);
 
   const keyStyle = {
     width: keySize,

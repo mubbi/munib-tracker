@@ -2,6 +2,13 @@ import { buildWidgetSnapshot } from "@/lib/appSurfaces/widgets/buildWidgetSnapsh
 import { buildLiveActivityPushSchedule } from "@/lib/live-activity/schedule";
 import { buildLiveActivityState } from "@/lib/live-activity/state";
 import { DEFAULT_LOCATION } from "@/lib/location";
+import { resolveSalahPhase } from "@/lib/salah-phase";
+
+// The real phase resolver, replaceable per test (it never yields "ended" itself).
+jest.mock("@/lib/salah-phase", () => {
+  const actual = jest.requireActual("@/lib/salah-phase");
+  return { ...actual, resolveSalahPhase: jest.fn(actual.resolveSalahPhase) };
+});
 
 const t = (_key: string, fallback: string, options?: Record<string, unknown>) => {
   if (options) {
@@ -216,6 +223,53 @@ describe("buildLiveActivityState", () => {
         const wide = JSON.stringify(state, (_k, v) => (typeof v === "string" ? v + v : v));
         expect(Buffer.byteLength(wide)).toBeLessThan(3_500);
       }
+    });
+  });
+
+  describe("edge snapshots", () => {
+    it("shows an ended session as after-Salah adhkar for the current Salah", () => {
+      const snapshot = makeSnapshot();
+      snapshot.nextPrayer.currentPrayerId = "asr";
+      snapshot.nextPrayer.currentPrayerName = "Asr";
+      jest.mocked(resolveSalahPhase).mockReturnValueOnce("ended");
+
+      const state = buildLiveActivityState(snapshot, new Date("2026-07-06T09:00:00.000Z"));
+
+      expect(state.phase).toBe("afterSalah");
+      expect(state.prayerId).toBe("asr");
+      expect(state.actionLabel).toBe(snapshot.strings.afterSalahAdhkar);
+      expect(state.actionDeepLink).toContain("zikr/after_prayer?prayer=asr");
+      expect(state.markedActionLabel).toBe("");
+    });
+
+    it("reports no progress for the in-place Mark when the day has no Salah to count", () => {
+      const snapshot = makeSnapshot();
+      snapshot.nextPrayer.currentPrayerId = "asr";
+      snapshot.nextPrayer.currentPrayerAtMs = new Date("2026-07-06T09:00:00.000Z").getTime();
+      const asr = snapshot.schedule.rows.find((row) => row.id === "asr");
+      if (asr) asr.status = "pending";
+      snapshot.progress.completed = 0;
+      snapshot.progress.total = 0;
+
+      const state = buildLiveActivityState(snapshot, new Date("2026-07-06T09:05:00.000Z"));
+
+      expect(state.phase).toBe("markSalah");
+      expect(state.markedProgressLabel).toBe("0/0");
+      expect(state.markedProgressPercent).toBe(0);
+    });
+
+    it("shows an empty status row for a snapshot written without a schedule", () => {
+      const snapshot = makeSnapshot();
+      const { schedule: _omitted, ...withoutSchedule } = snapshot;
+
+      const state = buildLiveActivityState(
+        withoutSchedule as typeof snapshot,
+        new Date("2026-07-06T09:00:00.000Z"),
+      );
+
+      expect(state.phase).toBe("upcoming");
+      expect(state.daySalah).toEqual([]);
+      expect(state.prayerId).toBe(snapshot.nextPrayer.prayerId);
     });
   });
 });

@@ -4,6 +4,7 @@ import { AppState, type AppStateStatus, Platform } from "react-native";
 
 import { usePinLock } from "@/features/pin-lock";
 import i18n from "@/i18n";
+import { attempt } from "@/lib/attempt";
 import { type ExternalCommand, handleExternalCommand } from "@/lib/external-commands";
 import {
   isExternalCommandsSupported,
@@ -178,25 +179,24 @@ export function useExternalCommandProcessor(): void {
     // MOB-SEC-15 backstop: leave everything in the native queue until unlock.
     if (holdRef.current || processingRef.current) return;
     processingRef.current = true;
-    try {
+    // `attempt()` instead of try/catch/finally (same order: per-command report,
+    // outer report, then the reset) keeps this hook compilable.
+    const drained = await attempt(async () => {
       const nativeCommands = await nativeDrainCommands();
       const batch = coalesceMarkCurrentCommands([...pendingRef.current, ...nativeCommands]);
       pendingRef.current = [];
       for (const command of batch) {
         // The batch has left the queue: one failing command must not drop the rest.
-        try {
-          await processOne(command);
-        } catch (error) {
-          captureAppException(error, { tags: { external_command: command.type } });
+        const handled = await attempt(() => processOne(command));
+        if (!handled.ok) {
+          captureAppException(handled.error, { tags: { external_command: command.type } });
           toast.info(i18n.t("externalCommands.failed"));
         }
       }
-    } catch (error) {
-      // Native queue unreadable — callers fire-and-forget, so report instead of rejecting.
-      captureAppException(error, { tags: { external_command: "drain" } });
-    } finally {
-      processingRef.current = false;
-    }
+    });
+    // Native queue unreadable — callers fire-and-forget, so report instead of rejecting.
+    if (!drained.ok) captureAppException(drained.error, { tags: { external_command: "drain" } });
+    processingRef.current = false;
   }, [processOne, toast]);
 
   useEffect(() => {

@@ -1,6 +1,7 @@
 import { useIsFocused } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { useStableEvent } from "@/hooks/use-stable-event";
 import {
   useVoiceTasbeeh,
   type VoiceStartResult,
@@ -74,19 +75,22 @@ export function useVoiceTasbeehSteps({
   const [stopNotice, setStopNotice] = useState<VoiceStopReason | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  // Screens rebuild the zikr object every render: keep one per identity.
-  const stableZikr = useRef(zikr);
-  if (!sameVoiceZikr(stableZikr.current, zikr)) stableZikr.current = zikr;
-  const current = eligible ? stableZikr.current : null;
+  // Screens rebuild the zikr object every render: keep one per identity
+  // (state updated during render — React's "previous render" pattern — rather
+  // than a ref, so the compiler can memoize this hook).
+  const [stableZikr, setStableZikr] = useState(zikr);
+  const zikrUnchanged = sameVoiceZikr(stableZikr, zikr);
+  if (!zikrUnchanged) setStableZikr(zikr);
+  const current = eligible ? (zikrUnchanged ? stableZikr : zikr) : null;
   const identity = identityOf(current);
   const atLimit = target > 0 && count >= target;
 
-  const countRef = useRef(onVoiceCount);
-  countRef.current = onVoiceCount;
+  // Always the latest `onVoiceCount` (recognised phrases arrive between renders).
+  const countVoice = useStableEvent(() => onVoiceCount());
   const voice = useVoiceTasbeeh({
     zikr: current,
     atLimit,
-    onVoiceCount: () => countRef.current(),
+    onVoiceCount: countVoice,
     onAutoStop: (reason) => {
       // Target: the next step reopens the microphone. Anything else switches off.
       if (reason === "target") return;
@@ -95,15 +99,19 @@ export function useVoiceTasbeehSteps({
     },
   });
   const voiceRef = useRef(voice);
-  voiceRef.current = voice;
+  // Read by the effects / handlers below; synced after commit (before the passive effects).
+  useLayoutEffect(() => {
+    voiceRef.current = voice;
+  });
 
   const busy = voice.listening || voice.preparing;
   const teaching = voice.teach.status === "recording";
 
-  // Which zikr the open microphone is listening for.
-  const listeningFor = useRef<string | null>(null);
-  if (!busy) listeningFor.current = null;
-  else if (listeningFor.current === null) listeningFor.current = identity;
+  // Which zikr the open microphone is listening for: set when listening starts,
+  // cleared when it stops (state updated during render, same value this render).
+  const [listeningForState, setListeningFor] = useState<string | null>(null);
+  const listeningFor = busy ? (listeningForState ?? identity) : null;
+  if (listeningFor !== listeningForState) setListeningFor(listeningFor);
 
   // "Skip — count every pause" chosen in the first-use sheet applies to the next steps too.
   useEffect(() => {
@@ -119,7 +127,7 @@ export function useVoiceTasbeehSteps({
     pausePreferred,
     busy,
     teaching,
-    listeningOther: busy && listeningFor.current !== identity,
+    listeningOther: busy && listeningFor !== identity,
     blocked: sheetOpen,
   });
 

@@ -165,16 +165,24 @@ export function parseTypedDate(text: string, order: DateOrder): TypedDateResult 
   return { ok: true, day: toDay(year, month - 1, day) };
 }
 
+/**
+ * Whether the primary pointer is fine (mouse / trackpad). A module-level helper so
+ * the `try` stays out of the hook (the React Compiler can't compile it there).
+ */
+function prefersFinePointer(): boolean {
+  try {
+    return window.matchMedia?.("(pointer: fine)")?.matches ?? false;
+  } catch {
+    return false;
+  }
+}
+
 /** Desktop web with a mouse / trackpad: typing is the faster path than the calendar. */
 function useDesktopWeb(): boolean {
   const [desktop, setDesktop] = useState(false);
   useEffect(() => {
     if (Platform.OS !== "web" || isTV()) return;
-    try {
-      setDesktop(window.matchMedia?.("(pointer: fine)")?.matches ?? false);
-    } catch {
-      setDesktop(false);
-    }
+    setDesktop(prefersFinePointer());
   }, []);
   return desktop;
 }

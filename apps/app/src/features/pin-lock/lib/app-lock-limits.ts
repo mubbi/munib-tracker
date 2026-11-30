@@ -18,8 +18,12 @@
  *   `widgets.watch.appLocked`. Worded so it doesn't claim a watch is paired.
  * - Marks already queued are held until unlock (`use-external-command-processor`).
  *
- * App Lock isn't offered on web or TV (`/settings/app-lock` bounces), so those
- * get no items and the disclosure is skipped.
+ * Web (the PIN record sealed with the browser's device key, `web-pin-record.ts`)
+ * has none of the native surfaces, so it gets its own list: PIN on load and on
+ * return to the tab after the relock delay, content hidden while the tab is
+ * hidden (privacy cover via Page Visibility), the PIN belongs to this browser,
+ * what clearing site data does, and what a browser lock can't protect against.
+ * TV and desktop builds get nothing (App Lock isn't offered there).
  */
 
 import type { SymbolViewProps } from "expo-symbols";
@@ -35,7 +39,12 @@ export type AppLockLimitId =
   | "siriCantMark"
   | "watchCantMark"
   | "wearCantMark"
-  | "heldUntilUnlock";
+  | "heldUntilUnlock"
+  | "webPinOnOpenOrReturn"
+  | "webHiddenWhenTabHidden"
+  | "webThisBrowserOnly"
+  | "webForgotPin"
+  | "webBrowserLimits";
 
 export type AppLockLimit = {
   id: AppLockLimitId;
@@ -91,6 +100,31 @@ const LIMITS: Record<AppLockLimitId, AppLockLimit> = {
     textKey: "pinLock.limits.heldUntilUnlock",
     icon: { ios: "clock.fill", android: "schedule", web: "schedule" },
   },
+  webPinOnOpenOrReturn: {
+    id: "webPinOnOpenOrReturn",
+    textKey: "pinLock.limits.webPinOnOpenOrReturn",
+    icon: { ios: "lock.fill", android: "lock", web: "lock" },
+  },
+  webHiddenWhenTabHidden: {
+    id: "webHiddenWhenTabHidden",
+    textKey: "pinLock.limits.webHiddenWhenTabHidden",
+    icon: { ios: "eye.slash.fill", android: "visibility_off", web: "visibility_off" },
+  },
+  webThisBrowserOnly: {
+    id: "webThisBrowserOnly",
+    textKey: "pinLock.limits.webThisBrowserOnly",
+    icon: { ios: "globe", android: "language", web: "language" },
+  },
+  webForgotPin: {
+    id: "webForgotPin",
+    textKey: "pinLock.limits.webForgotPin",
+    icon: { ios: "key.fill", android: "vpn_key", web: "vpn_key" },
+  },
+  webBrowserLimits: {
+    id: "webBrowserLimits",
+    textKey: "pinLock.limits.webBrowserLimits",
+    icon: { ios: "exclamationmark.shield", android: "shield", web: "shield" },
+  },
 };
 
 const BY_PLATFORM: Partial<Record<AppLockPlatform, AppLockLimitId[]>> = {
@@ -110,11 +144,18 @@ const BY_PLATFORM: Partial<Record<AppLockPlatform, AppLockLimitId[]>> = {
     "wearCantMark",
     "heldUntilUnlock",
   ],
+  web: [
+    "webPinOnOpenOrReturn",
+    "webHiddenWhenTabHidden",
+    "webThisBrowserOnly",
+    "webForgotPin",
+    "webBrowserLimits",
+  ],
 };
 
 /**
- * The lines that apply to `os` (Platform.OS); none on TV, web or desktop, where
- * App Lock isn't offered. The Mark line is worded per platform (`markOpensAppIos`
+ * The lines that apply to `os` (Platform.OS); none on TV or desktop, where App
+ * Lock isn't offered. The Mark line is worded per platform (`markOpensAppIos`
  * / `markOpensAppAndroid`) because the surfaces differ.
  */
 export function appLockLimitsFor(input: { os: AppLockPlatform; tv: boolean }): AppLockLimit[] {

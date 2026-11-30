@@ -17,6 +17,7 @@ import { Stepper } from "@/components/ui/stepper";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { TextField as FieldWithError } from "@/components/ui/text-field";
 import { Spacing } from "@/constants/theme";
+import { attempt } from "@/lib/attempt";
 import {
   familyTiesActions,
   type RelativeInput,
@@ -121,16 +122,16 @@ export function RelativeForm({
     if (!form.name.trim() || savingRef.current) return;
     savingRef.current = true;
     setSaving(true);
-    try {
+    const result = await attempt(async () => {
       if (id && existing) await familyTiesActions.updateRelative(id, form);
       else await familyTiesActions.addRelative(form);
       done();
-    } catch {
-      // Only a failed save unlocks the form; a saved one is on its way out.
-      savingRef.current = false;
-      setSaving(false);
-      toast.error(t("common.saveFailed"));
-    }
+    });
+    if (result.ok) return;
+    // Only a failed save unlocks the form; a saved one is on its way out.
+    savingRef.current = false;
+    setSaving(false);
+    toast.error(t("common.saveFailed"));
   };
 
   return (

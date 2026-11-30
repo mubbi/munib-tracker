@@ -26,6 +26,7 @@ import { BorderWidth, MaxContentWidth, Radius, Spacing } from "@/constants/theme
 import { tvDp } from "@/constants/tv-density";
 import { TvLayout } from "@/constants/tv-layout";
 import { useAppSafeAreaInsets } from "@/hooks/use-app-safe-area-insets";
+import { useStableEvent } from "@/hooks/use-stable-event";
 import { useTheme } from "@/hooks/use-theme";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { EXPLORE_TOUR, type FeatureTourStep, getFeatureTour } from "@/lib/feature-tours";
@@ -85,11 +86,12 @@ export default function TourScreen() {
     goBackOrReplace(router, "/");
   }, [router]);
 
+  const stepRoute = step?.route;
   const goThere = useCallback(async () => {
-    if (!step?.route) return;
+    if (!stepRoute) return;
     await markSeen(tour.id);
-    router.push(step.route);
-  }, [markSeen, router, step?.route, tour.id]);
+    router.push(stepRoute);
+  }, [markSeen, router, stepRoute, tour.id]);
 
   const goToStep = useCallback(
     (nextIndex: number) => {
@@ -131,26 +133,25 @@ export default function TourScreen() {
 
   // Web: Left/Right arrows page the tour (mouse users can't swipe). Direction
   // follows reading order; never hijack keys while typing in a field.
-  const keyNavRef = useRef({ goToStep, index, isRtl });
-  keyNavRef.current = { goToStep, index, isRtl };
+  // A stable event reads the latest step / direction.
+  const onArrowKey = useStableEvent((event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    const target = event.target as HTMLElement | null;
+    const tag = target?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
+      return;
+    }
+    const forward = (event.key === "ArrowRight") !== isRtl;
+    event.preventDefault();
+    goToStep(index + (forward ? 1 : -1));
+  });
   useEffect(() => {
     if (Platform.OS !== "web" || tv || typeof window === "undefined") return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
-      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-      const target = event.target as HTMLElement | null;
-      const tag = target?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
-        return;
-      }
-      const nav = keyNavRef.current;
-      const forward = (event.key === "ArrowRight") !== nav.isRtl;
-      event.preventDefault();
-      nav.goToStep(nav.index + (forward ? 1 : -1));
-    };
+    const onKeyDown = (event: KeyboardEvent) => onArrowKey(event);
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [tv]);
+  }, [tv, onArrowKey]);
 
   if (!step) return null;
 

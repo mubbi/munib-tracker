@@ -16,6 +16,7 @@ import { Card } from "@/components/ui/card";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { Spacing } from "@/constants/theme";
+import { attempt } from "@/lib/attempt";
 import {
   type CircleDetail,
   type CreateKhatmInput,
@@ -66,7 +67,7 @@ export function KhatmCreateForm({
   const khatmTitle = title.trim() || t("khatmGroups.create.defaultTitle");
 
   const submit = async () => {
-    try {
+    const result = await attempt(async () => {
       let target = circleId;
       if (!target) {
         const created: CircleDetail = await makeCircle.mutateAsync({
@@ -88,9 +89,8 @@ export function KhatmCreateForm({
       };
       const khatm = await makeKhatm.mutateAsync({ circleId: target, input });
       onCreated({ circleId: target, khatm });
-    } catch (error) {
-      toast.error(t(khatmErrorKey(classifyKhatmError(error))));
-    }
+    });
+    if (!result.ok) toast.error(t(khatmErrorKey(classifyKhatmError(result.error))));
   };
 
   return (

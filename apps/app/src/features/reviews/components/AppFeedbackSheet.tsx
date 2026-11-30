@@ -12,6 +12,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { TextField } from "@/components/ui/text-field";
 import { Spacing } from "@/constants/theme";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { attempt } from "@/lib/attempt";
 
 const RATINGS = Array.from({ length: APP_FEEDBACK_MAX_RATING }, (_, i) => i + 1);
 
@@ -46,14 +47,13 @@ export function AppFeedbackSheet({ visible, onClose, onSubmit, offline = false, 
   const handleSubmit = async () => {
     if (rating < 1 || offline || submitting) return;
     setSubmitting(true);
-    try {
+    // `error` is surfaced by the caller; on failure stay open so the person can retry.
+    // (`attempt()` instead of try/catch/finally keeps this sheet compilable by the React Compiler.)
+    await attempt(async () => {
       await onSubmit(rating, message.trim());
       onClose();
-    } catch {
-      // `error` is surfaced by the caller; stay open so the person can retry.
-    } finally {
-      setSubmitting(false);
-    }
+    });
+    setSubmitting(false);
   };
 
   return (

@@ -30,6 +30,7 @@ import { useArabicFontFamily } from "@/hooks/use-arabic-font-family";
 import { useSpeechToText } from "@/hooks/use-speech-to-text";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { useUndoToast } from "@/hooks/use-undo-toast";
+import { attempt } from "@/lib/attempt";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { TASBEEH_ICON } from "@/lib/quick-actions";
@@ -257,7 +258,8 @@ export default function AdhkarBuilderScreen() {
     const existingKept = draftAttachments.filter((item) => Boolean(item.mediaId));
     const toUpload = draftAttachments.filter((item) => !item.mediaId);
 
-    try {
+    // `attempt()` instead of try/catch/finally keeps this screen compilable by the React Compiler.
+    const outcome = await attempt(async () => {
       if (toUpload.length > 0 && (!isAuthenticated || !session?.accessToken)) {
         toast.warning(t("customAdhkar.attachments.signInRequired"));
         return;
@@ -281,7 +283,7 @@ export default function AdhkarBuilderScreen() {
         })),
       ];
 
-      try {
+      const saved = await attempt(async () => {
         if (isEditing && editingId) {
           const previous = items.find((item) => item.id === editingId);
           const previousIds = new Set(customAdhkarMediaIds(previous?.images));
@@ -297,18 +299,21 @@ export default function AdhkarBuilderScreen() {
         } else {
           await create(draft);
         }
-      } catch (error) {
+      });
+      if (!saved.ok) {
         if (uploaded.length > 0 && session?.accessToken) {
           await deleteUserMediaMany(
             session.accessToken,
             uploaded.map((item) => item.id),
           );
         }
-        throw error;
+        throw saved.error;
       }
 
       closeForm();
-    } catch (error) {
+    });
+    if (!outcome.ok) {
+      const error = outcome.error;
       if (isGuestUserMediaError(error)) {
         toast.warning(t("customAdhkar.attachments.signInRequired"));
       } else if (toUpload.length > 0) {
@@ -320,9 +325,8 @@ export default function AdhkarBuilderScreen() {
       } else {
         toast.error(t("customAdhkar.saveFailed"));
       }
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
 
   const schedulePurge = (item: CustomAdhkar) => {

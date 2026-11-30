@@ -5,12 +5,12 @@ import { StyleSheet, View } from "react-native";
 import { GuideMadhhabNotes } from "@/components/fiqh/guide-madhhab-notes";
 import { GuideTopicFooter } from "@/components/guide-topic-footer";
 import {
+  HadithEvidence,
   JannahActionSteps,
   JannahBody,
   JannahCallout,
-  JannahHadithEvidence,
-  JannahQuranEvidence,
   JannahTakeaway,
+  QuranEvidence,
 } from "@/components/jannah/primitives";
 import { LearnGrid } from "@/components/learn-guide/learn-wide-layout";
 import { LinkedDuaCard } from "@/components/learn-guide/linked-dua-card";
@@ -50,8 +50,8 @@ export function LearnGuideTopicContent({
         <LinkedDuaCard duaId={topic.duaId} sourceHref={`/dua/detail/${topic.duaId}`} />
       ) : null}
 
-      {topic.quran?.length ? <JannahQuranEvidence refs={topic.quran} /> : null}
-      {topic.hadith?.length ? <JannahHadithEvidence refs={topic.hadith} /> : null}
+      {topic.quran?.length ? <QuranEvidence refs={topic.quran} /> : null}
+      {topic.hadith?.length ? <HadithEvidence refs={topic.hadith} /> : null}
 
       {topic.madhhabNote ? <JannahCallout tone="info">{topic.madhhabNote}</JannahCallout> : null}
       <GuideMadhhabNotes ids={topic.differenceIds} />

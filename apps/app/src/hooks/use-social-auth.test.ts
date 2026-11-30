@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react-native";
 import * as Linking from "expo-linking";
 import type { Platform } from "react-native";
 
+import { WEB_COOKIE_SESSION_TOKEN } from "@/api/auth-options";
 import { authAppleOauthSession } from "@/api/endpoints";
 import { isAppleAuthAvailable, signInWithAppleNative } from "@/lib/auth/appleAuth";
 import { isAppleConfigured } from "@/lib/auth/oauth-config";
@@ -60,7 +61,6 @@ jest.mock("expo-linking", () => ({
 }));
 
 jest.mock("@/api/endpoints", () => ({
-  WEB_COOKIE_SESSION_TOKEN: "__cookie__",
   authAppleOauthSession: jest.fn(async () => undefined),
   refreshSession: jest.fn(async () => ({})),
 }));
@@ -992,7 +992,7 @@ describe("useSocialAuth — edge cases", () => {
       history: { replaceState: jest.fn() },
     });
     const { unmount } = await setup();
-    expect(endpoints.refreshSession).toHaveBeenCalledWith("__cookie__");
+    expect(endpoints.refreshSession).toHaveBeenCalledWith(WEB_COOKIE_SESSION_TOKEN);
     await unmount();
     await act(async () => {
       resolveRefresh({ token: "late" });

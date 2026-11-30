@@ -40,8 +40,10 @@ import { Spacing } from "@/constants/theme";
 import { useContentBottomInset } from "@/hooks/use-content-bottom-inset";
 import { useQuranReadingRecorder } from "@/hooks/use-quran-reading-recorder";
 import { useShareContentCard } from "@/hooks/use-share-content-card";
+import { useStableEvent } from "@/hooks/use-stable-event";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { isTvKeyDown, type TvHwEvent } from "@/hooks/use-tv-event-handler";
+import { attempt } from "@/lib/attempt";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { runAfterSheetDismiss } from "@/lib/platform/run-after-sheet-dismiss";
@@ -234,10 +236,12 @@ export default function QuranPageReaderScreen() {
 
   // Same resolution as the surah reader (`useSurahEditions`): bundled AND remote
   // editions; an unknown id falls back to the locale default.
-  const primaryEditionId = resolvePrimaryEditionId(
+  // A template literal marks this string as a primitive for the React Compiler
+  // (an opaque call result passed on to other calls counts as mutable and broke the memos).
+  const primaryEditionId = `${resolvePrimaryEditionId(
     prefs.preferredTranslationIds[0],
     defaultEditionId,
-  );
+  )}`;
   // Undefined only when the translation registry is empty (no name, LTR).
   const selectedEdition = resolveTranslationEdition(primaryEditionId);
   const secondaryId = prefs.secondaryTranslationId;
@@ -267,7 +271,9 @@ export default function QuranPageReaderScreen() {
     return [...surahs].sort((a, b) => a - b);
   }, [currentPage]);
 
-  const remoteActive = isRemoteEdition(primaryEditionId);
+  // `=== true` makes this a known primitive for the React Compiler — an opaque call
+  // result passed into `useQueries` counts as "may be mutated later" and broke the memos below.
+  const remoteActive = isRemoteEdition(primaryEditionId) === true;
   const secondaryRemoteActive = secondaryId ? isRemoteEdition(secondaryId) : false;
 
   const remoteQueries = useQueries({
@@ -463,7 +469,8 @@ export default function QuranPageReaderScreen() {
       const ready = isMushafPageFontReady(clamped, needsBsml);
 
       navigatingRef.current = true;
-      try {
+      // `attempt()` + re-throw instead of try/finally keeps this reader compilable by the React Compiler.
+      const outcome = await attempt(async () => {
         if (!ready) {
           setMushafFontLoading(true);
           await new Promise<void>((resolve) => {
@@ -471,19 +478,16 @@ export default function QuranPageReaderScreen() {
           });
         }
 
-        try {
-          await ensureMushafPageFonts(clamped, needsBsml);
-        } catch {
-          // Fall through — show the page even if the font failed.
-        }
+        // A failed font load falls through — show the page anyway.
+        await attempt(() => ensureMushafPageFonts(clamped, needsBsml));
 
         jumpToPage(clamped);
-      } finally {
-        navigatingRef.current = false;
-        if (!ready) {
-          setMushafFontLoading(false);
-        }
+      });
+      navigatingRef.current = false;
+      if (!ready) {
+        setMushafFontLoading(false);
       }
+      if (!outcome.ok) throw outcome.error;
     },
     [jumpToPage, layout],
   );
@@ -492,13 +496,12 @@ export default function QuranPageReaderScreen() {
   // body is a vertical stack, so there is no horizontal focus move to steal).
   // A mushaf is bound right-to-left: Left = next page, Right = previous —
   // matching the footer, which puts "Next" on the left in every UI direction.
-  const turnPageRef = useRef<(delta: 1 | -1) => void>(() => {});
-  turnPageRef.current = (delta) => {
+  const turnPage = useStableEvent((delta: 1 | -1) => {
     const target = currentPage + delta;
     if (target < 1 || target > getPageCount()) return;
     setTvFocus({ page: target, target: "first" });
     void navigateToPage(target);
-  };
+  });
   useEffect(() => {
     if (!tv) return;
     // Listener only — never toggle the Menu key here (TvRemoteBridge owns Back).
@@ -509,11 +512,11 @@ export default function QuranPageReaderScreen() {
     };
     const subscription = RN.TVEventHandler?.addListener?.((event) => {
       if (!pageBodyFocusedRef.current || !isTvKeyDown(event)) return;
-      if (event.eventType === "left") turnPageRef.current(1);
-      else if (event.eventType === "right") turnPageRef.current(-1);
+      if (event.eventType === "left") turnPage(1);
+      else if (event.eventType === "right") turnPage(-1);
     });
     return () => subscription?.remove();
-  }, [tv]);
+  }, [tv, turnPage]);
 
   /** Pause/resume page audio, or start this page. */
   const playPausePage = () => {

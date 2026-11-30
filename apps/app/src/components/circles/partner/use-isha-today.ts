@@ -15,15 +15,18 @@ export function useIshaToday(): { now: Date; isha: Date | null } {
   const now = useNow();
   // Recompute once per local day (and when the location changes).
   const day = getLocalDateString(now);
-  const isha = useMemo(() => {
-    try {
-      const noon = parseLocalDateString(day);
-      noon.setHours(12, 0, 0, 0);
-      const times = computeLocationPrayerTimes(location, noon);
-      return Number.isNaN(times.isha.getTime()) ? null : times.isha;
-    } catch {
-      return null;
-    }
-  }, [location, day]);
+  const isha = useMemo(() => ishaForDay(location, day), [location, day]);
   return { now, isha };
+}
+
+/** Isha on the local `day` at `location`, or null when it can't be computed. */
+function ishaForDay(location: Parameters<typeof computeLocationPrayerTimes>[0], day: string) {
+  try {
+    const noon = parseLocalDateString(day);
+    noon.setHours(12, 0, 0, 0);
+    const times = computeLocationPrayerTimes(location, noon);
+    return Number.isNaN(times.isha.getTime()) ? null : times.isha;
+  } catch {
+    return null;
+  }
 }

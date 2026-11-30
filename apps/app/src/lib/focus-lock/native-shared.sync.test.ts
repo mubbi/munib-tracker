@@ -49,4 +49,33 @@ describe("FocusLockShared.swift", () => {
     );
     expect(config).toContain('"com.apple.security.application-groups"');
   });
+
+  it("appends the estimate note per window on the confirmation and ongoing notification (D79)", () => {
+    const read = (path: string) =>
+      readFileSync(join(APP_ROOT, path), "utf8").replaceAll("\r\n", "\n");
+    // Optional on both sides, so plans saved by older builds still decode.
+    expect(source).toContain("var estimated: Bool? = nil");
+    expect(source).toContain("var estimatedNote: String? = nil");
+    expect(source).toContain("guard window?.estimated == true, let note = estimatedNote");
+    const module = read("modules/munib-focus-lock/ios/MunibFocusLockModule.swift");
+    expect(module).toContain("@Field var estimated: Bool = false");
+    expect(module).toContain('@Field var estimatedNote: String = ""');
+    expect(module).toContain("estimated: w.estimated ? true : nil");
+    const action = read("targets/munib-tracker-focus-action/ShieldActionExtension.swift");
+    expect(action).toContain("postConfirm(plan.config, window: active, markQueued: queued)");
+    expect(action).toContain(
+      "content.body = config.labels.withEstimateNote(config.labels.confirmBody, for: window)",
+    );
+
+    const android = "modules/munib-focus-lock/android/src/main/java/expo/modules/munibfocuslock/";
+    const store = read(`${android}FocusLockStore.kt`);
+    expect(store).toContain("val estimated: Boolean = false");
+    expect(store).toContain('o.optBoolean("estimated", false)');
+    expect(read(`${android}MunibFocusLockModule.kt`)).toContain(
+      'estimated = w["estimated"] as? Boolean ?: false',
+    );
+    const service = read(`${android}FocusLockService.kt`);
+    expect(service).toContain(".setContentText(ongoingBody(labels))");
+    expect(service).toContain('labels?.optString("estimatedNote")');
+  });
 });

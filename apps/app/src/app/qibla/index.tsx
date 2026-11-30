@@ -31,6 +31,7 @@ import { Stagger } from "@/components/ui/stagger";
 import { BorderWidth, Breakpoints, Radius, Spacing, withAlpha } from "@/constants/theme";
 import { tvDp } from "@/constants/tv-density";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { attempt, attemptSync } from "@/lib/attempt";
 import { gradientBackground } from "@/lib/gradient";
 import { triggerHaptic } from "@/lib/haptics";
 import { localeToBcp47 } from "@/lib/locale-bcp47";
@@ -225,7 +226,8 @@ export default function QiblaScreen() {
       if (cancelled) return;
 
       if (permitted) {
-        try {
+        // `attempt()` instead of try/catch keeps this screen compilable by the React Compiler.
+        const watched = await attempt(async () => {
           headingSub = await Location.watchHeadingAsync((data) => {
             if (cancelled) return;
             const hasTrue = data.trueHeading != null && data.trueHeading >= 0;
@@ -241,12 +243,10 @@ export default function QiblaScreen() {
           if (cancelled) {
             headingSub.remove();
             headingSub = null;
-            return;
           }
-          return;
-        } catch {
-          // Fall through to magnetometer.
-        }
+        });
+        if (watched.ok) return;
+        // Failed: fall through to magnetometer.
       }
 
       await startMagnetometer();
@@ -254,12 +254,9 @@ export default function QiblaScreen() {
 
     return () => {
       cancelled = true;
-      try {
-        headingSub?.remove();
-      } catch {
-        // Subscription.remove is sync; native rejections are swallowed in the
-        // expo-location patch. Keep a local guard for unexpected sync throws.
-      }
+      // Subscription.remove is sync; native rejections are swallowed in the
+      // expo-location patch. Keep a local guard for unexpected sync throws.
+      attemptSync(() => headingSub?.remove());
       magSub?.remove();
     };
   }, [applyHeading]);

@@ -3,11 +3,9 @@ import * as Linking from "expo-linking";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
 
-import {
-  authAppleOauthSession,
-  type OAuthProvider,
-  WEB_COOKIE_SESSION_TOKEN,
-} from "@/api/endpoints";
+import { WEB_COOKIE_SESSION_TOKEN } from "@/api/auth-options";
+import { authAppleOauthSession, type OAuthProvider } from "@/api/endpoints";
+import { attempt } from "@/lib/attempt";
 import { isAppleAuthAvailable, signInWithAppleNative } from "@/lib/auth/appleAuth";
 import {
   getAppleOAuthReturnUrl,
@@ -41,6 +39,9 @@ import { useAuth } from "@/providers/auth-provider";
 
 /** Thrown when the user dismisses the provider sheet — callers should stay silent. */
 export const OAUTH_CANCELLED = "cancelled";
+
+/** Module-level loader: an `import()` inside the hook stops the React Compiler. */
+const loadEndpoints = () => import("@/api/endpoints");
 
 const APPLE_DISCOVERY_URL = "https://appleid.apple.com/.well-known/openid-configuration";
 
@@ -173,7 +174,7 @@ export function useSocialAuth() {
         await clearGoogleOAuthPendingSession();
         return "failed";
       }
-      try {
+      const outcome = await attempt(async (): Promise<"success" | "skipped"> => {
         const accessToken = await exchangeGoogleCodeAndClearPending(pending, parsed.code);
         if (!accessToken) return "skipped";
         await completeSocialSession("google", "accessToken", { accessToken });
@@ -184,16 +185,17 @@ export function useSocialAuth() {
           googlePendingRef.current = null;
         }
         return "success";
-      } catch (error) {
-        await clearGoogleOAuthPendingSession();
-        googlePkceVerifierRef.current = null;
-        const waiter = googlePendingRef.current;
-        if (waiter) {
-          waiter.reject(error instanceof Error ? error : new Error(String(error)));
-          googlePendingRef.current = null;
-        }
-        return "failed";
+      });
+      if (outcome.ok) return outcome.value;
+      const error = outcome.error;
+      await clearGoogleOAuthPendingSession();
+      googlePkceVerifierRef.current = null;
+      const waiter = googlePendingRef.current;
+      if (waiter) {
+        waiter.reject(error instanceof Error ? error : new Error(String(error)));
+        googlePendingRef.current = null;
       }
+      return "failed";
     },
     [completeSocialSession],
   );
@@ -211,7 +213,7 @@ export function useSocialAuth() {
         await clearAppleOAuthPendingSession();
         return "failed";
       }
-      try {
+      const outcome = await attempt(async (): Promise<"success" | "skipped"> => {
         const exchanged = await getOrCreateAppleOAuthExchange(parsed.code, async () => {
           await completeSocialSession("apple", "appleOauth", {
             code: parsed.code,
@@ -228,16 +230,16 @@ export function useSocialAuth() {
           applePendingRef.current = null;
         }
         return "success";
-      } catch {
-        await clearAppleOAuthPendingSession();
-        applePkceVerifierRef.current = null;
-        const waiter = applePendingRef.current;
-        if (waiter) {
-          waiter.reject(new Error("Apple sign-in failed."));
-          applePendingRef.current = null;
-        }
-        return "failed";
+      });
+      if (outcome.ok) return outcome.value;
+      await clearAppleOAuthPendingSession();
+      applePkceVerifierRef.current = null;
+      const waiter = applePendingRef.current;
+      if (waiter) {
+        waiter.reject(new Error("Apple sign-in failed."));
+        applePendingRef.current = null;
       }
+      return "failed";
     },
     [completeSocialSession],
   );
@@ -261,15 +263,12 @@ export function useSocialAuth() {
     if (params.get("apple_oauth") !== "success") return;
     window.history.replaceState(null, "", `${window.location.pathname}${window.location.hash}`);
     let cancelled = false;
-    (async () => {
-      try {
-        const { refreshSession } = await import("@/api/endpoints");
-        const dto = await refreshSession(WEB_COOKIE_SESSION_TOKEN);
-        if (!cancelled) await applySessionDto(dto);
-      } catch {
-        // leave signed out; user can retry
-      }
-    })();
+    // A failure leaves the user signed out; they can retry.
+    void attempt(async () => {
+      const { refreshSession } = await loadEndpoints();
+      const dto = await refreshSession(WEB_COOKIE_SESSION_TOKEN);
+      if (!cancelled) await applySessionDto(dto);
+    });
     return () => {
       cancelled = true;
     };
@@ -299,7 +298,7 @@ export function useSocialAuth() {
       }
 
       void (async () => {
-        try {
+        const outcome = await attempt(async () => {
           if (Platform.OS === "web") {
             await clearGoogleOAuthPendingSession();
             await completeSocialSession("google", "googleOauth", {
@@ -325,13 +324,14 @@ export function useSocialAuth() {
             waiter.resolve();
             googlePendingRef.current = null;
           }
-        } catch (error) {
-          googlePkceVerifierRef.current = null;
-          await clearGoogleOAuthPendingSession();
-          if (waiter) {
-            waiter.reject(error instanceof Error ? error : new Error(String(error)));
-            googlePendingRef.current = null;
-          }
+        });
+        if (outcome.ok) return;
+        const error = outcome.error;
+        googlePkceVerifierRef.current = null;
+        await clearGoogleOAuthPendingSession();
+        if (waiter) {
+          waiter.reject(error instanceof Error ? error : new Error(String(error)));
+          googlePendingRef.current = null;
         }
       })();
       return;
@@ -378,7 +378,7 @@ export function useSocialAuth() {
       }
 
       void (async () => {
-        try {
+        const outcome = await attempt(async () => {
           const exchanged = await getOrCreateAppleOAuthExchange(code, async () => {
             await completeSocialSession("apple", "appleOauth", {
               code,
@@ -393,13 +393,14 @@ export function useSocialAuth() {
             waiter.resolve();
             applePendingRef.current = null;
           }
-        } catch (error) {
-          applePkceVerifierRef.current = null;
-          await clearAppleOAuthPendingSession();
-          if (waiter) {
-            waiter.reject(error instanceof Error ? error : new Error(String(error)));
-            applePendingRef.current = null;
-          }
+        });
+        if (outcome.ok) return;
+        const error = outcome.error;
+        applePkceVerifierRef.current = null;
+        await clearAppleOAuthPendingSession();
+        if (waiter) {
+          waiter.reject(error instanceof Error ? error : new Error(String(error)));
+          applePendingRef.current = null;
         }
       })();
       return;
@@ -458,7 +459,7 @@ export function useSocialAuth() {
       }
 
       if (Platform.OS === "ios" && appleNativeAvailable) {
-        try {
+        const native = await attempt(async () => {
           const credential = await signInWithAppleNative();
           const identityToken = credential.identityToken?.trim();
           if (!identityToken) {
@@ -469,11 +470,10 @@ export function useSocialAuth() {
             displayName: appleDisplayName(credential.fullName),
             ...(credential.nonce ? { nonce: credential.nonce } : {}),
           });
-          return;
-        } catch (error) {
-          if (isNativeAppleCancel(error)) throw new Error(OAUTH_CANCELLED);
-          throw error;
-        }
+        });
+        if (native.ok) return;
+        if (isNativeAppleCancel(native.error)) throw new Error(OAUTH_CANCELLED);
+        throw native.error;
       }
 
       if (!appleServicesId || !appleRequest) {
@@ -572,7 +572,7 @@ export function useSocialAuth() {
   const signIn = useCallback(
     async (provider: OAuthProvider, options?: { returnTo?: string }) => {
       setBusy(provider);
-      try {
+      const result = await attempt(async () => {
         switch (provider) {
           case "google":
             await signInGoogle(options?.returnTo);
@@ -586,9 +586,9 @@ export function useSocialAuth() {
           default:
             throw new Error(`${provider} sign-in is not available yet.`);
         }
-      } finally {
-        setBusy(null);
-      }
+      });
+      setBusy(null);
+      if (!result.ok) throw result.error;
     },
     [signInApple, signInFacebook, signInGoogle],
   );

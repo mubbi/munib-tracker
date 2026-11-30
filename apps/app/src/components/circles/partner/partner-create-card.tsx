@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Spacing } from "@/constants/theme";
+import { attempt } from "@/lib/attempt";
 import { type CircleDetail, type CreateCircleInput, createCircle } from "@/lib/circles/api";
 import { useCircleMutation } from "@/lib/circles/hooks";
 import { useToast } from "@/providers/toast-provider";
@@ -22,16 +23,15 @@ export function PartnerCreateCard({ onCreated }: { onCreated: (circle: CircleDet
   const create = useCircleMutation((token, input: CreateCircleInput) => createCircle(token, input));
 
   const submit = async () => {
-    try {
+    const result = await attempt(async () => {
       const circle = await create.mutateAsync({
         type: "partner",
         name: name.trim() || t("partnerCircle.create.defaultName"),
         ...(displayName.trim() ? { displayName: displayName.trim() } : {}),
       });
       onCreated(circle);
-    } catch {
-      toast.error(t("partnerCircle.create.error"));
-    }
+    });
+    if (!result.ok) toast.error(t("partnerCircle.create.error"));
   };
 
   return (

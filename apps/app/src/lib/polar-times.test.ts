@@ -201,6 +201,102 @@ describe("detection", () => {
       affectedDaysAhead: false,
     });
   });
+
+  it("an unknown method key falls back to the default method's twilight angles", () => {
+    const unknown = classifyPolarDay(LONDON, day(2026, 6, 21), "NoSuchMethod" as never);
+    expect(unknown).toEqual(classifyPolarDay(LONDON, day(2026, 6, 21), "MuslimWorldLeague"));
+    expect(unknown.twilightAbsent).toEqual({ fajr: true, isha: true });
+  });
+
+  it("the eve of the midnight sun under a method that still gives every time: no true night", () => {
+    // McMurdo, 22 October: the sun sets, but tomorrow it never rises again, so
+    // there is no night to hold a twilight sign. The Moonsighting Committee's
+    // seasonal Fajr / Isha keep the day complete (south of -55° `adhan` does not
+    // switch them to a share of the night), so nothing is missing or estimated —
+    // but the day is not a normal one.
+    const polar = classifyPolarDay(MCMURDO, day(2026, 10, 22), "MoonsightingCommittee");
+    expect(polar.missing).toEqual([]);
+    expect(polar.kind).toBe("noTrueNight");
+    expect(polar.twilightAbsent).toEqual({ fajr: true, isha: true });
+    expect(classifyPolarDay(MCMURDO, day(2026, 10, 23), "MoonsightingCommittee").kind).toBe(
+      "midnightSun",
+    );
+  });
+
+  describe.each([
+    // Spring into the midnight sun, in each hemisphere.
+    ["McMurdo, 1 September – 31 October", MCMURDO, day(2026, 9, 1), 61],
+    ["Tromsø, 1 April – 25 May", TROMSO_COORDS, day(2026, 4, 1), 55],
+  ] as const)(
+    "%s: the kind does not hang on the method's own adjustments",
+    (_name, at, from, days) => {
+      const kinds = (method: "MoonsightingCommittee" | "Karachi" | "MuslimWorldLeague") =>
+        Array.from({ length: days }, (_, offset) => {
+          const date = new Date(from);
+          date.setDate(date.getDate() + offset);
+          return { date, polar: classifyPolarDay(at, date, method) };
+        });
+
+      it("Moonsighting Committee and Karachi (the same 18° / 18° twilight) agree day by day", () => {
+        const moonsighting = kinds("MoonsightingCommittee");
+        const karachi = kinds("Karachi");
+        for (const [index, { date, polar }] of moonsighting.entries()) {
+          const other = karachi[index]?.polar.kind;
+          // The one allowed difference: a day the Moonsighting method still fills
+          // in completely is "no true night" where Karachi has a time missing.
+          const expected =
+            other === "midnightSun" && polar.missing.length === 0 ? "noTrueNight" : other;
+          expect({ date: date.toDateString(), kind: polar.kind }).toEqual({
+            date: date.toDateString(),
+            kind: expected,
+          });
+        }
+      });
+
+      it.each(["MoonsightingCommittee", "Karachi", "MuslimWorldLeague"] as const)(
+        "%s: normal → no true night → midnight sun, never back to normal",
+        (method) => {
+          const order = { normal: 0, noTrueNight: 1, midnightSun: 2, polarNight: 3 } as const;
+          const sequence = kinds(method).map(({ polar }) => polar.kind);
+          expect(sequence).not.toContain("polarNight");
+          expect(sequence[0]).not.toBe("midnightSun");
+          expect(sequence[sequence.length - 1]).toBe("midnightSun");
+          for (const [index, kind] of sequence.entries()) {
+            const previous = sequence[index - 1];
+            if (previous !== undefined) expect(order[kind]).toBeGreaterThanOrEqual(order[previous]);
+          }
+        },
+      );
+
+      it("the displayed times stay the selected method's own on every day that is not estimated", () => {
+        for (const { date, polar } of kinds("MoonsightingCommittee")) {
+          if (polar.kind === "midnightSun") continue;
+          const coordinates = new Coordinates(at.latitude, at.longitude);
+          const params = CalculationMethod.MoonsightingCommittee();
+          params.highLatitudeRule = HighLatitudeRule.recommended(coordinates);
+          const direct = new PrayerTimes(coordinates, date, params);
+          const shown = computePrayerTimes(at, date, "MoonsightingCommittee", undefined, {
+            polarMethod: "latitude45",
+          });
+          expect(instants(shown)).toEqual(instants(direct));
+          expect(hasEstimatedTimes(shown)).toBe(false);
+        }
+      });
+    },
+  );
+
+  it("remembers an outlook per place and day, and starts over once the memory is full", () => {
+    const first = polarOutlook(MAKKAH, day(2026, 1, 10));
+    expect(polarOutlook(MAKKAH, day(2026, 1, 10))).toBe(first);
+
+    // More distinct places than the memory holds.
+    for (let step = 1; step <= 40; step += 1) {
+      polarOutlook({ ...MAKKAH, longitude: MAKKAH.longitude + step / 100 }, day(2026, 1, 10));
+    }
+    const again = polarOutlook(MAKKAH, day(2026, 1, 10));
+    expect(again).not.toBe(first);
+    expect(again).toEqual(first);
+  });
 });
 
 describe("no true night is already covered by the high-latitude rule", () => {

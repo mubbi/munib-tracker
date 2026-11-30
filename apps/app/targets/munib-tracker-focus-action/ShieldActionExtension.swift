@@ -49,7 +49,9 @@ class ShieldActionExtension: ShieldActionDelegate {
       // `/mark-current` confirm screen behind the PIN; nothing is marked here.
       let queued = !ExternalCommandQueue.isAppLockEnabled()
       if queued { enqueueMark() }
-      if plan.config.confirmNotification { postConfirm(plan.config, markQueued: queued) }
+      if plan.config.confirmNotification {
+        postConfirm(plan.config, window: active, markQueued: queued)
+      }
       if plan.config.unlockMode == "gentle", let window = active {
         unlock(window.id)
         done(.defer)
@@ -86,10 +88,12 @@ class ShieldActionExtension: ShieldActionDelegate {
 
   /// Generic, lock-screen-safe text (no app names, no state). Tapping it opens the
   /// app: the tracker when the mark is already queued, else the confirm screen.
-  private func postConfirm(_ config: FocusLockConfig, markQueued: Bool) {
+  /// UNTESTED ON DEVICE: a window on an estimated adhan time (polar regions)
+  /// appends "Based on an estimated Salah time." to the body.
+  private func postConfirm(_ config: FocusLockConfig, window: FocusLockWindow?, markQueued: Bool) {
     let content = UNMutableNotificationContent()
     content.title = config.labels.confirmTitle
-    content.body = config.labels.confirmBody
+    content.body = config.labels.withEstimateNote(config.labels.confirmBody, for: window)
     content.sound = .default
     // expo-notifications reads `data` from userInfo["body"]; the provider routes `data.route`.
     let route: String = markQueued ? "/tracker" : "/mark-current"

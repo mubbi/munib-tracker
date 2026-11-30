@@ -436,3 +436,46 @@ describe("handleExternalCommand", () => {
     });
   });
 });
+
+describe("handleExternalCommand edges", () => {
+  it("never blocks a named mark on a polar day whose times don't all occur", async () => {
+    const tracker = setup();
+    mockComputeTimes.mockReturnValue({ ...TIMES, isha: new Date(Number.NaN) });
+    // 12:00 is before this day's Asr Adhan, but the day's times are unusable.
+    expect(await run(markPrayer({ prayerId: "asr" }), local(12))).toMatchObject({
+      ok: true,
+      prayerId: "asr",
+      date: TODAY,
+    });
+    expect(tracker.setPrayerStatusOnDate).toHaveBeenCalledWith(TODAY, "asr", "completed");
+  });
+
+  it("judges a command without options at the current time", async () => {
+    jest.useFakeTimers({
+      now: AFTERNOON,
+      doNotFake: [
+        "hrtime",
+        "nextTick",
+        "performance",
+        "queueMicrotask",
+        "requestAnimationFrame",
+        "cancelAnimationFrame",
+        "requestIdleCallback",
+        "cancelIdleCallback",
+        "setImmediate",
+        "clearImmediate",
+        "setInterval",
+        "clearInterval",
+        "setTimeout",
+        "clearTimeout",
+      ],
+    });
+    try {
+      const tracker = setup();
+      expect(await handleExternalCommand(markPrayer())).toMatchObject({ ok: true, date: TODAY });
+      expect(tracker.setPrayerStatusOnDate).toHaveBeenCalledWith(TODAY, "asr", "completed");
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});

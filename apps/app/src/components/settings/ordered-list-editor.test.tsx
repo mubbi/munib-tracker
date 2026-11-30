@@ -10,7 +10,7 @@ import { flattenStyle } from "@/test-support/style";
 
 import { mergeVisibleOrder, moveItem, OrderedListEditor, toggleItem } from "./ordered-list-editor";
 
-/** True → `useToast` throws as it does without a mounted `ToastProvider`. */
+/** True → no mounted `ToastProvider` (`useToast` throws, `useOptionalToast` is null). */
 let mockNoToast = false;
 jest.mock("@/providers/toast-provider", () => {
   const { toastProviderMock } = require("@/test-support/mocks/toast-provider");
@@ -19,6 +19,10 @@ jest.mock("@/providers/toast-provider", () => {
     useToast: () => {
       if (mockNoToast) throw new Error("useToast must be used within ToastProvider");
       return toastProviderMock.useToast();
+    },
+    useOptionalToast: () => {
+      const toast = toastProviderMock.useOptionalToast();
+      return mockNoToast ? null : toast;
     },
   };
 });

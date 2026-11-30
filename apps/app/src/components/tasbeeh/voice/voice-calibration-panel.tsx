@@ -24,6 +24,9 @@ import {
 /** Give up after this long without five repetitions. */
 const CALIBRATION_TIMEOUT_MS = 30_000;
 
+/** Module-level loader: an `import()` inside the component stops the React Compiler. */
+const loadVoicePipeline = () => import("@/lib/tasbeeh-voice/pipeline");
+
 type Phase = "idle" | "listening" | "saved" | "failed";
 
 /**
@@ -71,7 +74,7 @@ export function VoiceCalibrationPanel({
     setHeard(0);
     setPhase("listening");
     try {
-      const { startVoicePipeline } = await import("@/lib/tasbeeh-voice/pipeline");
+      const { startVoicePipeline } = await loadVoicePipeline();
       const started = await startVoicePipeline({
         capture,
         mode: "spotter",

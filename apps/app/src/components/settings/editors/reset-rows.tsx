@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { usePinLock } from "@/features/pin-lock";
+import { attempt } from "@/lib/attempt";
 import { getPlatformCtx } from "@/lib/settings/platform";
 import { isSettingAvailable, SETTINGS_REGISTRY } from "@/lib/settings/registry";
 import { changedSettings, resetAllSettings } from "@/lib/settings/reset";
@@ -80,20 +81,21 @@ export function ResetAppDataRow() {
   const [errorKey, setErrorKey] = useState<string>("settings.resetAppData.failedDevice");
 
   const run = async () => {
-    try {
+    const result = await attempt(async () => {
       if (isAuthenticated && (await resetAppData()) === "error") {
         throw new CloudResetError();
       }
       await wipeLocalDeviceData();
       await factoryResetPinLock();
       await clearAll();
-    } catch (error) {
+    });
+    if (!result.ok) {
       setErrorKey(
-        error instanceof CloudResetError
+        result.error instanceof CloudResetError
           ? "profile.resetDataFailed"
           : "settings.resetAppData.failedDevice",
       );
-      throw error;
+      throw result.error;
     }
     router.replace("/");
     toast.success(t("profile.resetDataSuccess"));

@@ -1,5 +1,12 @@
 import { usePathname, useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { AppState, BackHandler, Platform } from "react-native";
 
 import {
@@ -45,7 +52,10 @@ export function TvRemoteBridge() {
   const audio = useAudioPlayerContext();
   const audioRef = useRef(audio);
   const backLockUntilRef = useRef(0);
-  audioRef.current = audio;
+  // Read by the key / app-state handlers; synced after commit.
+  useLayoutEffect(() => {
+    audioRef.current = audio;
+  });
 
   const atSystemRoot = useSyncExternalStore(
     subscribeTvRailExpanded,

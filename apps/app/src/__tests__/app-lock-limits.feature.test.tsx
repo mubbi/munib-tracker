@@ -24,6 +24,11 @@ jest.mock("@/lib/notifications/platform", () => ({
   isExpoGo: () => false,
 }));
 jest.mock("@/components/ui/sheet", () => require("@/test-support/mocks/sheet").sheetMock);
+// The web keypad listens on window (absent in Jest); keyboard entry has its own suite.
+jest.mock(
+  "@/hooks/use-web-key-handler",
+  () => require("@/test-support/mocks/web-key-handler").webKeyHandlerMock,
+);
 
 const mockToast = { success: jest.fn(), error: jest.fn(), info: jest.fn() };
 jest.mock("@/providers/toast-provider", () => ({
@@ -46,6 +51,8 @@ const mockPinLock = {
   biometricUnlockEnabled: false,
   setBiometricUnlockEnabled: jest.fn(),
   biometricUnlockLabelKey: "pinLock.unlockWithBiometrics",
+  isSupported: true,
+  webSessionOnly: false,
 };
 jest.mock("@/features/pin-lock/providers/pin-lock-provider", () => ({
   ...jest.requireActual("@/features/pin-lock/providers/pin-lock-provider"),
@@ -92,7 +99,57 @@ describe("What App Lock changes", () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     appLockOn(false);
+    mockPinLock.isSupported = true;
+    mockPinLock.webSessionOnly = false;
     await AsyncStorage.clear();
+  });
+
+  describe("on web", () => {
+    const WEB_ONLY = [
+      "Munib Tracker asks for your PIN each time you open it, and when you come back to its tab after the lock time you choose.",
+      "While its tab is in the background, the app's content is hidden.",
+      "The PIN works only in this browser on this device.",
+      "In a browser, App lock keeps other people who use this computer out. It can't protect against harmful browser extensions or other software on the computer.",
+    ];
+
+    it("offers App Lock and explains what it does in a browser", async () => {
+      onPlatform({ OS: "web" });
+      await openScreen();
+
+      await fireEvent.press(screen.getByRole("button", { name: "Enable app lock" }));
+
+      for (const line of WEB_ONLY) expect(screen.getByText(line)).toBeTruthy();
+      for (const line of [...IOS_ONLY, ...ANDROID_ONLY, ...SHARED]) {
+        expect(screen.queryByText(line)).toBeNull();
+      }
+      await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+      expect(screen.getByText("Choose a 6-digit PIN to lock the app")).toBeTruthy();
+    });
+
+    it("explains a private window instead of offering a PIN it couldn't check later", async () => {
+      onPlatform({ OS: "web" });
+      mockPinLock.isSupported = false;
+      mockPinLock.webSessionOnly = true;
+      await openScreen();
+
+      expect(screen.getByText("Not available in a private window")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Enable app lock" })).toBeNull();
+    });
+
+    it("isn't offered in a browser without WebCrypto", async () => {
+      onPlatform({ OS: "web" });
+      mockPinLock.isSupported = false;
+      await openScreen();
+      expect(screen.queryByRole("button", { name: "Enable app lock" })).toBeNull();
+    });
+  });
+
+  it("stays unavailable on TV", async () => {
+    onPlatform({ OS: "android", isTV: true });
+    mockPinLock.isSupported = false;
+    await openScreen();
+    expect(screen.queryByRole("button", { name: "Enable app lock" })).toBeNull();
+    expect(screen.queryByText(TITLE)).toBeNull();
   });
 
   describe("when turning App Lock on", () => {

@@ -1,7 +1,7 @@
 import type { Action } from "expo-quick-actions";
 import * as QuickActions from "expo-quick-actions";
 import { type Href, useRouter } from "expo-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 
@@ -46,7 +46,9 @@ export function useAppQuickActions(enabled = true): void {
   const { t } = useTranslation();
   const router = useRouter();
   const routerRef = useRef(router);
-  routerRef.current = router;
+  useLayoutEffect(() => {
+    routerRef.current = router;
+  });
 
   useEffect(() => {
     if (!enabled || Platform.OS === "web") return;

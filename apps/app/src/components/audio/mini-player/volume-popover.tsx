@@ -13,6 +13,7 @@ import { GlassSurface, hasLiquidGlass } from "@/components/ui/glass-surface";
 import { IconButton } from "@/components/ui/icon-button";
 import { Sheet } from "@/components/ui/sheet";
 import { BorderWidth, Radius, Shadows, Spacing, withAlpha, ZIndex } from "@/constants/theme";
+import { useStableEvent } from "@/hooks/use-stable-event";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { triggerHaptic } from "@/lib/haptics";
 import { ltrControlViewProps } from "@/lib/rtl";
@@ -44,17 +45,19 @@ function VerticalVolumeBar({
   const trackRef = useRef<ViewInstance>(null);
   const trackWindowRef = useRef({ y: 0, height: VERTICAL_VOLUME_HEIGHT });
 
-  const measureTrack = useCallback(() => {
+  // Stable events (not plain callbacks) so the PanResponder below can be built
+  // during render without the compiler treating its ref reads as render reads.
+  const measureTrack = useStableEvent(() => {
     trackRef.current?.measureInWindow((_x, y, _w, h) => {
       if (h > 0) trackWindowRef.current = { y, height: h };
     });
-  }, []);
+  });
 
-  const ratioFromPageY = useCallback((pageY: number) => {
+  const ratioFromPageY = useStableEvent((pageY: number) => {
     const { y, height } = trackWindowRef.current;
     const h = height || VERTICAL_VOLUME_HEIGHT;
     return Math.max(0, Math.min(1, 1 - (pageY - y) / h));
-  }, []);
+  });
 
   const responder = useMemo(() => {
     return PanResponder.create({

@@ -3,6 +3,7 @@ import type { FocusLockPrayer, ObligatoryPrayer } from "@munib-tracker/shared/ty
 import { getLocalDateString } from "@munib-tracker/shared/utils";
 
 import { computeLocationPrayerTimes, type StoredLocation } from "@/lib/location";
+import { estimatedSlotsOf } from "@/lib/prayer-times";
 import { parseHhMm, wallClockInTimeZoneToDate } from "@/lib/time";
 import { prayerDayAnchor, shiftPrayerDay } from "@/lib/timezone-anchor";
 
@@ -61,6 +62,12 @@ export function buildFocusDays(
       maghrib: times.maghrib,
       isha: times.isha,
     };
+    // Polar regions: which adhan instants are estimates (the window then says so).
+    const estimatedSlots = estimatedSlotsOf(times);
+    const estimated: Partial<Record<ObligatoryPrayer, boolean>> = {};
+    for (const prayer of OBLIGATORY_PRAYERS) {
+      if (estimatedSlots.has(prayer)) estimated[prayer] = true;
+    }
     let iqamahTimes: Partial<Record<FocusLockPrayer, Date>> | undefined;
     if (iqamah) {
       iqamahTimes = {};
@@ -76,6 +83,7 @@ export function buildFocusDays(
       weekday: anchor.getDay(),
       adhan,
       sunrise: times.sunrise,
+      ...(estimatedSlots.size > 0 ? { estimated } : {}),
       ...(iqamahTimes ? { iqamah: iqamahTimes } : {}),
     });
   }

@@ -9,6 +9,11 @@
  * - `WebSocket` / `XMLHttpRequest` / `EventSource` constructors throw.
  * - Node's `net.Socket#connect` (under `http`, `https`, `tls`, `http2`, undici)
  *   throws for any non-loopback host — covers scripts and Node-only helpers.
+ * - `child_process` launches of network tools (`curl`, `wget`, `ssh`, `git
+ *   fetch`, `npm install`, `npx` …), also inside a shell command line; other
+ *   launches (`node script.mjs`) still run (`packages/vitest-config/src/process-egress.ts`).
+ * - `worker_threads.Worker` throws unless a test allows its script with
+ *   `allowTestWorkerScript()` — a worker is a fresh realm without this guard.
  *
  * Every blocked attempt is also recorded, and the `afterEach` installed by
  * `installNoNetworkGuard()` fails the test that made it — even when product code
@@ -19,7 +24,16 @@
  *
  * Escape hatch for opt-in, local-only evals: `TEST_ALLOW_NETWORK=1`.
  */
+import child_process from "node:child_process";
 import net from "node:net";
+import worker_threads from "node:worker_threads";
+
+// Single source for "is this launch network egress" — shared with the Vitest
+// guard (this app does not depend on the vitest-config workspace package).
+import {
+  networkCommandInScript,
+  networkCommandOfLaunch,
+} from "../../../../packages/vitest-config/src/process-egress";
 
 export class NetworkBlockedError extends Error {
   constructor(targets: string, attempted = false) {
@@ -125,14 +139,121 @@ function patchNodeSockets() {
   proto[GUARD] = true;
 }
 
+type Patchable = Record<string, unknown> & { [GUARD]?: boolean };
+
+/**
+ * The patched `child_process` / `worker_threads` functions are installed once
+ * per Jest worker, but each suite has its own copy of this module (and its own
+ * violation list). They report through the copy registered last, kept on the
+ * shared core module object.
+ */
+const CURRENT_BLOCK = Symbol.for("munib-tracker.no-network.current-block");
+type BlockHolder = { [CURRENT_BLOCK]?: (target: string) => Error };
+
+function reportBlocked(target: string): Error {
+  return ((child_process as unknown as BlockHolder)[CURRENT_BLOCK] ?? blockNetwork)(target);
+}
+
+function launchArgs(rest: readonly unknown[]): { args: string[]; shell: boolean } {
+  const args = Array.isArray(rest[0]) ? (rest[0] as unknown[]).map(String) : [];
+  const options = (Array.isArray(rest[0]) ? rest[1] : rest[0]) as { shell?: unknown } | undefined;
+  return { args, shell: !!(options && typeof options === "object" && options.shell) };
+}
+
+/** Refuses `child_process` launches of network tools (narrow: see process-egress.ts). */
+function patchChildProcess() {
+  const cp = child_process as unknown as Patchable;
+  if (cp[GUARD]) return;
+  const describe = (name: string, command: string, args: readonly string[]) =>
+    `child_process.${name} ${[command, ...args].join(" ").slice(0, 120)}`;
+  for (const name of ["spawn", "spawnSync", "execFile", "execFileSync"] as const) {
+    const real = cp[name] as (...a: unknown[]) => unknown;
+    cp[name] = function guardedLaunch(this: unknown, file: unknown, ...rest: unknown[]) {
+      const { args, shell } = launchArgs(rest);
+      if (networkCommandOfLaunch(String(file), args, shell)) {
+        throw reportBlocked(describe(name, String(file), args));
+      }
+      return real.call(this, file, ...rest);
+    };
+  }
+  for (const name of ["exec", "execSync"] as const) {
+    const real = cp[name] as (...a: unknown[]) => unknown;
+    cp[name] = function guardedExec(this: unknown, command: unknown, ...rest: unknown[]) {
+      if (networkCommandInScript(String(command))) {
+        throw reportBlocked(describe(name, String(command), []));
+      }
+      return real.call(this, command, ...rest);
+    };
+  }
+  cp[GUARD] = true;
+}
+
+/**
+ * On the `worker_threads` module object: Jest re-evaluates this file per suite,
+ * but the core module (and the patched constructor) is shared by the worker.
+ */
+const WORKER_ALLOWLIST = Symbol.for("munib-tracker.no-network.worker-allowlist");
+function sharedWorkerAllowlist(): Set<string | RegExp> {
+  const host = worker_threads as unknown as { [WORKER_ALLOWLIST]?: Set<string | RegExp> };
+  let allowlist = host[WORKER_ALLOWLIST];
+  if (!allowlist) {
+    allowlist = new Set();
+    host[WORKER_ALLOWLIST] = allowlist;
+  }
+  return allowlist;
+}
+const allowedWorkerScripts = sharedWorkerAllowlist();
+
+/**
+ * Lets a test start `worker_threads` workers whose script matches `pattern`
+ * (substring of the path / URL, or a RegExp). Workers run without this guard,
+ * so only allow scripts that never touch the network. Returns the undo.
+ */
+export function allowTestWorkerScript(pattern: string | RegExp): () => void {
+  allowedWorkerScripts.add(pattern);
+  return () => {
+    allowedWorkerScripts.delete(pattern);
+  };
+}
+
+function patchWorkerThreads() {
+  const wt = worker_threads as unknown as Patchable;
+  if (wt[GUARD]) return;
+  const RealWorker = worker_threads.Worker;
+  class GuardedWorker extends RealWorker {
+    constructor(script: string | URL, options?: worker_threads.WorkerOptions) {
+      const label = options?.eval ? "<eval>" : script instanceof URL ? script.href : String(script);
+      const allowed = [...allowedWorkerScripts].some((pattern) =>
+        typeof pattern === "string" ? label.includes(pattern) : pattern.test(label),
+      );
+      if (!allowed) {
+        throw reportBlocked(`worker_threads.Worker ${label} (allow it with allowTestWorkerScript)`);
+      }
+      super(script, options);
+    }
+  }
+  wt.Worker = GuardedWorker;
+  wt[GUARD] = true;
+}
+
 /**
  * Installs the guard for the current suite. Called once from `jest.setup.ts`;
  * tests never call it themselves.
  */
 export function installNoNetworkGuard(): void {
-  if (process.env.TEST_ALLOW_NETWORK === "1") return;
+  if (process.env.TEST_ALLOW_NETWORK === "1") {
+    // Same rule as the Vitest guard: the escape hatch never applies in CI.
+    const ci = process.env.CI?.trim().toLowerCase();
+    if (ci && ci !== "false" && ci !== "0") {
+      throw new Error("[no-network] TEST_ALLOW_NETWORK=1 is not allowed when CI is set.");
+    }
+    return;
+  }
 
   patchNodeSockets();
+  (child_process as unknown as BlockHolder)[CURRENT_BLOCK] = blockNetwork;
+  patchChildProcess();
+  patchWorkerThreads();
 
   const define = (name: string, value: unknown) =>
     Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });

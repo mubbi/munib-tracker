@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Spacing } from "@/constants/theme";
 import { useHijriAdjustment, useHijriRead } from "@/hooks/use-hijri-adjustment";
+import { attempt } from "@/lib/attempt";
 import { getHijriObserver } from "@/lib/hijri";
 import { hijriBasisFingerprint, hijriBasisMismatch } from "@/lib/hijri-adjustment";
 import {
@@ -33,11 +34,9 @@ export function HijriBasisMovedCard() {
   const place = adjustment?.basisPlace ?? t("hijriAdjust.previousPlace");
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
-    try {
-      await action();
-    } finally {
-      setBusy(false);
-    }
+    const result = await attempt(action);
+    setBusy(false);
+    if (!result.ok) throw result.error;
   };
 
   return (

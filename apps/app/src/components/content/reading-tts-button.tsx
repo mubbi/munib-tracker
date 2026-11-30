@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { TtsVoiceSheet } from "@/components/tts-voice-sheet";
 import { LabeledIconButton } from "@/components/ui/labeled-icon-button";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { attempt } from "@/lib/attempt";
 import { localeToBcp47 } from "@/lib/locale-bcp47";
 import { isTV } from "@/lib/platform/is-tv";
 import { captureAppException } from "@/lib/sentry";
@@ -72,19 +73,20 @@ export function ReadingTtsButton({
   const openVoiceSheet = () => {
     void (async () => {
       setOpeningSheet(true);
-      try {
-        const resolved = await resolveReadingTtsTarget({
+      const resolved = await attempt(() =>
+        resolveReadingTtsTarget({
           arabic,
           transliteration,
           translation,
           fallbackLang,
-        });
-        if (!resolved) return;
-        setTarget(resolved);
+        }),
+      );
+      if (resolved.ok && resolved.value) {
+        setTarget(resolved.value);
         setVoiceSheetOpen(true);
-      } finally {
-        setOpeningSheet(false);
       }
+      setOpeningSheet(false);
+      if (!resolved.ok) throw resolved.error;
     })();
   };
 

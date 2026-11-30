@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import Svg, { Circle, Defs, LinearGradient, Path, Polyline, Stop } from "react-native-svg";
@@ -41,7 +40,8 @@ export default function StarsFace({
 
   const width = size;
   const height = Math.round(size * (preview ? 1 : 0.62));
-  const stars = useMemo(() => constellation(round.size, rtl), [round.size, rtl]);
+  // Left to the compiler (a manual useMemo on `round.size` couldn't be preserved).
+  const stars = constellation(round.size, rtl);
   const points = (n: number) =>
     stars
       .slice(0, n)

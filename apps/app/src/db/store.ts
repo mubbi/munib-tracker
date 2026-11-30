@@ -4,6 +4,13 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { captureAppException } from "@/lib/sentry";
 import { noteSyncedStorageWrite } from "@/lib/sync/tracking-changes";
 
+import {
+  isDeviceSealedKey,
+  openStoredValue,
+  runSealedIo,
+  SEALED_VALUE_UNREADABLE,
+  sealForStorage,
+} from "./device-seal";
 import { isPromptSyncKey } from "./keys";
 
 /**
@@ -79,13 +86,23 @@ async function dropUnreadableKey(key: string): Promise<void> {
   }
 }
 
+/**
+ * Reads and parses `key`. A device-sealed key (`device-seal.ts`) comes back
+ * opened; one this device can't open reads as `fallback`.
+ */
 export async function readJSON<T>(key: string, fallback: T): Promise<T> {
+  if (isDeviceSealedKey(key)) return runSealedIo(key, () => readStoredJSON(key, fallback, true));
+  return readStoredJSON(key, fallback, false);
+}
+
+async function readStoredJSON<T>(key: string, fallback: T, sealed: boolean): Promise<T> {
   if (unreadableKeys.has(key)) return fallback;
+  let parsed: unknown;
   try {
     const raw = await AsyncStorage.getItem(key);
     if (raw == null) return fallback;
     try {
-      return JSON.parse(raw) as T;
+      parsed = JSON.parse(raw);
     } catch (error) {
       await quarantineCorrupt(key, raw, error);
       return fallback;
@@ -97,6 +114,18 @@ export async function readJSON<T>(key: string, fallback: T): Promise<T> {
     }
     return fallback;
   }
+  if (!sealed) return parsed as T;
+  const opened = await openStoredValue(key, parsed);
+  return opened === SEALED_VALUE_UNREADABLE ? fallback : (opened as T);
+}
+
+/**
+ * `setItem` of `value` as JSON. A device-sealed key is sealed first, queued per
+ * key so writes still land in call order.
+ */
+function storeJSON(key: string, value: unknown): Promise<void> {
+  if (!isDeviceSealedKey(key)) return AsyncStorage.setItem(key, JSON.stringify(value));
+  return runSealedIo(key, async () => AsyncStorage.setItem(key, await sealForStorage(key, value)));
 }
 
 /** Options of {@link writeJSON}. */
@@ -137,12 +166,12 @@ export function setWriteRebase(key: string, rebase: ((value: unknown) => unknown
 
 export async function writeJSON<T>(key: string, value: T, options?: WriteOptions): Promise<void> {
   if (options?.fromSync) {
-    await AsyncStorage.setItem(key, JSON.stringify(value));
+    await storeJSON(key, value);
     return;
   }
   localWrites.set(key, localWriteCount(key) + 1);
   const rebase = writeRebases.get(key);
-  await AsyncStorage.setItem(key, JSON.stringify(rebase ? rebase(value) : value));
+  await storeJSON(key, rebase ? rebase(value) : value);
   noteWrite(key);
 }
 
@@ -156,7 +185,7 @@ export async function writeJSONIfSafe<T>(key: string, value: T): Promise<boolean
   if (utf8ByteLength(raw) > MAX_SAFE_ASYNC_STORAGE_VALUE_BYTES) {
     return false;
   }
-  await AsyncStorage.setItem(key, raw);
+  await (isDeviceSealedKey(key) ? storeJSON(key, value) : AsyncStorage.setItem(key, raw));
   noteWrite(key);
   return true;
 }
@@ -170,7 +199,9 @@ export async function removeKey(key: string): Promise<void> {
   unreadableKeys.delete(key);
   localWrites.set(key, localWriteCount(key) + 1);
   writeRebases.delete(key);
-  await AsyncStorage.removeItem(key);
+  await (isDeviceSealedKey(key)
+    ? runSealedIo(key, () => AsyncStorage.removeItem(key))
+    : AsyncStorage.removeItem(key));
   noteWrite(key);
 }
 
@@ -226,7 +257,10 @@ export async function removeKeyTree(baseKey: string): Promise<void> {
     const keys = await listKeyTree(baseKey);
     if (keys.length === 0) return;
     for (const key of keys) unreadableKeys.delete(key);
-    await AsyncStorage.removeMany(keys);
+    // A sealed key's queued write must land before the remove, not after it.
+    await (isDeviceSealedKey(baseKey)
+      ? runSealedIo(baseKey, () => AsyncStorage.removeMany(keys))
+      : AsyncStorage.removeMany(keys));
   });
 }
 

@@ -1,7 +1,9 @@
 const {
   applyTvManifest,
   mergeConfigChanges,
+  TV_HOME_RECEIVER,
   TV_OPTIONAL_FEATURES,
+  tvHomePermissionName,
 } = require("./withTvAndroidManifest.cjs");
 
 function manifestWith({ configChanges, features = [] } = {}) {
@@ -62,5 +64,50 @@ describe("withTvAndroidManifest", () => {
       expect(matches).toHaveLength(1);
       expect(matches[0].$["android:required"]).toBe("false");
     }
+  });
+});
+
+describe("TvHomeReceiver permission (MOB-SEC-13)", () => {
+  const PKG = "app.munibtracker";
+  const PERMISSION = tvHomePermissionName(PKG);
+
+  it("defines and holds a signature permission and requires it on the receiver", () => {
+    const once = applyTvManifest(manifestWith(), PKG);
+    const twice = applyTvManifest(JSON.parse(JSON.stringify(once)), PKG);
+    const root = twice.manifest;
+    expect(PERMISSION).toBe("app.munibtracker.permission.TV_HOME_BROADCAST");
+    expect(root.permission).toEqual([
+      { $: { "android:name": PERMISSION, "android:protectionLevel": "signature" } },
+    ]);
+    expect(root["uses-permission"].filter((p) => p.$["android:name"] === PERMISSION)).toHaveLength(
+      1,
+    );
+    const receivers = root.application[0].receiver.filter(
+      (r) => r.$["android:name"] === TV_HOME_RECEIVER,
+    );
+    expect(receivers).toHaveLength(1);
+    expect(receivers[0].$).toMatchObject({
+      "android:permission": PERMISSION,
+      "android:exported": "true",
+      "tools:node": "merge",
+    });
+    expect(root.$["xmlns:tools"]).toBe("http://schemas.android.com/tools");
+  });
+
+  it("does nothing without a package name", () => {
+    const result = applyTvManifest(manifestWith());
+    expect(result.manifest.permission).toBeUndefined();
+    expect(result.manifest.application[0].receiver).toBeUndefined();
+  });
+
+  it("the module's library manifest still declares the receiver it overrides", () => {
+    const xml = require("node:fs").readFileSync(
+      require("node:path").join(
+        __dirname,
+        "../modules/munib-tv-home/android/src/main/AndroidManifest.xml",
+      ),
+      "utf8",
+    );
+    expect(xml).toContain(`android:name="${TV_HOME_RECEIVER}"`);
   });
 });

@@ -12,6 +12,7 @@ import { Spacing } from "@/constants/theme";
 import { PrayerRepository } from "@/db";
 import { useContentRead } from "@/hooks/use-content-read";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { attempt } from "@/lib/attempt";
 import {
   handledRozaOfferCount,
   isNoFastExcuse,
@@ -180,7 +181,7 @@ export function RamadanMakeUpOffer({
 
   const answer = async (add: boolean) => {
     setBusy(true);
-    try {
+    const result = await attempt(async () => {
       if (add) {
         // An add linked to the days themselves (the latest `pending` of them),
         // not a set of the total: another device answering the same offer adds
@@ -189,9 +190,9 @@ export function RamadanMakeUpOffer({
       }
       await toursStore.getState().markSeen(rozaOfferSeenId(hijriYear, total));
       if (add) setJustAdded(true);
-    } finally {
-      setBusy(false);
-    }
+    });
+    setBusy(false);
+    if (!result.ok) throw result.error;
   };
 
   // Fidyah never covers hayd / nifas days, which are always made up by fasting.

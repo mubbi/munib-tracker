@@ -2310,7 +2310,9 @@
       "needCurrentAge": "O'tkazib yuborilgan namozni baholash uchun joriy yoshingizni kiriting.",
       "pubertyAfterAge": "Balog'at yoshi joriy yoshingizdan keyin bo'lishi mumkin emas.",
       "yearsPrayedExceed": "Namoz yillari ({{entered}}) balog'atdan keyingi yillardan ({{obligatedYears}}) oshmasligi kerak.",
-      "exemptExceedsYear": "Ozod kunlar ({{entered}}) tanlagan yil uzunligidan ({{maxDays}}) oshmasligi kerak."
+      "exemptExceedsYear": "Ozod kunlar ({{entered}}) tanlagan yil uzunligidan ({{maxDays}}) oshmasligi kerak.",
+      "invalidNumber": "To'g'ri son kiriting.",
+      "negativeNumber": "0 yoki undan ko'p kiriting."
     },
     "enterAgePromptTv": "Taxminni ko'rish uchun yuqorida hozirgi yoshingizni belgilang.",
     "confirmTotalsMsg": "Bu har bir farz namoz va vitr uchun qolgan qazo sonini yuqoridagi taxmin bilan almashtiradi. Qolgan qazongiz {{from}} dan {{to}} ga o'zgaradi. Ado etilgan sonlar saqlanadi.",
@@ -5740,7 +5742,8 @@
       "confirmHint": "{{salah}} ro'yxatingizda o'qilgan deb belgilanadi",
       "cancelHint": "Hech narsa belgilamasdan chiqadi",
       "checking": "Qaysi namoz vaqti ekanligi tekshirilmoqda…"
-    }
+    },
+    "siriLocked": "Ilova qulflangan. Namozingizni belgilash uchun ilovani oching."
   },
   "pinLock": {
     "title": "Ilova qulfi",
@@ -5814,7 +5817,24 @@
       "cancelHint": "Ilova qulfini yoqmasdan yopadi",
       "gotIt": "Tushunarli",
       "rowTitle": "Ilova qulfi nimani o'zgartiradi",
-      "rowSubtitle": "Vidjetlar, eslatmalar, soat va boshqalar"
+      "rowSubtitle": "Vidjetlar, eslatmalar, soat va boshqalar",
+      "webPinOnOpenOrReturn": "Munib Tracker har safar ochilganda va siz tanlagan qulf vaqtidan keyin uning yorlig'iga qaytganingizda PIN kodingizni so'raydi.",
+      "webHiddenWhenTabHidden": "Yorlig'i fonda bo'lganda ilova mazmuni yashiriladi.",
+      "webThisBrowserOnly": "PIN faqat shu qurilmadagi shu brauzerda ishlaydi.",
+      "webForgotPin": "PIN kodni unutsangiz, brauzerda bu sayt ma'lumotlarini tozalash ilova qulfini o'chiradi va Munib Tracker shu brauzerda saqlagan hamma narsani o'chirib yuboradi.",
+      "webBrowserLimits": "Brauzerda ilova qulfi bu kompyuterdan foydalanadigan boshqa odamlarni kiritmaydi. U zararli brauzer kengaytmalari yoki kompyuterdagi boshqa dasturlardan himoya qila olmaydi."
+    },
+    "webPrivateTitle": "Maxfiy oynada mavjud emas",
+    "webPrivateHint": "Bu maxfiy oyna yopilganda shifrlash kalitini unutadi, shuning uchun hozir qo'yilgan PIN keyin tekshirilmaydi. Ilova qulfidan foydalanish uchun Munib Tracker'ni oddiy oynada oching.",
+    "record": {
+      "title": "Ilova qulfi PIN kodingizni tekshira olmayapti",
+      "unreadable": "PIN kodingiz bu qurilmada endi o'qilmaydi. Davom etish uchun ilova qulfini qayta o'rnating.",
+      "unavailable": "PIN kodingizni hozir tekshirib bo'lmaydi. Birozdan keyin qayta urinib ko'ring.",
+      "retry": "Qayta urinish",
+      "reset": "Ilova qulfini qayta o'rnatish",
+      "resetHint": "Hech narsa bo'lishidan oldin qayta o'rnatish nimani o'chirishini ko'rsatadi",
+      "resetConfirm": "Qayta o'rnatish shu brauzerda saqlangan Munib Tracker ma'lumotlarini o'chiradi va ilova qulfini o'chiradi. Hisobga kirgan bo'lsangiz, hisob bilan sinxronlaganlaringiz sinxronlashda qaytadi.",
+      "resetConfirmCta": "O'chirish va qayta o'rnatish"
     }
   },
   "notifications": {
@@ -12355,6 +12375,7 @@
         "title": "Mahalliy masjidingizga ergashing",
         "body": "Agar siz yashaydigan joydagi masjid yoki ishonchli olim taqvim belgilagan bo'lsa, unga amal qiling. Bu qo'llanma dalillarni, qarashlarni va siz tanlagan usulni taqdim etadi; bu fatvo emas."
       }
-    }
+    },
+    "basedOnEstimate": "Taxminiy namoz vaqtiga asoslangan."
   }
 }

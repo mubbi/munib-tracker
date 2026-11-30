@@ -292,9 +292,11 @@ export default function LibraryScreen() {
   // TV lean-back scope (D-UX5): private records and, unless "Show finance
   // tools" is on, the finance tools are left out of the menu and its search.
   const showFinanceTools = useShowTvFinanceTools();
+  // `isTV()` (constant per app run) is read here rather than via `tv`: the
+  // compiler can't tell `tv` isn't mutated by the calls above, and would skip this screen.
   const menu = useMemo(
-    () => libraryMenuForDevice({ tv, showFinanceTools }),
-    [tv, showFinanceTools],
+    () => libraryMenuForDevice({ tv: isTV(), showFinanceTools }),
+    [showFinanceTools],
   );
 
   const searchableMenu = useMemo<LibrarySearchEntry[]>(

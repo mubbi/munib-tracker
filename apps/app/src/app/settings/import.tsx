@@ -22,6 +22,7 @@ import { TextField } from "@/components/ui/text-field";
 import { Fonts, Radius, Spacing } from "@/constants/theme";
 import { createId, PrayerRepository, QazaRepository } from "@/db";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { attempt } from "@/lib/attempt";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { routeMetadata } from "@/lib/seo/route-metadata";
@@ -92,7 +93,8 @@ export default function ImportScreen() {
   const onImport = async () => {
     if (!preview || preview.rows.length === 0) return;
     setImporting(true);
-    try {
+    // `attempt()` instead of try/catch/finally keeps this screen compilable by the React Compiler.
+    const result = await attempt(async () => {
       const nowIso = new Date().toISOString();
       for (const row of preview.rows) {
         await PrayerRepository.upsertLog({
@@ -113,11 +115,9 @@ export default function ImportScreen() {
       setText("");
       setPreview(null);
       goBackOrReplace(router, "/settings/data");
-    } catch {
-      toast.error(t("import.failed"));
-    } finally {
-      setImporting(false);
-    }
+    });
+    if (!result.ok) toast.error(t("import.failed"));
+    setImporting(false);
   };
 
   const shownErrors = preview?.errors.slice(0, MAX_ERRORS_SHOWN) ?? [];

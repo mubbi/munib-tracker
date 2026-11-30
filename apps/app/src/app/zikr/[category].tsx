@@ -2,7 +2,7 @@ import { ZIKR_CATEGORY_IDS } from "@munib-tracker/shared/constants";
 import type { AfterSalahPrayer, ZikrCategoryId, ZikrItem } from "@munib-tracker/shared/types";
 import { isAfterSalahPrayer, isZikrCategoryId } from "@munib-tracker/shared/validators";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type ListRenderItem, StyleSheet, View } from "react-native";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -156,9 +156,12 @@ export default function ZikrCategoryScreen() {
   );
   // TV: the first zikr row takes initial D-pad focus (not the search field).
   // Pinned once so chip/search changes never yank focus back into the list.
-  const tvFirstFocusId = useRef<string | null>(null);
-  if (tv && tvFirstFocusId.current == null && !searching && filtered[0]) {
-    tvFirstFocusId.current = filtered[0].id;
+  // State (pinned via React's previous-render pattern), not a ref written during
+  // render, which made the compiler skip this screen.
+  const [tvFirstFocusId, setTvFirstFocusId] = useState<string | null>(null);
+  const firstFilteredId = filtered[0]?.id;
+  if (tv && tvFirstFocusId == null && !searching && firstFilteredId) {
+    setTvFirstFocusId(firstFilteredId);
   }
 
   const scopeState = useMemo(
@@ -232,7 +235,7 @@ export default function ZikrCategoryScreen() {
           onInfo={onInfo}
           completed={completed}
           progressLabel={progressLabel}
-          preferredFocus={item.id === tvFirstFocusId.current}
+          preferredFocus={item.id === tvFirstFocusId}
           onPlay={zikrHasAudio(item) ? onPlay : undefined}
           playing={playingId === item.id}
         />
@@ -249,6 +252,7 @@ export default function ZikrCategoryScreen() {
       onToggleFavorite,
       onInfo,
       showPrayerFilter,
+      tvFirstFocusId,
       zikrCounts,
     ],
   );

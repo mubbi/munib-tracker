@@ -645,7 +645,7 @@ export function ZakatCalculator(props: ZakatCalculatorProps) {
                   accessibilityRole="button"
                   accessibilityLabel={t("zakat.market.useLiveA11y")}
                   style={[
-                    styles.useLiveBtn,
+                    styles.liveBtn,
                     isTV() && styles.chipTv,
                     { backgroundColor: tokens.accentSoft },
                   ]}
@@ -1149,7 +1149,8 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   marketSource: { lineHeight: 16 },
-  useLiveBtn: {
+  // Not `use…`: the React Compiler reads any `use*` name as a hook.
+  liveBtn: {
     alignSelf: "flex-start",
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.oneHalf,

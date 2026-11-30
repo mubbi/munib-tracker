@@ -66,10 +66,12 @@ export default function QuranPassageScreen() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<QuranPassageParams>();
   const parsed = parsePassageParams(params);
-  const surahNumber = parsed?.surah ?? 0;
-  const fromAyah = parsed?.from ?? 0;
-  const toAyah = parsed?.to ?? 0;
-  const surah = parsed ? getSurahByNumber(parsed.surah) : undefined;
+  // `Number()` lets the compiler see primitives (it can't type the parser's
+  // result), so the manual memos below keyed on them can be preserved.
+  const surahNumber = Number(parsed?.surah ?? 0);
+  const fromAyah = Number(parsed?.from ?? 0);
+  const toAyah = Number(parsed?.to ?? 0);
+  const surah = parsed ? getSurahByNumber(surahNumber) : undefined;
   const hasSurah = surah != null && parsed != null;
   const tv = isTV();
   const contentBottomInset = useContentBottomInset();
@@ -148,6 +150,7 @@ export default function QuranPassageScreen() {
     wordByWordByAyah,
   });
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: setters listed because the React Compiler infers them as deps here (stable — no runtime change)
   const openTafsirForAyah = useCallback(
     (ayahNumber: number) => {
       if (!activeTafsirId) {
@@ -156,7 +159,7 @@ export default function QuranPassageScreen() {
       }
       setTafsirAyah(ayahNumber);
     },
-    [activeTafsirId],
+    [activeTafsirId, setEditionSheet, setTafsirAyah],
   );
   const {
     handlers: ayahActionHandlers,
@@ -169,8 +172,13 @@ export default function QuranPassageScreen() {
     hifzMap,
     openTafsir: openTafsirForAyah,
   });
-  const closeAyahActions = useCallback(() => setTvActionIndex(null), []);
-  const openAyahActions = useCallback((index: number) => setTvActionIndex(index), []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: setter listed for the React Compiler (stable — no runtime change)
+  const closeAyahActions = useCallback(() => setTvActionIndex(null), [setTvActionIndex]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: setter listed for the React Compiler (stable — no runtime change)
+  const openAyahActions = useCallback(
+    (index: number) => setTvActionIndex(index),
+    [setTvActionIndex],
+  );
   const sheetActions = useAyahSheetActions({
     handlers: ayahActionHandlers,
     closeSheet: closeAyahActions,

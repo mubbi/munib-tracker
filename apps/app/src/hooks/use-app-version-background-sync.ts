@@ -3,7 +3,7 @@ import {
   type AppVersionMeta,
   fetchAppVersionMeta,
 } from "@munib-tracker/api-client";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { AppState, type AppStateStatus, Platform } from "react-native";
 import { useIsOnline } from "@/hooks/use-is-online";
 import { needsExplicitVersionPolling } from "@/lib/app/app-version-background-check";
@@ -28,7 +28,9 @@ export function useAppVersionBackgroundSync(
   });
 
   const onMetaRef = useRef(onMeta);
-  onMetaRef.current = onMeta;
+  useLayoutEffect(() => {
+    onMetaRef.current = onMeta;
+  });
   const inFlightRef = useRef(false);
   const lastRunAtRef = useRef(0);
 

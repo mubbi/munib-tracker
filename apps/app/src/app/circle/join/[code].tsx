@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
 import { Spacing } from "@/constants/theme";
+import { attempt } from "@/lib/attempt";
 import { circleErrorStatus, joinCircle } from "@/lib/circles/api";
 import { canUseCircleType, circleHomeHref } from "@/lib/circles/family";
 import { useCircleAuth, useCircleMutation, useInvitePreview } from "@/lib/circles/hooks";
@@ -78,17 +79,17 @@ export default function CircleJoinScreen() {
   const data = preview.data;
   const needsAccount = data ? !canUseCircleType(data.circleType, auth.isAccount) : false;
 
+  // `attempt()` instead of try/catch keeps this screen compilable by the React Compiler.
   const onJoin = async () => {
-    try {
+    const result = await attempt(async () => {
       const circle = await join.mutateAsync({
         code,
         displayName: displayName.trim() || undefined,
       });
       toast.success(t("circles.join.joined"));
       router.replace(circleHomeHref(circle) as Href);
-    } catch (error) {
-      toast.error(joinFailureMessage(t, error));
-    }
+    });
+    if (!result.ok) toast.error(joinFailureMessage(t, result.error));
   };
 
   return (

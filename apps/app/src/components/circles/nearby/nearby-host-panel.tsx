@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/pill";
 import { BorderWidth, Radius, Spacing } from "@/constants/theme";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { attempt } from "@/lib/attempt";
 import type { NearbyRequest } from "@/lib/circles/api";
 import { nearbyDecisionErrorKey, useNearbyHost } from "@/lib/nearby/use-nearby-host";
 import { formatDisplayTime } from "@/lib/time";
@@ -48,16 +49,14 @@ export function NearbyHostPanel({
 
   const decide = async (request: NearbyRequest, decision: "accept" | "decline") => {
     setDeciding(request.id);
-    try {
+    const result = await attempt(async () => {
       await host.decide(request.id, decision);
       if (decision === "accept") {
         toast.success(t(isChild ? "nearby.host.linkedToast" : "nearby.host.acceptedToast"));
       }
-    } catch (error) {
-      toast.error(t(nearbyDecisionErrorKey(error)));
-    } finally {
-      setDeciding(null);
-    }
+    });
+    if (!result.ok) toast.error(t(nearbyDecisionErrorKey(result.error)));
+    setDeciding(null);
   };
 
   if (state.kind === "rationale") {

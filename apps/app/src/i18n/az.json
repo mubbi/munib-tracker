@@ -2310,7 +2310,9 @@
       "needCurrentAge": "Buraxılmış namazları təxmin etmək üçün cari yaşınızı daxil edin.",
       "pubertyAfterAge": "Yetkinlik yaşı cari yaşınızdan sonra ola bilməz.",
       "yearsPrayedExceed": "Namaz illəri ({{entered}}) yetkinlikdən bəri olan illəri ({{obligatedYears}}) aşa bilməz.",
-      "exemptExceedsYear": "Azad günlər ({{entered}}) seçdiyiniz il uzunluğunu ({{maxDays}}) aşa bilməz."
+      "exemptExceedsYear": "Azad günlər ({{entered}}) seçdiyiniz il uzunluğunu ({{maxDays}}) aşa bilməz.",
+      "invalidNumber": "Düzgün rəqəm daxil edin.",
+      "negativeNumber": "0 və ya daha çox daxil edin."
     },
     "enterAgePromptTv": "Təxmini görmək üçün yuxarıda hazırkı yaşınızı təyin edin.",
     "confirmTotalsMsg": "Bu, hər fərz namaz və Vitr üçün qalan qəza sayını yuxarıdakı təxminlə əvəz edir. Qalan qəzanız {{from}} dəyərindən {{to}} dəyərinə dəyişir. Edilmiş say saxlanılır.",
@@ -5740,7 +5742,8 @@
       "confirmHint": "{{salah}} siyahınızda qılınmış kimi qeyd olunur",
       "cancelHint": "Heç nə qeyd etmədən çıxır",
       "checking": "Hansı namazın vaxtı olduğu yoxlanılır…"
-    }
+    },
+    "siriLocked": "Tətbiq kilidlidir. Namazınızı qeyd etmək üçün tətbiqi açın."
   },
   "pinLock": {
     "title": "Tətbiq kilidi",
@@ -5814,7 +5817,24 @@
       "cancelHint": "Tətbiq kilidini açmadan bağlayır",
       "gotIt": "Aydındır",
       "rowTitle": "Tətbiq kilidi nəyi dəyişir",
-      "rowSubtitle": "Vidcetlər, xatırlatmalar, saat və s."
+      "rowSubtitle": "Vidcetlər, xatırlatmalar, saat və s.",
+      "webPinOnOpenOrReturn": "Munib Tracker hər açılanda və seçdiyiniz kilid müddətindən sonra onun vərəqinə qayıdanda PIN-inizi soruşur.",
+      "webHiddenWhenTabHidden": "Vərəqi arxa planda olduqca tətbiqin məzmunu gizlədilir.",
+      "webThisBrowserOnly": "PIN yalnız bu cihazdakı bu brauzerdə işləyir.",
+      "webForgotPin": "PIN-i unutsanız, brauzerdə bu saytın məlumatlarını silmək Tətbiq kilidini söndürür və Munib Tracker-in bu brauzerdə saxladığı hər şeyi silir.",
+      "webBrowserLimits": "Brauzerdə Tətbiq kilidi bu kompüterdən istifadə edən digər insanları kənarda saxlayır. O, zərərli brauzer genişlənmələrindən və ya kompüterdəki digər proqramlardan qoruya bilmir."
+    },
+    "webPrivateTitle": "Məxfi pəncərədə mövcud deyil",
+    "webPrivateHint": "Bu məxfi pəncərə bağlananda şifrələmə açarını unudur, ona görə də indi qoyulan PIN sonra yoxlanıla bilməz. Tətbiq kilidi üçün Munib Tracker-i adi pəncərədə açın.",
+    "record": {
+      "title": "Tətbiq kilidi PIN-inizi yoxlaya bilmir",
+      "unreadable": "PIN-iniz bu cihazda artıq oxuna bilmir. Davam etmək üçün Tətbiq kilidini sıfırlayın.",
+      "unavailable": "PIN-iniz hazırda yoxlana bilmir. Bir az sonra yenidən cəhd edin.",
+      "retry": "Yenidən cəhd et",
+      "reset": "Tətbiq kilidini sıfırla",
+      "resetHint": "Heç nə baş verməzdən əvvəl sıfırlamanın nəyi siləcəyini göstərir",
+      "resetConfirm": "Sıfırlama Munib Tracker-in bu brauzerdə saxlanan məlumatlarını silir və Tətbiq kilidini söndürür. Daxil olmusunuzsa, hesabınızla sinxronlaşdırdıqlarınız sinxronlaşmada geri qayıdır.",
+      "resetConfirmCta": "Sil və sıfırla"
     }
   },
   "notifications": {
@@ -12355,6 +12375,7 @@
         "title": "Yerli məscidinizə əməl edin",
         "body": "Yaşadığınız yerdə məscid və ya etibarlı bir alim vaxt cədvəli müəyyən edibsə, ona əməl edin. Bu bələdçi dəlilləri, mövqeləri və seçdiyiniz üsulu təqdim edir; bu, fətva deyil."
       }
-    }
+    },
+    "basedOnEstimate": "Təxmini namaz vaxtına əsaslanır."
   }
 }

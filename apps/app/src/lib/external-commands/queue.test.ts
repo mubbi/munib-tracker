@@ -2,6 +2,7 @@ import {
   coalesceMarkCurrentCommands,
   drainCommandQueue,
   enqueueCommand,
+  MARK_CURRENT_COALESCE_WINDOW_MS,
   parseCommandQueue,
   serializeCommandQueue,
 } from "@/lib/external-commands/queue";
@@ -52,6 +53,55 @@ describe("coalesceMarkCurrentCommands", () => {
         source: "notification",
       },
     ]);
+  });
+
+  describe("with native enqueuedAt stamps", () => {
+    const T = Date.UTC(2026, 6, 20, 20, 55);
+    const at = (offsetMs: number, source: "widget" | "siri" = "widget"): ExternalCommand => ({
+      type: "mark-current-obligatory",
+      source,
+      enqueuedAt: T + offsetMs,
+    });
+
+    it("merges taps within 60 seconds (one tap delivered twice)", () => {
+      expect(coalesceMarkCurrentCommands([at(0), at(59_000, "siri"), at(60_000)])).toEqual([at(0)]);
+    });
+
+    it("keeps taps further apart: each is its own Salah", () => {
+      const later = at(MARK_CURRENT_COALESCE_WINDOW_MS + 1);
+      const nextMorning = at(9.5 * 60 * 60_000);
+      expect(coalesceMarkCurrentCommands([at(0), later, nextMorning])).toEqual([
+        at(0),
+        later,
+        nextMorning,
+      ]);
+    });
+
+    it("merges against any kept tap, in either order", () => {
+      expect(coalesceMarkCurrentCommands([at(120_000), at(0), at(30_000)])).toEqual([
+        at(120_000),
+        at(0),
+      ]);
+    });
+
+    it("merges as before when either side has no stamp (older native build)", () => {
+      const legacy: ExternalCommand = { type: "mark-current-obligatory", source: "deeplink" };
+      expect(coalesceMarkCurrentCommands([legacy, at(0)])).toEqual([legacy]);
+      expect(coalesceMarkCurrentCommands([at(0), legacy])).toEqual([at(0)]);
+      expect(
+        coalesceMarkCurrentCommands([{ ...legacy, enqueuedAt: Number.NaN }, at(5 * 60 * 60_000)]),
+      ).toHaveLength(1);
+    });
+
+    it("never merges named marks", () => {
+      const named: ExternalCommand = {
+        type: "mark-prayer",
+        prayerId: "isha",
+        date: "2026-07-20",
+        enqueuedAt: T,
+      };
+      expect(coalesceMarkCurrentCommands([named, named, at(0)])).toEqual([named, named, at(0)]);
+    });
   });
 
   it("leaves non-mark-current commands untouched", () => {

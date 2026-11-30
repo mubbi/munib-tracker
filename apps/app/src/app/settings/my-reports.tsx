@@ -14,6 +14,7 @@ import { SkeletonPlaceholder } from "@/components/ui/skeleton";
 import { Stagger } from "@/components/ui/stagger";
 import { Spacing } from "@/constants/theme";
 import { useFormatCalendarDate } from "@/hooks/use-calendar-format";
+import { attempt } from "@/lib/attempt";
 import { listContentReports } from "@/lib/content-report-api";
 import { isTV } from "@/lib/platform/is-tv";
 import { classifyRequestFailure, requestFailureMessage } from "@/lib/request-error";
@@ -44,20 +45,18 @@ export default function MyReportsScreen() {
   const [openReport, setOpenReport] = useState<ContentReportSummary | null>(null);
 
   const load = useCallback(async () => {
-    if (!session?.accessToken || isGuest) {
+    const accessToken = session?.accessToken;
+    if (!accessToken || isGuest) {
       setLoading(false);
       return;
     }
     setLoading(true);
     setError(null);
-    try {
-      const response = await listContentReports(session.accessToken);
-      setItems(response.items);
-    } catch (loadError) {
-      setError(loadError ?? new Error("listContentReports failed"));
-    } finally {
-      setLoading(false);
-    }
+    // `attempt()` instead of try/catch/finally keeps this screen compilable by the React Compiler.
+    const result = await attempt(() => listContentReports(accessToken));
+    if (result.ok) setItems(result.value.items);
+    else setError(result.error ?? new Error("listContentReports failed"));
+    setLoading(false);
   }, [session?.accessToken, isGuest]);
 
   useEffect(() => {

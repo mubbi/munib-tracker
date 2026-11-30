@@ -25,6 +25,7 @@ import { ThemedSwitch } from "@/components/ui/themed-switch";
 import { Radius, Spacing } from "@/constants/theme";
 import { useProgressiveList } from "@/hooks/use-progressive-list";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { attempt } from "@/lib/attempt";
 import { tTv } from "@/lib/i18n/t-tv";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
@@ -279,7 +280,8 @@ function ExportSheet({
   const run = async () => {
     if (busy) return;
     setBusy(true);
-    try {
+    // `attempt()` instead of try/catch/finally keeps this sheet compilable by the React Compiler.
+    const result = await attempt(async () => {
       const text = await buildQuranNotesExport(notes, {
         format,
         surah: chosenSurah ?? undefined,
@@ -293,12 +295,10 @@ function ExportSheet({
       if (outcome === "copied") toast.success(t("quranNotes.export.copied"));
       else if (outcome === "failed") toast.error(t("quranNotes.export.failed"));
       else onClose();
-    } catch {
-      // Loading the bundled ayah text can fail (chunk load); never leave the sheet stuck.
-      toast.error(t("quranNotes.export.failed"));
-    } finally {
-      setBusy(false);
-    }
+    });
+    // Loading the bundled ayah text can fail (chunk load); never leave the sheet stuck.
+    if (!result.ok) toast.error(t("quranNotes.export.failed"));
+    setBusy(false);
   };
 
   return (

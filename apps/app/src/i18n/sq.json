@@ -2310,7 +2310,9 @@
       "needCurrentAge": "Vendosni moshën aktuale për të vlerësuar namazet e lëna.",
       "pubertyAfterAge": "Mosha e pubertetit nuk mund të jetë më vonë se mosha aktuale.",
       "yearsPrayedExceed": "Vitet me namaz ({{entered}}) nuk mund të tejkalojnë vitet që nga puberteti ({{obligatedYears}}).",
-      "exemptExceedsYear": "Ditët e përjashtuara ({{entered}}) nuk mund të tejkalojnë gjatësinë e vitit që zgjodhët ({{maxDays}})."
+      "exemptExceedsYear": "Ditët e përjashtuara ({{entered}}) nuk mund të tejkalojnë gjatësinë e vitit që zgjodhët ({{maxDays}}).",
+      "invalidNumber": "Shkruani një numër të vlefshëm.",
+      "negativeNumber": "Shkruani 0 ose më shumë."
     },
     "enterAgePromptTv": "Caktoni moshën tuaj aktuale më lart për të parë një vlerësim.",
     "confirmTotalsMsg": "Kjo zëvendëson numrin e mbetur të kazave për çdo namaz farz dhe vitrin me vlerësimin e mësipërm. Kazaja juaj e mbetur ndryshon nga {{from}} në {{to}}. Numrat e plotësuar ruhen.",
@@ -5740,7 +5742,8 @@
       "confirmHint": "Shënon {{salah}} si të falur në listën tënde",
       "cancelHint": "Del pa shënuar asgjë",
       "checking": "Po kontrollohet cili namaz është në kohë…"
-    }
+    },
+    "siriLocked": "Aplikacioni është i kyçur. Hapni aplikacionin për të shënuar namazin."
   },
   "pinLock": {
     "title": "Kyçja e aplikacionit",
@@ -5814,7 +5817,24 @@
       "cancelHint": "Mbyll pa e aktivizuar kyçjen",
       "gotIt": "E kuptova",
       "rowTitle": "Çfarë ndryshon kyçja e aplikacionit",
-      "rowSubtitle": "Widget-et, kujtuesit, ora dhe më shumë"
+      "rowSubtitle": "Widget-et, kujtuesit, ora dhe më shumë",
+      "webPinOnOpenOrReturn": "Munib Tracker kërkon PIN-in tënd sa herë e hap, dhe kur kthehesh te skeda e tij pas kohës së kyçjes që zgjedh.",
+      "webHiddenWhenTabHidden": "Sa kohë skeda e tij është në sfond, përmbajtja e aplikacionit fshihet.",
+      "webThisBrowserOnly": "PIN-i funksionon vetëm në këtë shfletues në këtë pajisje.",
+      "webForgotPin": "Nëse e harron PIN-in, pastrimi i të dhënave të kësaj faqeje në shfletues e çaktivizon kyçjen dhe fshin gjithçka që Munib Tracker ka ruajtur në këtë shfletues.",
+      "webBrowserLimits": "Në shfletues, kyçja i mban jashtë njerëzit e tjerë që përdorin këtë kompjuter. Nuk mbron dot nga shtesat e dëmshme të shfletuesit apo nga programe të tjera në kompjuter."
+    },
+    "webPrivateTitle": "Nuk ofrohet në dritare private",
+    "webPrivateHint": "Kjo dritare private e harron çelësin e enkriptimit kur mbyllet, prandaj një PIN i vendosur tani nuk do të mund të kontrollohej më vonë. Hape Munib Tracker në një dritare të zakonshme për të përdorur kyçjen.",
+    "record": {
+      "title": "Kyçja nuk mund ta kontrollojë PIN-in tënd",
+      "unreadable": "PIN-i yt nuk mund të lexohet më në këtë pajisje. Rivendos kyçjen për të vazhduar.",
+      "unavailable": "PIN-i yt nuk mund të kontrollohet tani. Provo sërish pas pak.",
+      "retry": "Provo sërish",
+      "reset": "Rivendos kyçjen",
+      "resetHint": "Tregon çfarë fshin rivendosja para se të ndodhë diçka",
+      "resetConfirm": "Rivendosja fshin të dhënat e Munib Tracker të ruajtura në këtë shfletues dhe e çaktivizon kyçjen. Nëse je i identifikuar, ajo që ke sinkronizuar me llogarinë kthehet gjatë sinkronizimit.",
+      "resetConfirmCta": "Fshi dhe rivendos"
     }
   },
   "notifications": {
@@ -12355,6 +12375,7 @@
         "title": "Ndiqni xhaminë tuaj vendore",
         "body": "Nëse një xhami ose një dijetar i besuar aty ku jetoni ka caktuar një takvim, ndiqeni atë. Ky udhëzues paraqet argumentet, qëndrimet dhe metodën që keni zgjedhur; ai nuk është fetva."
       }
-    }
+    },
+    "basedOnEstimate": "Bazuar në një kohë të vlerësuar të namazit."
   }
 }

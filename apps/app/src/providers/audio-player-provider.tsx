@@ -120,6 +120,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
  * publishes the context value. Hook call order is effect order — keep the
  * session / follow-settings / recovery / sync / finish / Media Session sequence.
  */
+// React Compiler bails out here: the queue scrubber reads/writes refs during render by design (transitionRef is flipped imperatively by queue hops; held positions carry across renders without extra commits) — state would add renders and shift the hold timing.
 function AudioPlayerProviderLive({
   onValueChange,
   onProgressChange,

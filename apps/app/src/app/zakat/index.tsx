@@ -43,6 +43,8 @@ import { collectionPageSchema } from "@/lib/seo/structured-data";
 const SUMMARY_BAR_FALLBACK = 72;
 /** Reveal the filters toolbar after the intro/currency card scrolls past. */
 const FILTERS_TOOLBAR_SCROLL_Y = 140;
+/** Module-level loader: an `import()` inside the screen stops the React Compiler. */
+const loadZakatGuide = () => import("@munib-tracker/shared/content/zakat-guide");
 
 export default function ZakatScreen() {
   // §4.1.1 item 4: once per session while the madhhab was never chosen.
@@ -69,7 +71,7 @@ export default function ZakatScreen() {
 
   useEffect(() => {
     // Guide links are secondary to the calculator: a failed chunk just leaves them out.
-    import("@munib-tracker/shared/content/zakat-guide")
+    loadZakatGuide()
       .then(({ ZAKAT_GUIDE_SECTIONS }) => setGuideSections([...ZAKAT_GUIDE_SECTIONS]))
       .catch(() => {});
   }, []);

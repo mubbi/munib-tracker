@@ -70,3 +70,9 @@ describe("Kotlin parity", () => {
     expect(kotlinList).toEqual([...NEVER_BLOCK_PACKAGES]);
   });
 });
+
+describe("isNeverBlocked edges", () => {
+  it("never blocks an empty package name", () => {
+    expect(isNeverBlocked("", { ownPackage: "com.munib.tracker" })).toBe(true);
+  });
+});

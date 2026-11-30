@@ -2310,7 +2310,9 @@
       "needCurrentAge": "Masukkan umur semasa anda untuk menganggarkan solat yang tertinggal.",
       "pubertyAfterAge": "Umur baligh tidak boleh lebih lewat daripada umur sekarang.",
       "yearsPrayedExceed": "Tahun bersolat ({{entered}}) tidak boleh melebihi tahun sejak baligh ({{obligatedYears}}).",
-      "exemptExceedsYear": "Hari dikecualikan ({{entered}}) tidak boleh melebihi panjang tahun yang anda pilih ({{maxDays}})."
+      "exemptExceedsYear": "Hari dikecualikan ({{entered}}) tidak boleh melebihi panjang tahun yang anda pilih ({{maxDays}}).",
+      "invalidNumber": "Masukkan nombor yang sah.",
+      "negativeNumber": "Masukkan 0 atau lebih."
     },
     "enterAgePromptTv": "Tetapkan umur semasa anda di atas untuk melihat anggaran.",
     "confirmTotalsMsg": "Ini menggantikan baki qada bagi setiap solat fardu dan Witir dengan anggaran di atas. Baki qada anda berubah daripada {{from}} kepada {{to}}. Kiraan yang telah diqada dikekalkan.",
@@ -5740,7 +5742,8 @@
       "confirmHint": "Menandakan {{salah}} sebagai telah ditunaikan dalam senarai anda",
       "cancelHint": "Keluar tanpa menanda apa-apa",
       "checking": "Menyemak solat yang sedang masuk waktu…"
-    }
+    },
+    "siriLocked": "Aplikasi dikunci. Buka aplikasi untuk menandakan solat anda."
   },
   "pinLock": {
     "title": "Kunci aplikasi",
@@ -5814,7 +5817,24 @@
       "cancelHint": "Menutup tanpa menghidupkan kunci aplikasi",
       "gotIt": "Faham",
       "rowTitle": "Apa yang diubah oleh kunci aplikasi",
-      "rowSubtitle": "Widget, peringatan, jam dan lagi"
+      "rowSubtitle": "Widget, peringatan, jam dan lagi",
+      "webPinOnOpenOrReturn": "Munib Tracker meminta PIN anda setiap kali dibuka, dan apabila anda kembali ke tabnya selepas masa kunci yang anda pilih.",
+      "webHiddenWhenTabHidden": "Semasa tabnya di latar belakang, kandungan aplikasi disembunyikan.",
+      "webThisBrowserOnly": "PIN hanya berfungsi dalam pelayar ini pada peranti ini.",
+      "webForgotPin": "Jika anda terlupa PIN, mengosongkan data laman ini dalam pelayar akan mematikan kunci aplikasi dan memadam semua yang disimpan Munib Tracker dalam pelayar ini.",
+      "webBrowserLimits": "Dalam pelayar, kunci aplikasi menghalang orang lain yang menggunakan komputer ini daripada masuk. Ia tidak dapat melindungi daripada sambungan pelayar berbahaya atau perisian lain pada komputer."
+    },
+    "webPrivateTitle": "Tidak tersedia dalam tetingkap peribadi",
+    "webPrivateHint": "Tetingkap peribadi ini melupakan kunci penyulitannya apabila ditutup, jadi PIN yang ditetapkan sekarang tidak boleh disemak kemudian. Buka Munib Tracker dalam tetingkap biasa untuk menggunakan kunci aplikasi.",
+    "record": {
+      "title": "Kunci aplikasi tidak dapat menyemak PIN anda",
+      "unreadable": "PIN anda tidak lagi boleh dibaca pada peranti ini. Tetapkan semula kunci aplikasi untuk meneruskan.",
+      "unavailable": "PIN anda tidak dapat disemak sekarang. Cuba lagi sebentar lagi.",
+      "retry": "Cuba lagi",
+      "reset": "Tetapkan semula kunci aplikasi",
+      "resetHint": "Menunjukkan apa yang dipadam oleh penetapan semula sebelum apa-apa berlaku",
+      "resetConfirm": "Penetapan semula memadam data Munib Tracker yang disimpan dalam pelayar ini dan mematikan kunci aplikasi. Jika anda log masuk, apa yang anda segerakkan ke akaun akan kembali semasa penyegerakan.",
+      "resetConfirmCta": "Padam dan tetapkan semula"
     }
   },
   "notifications": {
@@ -12355,6 +12375,7 @@
         "title": "Ikut masjid tempatan anda",
         "body": "Jika masjid atau ulama yang dipercayai di tempat tinggal anda telah menetapkan jadual waktu, ikutlah jadual itu. Panduan ini membentangkan dalil, pendapat-pendapat dan kaedah yang anda pilih; ia bukan fatwa."
       }
-    }
+    },
+    "basedOnEstimate": "Berdasarkan waktu solat anggaran."
   }
 }

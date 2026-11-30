@@ -1,5 +1,5 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { RECITATION_MODELS } from "@/constants/recitation-models";
 import { quranComRecitationId } from "@/constants/tajweed";
@@ -8,6 +8,7 @@ import {
   usePracticePronunciation,
 } from "@/hooks/use-practice-pronunciation";
 import { useAyahWordSegments } from "@/hooks/use-quran";
+import { attempt } from "@/lib/attempt";
 import { setTaggedKeepAwake } from "@/lib/audio-keep-awake";
 import { triggerHaptic } from "@/lib/haptics";
 import { isTV } from "@/lib/platform/is-tv";
@@ -63,6 +64,8 @@ import { type PracticeAyahText, usePracticeAyahText } from "./use-practice-ayah-
 
 export const PRACTICE_KEEP_AWAKE_TAG = "munib-quran-practice";
 
+/** Module-level loader: an `import()` inside the hook stops the React Compiler. */
+const loadTilawaEngine = () => import("@/lib/quran-companion/engine/tilawa");
 /** Tail after the last word is reached before the take ends by itself. */
 const AUTO_FINISH_TAIL_MS = 1200;
 /** How long a clean ayah's result stays up before Follow moves on. */
@@ -146,7 +149,11 @@ export function usePracticeSession(input: {
   const quranPrefs = useQuranPrefs();
   const listener = useListenerState();
   const prefsRef = useRef(prefs);
-  prefsRef.current = prefs;
+  // Latest-value refs for handlers / effects / subscriptions, synced after each
+  // commit (a write during render made the compiler skip this hook).
+  useLayoutEffect(() => {
+    prefsRef.current = prefs;
+  });
   const audio = useAudioPlayerContext();
   const progress = useAudioProgressContext();
 
@@ -172,16 +179,22 @@ export function usePracticeSession(input: {
   const ayah = ayahs[Math.min(index, ayahs.length - 1)] ?? passage.ayahStart;
   const row = rows[ayah];
   const rowsRef = useRef(rows);
-  rowsRef.current = rows;
+  useLayoutEffect(() => {
+    rowsRef.current = rows;
+  });
 
   // D77: the same take also gets the calibrated pronunciation pass (memory only).
   const pronunciation = usePracticePronunciation(passage.surah);
   const pronunciationRef = useRef(pronunciation);
-  pronunciationRef.current = pronunciation;
+  useLayoutEffect(() => {
+    pronunciationRef.current = pronunciation;
+  });
 
   // ── Engine ────────────────────────────────────────────────────────────────
   const engineRef = useRef<RecitationEngine | null>(null);
   const [engineStatus, setEngineStatus] = useState<EngineStatus>("loading");
+  // Rendered from state (set with the engine), not read from `engineRef` during render.
+  const [engineConfirmsMismatches, setEngineConfirmsMismatches] = useState(false);
   const [engineError, setEngineError] = useState<PracticeErrorCode | null>(null);
   const listenerUsable = isListenerUsable(listener) && !isTV();
   // Until the listener store has read its manifest, the state is unknown — stay
@@ -191,7 +204,9 @@ export function usePracticeSession(input: {
   // capture is stable for the session, the ref keeps callbacks off its identity.
   const capture = useRecitationCapture();
   const captureRef = useRef<RecitationCapture | null>(capture);
-  captureRef.current = capture;
+  useLayoutEffect(() => {
+    captureRef.current = capture;
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -206,24 +221,24 @@ export function usePracticeSession(input: {
       return;
     }
     void (async () => {
-      try {
+      const result = await attempt(async () => {
         const { manifest, assets } = await loadInstalledModel();
         // Lazy: the engine (and @tilawa/core) load only from the practice route (§7).
-        const { createPlatformEngine } = await import("@/lib/quran-companion/engine/tilawa");
+        const { createPlatformEngine } = await loadTilawaEngine();
         const engine = await createPlatformEngine(manifest.engine, assets);
         if (cancelled) {
           await engine.dispose();
           return;
         }
         engineRef.current = engine;
+        setEngineConfirmsMismatches(engine.confirmsMismatches);
         setEngineStatus("ready");
-      } catch (error) {
-        if (cancelled) return;
-        const code = toPracticeErrorCode(error, "engine-init-failed");
-        reportPracticeError(error, code, "session-init");
-        setEngineError(code);
-        setEngineStatus("failed");
-      }
+      });
+      if (result.ok || cancelled) return;
+      const code = toPracticeErrorCode(result.error, "engine-init-failed");
+      reportPracticeError(result.error, code, "session-init");
+      setEngineError(code);
+      setEngineStatus("failed");
     })();
     return () => {
       cancelled = true;
@@ -233,7 +248,9 @@ export function usePracticeSession(input: {
   // ── Session state ─────────────────────────────────────────────────────────
   const [session, setSession] = useState<SessionState>(() => createSessionState());
   const sessionRef = useRef(session);
-  sessionRef.current = session;
+  useLayoutEffect(() => {
+    sessionRef.current = session;
+  });
   const apply = useCallback((fn: (s: SessionState) => SessionState) => {
     setSession((prev) => {
       const next = fn(prev);
@@ -385,17 +402,19 @@ export function usePracticeSession(input: {
       if (state !== "listening" && state !== "starting") return;
       setMic("settling");
       releaseMicrophone(onMicPreempted);
-      try {
-        await captureRef.current?.stop();
-      } catch {
-        // already stopped
-      }
+      // A failed stop means the capture already stopped.
+      await attempt(() => captureRef.current?.stop());
       await restorePlaybackMode();
       const engine = engineRef.current;
-      try {
+      const stopped = await attempt(async () => {
         if (engine && reason !== "leave") await engine.stop();
-      } catch (error) {
-        reportPracticeError(error, toPracticeErrorCode(error, "engine-runtime"), "take-stop");
+      });
+      if (!stopped.ok) {
+        reportPracticeError(
+          stopped.error,
+          toPracticeErrorCode(stopped.error, "engine-runtime"),
+          "take-stop",
+        );
       }
       const taken = takeAyahRef.current;
       takeAyahRef.current = null;
@@ -416,7 +435,9 @@ export function usePracticeSession(input: {
     },
     [displayMode, onMicPreempted, setMic],
   );
-  stopTakeRef.current = stopTake;
+  useLayoutEffect(() => {
+    stopTakeRef.current = stopTake;
+  });
 
   const toggleMic = useCallback(async () => {
     if (micRef.current === "listening" || micRef.current === "starting") {
@@ -446,7 +467,7 @@ export function usePracticeSession(input: {
     pronunciationRef.current.clear(ayah);
     pronunciationRef.current.beginTake();
     const engineMode = modeNeedsListener(displayMode) ? "correction" : "tracking";
-    try {
+    const started = await attempt(async () => {
       await engine.start({ surah: passage.surah, ayahStart: ayah, ayahEnd: ayah }, engineMode);
       await capture.start(
         (pcm) => {
@@ -465,7 +486,9 @@ export function usePracticeSession(input: {
       }
       engineRanRef.current = true;
       setMic("listening");
-    } catch (error) {
+    });
+    if (!started.ok) {
+      const error = started.error;
       const code = toPracticeErrorCode(error, "capture-failed");
       if ((error as { code?: string })?.code === "mic-denied" || code === "mic-denied")
         setMicPermission("denied");
@@ -537,11 +560,8 @@ export function usePracticeSession(input: {
       void (async () => {
         const steps = [() => capture?.stop(), restorePlaybackMode, () => engine?.dispose()];
         for (const step of steps) {
-          try {
-            await step();
-          } catch {
-            // ignore — the screen is gone; nothing left to report to
-          }
+          // A failure is ignored — the screen is gone; nothing left to report to.
+          await attempt(step);
         }
       })();
     };
@@ -608,9 +628,13 @@ export function usePracticeSession(input: {
   // Fires when the ayah on screen changes only — refs keep it off the other deps.
   const heardOnceRef = useRef(false);
   const hearRef = useRef(hear);
-  hearRef.current = hear;
+  useLayoutEffect(() => {
+    hearRef.current = hear;
+  });
   const hearModeRef = useRef(prefs.hearBeforeRecite);
-  hearModeRef.current = prefs.hearBeforeRecite;
+  useLayoutEffect(() => {
+    hearModeRef.current = prefs.hearBeforeRecite;
+  });
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-run only when the ayah changes
   useEffect(() => {
     const modeNow = hearModeRef.current;
@@ -737,7 +761,7 @@ export function usePracticeSession(input: {
     session,
     engineStatus,
     engineError,
-    confirmsMismatches: engineRef.current?.confirmsMismatches ?? false,
+    confirmsMismatches: engineConfirmsMismatches,
     mic,
     micPermission,
     settledAyahs,

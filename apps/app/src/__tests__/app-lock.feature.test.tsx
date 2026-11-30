@@ -42,6 +42,8 @@ const mockPinLock = {
   biometricUnlockEnabled: false,
   setBiometricUnlockEnabled: jest.fn(),
   biometricUnlockLabelKey: "pinLock.unlockWithBiometrics",
+  isSupported: true,
+  webSessionOnly: false,
 };
 jest.mock("@/features/pin-lock/providers/pin-lock-provider", () => ({
   ...jest.requireActual("@/features/pin-lock/providers/pin-lock-provider"),

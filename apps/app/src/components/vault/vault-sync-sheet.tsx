@@ -5,6 +5,7 @@ import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Sheet } from "@/components/ui/sheet";
+import { attempt } from "@/lib/attempt";
 import { isTV } from "@/lib/platform/is-tv";
 import { vaultErrorI18nKey } from "@/lib/vault/errors";
 import { VAULT_MIN_PASSPHRASE_LENGTH } from "@/lib/vault/keyring";
@@ -68,13 +69,9 @@ export function VaultSyncSheet({ visible, onClose, onEnabled }: VaultSyncSheetPr
   const run = async (task: () => Promise<void>) => {
     setBusy(true);
     setError(null);
-    try {
-      await task();
-    } catch (e) {
-      setError(t(vaultErrorI18nKey(e)));
-    } finally {
-      setBusy(false);
-    }
+    const result = await attempt(task);
+    if (!result.ok) setError(t(vaultErrorI18nKey(result.error)));
+    setBusy(false);
   };
 
   const submit = () => {

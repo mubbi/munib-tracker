@@ -1,5 +1,5 @@
 import { useIsFocused } from "expo-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Platform } from "react-native";
 import { isTypingTarget } from "@/lib/web/is-typing-target";
 
@@ -43,7 +43,10 @@ export function useWebKeyHandler(
   enabled = true,
 ) {
   const handlerRef = useRef(handler);
-  handlerRef.current = handler;
+  // Read only by the keydown listener; synced after commit.
+  useLayoutEffect(() => {
+    handlerRef.current = handler;
+  });
 
   useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined" || !enabled) return;

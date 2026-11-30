@@ -2310,7 +2310,9 @@
       "needCurrentAge": "Sypdyrylan Namazy bahalamak üçin häzirki ýaşyňyzy giriziň.",
       "pubertyAfterAge": "Balagat ýaşy häzirki ýaşyňyzdan soň bolup bilmez.",
       "yearsPrayedExceed": "Namaz ýyllary ({{entered}}) balagatdan bäri ýyllary ({{obligatedYears}}) aşup bilmez.",
-      "exemptExceedsYear": "Boşadylan günler ({{entered}}) saýlan ýylyňyzyň uzynlygyndan ({{maxDays}}) köp bolup bilmez."
+      "exemptExceedsYear": "Boşadylan günler ({{entered}}) saýlan ýylyňyzyň uzynlygyndan ({{maxDays}}) köp bolup bilmez.",
+      "invalidNumber": "Dogry san giriziň.",
+      "negativeNumber": "0 ýa-da köp giriziň."
     },
     "enterAgePromptTv": "Çaklamany görmek üçin ýokarda häzirki ýaşyňyzy belläň.",
     "confirmTotalsMsg": "Bu her parz namaz we Witr üçin galan kaza sanyny ýokardaky çaklama bilen çalyşýar. Galan kazaňyz {{from}} bahasyndan {{to}} bahasyna üýtgeýär. Ýerine ýetirilen sanlar saklanýar.",
@@ -5740,7 +5742,8 @@
       "confirmHint": "{{salah}} sanawyňyzda okaldy diýip bellenýär",
       "cancelHint": "Hiç zat bellemän çykýar",
       "checking": "Haýsy namazyň wagty bolandygy barlanýar…"
-    }
+    },
+    "siriLocked": "Programma gulply. Namazyňyzy bellemek üçin programmany açyň."
   },
   "pinLock": {
     "title": "Programma gulpy",
@@ -5814,7 +5817,24 @@
       "cancelHint": "Programma gulpuny açman ýapýar",
       "gotIt": "Düşündim",
       "rowTitle": "Programma gulpy nämäni üýtgedýär",
-      "rowSubtitle": "Widjetler, ýatlatmalar, sagat we başgalar"
+      "rowSubtitle": "Widjetler, ýatlatmalar, sagat we başgalar",
+      "webPinOnOpenOrReturn": "Munib Tracker her gezek açylanda we siziň saýlan gulp wagtyňyzdan soň onuň goýmasyna dolananyňyzda PIN koduňyzy soraýar.",
+      "webHiddenWhenTabHidden": "Goýmasy fonda wagty programmanyň mazmuny gizlenýär.",
+      "webThisBrowserOnly": "PIN diňe şu enjamdaky şu brauzerde işleýär.",
+      "webForgotPin": "PIN-i ýatdan çykarsaňyz, brauzerde şu saýtyň maglumatlaryny arassalamak programma gulpuny öçürýär we Munib Tracker-iň şu brauzerde saklan zatlarynyň hemmesini pozýar.",
+      "webBrowserLimits": "Brauzerde programma gulpy şu kompýuteri ulanýan beýleki adamlary girizmeýär. Ol zyýanly brauzer giňeltmelerinden ýa-da kompýuterdäki beýleki programmalardan gorap bilmeýär."
+    },
+    "webPrivateTitle": "Hususy penjirede elýeterli däl",
+    "webPrivateHint": "Bu hususy penjire ýapylanda şifrleme açaryny ýatdan çykarýar, şonuň üçin häzir goýlan PIN soňra barlanyp bilmez. Programma gulpuny ulanmak üçin Munib Tracker-i adaty penjirede açyň.",
+    "record": {
+      "title": "Programma gulpy PIN koduňyzy barlap bilmeýär",
+      "unreadable": "PIN koduňyz bu enjamda indi okalyp bilmeýär. Dowam etmek üçin programma gulpuny täzeden düzüň.",
+      "unavailable": "PIN koduňyzy häzir barlap bolmaýar. Biraz soňra gaýtadan synanyşyň.",
+      "retry": "Gaýtadan synanyş",
+      "reset": "Programma gulpuny täzeden düz",
+      "resetHint": "Bir zat bolmanka täzeden düzmegiň nämäni pozjakdygyny görkezýär",
+      "resetConfirm": "Täzeden düzmek Munib Tracker-iň şu brauzerde saklanýan maglumatlaryny pozýar we programma gulpuny öçürýär. Hasabyňyza giren bolsaňyz, hasap bilen sinhronlanan zatlar sinhronlamakda yzyna gelýär.",
+      "resetConfirmCta": "Poz we täzeden düz"
     }
   },
   "notifications": {
@@ -12355,6 +12375,7 @@
         "title": "Ýerli metjidiňize eýeriň",
         "body": "Eger ýaşaýan ýeriňizdäki metjit ýa-da ynamdar alym wagt tertibini kesgitlän bolsa, şoňa eýeriň. Bu gollanma delilleri, garaýyşlary we siziň saýlan usulyňyzy hödürleýär; bu fetwa däl."
       }
-    }
+    },
+    "basedOnEstimate": "Takmyny namaz wagtyna esaslanýar."
   }
 }

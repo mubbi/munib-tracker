@@ -83,3 +83,22 @@ describe("emergency log", () => {
     ]);
   });
 });
+
+describe("reduceFocusSession unlock outside a lock", () => {
+  it("ignores an unlock while idle", () => {
+    expect(
+      reduceFocusSession(IDLE_SESSION, {
+        type: "unlock",
+        action: "emergency",
+        mode: "gentle",
+        emergencyLeft: 1,
+      }),
+    ).toBe(IDLE_SESSION);
+  });
+});
+
+describe("reduceFocusSession while idle", () => {
+  it("stays on the same idle session when no window is active", () => {
+    expect(reduceFocusSession(IDLE_SESSION, { type: "tick", active: null })).toBe(IDLE_SESSION);
+  });
+});

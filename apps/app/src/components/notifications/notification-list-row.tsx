@@ -7,7 +7,6 @@ import { IconWell } from "@/components/ui/icon-well";
 import { Pill } from "@/components/ui/pill";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { BorderWidth, Radius, Spacing } from "@/constants/theme";
-import { useNow } from "@/hooks/use-now";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import {
   IN_APP_NOTIFICATION_BODY_LINES,
@@ -40,6 +39,11 @@ export type NotificationListItem = {
 type NotificationListRowProps = {
   item: NotificationListItem;
   formattedWhen: string;
+  /**
+   * The list's clock (`useNow()` in the list, one per list — never one per row).
+   * A scheduled reminder stops being "upcoming" once this passes its time.
+   */
+  now: Date;
   onPress?: () => void;
 };
 
@@ -104,12 +108,15 @@ const CATEGORY_LABEL_KEY: Record<NotificationCategory, string> = {
   circle: "notifCenter.categoryCircle",
 };
 
-export function NotificationListRow({ item, formattedWhen, onPress }: NotificationListRowProps) {
+export function NotificationListRow({
+  item,
+  formattedWhen,
+  now,
+  onPress,
+}: NotificationListRowProps) {
   const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
   const chevronForward = useChevronForward();
-  // A scheduled reminder stops being "upcoming" once its time passes.
-  const now = useNow();
 
   const reminderKey = item.reminderKey ?? extractReminderKey(item.id, item.inboxId);
   const visual = resolveNotificationVisual({

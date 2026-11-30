@@ -129,22 +129,20 @@ function SeoWeb(props: SeoProps) {
   const imageUrl = absoluteUrl(imagePath);
   const imageAlt = props.imageAlt ?? registry?.imageAlt ?? SEO_OG_IMAGE.alt;
 
-  const keywords = useMemo(() => {
-    const merged = new Set<string>([
+  // Plain strings, left to the compiler (manual useMemos here couldn't be preserved).
+  const keywords = Array.from(
+    new Set<string>([
       ...(props.keywords ?? []),
       ...(registry?.keywords ?? []),
       ...SEO_DEFAULT_KEYWORDS,
-    ]);
-    return Array.from(merged).join(", ");
-  }, [props.keywords, registry?.keywords]);
+    ]),
+  ).join(", ");
 
-  const robots = useMemo(() => {
-    const directives = [index ? "index" : "noindex", follow ? "follow" : "nofollow"];
-    if (index) {
-      directives.push("max-image-preview:large", "max-snippet:-1", "max-video-preview:-1");
-    }
-    return directives.join(", ");
-  }, [index, follow]);
+  const robotsDirectives = [index ? "index" : "noindex", follow ? "follow" : "nofollow"];
+  if (index) {
+    robotsDirectives.push("max-image-preview:large", "max-snippet:-1", "max-video-preview:-1");
+  }
+  const robots = robotsDirectives.join(", ");
 
   const jsonLdBlocks = useMemo(() => {
     const blocks: Record<string, unknown>[] = [];

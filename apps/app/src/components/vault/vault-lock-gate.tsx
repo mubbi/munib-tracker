@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
@@ -97,7 +97,9 @@ export function VaultLockGate({ children }: { children: ReactNode }) {
   const { requireVaultUnlock, unlockPrompt, ready } = useRequireVaultUnlock();
   const [state, setState] = useState<"checking" | "open" | "locked">("checking");
   const requireRef = useRef(requireVaultUnlock);
-  requireRef.current = requireVaultUnlock;
+  useLayoutEffect(() => {
+    requireRef.current = requireVaultUnlock;
+  });
   const started = useRef(false);
 
   const check = useCallback(() => {

@@ -9,7 +9,7 @@ import type {
 } from "@munib-tracker/shared/types";
 import { aggregateByDate, type DayActivity, getLocalDateString } from "@munib-tracker/shared/utils";
 import { useFocusEffect } from "expo-router";
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type ScrollViewInstance, StyleSheet, View } from "react-native";
 import { PrayerStatusSheet } from "@/components/prayer-status-sheet";
@@ -165,9 +165,12 @@ export function CalendarDayStatusSheet({
   records: ReturnType<typeof useCalendarDayRecords>;
 }) {
   const { t } = useTranslation();
-  const lastActivePrayer = useRef<PrayerId | null>(activePrayer);
-  if (activePrayer) lastActivePrayer.current = activePrayer;
-  const sheetPrayer = activePrayer ?? lastActivePrayer.current;
+  // Keep the last opened prayer so the sheet closes with stable content.
+  // State (React's "info from previous renders" pattern), not a ref cached
+  // during render, which made the compiler skip this component.
+  const [lastActivePrayer, setLastActivePrayer] = useState<PrayerId | null>(activePrayer);
+  if (activePrayer && activePrayer !== lastActivePrayer) setLastActivePrayer(activePrayer);
+  const sheetPrayer = activePrayer ?? lastActivePrayer;
   if (!sheetPrayer) return null;
   return (
     <PrayerStatusSheet

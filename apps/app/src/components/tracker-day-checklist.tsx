@@ -31,6 +31,7 @@ import { WhiteDaysTrackerSection } from "@/components/white-days-tracker-section
 import { BorderWidth, Control, IconSize, Radius, Spacing } from "@/constants/theme";
 import { useContentCorpus } from "@/hooks/use-content-corpus";
 import { scrollChildIntoView } from "@/hooks/use-scroll-to-active";
+import { useStableEvent } from "@/hooks/use-stable-event";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { afterSalahProgressForPrayer } from "@/lib/after-salah-adhkar-progress";
 import { afterSalahAdhkarRoute } from "@/lib/after-salah-adhkar-reminder";
@@ -218,13 +219,14 @@ export function TrackerDayChecklist({
     [registerFocus],
   );
 
-  const jumpToFridayChecklist = useCallback(() => {
+  // Stable events: they read refs and sit in `dayLinks` (built during render).
+  const jumpToFridayChecklist = useStableEvent(() => {
     setFridayHighlight(true);
     if (scrollRef) {
       scrollChildIntoView(scrollRef, fridaySectionRef, getScrollY?.() ?? 0, 80);
     }
     setTimeout(() => setFridayHighlight(false), 2800);
-  }, [getScrollY, scrollRef]);
+  });
 
   const setWhiteDaysSectionRef = useCallback(
     (node: ViewInstance | null) => {
@@ -234,13 +236,13 @@ export function TrackerDayChecklist({
     [registerFocus],
   );
 
-  const jumpToWhiteDaysChecklist = useCallback(() => {
+  const jumpToWhiteDaysChecklist = useStableEvent(() => {
     setWhiteDaysHighlight(true);
     if (scrollRef) {
       scrollChildIntoView(scrollRef, whiteDaysSectionRef, getScrollY?.() ?? 0, 80);
     }
     setTimeout(() => setWhiteDaysHighlight(false), 2800);
-  }, [getScrollY, scrollRef]);
+  });
 
   const quickSelectFor = (prayerId: PrayerId) =>
     onPrayerQuickSelect ? (next: PrayerStatus) => onPrayerQuickSelect(prayerId, next) : undefined;

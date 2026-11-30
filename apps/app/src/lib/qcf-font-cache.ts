@@ -15,6 +15,7 @@ import {
   ensureDirectory,
   fileInfo,
   listDirectory,
+  moveFile,
 } from "@/lib/native-file-store";
 import { reportOssContentDownloadFailure } from "@/lib/report-oss-content-download-failure";
 import { staticJsonMirrorUrls } from "@/lib/static-json-fetch";
@@ -125,9 +126,10 @@ function retryableStatus(status: number): boolean {
 }
 
 /**
- * Web: how long one source may take to answer (response headers) before the
- * next source is tried — a blackholed jsDelivr would otherwise hang the mushaf
- * page forever and the GitHub raw mirror would never run (MOB-Q-6).
+ * How long one source may take before the next source is tried — a blackholed
+ * jsDelivr would otherwise hang the mushaf page forever and the GitHub raw
+ * mirror would never run (MOB-Q-6). Web: until the response headers; native:
+ * the whole download (`downloadQcfSource`).
  */
 export const QCF_FETCH_TIMEOUT_MS = 15_000;
 
@@ -190,6 +192,64 @@ async function fetchQcfFont(remoteUri: string): Promise<Response> {
   throw lastError ?? new Error(`QCF font unavailable: ${remoteUri}`);
 }
 
+/** Per-attempt temp files, so an abandoned (timed-out) download never lands on `localUri`. */
+let partCounter = 0;
+
+/** Best-effort delete; a missing file is fine. */
+function discardFile(uri: string): void {
+  try {
+    deletePath(uri);
+  } catch {
+    /* already gone */
+  }
+}
+
+/**
+ * One native download attempt, given up after {@link QCF_FETCH_TIMEOUT_MS} like the
+ * web fetch. `File.downloadFileAsync` has no abort, so the download is raced: it
+ * writes to its own temp file, which only replaces `localUri` when it finishes in
+ * time; a late finish (or failure) just deletes that temp file — never a partial
+ * or stale font at `localUri`.
+ */
+async function downloadQcfSource(
+  url: string,
+  localUri: string,
+): Promise<{ uri: string; status: number }> {
+  partCounter += 1;
+  const partUri = `${localUri}.part-${partCounter}`;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timedOut = false;
+  const download = downloadToUri(url, partUri);
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      reject(new QcfFontTimeoutError(url));
+    }, QCF_FETCH_TIMEOUT_MS);
+  });
+  // Whatever the abandoned download does later, its temp file goes.
+  download.then(
+    () => {
+      if (timedOut) discardFile(partUri);
+    },
+    () => discardFile(partUri),
+  );
+  try {
+    const result = await Promise.race([download, timeout]);
+    if (result.status < 200 || result.status >= 300) {
+      discardFile(partUri);
+      return { uri: localUri, status: result.status };
+    }
+    discardFile(localUri);
+    await moveFile(partUri, localUri);
+    return { uri: localUri, status: result.status };
+  } catch (error) {
+    if (!timedOut) discardFile(partUri);
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Native twin of {@link fetchQcfFont}: download into `localUri`, retrying + mirror. */
 async function downloadQcfFont(
   remoteUri: string,
@@ -201,12 +261,14 @@ async function downloadQcfFont(
     for (const delay of QCF_RETRY_DELAYS_MS) {
       if (delay > 0) await wait(delay);
       try {
-        const result = await downloadToUri(url, localUri);
+        const result = await downloadQcfSource(url, localUri);
         if (result.status >= 200 && result.status < 300) return result;
         last = result;
         if (!retryableStatus(result.status)) break;
       } catch (error) {
         lastError = error;
+        // A source that hangs is not retried: the mirror is tried next (as on web).
+        if (error instanceof QcfFontTimeoutError) break;
       }
     }
   }

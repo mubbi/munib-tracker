@@ -41,8 +41,26 @@ describe("appLockLimitsFor", () => {
     expect(key("android")).toBe("pinLock.limits.markOpensAppAndroid");
   });
 
+  // App Lock is offered on web now (sealed PIN record): its own list, with
+  // nothing about widgets, watches, Siri or screenshots.
+  it("lists only what applies in a browser on web", () => {
+    expect(ids("web")).toEqual<AppLockLimitId[]>([
+      "webPinOnOpenOrReturn",
+      "webHiddenWhenTabHidden",
+      "webThisBrowserOnly",
+      "webForgotPin",
+      "webBrowserLimits",
+    ]);
+    for (const native of ids("ios").concat(ids("android"))) {
+      expect(ids("web")).not.toContain(native);
+    }
+  });
+
+  it("is honest on web about what a browser lock can't do", () => {
+    expect(ids("web")).toContain("webBrowserLimits");
+  });
+
   it.each([
-    ["web", "web", false],
     ["Apple TV", "ios", true],
     ["Android TV", "android", true],
     ["Windows", "windows", false],
@@ -51,7 +69,7 @@ describe("appLockLimitsFor", () => {
   });
 
   it("points every line at a pinLock.limits key", () => {
-    for (const os of ["ios", "android"] as const) {
+    for (const os of ["ios", "android", "web"] as const) {
       for (const limit of appLockLimitsFor({ os, tv: false })) {
         expect(limit.textKey).toMatch(/^pinLock\.limits\.[A-Za-z]+$/);
       }

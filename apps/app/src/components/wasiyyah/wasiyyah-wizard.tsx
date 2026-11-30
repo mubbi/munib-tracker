@@ -18,6 +18,7 @@ import { WizardShell } from "@/components/wizard/wizard-shell";
 import { Spacing } from "@/constants/theme";
 import { useMadhhabFor } from "@/hooks/use-madhhab";
 import { deviceCurrency } from "@/hooks/use-record-format";
+import { attempt } from "@/lib/attempt";
 import { useDebts } from "@/lib/debts/debts-store";
 import { useObligationsSummary } from "@/lib/debts/use-obligations";
 import { takePendingMirathSnapshot } from "@/lib/mirath/wasiyyah-handoff";
@@ -172,16 +173,16 @@ export function WasiyyahWizard({
     setSaving(true);
     savedVersion.current = true;
     pendingDraft.current = null;
-    try {
+    const result = await attempt(async () => {
       const testator = { ...data.testator, date: testatorDay ?? data.testator.date };
       await wasiyyahActions.saveVersion({ ...data, testator }, debts);
       goBackOrReplace(router, "/wasiyyah");
-    } catch {
+    });
+    if (!result.ok) {
       savedVersion.current = false;
       toast.error(t("common.saveFailed"));
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
 
   const stepProps = { data, update };

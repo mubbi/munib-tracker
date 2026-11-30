@@ -2310,7 +2310,9 @@
       "needCurrentAge": "Geli da'da hadda si aad u qiyaasto salaadda la seegay.",
       "pubertyAfterAge": "Da'da baligh kama dambayn karto da'daada hadda.",
       "yearsPrayedExceed": "Sannadaha salaadda ({{entered}}) kama badnaan karaan sannadaha tan iyo baligh ({{obligatedYears}}).",
-      "exemptExceedsYear": "Maalmaha la dhaafay ({{entered}}) kama badnaan karaan dhererka sanadka aad dooratay ({{maxDays}})."
+      "exemptExceedsYear": "Maalmaha la dhaafay ({{entered}}) kama badnaan karaan dhererka sanadka aad dooratay ({{maxDays}}).",
+      "invalidNumber": "Geli tiro sax ah.",
+      "negativeNumber": "Geli 0 ama ka badan."
     },
     "enterAgePromptTv": "Kor ku deji da'daada hadda si aad u aragto qiyaas.",
     "confirmTotalsMsg": "Tani waxay tirada Qaza ee hadhay ee Salaad kasta oo fard ah iyo Witir ku beddeshaa qiyaasta kore. Qazadaada harsan waxay ka beddelmaysaa {{from}} una beddelmaysaa {{to}}. Tirada la sameeyay way hadhaysaa.",
@@ -5740,7 +5742,8 @@
       "confirmHint": "Wuxuu {{salah}} ku calaamadeeyaa liiskaaga in la tukaday",
       "cancelHint": "Wuu baxaa iyadoon waxba la calaamadeyn",
       "checking": "Waxaa la hubinayaa salaadda waqtigeedu yahay…"
-    }
+    },
+    "siriLocked": "Abka waa xiran yahay. Fur abka si aad u calaamadeyso Salaaddaada."
   },
   "pinLock": {
     "title": "Qufulka app-ka",
@@ -5814,7 +5817,24 @@
       "cancelHint": "Way xiraysaa iyadoon qufulka app-ka la shidin",
       "gotIt": "Waan fahmay",
       "rowTitle": "Waxa qufulka app-ku beddelo",
-      "rowSubtitle": "Widget-yada, xasuusiyeyaasha, saacadda iyo wax kale"
+      "rowSubtitle": "Widget-yada, xasuusiyeyaasha, saacadda iyo wax kale",
+      "webPinOnOpenOrReturn": "Munib Tracker wuxuu weydiiyaa PIN-kaaga mar kasta oo aad furto, iyo marka aad ku noqoto tab-kiisa kadib waqtiga qufulka ee aad dooratay.",
+      "webHiddenWhenTabHidden": "Inta tab-kiisu gadaal ku jiro, waxa ku jira app-ka waa la qariyaa.",
+      "webThisBrowserOnly": "PIN-ku wuxuu ku shaqeeyaa oo keliya browser-kan ee qalabkan.",
+      "webForgotPin": "Haddii aad illowdo PIN-kaaga, tirtiridda xogta goobtan ee browser-kaaga waxay demisaa qufulka app-ka waxayna tirtirtaa wax kasta oo Munib Tracker ku kaydiyay browser-kan.",
+      "webBrowserLimits": "Browser-ka dhexdiisa, qufulka app-ku wuxuu ka celiyaa dadka kale ee isticmaala kombiyuutarkan. Ma ka ilaalin karo kordhinta browser-ka ee waxyeelada leh ama barnaamijyada kale ee kombiyuutarka."
+    },
+    "webPrivateTitle": "Kuma jiro daaqad gaar ah",
+    "webPrivateHint": "Daaqaddan gaarka ahi waxay illowdaa furaha sirta marka la xiro, sidaa darteed PIN hadda la dhigo lama hubin karo mar dambe. Ku fur Munib Tracker daaqad caadi ah si aad u isticmaasho qufulka app-ka.",
+    "record": {
+      "title": "Qufulka app-ku ma hubin karo PIN-kaaga",
+      "unreadable": "PIN-kaaga lagama akhrin karo qalabkan mar dambe. Dib u deji qufulka app-ka si aad u sii wado.",
+      "unavailable": "PIN-kaaga hadda lama hubin karo. Isku day mar kale wax yar kadib.",
+      "retry": "Isku day mar kale",
+      "reset": "Dib u deji qufulka app-ka",
+      "resetHint": "Wuxuu muujinayaa waxa dib-u-dejintu tirtirayso ka hor inta aan wax dhicin",
+      "resetConfirm": "Dib-u-dejintu waxay tirtirtaa xogta Munib Tracker ee browser-kan ku kaydsan waxayna demisaa qufulka app-ka. Haddii aad gashay, waxa aad la jaanqaadisay akoonkaaga way soo laabtaa marka la jaanqaado.",
+      "resetConfirmCta": "Tirtir oo dib u deji"
     }
   },
   "notifications": {
@@ -12355,6 +12375,7 @@
         "title": "Raac masjidka deegaankaaga",
         "body": "Haddii masjid ama caalim lagu kalsoon yahay oo ka jira halka aad ku nooshahay uu dejiyay jadwal, raac. Hagahani wuxuu soo bandhigayaa caddaymaha, aragtiyada iyo habka aad dooratay; ma aha fatwo."
       }
-    }
+    },
+    "basedOnEstimate": "Waxay ku salaysan tahay waqti Salaad oo qiyaas ah."
   }
 }

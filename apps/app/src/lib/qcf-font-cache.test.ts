@@ -155,6 +155,82 @@ describe("QCF download retries (native)", () => {
   });
 });
 
+describe("QCF download timeout (native)", () => {
+  const MIRROR_11 =
+    "https://raw.githubusercontent.com/nuqayah/qpc-fonts/master/mushaf-v2/QCF2011.ttf";
+  const partFiles = () => [...mockNativeFiles.keys()].filter((uri) => uri.includes(".part-"));
+
+  it("downloads to a temp file and moves it into place (no leftovers)", async () => {
+    await expect(resolveCachedQcfFontUri(12)).resolves.toBe(localPage(12));
+    expect(mockDownloadToUri.mock.calls[0]?.[1]).toMatch(/QCF2012\.ttf\.part-\d+$/);
+    expect(mockNativeFiles.has(localPage(12))).toBe(true);
+    expect(partFiles()).toEqual([]);
+  });
+
+  it("gives up on a hanging source after 15 s and uses the mirror", async () => {
+    jest.useFakeTimers();
+    try {
+      const hung = deferred<{ uri: string; status: number }>();
+      let hungPart = "";
+      mockDownloadToUri.mockImplementationOnce(async (_url, part) => {
+        hungPart = part;
+        return hung.promise;
+      });
+      const pending = resolveCachedQcfFontUri(11);
+      await jest.advanceTimersByTimeAsync(QCF_FETCH_TIMEOUT_MS);
+
+      await expect(pending).resolves.toBe(localPage(11));
+      // No same-host retry after a timeout: straight to the mirror.
+      expect(downloadedUrls()).toEqual([pageUrl(11), MIRROR_11]);
+
+      // The abandoned download finishing late never lands on (or leaves) a file.
+      mockNativeFiles.set(hungPart, { size: 1 });
+      const good = mockNativeFiles.get(localPage(11));
+      mockDeletePath.mockClear();
+      hung.resolve({ uri: hungPart, status: 200 });
+      await flush();
+      // (The mock store's delete is a no-op after resetAllMocks: assert the call.)
+      expect(mockDeletePath).toHaveBeenCalledWith(hungPart);
+      expect(mockDeletePath).not.toHaveBeenCalledWith(localPage(11));
+      expect(mockNativeFiles.get(localPage(11))).toBe(good);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("deletes the temp file of a late failure too", async () => {
+    jest.useFakeTimers();
+    try {
+      const hung = deferred<{ uri: string; status: number }>();
+      let hungPart = "";
+      mockDownloadToUri.mockImplementationOnce(async (_url, part) => {
+        hungPart = part;
+        mockNativeFiles.set(part, { size: 0 }); // a partial file on disk
+        return hung.promise;
+      });
+      const pending = resolveCachedQcfFontUri(13);
+      await jest.advanceTimersByTimeAsync(QCF_FETCH_TIMEOUT_MS);
+      await pending;
+      mockDeletePath.mockClear();
+      hung.reject(new Error("socket closed"));
+      await flush();
+      expect(mockDeletePath).toHaveBeenCalledWith(hungPart);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("does not move a non-2xx response into place", async () => {
+    mockDownloadToUri.mockImplementation(async (_url, part) => {
+      mockNativeFiles.set(part, { size: 1 });
+      return { uri: part, status: 404 };
+    });
+    await expect(resolveCachedQcfFontUri(14)).resolves.toBe(pageUrl(14));
+    expect(mockNativeFiles.has(localPage(14))).toBe(false);
+    for (const part of partFiles()) expect(mockDeletePath).toHaveBeenCalledWith(part);
+  });
+});
+
 describe("loadQcfPageFont (native)", () => {
   it("registers the cached page font and marks it ready", async () => {
     await loadQcfPageFont(10);

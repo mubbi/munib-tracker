@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-
+import { attempt } from "@/lib/attempt";
 import { isTV } from "@/lib/platform/is-tv";
 import { alignPracticeWords } from "@/lib/quran-companion/align-words";
 import { toStudyVerdicts } from "@/lib/quran-pronunciation/assess";
@@ -51,6 +51,24 @@ export type PracticePronunciationTarget = { arabic: string; words: string[] };
 
 type Opened = { model: PronunciationModel; runner: FastConformerRunner };
 
+// Module-level loaders: an `import()` inside the hook stops the React Compiler.
+const loadPronunciationPipeline = () => import("@/lib/quran-pronunciation/pipeline");
+
+/** Loads the model + runner on first use, like the check screen: ORT stays out of the route graph. */
+async function openPracticeModel(): Promise<Opened> {
+  const [{ modelFromAssets }, { openFastConformerRunner, isFastConformerManifest }, store] =
+    await Promise.all([
+      loadPronunciationPipeline(),
+      import("@/lib/speech/fastconformer"),
+      import("@/stores/quran-listener-store"),
+    ]);
+  const { manifest, assets } = await store.loadInstalledModel();
+  if (!isFastConformerManifest(manifest)) throw new Error("not fastconformer");
+  const model = modelFromAssets(assets, manifest.version);
+  const runner = await openFastConformerRunner(assets);
+  return { model, runner };
+}
+
 export type PracticePronunciationPass = {
   /** The installed listener can run the pass on this platform. */
   available: boolean;
@@ -79,24 +97,14 @@ export function usePracticePronunciation(surah: number): PracticePronunciationPa
   const aliveRef = useRef(true);
 
   const open = useCallback(() => {
-    openedRef.current ??= (async () => {
-      // Loaded on first use, like the check screen: ORT stays out of the route graph.
-      const [{ modelFromAssets }, { openFastConformerRunner, isFastConformerManifest }, store] =
-        await Promise.all([
-          import("@/lib/quran-pronunciation/pipeline"),
-          import("@/lib/speech/fastconformer"),
-          import("@/stores/quran-listener-store"),
-        ]);
-      const { manifest, assets } = await store.loadInstalledModel();
-      if (!isFastConformerManifest(manifest)) throw new Error("not fastconformer");
-      const model = modelFromAssets(assets, manifest.version);
-      const runner = await openFastConformerRunner(assets);
-      return { model, runner };
-    })();
-    openedRef.current.catch(() => {
+    const existing = openedRef.current;
+    if (existing) return existing;
+    const opened = openPracticeModel();
+    openedRef.current = opened;
+    opened.catch(() => {
       openedRef.current = null;
     });
-    return openedRef.current;
+    return opened;
   }, []);
 
   const setResult = useCallback((ayah: number, value: PracticePronunciation | null) => {
@@ -146,7 +154,7 @@ export function usePracticePronunciation(surah: number): PracticePronunciationPa
       }
       setResult(ayah, { status: "checking" });
       void (async () => {
-        try {
+        const result = await attempt(async () => {
           const take = new Float32Array(buffer.samples);
           let at = 0;
           for (const chunk of buffer.chunks) {
@@ -156,7 +164,7 @@ export function usePracticePronunciation(surah: number): PracticePronunciationPa
           buffer.chunks = [];
           const [{ model, runner }, { voicedFrames }] = await Promise.all([
             open(),
-            import("@/lib/quran-pronunciation/pipeline"),
+            loadPronunciationPipeline(),
           ]);
           const matrix = await runner.run(take);
           const expected = expectedAyah(surah, ayah, model.corpus);
@@ -194,10 +202,9 @@ export function usePracticePronunciation(surah: number): PracticePronunciationPa
             partial: outcome.partial,
             mostlyUnclear: outcome.mostlyUnclear,
           });
-        } catch {
-          // Best effort: the practice result stands on its own.
-          if (tokenRef.current[ayah] === token) setResult(ayah, null);
-        }
+        });
+        // Best effort: the practice result stands on its own.
+        if (!result.ok && tokenRef.current[ayah] === token) setResult(ayah, null);
       })();
     },
     [open, setResult, surah],

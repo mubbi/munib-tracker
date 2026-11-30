@@ -27,6 +27,7 @@ import {
 } from "@/features/pin-lock/lib/app-lock-limits-notice";
 import { LOCK_TIMEOUT_OPTIONS, usePinLock } from "@/features/pin-lock/providers/pin-lock-provider";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { attempt } from "@/lib/attempt";
 import { triggerHaptic } from "@/lib/haptics";
 import { isExpoGo } from "@/lib/notifications/platform";
 import { isTV } from "@/lib/platform/is-tv";
@@ -55,6 +56,8 @@ export default function AppLockScreen() {
     lockTimeoutMs,
     setLockTimeoutMs,
     biometricsAvailable,
+    isSupported,
+    webSessionOnly,
   } = usePinLock();
 
   const [showSetPinModal, setShowSetPinModal] = useState(false);
@@ -93,9 +96,12 @@ export default function AppLockScreen() {
 
   const expoGo = isExpoGo();
   const isNative = Platform.OS === "ios" || Platform.OS === "android";
+  const isWeb = Platform.OS === "web";
 
-  // TV has no PIN pad and web has no secure storage: the route bounces to Privacy.
-  if (isTV() || !isNative) {
+  // TV has no PIN pad (the route bounces to Privacy). Web needs WebCrypto: the
+  // PIN record is sealed with the browser's device key. A private window
+  // (`webSessionOnly`) keeps the screen but explains why App Lock is off there.
+  if (isTV() || (!isNative && !isWeb) || (isWeb && !isSupported && !webSessionOnly)) {
     return (
       <SettingsDetailScreen
         parent="privacy"
@@ -138,6 +144,13 @@ export default function AppLockScreen() {
             {t("pinLock.expoGoHint")}
           </Callout>
         ) : null}
+        {webSessionOnly ? (
+          // Private window: the device key lives only for this page, so a PIN set
+          // now couldn't be checked after a reload. Not offered instead of a trap.
+          <Callout tone="info" title={t("pinLock.webPrivateTitle")}>
+            {t("pinLock.webPrivateHint")}
+          </Callout>
+        ) : null}
 
         <Card>
           <SectionHeader
@@ -171,7 +184,7 @@ export default function AppLockScreen() {
                 ) : null}
                 <Pill tone="accent" label={t("pinLock.heroFeatureAutoLock")} />
               </View>
-              {!expoGo ? (
+              {!expoGo && isSupported ? (
                 <Button
                   label={t("pinLock.enablePin")}
                   icon={{ ios: "lock.fill", android: "lock", web: "lock" }}
@@ -258,7 +271,8 @@ export default function AppLockScreen() {
           setEnableIntro(null);
         }}
         onSetPin={async (pin) => {
-          try {
+          // `attempt()` instead of try/catch keeps this screen compilable by the React Compiler.
+          const result = await attempt(async () => {
             if (isPinEnabled && pendingChangePin !== null) {
               const ok = await setPin(pendingChangePin, pin);
               if (ok) {
@@ -276,9 +290,8 @@ export default function AppLockScreen() {
               toast.success(t("pinLock.toastEnabled"));
             }
             return ok;
-          } catch {
-            return false;
-          }
+          });
+          return result.ok ? result.value : false;
         }}
       />
 

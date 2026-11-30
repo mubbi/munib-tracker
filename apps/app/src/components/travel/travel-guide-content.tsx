@@ -15,11 +15,7 @@ import { StyleSheet, View } from "react-native";
 
 import { MadhhabNote } from "@/components/fiqh/madhhab-note";
 import { LearnTwoPane, useLearnHubLayout } from "@/components/jannah/hub-layout";
-import {
-  JannahHadithEvidence,
-  JannahQuranEvidence,
-  JannahTakeaway,
-} from "@/components/jannah/primitives";
+import { HadithEvidence, JannahTakeaway, QuranEvidence } from "@/components/jannah/primitives";
 import { useRegisterLearnListenText } from "@/components/learn-tts-context";
 import { LearnProseText } from "@/components/reading-typography-context";
 import { ThemedText } from "@/components/themed-text";
@@ -240,8 +236,8 @@ export function TravelGuideContent() {
               <>
                 {takeaway}
                 {sectionCards}
-                <JannahQuranEvidence refs={quranRefs} />
-                <JannahHadithEvidence refs={hadithRefs} />
+                <QuranEvidence refs={quranRefs} />
+                <HadithEvidence refs={hadithRefs} />
                 {obligationsCard}
               </>
             }
@@ -261,8 +257,8 @@ export function TravelGuideContent() {
           {takeaway}
           {sectionCards}
           {rakatsCard}
-          <JannahQuranEvidence refs={quranRefs} />
-          <JannahHadithEvidence refs={hadithRefs} />
+          <QuranEvidence refs={quranRefs} />
+          <HadithEvidence refs={hadithRefs} />
           {obligationsCard}
           {duasLinkCard}
           {disclaimer}

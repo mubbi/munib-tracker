@@ -4,8 +4,8 @@ import { StyleSheet, View } from "react-native";
 import {
   JannahBody,
   JannahDisclaimer,
-  JannahQuranEvidence,
   JannahTakeaway,
+  QuranEvidence,
 } from "@/components/jannah/primitives";
 import { LearnContentLoading } from "@/components/learn-content-loading";
 import { LearnSplitLayout, useLearnWideLayout } from "@/components/learn-guide/learn-wide-layout";
@@ -121,7 +121,7 @@ export default function LearnQuranStoryDetailScreen() {
                   </View>
                 </Card>
               </TvReadableBlock>
-              {story.quran?.length ? <JannahQuranEvidence refs={story.quran} /> : null}
+              {story.quran?.length ? <QuranEvidence refs={story.quran} /> : null}
               {story.appLinks?.length ? (
                 <View style={styles.links}>
                   {story.appLinks.map((link) => (

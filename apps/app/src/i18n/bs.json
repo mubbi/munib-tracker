@@ -2326,7 +2326,9 @@
       "needCurrentAge": "Unesite trenutnu starost da procijenite propuštene namaze.",
       "pubertyAfterAge": "Dob puberteta ne može biti kasnija od trenutne starosti.",
       "yearsPrayedExceed": "Godine namaza ({{entered}}) ne mogu premašiti godine od puberteta ({{obligatedYears}}).",
-      "exemptExceedsYear": "Izuzeti dani ({{entered}}) ne mogu premašiti dužinu godine koju ste odabrali ({{maxDays}})."
+      "exemptExceedsYear": "Izuzeti dani ({{entered}}) ne mogu premašiti dužinu godine koju ste odabrali ({{maxDays}}).",
+      "invalidNumber": "Unesite ispravan broj.",
+      "negativeNumber": "Unesite 0 ili više."
     },
     "enterAgePromptTv": "Postavite svoje trenutne godine iznad da vidite procjenu.",
     "confirmTotalsMsg": "Ovo zamjenjuje preostali broj kaza za svaki farz namaz i vitr gornjom procjenom. Vaša preostala kaza mijenja se sa {{from}} na {{to}}. Nadoknađeni brojevi se čuvaju.",
@@ -5760,7 +5762,8 @@
       "confirmHint": "Označava {{salah}} kao klanjan na vašoj listi",
       "cancelHint": "Izlazi bez označavanja",
       "checking": "Provjeravamo koji je namaz na redu…"
-    }
+    },
+    "siriLocked": "Aplikacija je zaključana. Otvorite aplikaciju da označite namaz."
   },
   "pinLock": {
     "title": "Zaključavanje aplikacije",
@@ -5836,7 +5839,24 @@
       "cancelHint": "Zatvara bez uključivanja zaključavanja",
       "gotIt": "Razumijem",
       "rowTitle": "Šta zaključavanje aplikacije mijenja",
-      "rowSubtitle": "Widgeti, podsjetnici, sat i drugo"
+      "rowSubtitle": "Widgeti, podsjetnici, sat i drugo",
+      "webPinOnOpenOrReturn": "Munib Tracker traži vaš PIN svaki put kad ga otvorite i kad se vratite na njegovu karticu nakon vremena zaključavanja koje odaberete.",
+      "webHiddenWhenTabHidden": "Dok je njegova kartica u pozadini, sadržaj aplikacije je skriven.",
+      "webThisBrowserOnly": "PIN radi samo u ovom pregledniku na ovom uređaju.",
+      "webForgotPin": "Ako zaboravite PIN, brisanje podataka ove stranice u pregledniku isključuje zaključavanje i briše sve što je Munib Tracker spremio u ovom pregledniku.",
+      "webBrowserLimits": "U pregledniku zaključavanje drži van druge ljude koji koriste ovaj računar. Ne može zaštititi od štetnih proširenja preglednika ili drugog softvera na računaru."
+    },
+    "webPrivateTitle": "Nije dostupno u privatnom prozoru",
+    "webPrivateHint": "Ovaj privatni prozor zaboravlja ključ za šifriranje kad se zatvori, pa se PIN postavljen sada kasnije ne bi mogao provjeriti. Otvorite Munib Tracker u običnom prozoru da koristite zaključavanje.",
+    "record": {
+      "title": "Zaključavanje ne može provjeriti vaš PIN",
+      "unreadable": "Vaš PIN se više ne može pročitati na ovom uređaju. Resetujte zaključavanje da nastavite.",
+      "unavailable": "Vaš PIN se trenutno ne može provjeriti. Pokušajte ponovo za trenutak.",
+      "retry": "Pokušaj ponovo",
+      "reset": "Resetuj zaključavanje",
+      "resetHint": "Pokazuje šta reset briše prije nego što se išta desi",
+      "resetConfirm": "Reset briše podatke Munib Trackera spremljene u ovom pregledniku i isključuje zaključavanje. Ako ste prijavljeni, ono što ste sinhronizirali s računom vraća se pri sinhronizaciji.",
+      "resetConfirmCta": "Obriši i resetuj"
     }
   },
   "notifications": {
@@ -12423,6 +12443,7 @@
         "title": "Slijedite svoju lokalnu džamiju",
         "body": "Ako su džamija ili pouzdan učenjak u mjestu gdje živite odredili vaktiju, slijedite je. Ovaj vodič predstavlja dokaze, stavove i metodu koju ste odabrali; on nije fetva."
       }
-    }
+    },
+    "basedOnEstimate": "Na osnovu procijenjenog namaskog vremena."
   }
 }

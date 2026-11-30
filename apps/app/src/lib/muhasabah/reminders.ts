@@ -5,6 +5,8 @@ import i18n from "@/i18n";
 import { computeLocationPrayerTimes, type StoredLocation } from "@/lib/location";
 import type { BuiltReminder } from "@/lib/notifications/build-reminders";
 import { addMinutes, isPastFireTime } from "@/lib/notifications/reminder-clock";
+import { withEstimateNote } from "@/lib/polar-estimate-note";
+import { estimatedSlotsOf } from "@/lib/prayer-times";
 import {
   getZonedParts,
   parseHhMm,
@@ -55,6 +57,19 @@ export function muhasabahFireAt(
   );
 }
 
+/**
+ * True when the "Isha + 90" reminder for the night `day` hangs on an estimated
+ * Isha (polar regions). A fixed clock time or bedtime never does.
+ */
+export function muhasabahUsesEstimate(
+  day: Date,
+  time: MuhasabahReminderTime,
+  location: StoredLocation,
+): boolean {
+  if (time !== "isha+90" || location.source === "default") return false;
+  return estimatedSlotsOf(computeLocationPrayerTimes(location, day)).has("isha");
+}
+
 export function buildMuhasabahReminders(input: {
   location: StoredLocation;
   now: Date;
@@ -81,7 +96,11 @@ export function buildMuhasabahReminders(input: {
       id: `muhasabah:${key}`,
       fireAt,
       title: i18n.t("muhasabah.notif.title"),
-      body: i18n.t("muhasabah.notif.body"),
+      body: withEstimateNote(
+        i18n.t("muhasabah.notif.body"),
+        muhasabahUsesEstimate(day, reminder.time, location),
+        (key) => i18n.t(key),
+      ),
       channelId: "zikr",
       repeat: "date",
       route: MUHASABAH_ROUTE,

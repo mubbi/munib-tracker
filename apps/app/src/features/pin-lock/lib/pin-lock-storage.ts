@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 
+import { clearWebPinRecord } from "@/features/pin-lock/lib/web-pin-record";
 import { isExpoGo } from "@/lib/notifications/platform";
 import { deleteSecureItem, setSecureItem } from "@/lib/storage/safe-secure-store";
 
@@ -13,7 +14,12 @@ export const BIOMETRIC_UNLOCK_KEY = "munib_tracker_pin_biometric_unlock";
 
 /** Remove PIN hash, lockout, and timeout from secure storage (sign-out / factory reset). */
 export async function clearPinLockStorage(): Promise<void> {
-  if (Platform.OS === "web" || isExpoGo()) return;
+  if (Platform.OS === "web") {
+    // Web keeps everything in one encrypted record (`web-pin-record.ts`).
+    await clearWebPinRecord().catch(() => {});
+    return;
+  }
+  if (isExpoGo()) return;
   try {
     await Promise.all([
       deleteSecureItem(PIN_STORE_KEY),

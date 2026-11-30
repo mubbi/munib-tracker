@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -60,8 +61,13 @@ export function InAppNotificationsProvider({ children }: { children: ReactNode }
   const router = useRouter();
   const { session, isAuthenticated } = useAuth();
   const [items, setItems] = useState<InAppNotification[]>([]);
+  // The token the callbacks below use (one read per render, a real memo dep).
+  const accessToken = session?.accessToken;
+  // Latest session for the async sync; synced after commit (not during render).
   const sessionRef = useRef(session);
-  sessionRef.current = session;
+  useLayoutEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
 
   const refresh = useCallback(async () => {
     setItems(await loadInAppNotifications());
@@ -111,29 +117,29 @@ export function InAppNotificationsProvider({ children }: { children: ReactNode }
         items.find((entry) => entry.id === id) ??
         (await loadInAppNotifications()).find((entry) => entry.id === id);
       await markInAppNotificationRead(id);
-      if (isAuthenticated && session?.accessToken && item?.serverId != null) {
+      if (isAuthenticated && accessToken && item?.serverId != null) {
         try {
-          await markServerInAppRead(session.accessToken, item.serverId);
+          await markServerInAppRead(accessToken, item.serverId);
         } catch {
           // Local mark still applies offline.
         }
       }
       await refresh();
     },
-    [isAuthenticated, items, refresh, session?.accessToken],
+    [isAuthenticated, items, refresh, accessToken],
   );
 
   const markAllRead = useCallback(async () => {
     await markAllInAppNotificationsRead();
-    if (isAuthenticated && session?.accessToken) {
+    if (isAuthenticated && accessToken) {
       try {
-        await markAllServerInAppRead(session.accessToken);
+        await markAllServerInAppRead(accessToken);
       } catch {
         // Local mark still applies offline.
       }
     }
     await refresh();
-  }, [isAuthenticated, refresh, session?.accessToken]);
+  }, [isAuthenticated, refresh, accessToken]);
 
   const clearAll = useCallback(async () => {
     await clearAllInAppNotifications();
@@ -146,9 +152,9 @@ export function InAppNotificationsProvider({ children }: { children: ReactNode }
         items.find((entry) => entry.id === id) ??
         (await loadInAppNotifications()).find((entry) => entry.id === id);
       await markRead(id);
-      if (isAuthenticated && session?.accessToken && item?.serverId != null) {
+      if (isAuthenticated && accessToken && item?.serverId != null) {
         try {
-          await engageServerInApp(session.accessToken, item.serverId, "open");
+          await engageServerInApp(accessToken, item.serverId, "open");
         } catch {
           // Engage is best-effort.
         }
@@ -158,9 +164,9 @@ export function InAppNotificationsProvider({ children }: { children: ReactNode }
       noteWeeklyReportOpened(item.kind, item.id, item.createdAt);
       const target = resolveInAppOpenTarget(item);
       if (target.type === "external" && target.value) {
-        if (isAuthenticated && session?.accessToken && item.serverId != null) {
+        if (isAuthenticated && accessToken && item.serverId != null) {
           try {
-            await engageServerInApp(session.accessToken, item.serverId, "click");
+            await engageServerInApp(accessToken, item.serverId, "click");
           } catch {
             // Best-effort.
           }
@@ -174,11 +180,11 @@ export function InAppNotificationsProvider({ children }: { children: ReactNode }
         if (
           item.kind === "admin_announcement" &&
           isAuthenticated &&
-          session?.accessToken &&
+          accessToken &&
           item.serverId != null
         ) {
           try {
-            await engageServerInApp(session.accessToken, item.serverId, "click");
+            await engageServerInApp(accessToken, item.serverId, "click");
           } catch {
             // Best-effort.
           }
@@ -186,7 +192,7 @@ export function InAppNotificationsProvider({ children }: { children: ReactNode }
         router.push(route as never);
       }
     },
-    [isAuthenticated, items, markRead, router, session?.accessToken],
+    [isAuthenticated, items, markRead, router, accessToken],
   );
 
   const value = useMemo<InAppNotificationsContextValue>(

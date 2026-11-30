@@ -2310,7 +2310,9 @@
       "needCurrentAge": "Saisissez votre âge actuel pour estimer la salah manquée.",
       "pubertyAfterAge": "L'âge de la puberté ne peut pas être postérieur à votre âge actuel.",
       "yearsPrayedExceed": "Les années de salah ({{entered}}) ne peuvent pas dépasser les années depuis la puberté ({{obligatedYears}}).",
-      "exemptExceedsYear": "Les jours exemptés ({{entered}}) ne peuvent pas dépasser la durée d'année choisie ({{maxDays}})."
+      "exemptExceedsYear": "Les jours exemptés ({{entered}}) ne peuvent pas dépasser la durée d'année choisie ({{maxDays}}).",
+      "invalidNumber": "Saisissez un nombre valide.",
+      "negativeNumber": "Saisissez 0 ou plus."
     },
     "enterAgePromptTv": "Indiquez votre âge actuel ci-dessus pour voir une estimation.",
     "confirmTotalsMsg": "Ceci remplace la qaza restante de chaque prière fard et du Witr par l'estimation ci-dessus. Votre qaza restante passe de {{from}} à {{to}}. Les rattrapages sont conservés.",
@@ -5740,7 +5742,8 @@
       "confirmHint": "Marque {{salah}} comme accomplie dans votre liste",
       "cancelHint": "Quitte sans rien marquer",
       "checking": "Vérification de la Salah en cours…"
-    }
+    },
+    "siriLocked": "L'application est verrouillée. Ouvrez-la pour marquer votre Salah."
   },
   "pinLock": {
     "title": "Verrouillage de l'app",
@@ -5815,7 +5818,24 @@
       "cancelHint": "Ferme sans activer le verrouillage",
       "gotIt": "Compris",
       "rowTitle": "Ce que change le verrouillage",
-      "rowSubtitle": "Widgets, rappels, montre et plus"
+      "rowSubtitle": "Widgets, rappels, montre et plus",
+      "webPinOnOpenOrReturn": "Munib Tracker demande votre PIN à chaque ouverture, et quand vous revenez sur son onglet après le délai de verrouillage choisi.",
+      "webHiddenWhenTabHidden": "Tant que son onglet est en arrière-plan, le contenu de l'app est masqué.",
+      "webThisBrowserOnly": "Le PIN ne fonctionne que dans ce navigateur, sur cet appareil.",
+      "webForgotPin": "Si vous oubliez votre PIN, effacer les données de ce site dans votre navigateur désactive le verrouillage et efface tout ce que Munib Tracker a enregistré dans ce navigateur.",
+      "webBrowserLimits": "Dans un navigateur, le verrouillage empêche les autres personnes qui utilisent cet ordinateur d'entrer. Il ne protège pas contre des extensions malveillantes ou d'autres logiciels de l'ordinateur."
+    },
+    "webPrivateTitle": "Indisponible en navigation privée",
+    "webPrivateHint": "Cette fenêtre privée oublie sa clé de chiffrement à sa fermeture : un PIN défini maintenant ne pourrait plus être vérifié ensuite. Ouvrez Munib Tracker dans une fenêtre normale pour utiliser le verrouillage.",
+    "record": {
+      "title": "Le verrouillage ne peut pas vérifier votre PIN",
+      "unreadable": "Votre PIN ne peut plus être lu sur cet appareil. Réinitialisez le verrouillage pour continuer.",
+      "unavailable": "Votre PIN ne peut pas être vérifié pour le moment. Réessayez dans un instant.",
+      "retry": "Réessayer",
+      "reset": "Réinitialiser le verrouillage",
+      "resetHint": "Montre ce que la réinitialisation efface avant toute action",
+      "resetConfirm": "La réinitialisation efface les données de Munib Tracker enregistrées dans ce navigateur et désactive le verrouillage. Si vous êtes connecté, ce que vous avez synchronisé avec votre compte revient à la synchronisation.",
+      "resetConfirmCta": "Effacer et réinitialiser"
     }
   },
   "notifications": {
@@ -12371,6 +12391,7 @@
         "title": "Suivez votre masjid local",
         "body": "Si un masjid ou un savant de confiance là où vous vivez a établi un calendrier, suivez-le. Ce guide présente les preuves, les positions et la méthode que vous avez choisie ; ce n'est pas une fatwa."
       }
-    }
+    },
+    "basedOnEstimate": "D'après une heure de Salah estimée."
   }
 }

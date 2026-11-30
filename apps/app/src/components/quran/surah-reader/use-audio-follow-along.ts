@@ -1,5 +1,5 @@
 import type { QuranWord } from "@munib-tracker/shared/types";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { AyahFocusTracker } from "@/components/quran/surah-reader/ayah-focus-tracker";
 import { quranComRecitationId } from "@/constants/tajweed";
 import { useAyahWordSegments } from "@/hooks/use-quran";
@@ -34,9 +34,14 @@ export function useAudioFollowAlong({
   const currentAudioId = audio.current?.id;
   const readPlaybackSeconds = audio.readPlaybackSeconds;
   const audioDurationRef = useRef(audio.duration);
-  audioDurationRef.current = audio.duration;
   const trackDurationsRef = useRef(audio.trackDurations);
-  trackDurationsRef.current = audio.trackDurations;
+  const audioDuration = audio.duration;
+  const trackDurations = audio.trackDurations;
+  // Synced after commit; only the rAF loop below reads them.
+  useLayoutEffect(() => {
+    audioDurationRef.current = audioDuration;
+    trackDurationsRef.current = trackDurations;
+  }, [audioDuration, trackDurations]);
 
   const ayahFocusRef = useRef<AyahFocusTracker>({ focused: null, prevPlaying: null });
   // Runs after the render that activated the new ayah, so cards compare the

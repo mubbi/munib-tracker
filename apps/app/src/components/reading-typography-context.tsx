@@ -51,9 +51,18 @@ export function useLearnProseStyle(proseRole: LearnProseRole = "body"): TextStyl
 export function LearnProseText({
   proseRole = "body",
   style,
-  type = proseRole === "title" ? "smallBold" : proseRole === "caption" ? "caption" : "small",
+  type: typeProp,
   ...rest
 }: ThemedTextProps & { proseRole?: LearnProseRole }) {
+  // Resolved here, not as a default parameter (the compiler can't reorder that).
+  const type =
+    typeProp === undefined
+      ? proseRole === "title"
+        ? "smallBold"
+        : proseRole === "caption"
+          ? "caption"
+          : "small"
+      : typeProp;
   const proseStyle = useLearnProseStyle(proseRole);
   return <ThemedText type={type} style={[proseStyle, style]} {...rest} />;
 }

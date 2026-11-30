@@ -1,9 +1,10 @@
-import { type RefObject, useCallback, useEffect, useRef } from "react";
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import type { ListViewToken } from "react-native";
 import { useSharedValue, withTiming } from "react-native-reanimated";
 import { Durations } from "@/constants/motion";
 import { Spacing } from "@/constants/theme";
 import { useQuranReadingRecorder } from "@/hooks/use-quran-reading-recorder";
+import { useStableEvent } from "@/hooks/use-stable-event";
 import {
   readingProgressForIndex,
   shouldPersistResumeAyah,
@@ -20,6 +21,8 @@ import { useQuranActions } from "@/stores/quran-store";
 const LAST_READ_FLUSH_MS = 600;
 /** How long a continue / deep-link `scrollToIndex` takes to settle before we snapshot it. */
 const ENTRY_SETTLE_MS = 900;
+/** FlatList viewability config — must keep one identity (read-only). */
+const VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 0 };
 
 /**
  * Continue-reading + D40 reading log for the ayah list: tracks the ayahs on
@@ -63,16 +66,18 @@ export function useSurahReadingPosition({
   // estimated `contentSize` are unreliable (variable row heights, recycling), so
   // derive progress from the furthest ayah on screen instead — always accurate.
   const ayahCountRef = useRef(0);
-  ayahCountRef.current = ayahCount;
   const viewportSurahRef = useRef(0);
-  viewportSurahRef.current = surahNumber;
-  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 0 }).current;
+  useLayoutEffect(() => {
+    ayahCountRef.current = ayahCount;
+    viewportSurahRef.current = surahNumber;
+  }, [ayahCount, surahNumber]);
+  const viewabilityConfig = VIEWABILITY_CONFIG;
 
-  // Persist the top-most rendered ayah as the resume point. Reassigned every
-  // render so the debounced flush sees the latest surah, audio state and store
-  // actions without recreating the stable viewability handler below.
+  // Persist the top-most rendered ayah as the resume point. Re-synced after
+  // every commit so the debounced flush sees the latest surah, audio state and
+  // store actions without recreating the stable viewability handler below.
   const flushReadingPositionRef = useRef<() => void>(() => {});
-  flushReadingPositionRef.current = () => {
+  const flushReadingPosition = () => {
     flushTimerRef.current = null;
     const ayah = topVisibleAyahRef.current;
     // D40: the settled viewport counts toward today's reading (debounced like this flush).
@@ -93,34 +98,46 @@ export function useSurahReadingPosition({
     lastRecordedAyahRef.current = ayah;
     void recordProgress(surahNumber, ayah);
   };
+  useLayoutEffect(() => {
+    flushReadingPositionRef.current = flushReadingPosition;
+  });
 
-  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
-    const total = ayahCountRef.current;
-    if (total <= 1) {
-      readingProgress.value = total === 1 ? 1 : 0;
-      topVisibleAyahRef.current = total === 1 ? 1 : null;
-    } else {
-      const range = viewableIndexRange(viewableItems);
-      if (range) {
-        readingProgress.value = withTiming(readingProgressForIndex(range.max, total), {
-          duration: Durations.fast,
-        });
-        // Ayahs are contiguous from 1, so the row index maps to `ayah = index + 1`.
-        topVisibleAyahRef.current = range.min + 1;
+  // Stable identity (FlatList forbids changing it); only reads refs and the
+  // stable shared value, so the latest closure behaves like the first.
+  const onViewableItemsChanged = useStableEvent(
+    ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
+      const total = ayahCountRef.current;
+      if (total <= 1) {
+        readingProgress.set(total === 1 ? 1 : 0);
+        topVisibleAyahRef.current = total === 1 ? 1 : null;
+      } else {
+        const range = viewableIndexRange(viewableItems);
+        if (range) {
+          readingProgress.set(
+            withTiming(readingProgressForIndex(range.max, total), {
+              duration: Durations.fast,
+            }),
+          );
+          // Ayahs are contiguous from 1, so the row index maps to `ayah = index + 1`.
+          topVisibleAyahRef.current = range.min + 1;
+        }
+        bottomVisibleAyahRef.current = range ? range.max + 1 : null;
       }
-      bottomVisibleAyahRef.current = range ? range.max + 1 : null;
-    }
-    // NF-3.21: the wide-screen notes panel highlights notes on the ayahs in view.
-    const top = topVisibleAyahRef.current;
-    const bottom = bottomVisibleAyahRef.current ?? top;
-    setQuranReaderViewport(
-      top != null && bottom != null
-        ? { surah: viewportSurahRef.current, from: top, to: bottom }
-        : null,
-    );
-    if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
-    flushTimerRef.current = setTimeout(() => flushReadingPositionRef.current(), LAST_READ_FLUSH_MS);
-  }).current;
+      // NF-3.21: the wide-screen notes panel highlights notes on the ayahs in view.
+      const top = topVisibleAyahRef.current;
+      const bottom = bottomVisibleAyahRef.current ?? top;
+      setQuranReaderViewport(
+        top != null && bottom != null
+          ? { surah: viewportSurahRef.current, from: top, to: bottom }
+          : null,
+      );
+      if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
+      flushTimerRef.current = setTimeout(
+        () => flushReadingPositionRef.current(),
+        LAST_READ_FLUSH_MS,
+      );
+    },
+  );
 
   // Leaving the reader clears the panel's "in view" state.
   useEffect(() => () => setQuranReaderViewport(null), []);

@@ -2310,7 +2310,9 @@
       "needCurrentAge": "Shigar da shekarunka na yanzu don ƙiyasta sallolin da aka rasa.",
       "pubertyAfterAge": "Shekarun balaga ba za su iya zama bayan shekarunka na yanzu ba.",
       "yearsPrayedExceed": "Shekarun da ka yi sallah ({{entered}}) ba za su wuce shekarun tun balaga ({{obligatedYears}}) ba.",
-      "exemptExceedsYear": "Kwanakin uzuri ({{entered}}) ba za su wuce tsawon shekarar da ka zaɓa ({{maxDays}}) ba."
+      "exemptExceedsYear": "Kwanakin uzuri ({{entered}}) ba za su wuce tsawon shekarar da ka zaɓa ({{maxDays}}) ba.",
+      "invalidNumber": "Shigar da lamba mai inganci.",
+      "negativeNumber": "Shigar da 0 ko fiye da haka."
     },
     "enterAgePromptTv": "Saita shekarunka na yanzu a sama don ganin ƙiyasi.",
     "confirmTotalsMsg": "Wannan zai maye gurbin sauran Qaza na kowace sallar farilla da Wutiri da ƙiyasin da ke sama. Qazar da ta rage za ta canza daga {{from}} zuwa {{to}}. Za a riƙe adadin waɗanda aka rama.",
@@ -5740,7 +5742,8 @@
       "confirmHint": "Yana alamta {{salah}} a matsayin an yi ta a jerinku",
       "cancelHint": "Yana fita ba tare da alamta komai ba",
       "checking": "Ana duba sallar da lokacinta ya yi…"
-    }
+    },
+    "siriLocked": "Manhajar a kulle take. Buɗe manhajar don yin alamar Sallarka."
   },
   "pinLock": {
     "title": "Kullen manhaja",
@@ -5814,7 +5817,24 @@
       "cancelHint": "Yana rufewa ba tare da kunna kullen manhaja ba",
       "gotIt": "Na gane",
       "rowTitle": "Abin da kullen manhaja ke canzawa",
-      "rowSubtitle": "Widget, tunatarwa, agogo da sauransu"
+      "rowSubtitle": "Widget, tunatarwa, agogo da sauransu",
+      "webPinOnOpenOrReturn": "Munib Tracker yana neman PIN ɗinka duk lokacin da ka buɗe shi, da kuma idan ka dawo shafinsa bayan lokacin kullewa da ka zaɓa.",
+      "webHiddenWhenTabHidden": "Yayin da shafinsa yake a baya, ana ɓoye abubuwan manhajar.",
+      "webThisBrowserOnly": "PIN ɗin yana aiki ne kawai a wannan burauza a wannan na'ura.",
+      "webForgotPin": "Idan ka manta PIN ɗinka, share bayanan wannan shafi a burauzarka yana kashe kullen manhaja kuma yana goge duk abin da Munib Tracker ya adana a wannan burauza.",
+      "webBrowserLimits": "A burauza, kullen manhaja yana hana sauran mutanen da ke amfani da wannan kwamfuta shiga. Ba zai iya karewa daga ƙarin burauza masu cutarwa ko wasu manhajoji a kwamfutar ba."
+    },
+    "webPrivateTitle": "Babu shi a taga ta sirri",
+    "webPrivateHint": "Wannan taga ta sirri tana manta maɓallin ɓoyewarta idan an rufe ta, don haka PIN da aka saita yanzu ba za a iya duba shi daga baya ba. Buɗe Munib Tracker a taga ta yau da kullum don amfani da kullen manhaja.",
+    "record": {
+      "title": "Kullen manhaja ba zai iya duba PIN ɗinka ba",
+      "unreadable": "Ba za a iya karanta PIN ɗinka a wannan na'ura ba kuma. Sake saita kullen manhaja don ci gaba.",
+      "unavailable": "Ba za a iya duba PIN ɗinka yanzu ba. Sake gwadawa nan da ɗan lokaci.",
+      "retry": "Sake gwadawa",
+      "reset": "Sake saita kullen manhaja",
+      "resetHint": "Yana nuna abin da sake saitawa zai goge kafin wani abu ya faru",
+      "resetConfirm": "Sake saitawa yana goge bayanan Munib Tracker da aka adana a wannan burauza kuma yana kashe kullen manhaja. Idan ka shiga, abin da ka daidaita da asusunka zai dawo lokacin daidaitawa.",
+      "resetConfirmCta": "Goge kuma sake saita"
     }
   },
   "notifications": {
@@ -12355,6 +12375,7 @@
         "title": "Bi masallacin yankinka",
         "body": "Idan wani masallaci ko amintaccen malami a inda kake zaune ya tsara jadawalin lokuta, ka bi shi. Wannan jagorar tana gabatar da dalilai, ra'ayoyi da hanyar da ka zaɓa; ba fatawa ba ce."
       }
-    }
+    },
+    "basedOnEstimate": "Bisa lokacin Sallah na ƙiyasi."
   }
 }

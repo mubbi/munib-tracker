@@ -11,6 +11,7 @@ import { PressableScale } from "@/components/ui/pressable-scale";
 import { BorderWidth, Control, Opacity, Radius, Spacing } from "@/constants/theme";
 import { useSocialAuth } from "@/hooks/use-social-auth";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { attempt } from "@/lib/attempt";
 
 import { type SocialAuthErrorKey, socialAuthErrorKey } from "./social-auth-errors";
 
@@ -105,16 +106,16 @@ export function SocialLoginButtons({
   const connect = async (provider: OAuthProvider) => {
     setFailure(null);
     onAttempt?.();
-    try {
+    const result = await attempt(async () => {
       // Persist current route so Android Custom Tab / App Link resume can return
       // here instead of always dumping onto the guest login modal.
       await signIn(provider, { returnTo: pathname || undefined });
       onSuccess?.();
-    } catch (e) {
-      // A user-dismissed sheet maps to null — not an error worth surfacing.
-      const key = socialAuthErrorKey(e);
-      if (key) setFailure({ key, provider });
-    }
+    });
+    if (result.ok) return;
+    // A user-dismissed sheet maps to null — not an error worth surfacing.
+    const key = socialAuthErrorKey(result.error);
+    if (key) setFailure({ key, provider });
   };
 
   if (visibleProviders.length === 0) {

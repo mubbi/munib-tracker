@@ -62,7 +62,7 @@ export function LearnTopicArticle<T extends ArticleTopic>({
   aside,
   children,
   afterContent,
-  disclaimerKey = `${ns}.disclaimer`,
+  disclaimerKey: disclaimerKeyProp,
   contentRef,
   // Articles opt in to the reading-progress bar (P4-07 made it opt-in so hubs,
   // quizzes and flash cards no longer get one).
@@ -98,6 +98,8 @@ export function LearnTopicArticle<T extends ArticleTopic>({
   /** Header trailing actions (at most two `IconButton`s). */
   headerTrailing?: ReactNode;
 }) {
+  // Resolved here, not as a default parameter (the compiler can't reorder a template default).
+  const disclaimerKey = disclaimerKeyProp === undefined ? `${ns}.disclaimer` : disclaimerKeyProp;
   const router = useRouter();
   const { t } = useTranslation();
   // Desktop (≥1200): sibling topics + progress in a sticky aside.

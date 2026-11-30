@@ -22,7 +22,8 @@ jest.mock("react-native-reanimated", () => {
         createElement(View, { ...props, ref }),
       ),
     },
-    useSharedValue: (initial: unknown) => useRef({ value: initial }).current,
+    useSharedValue: (initial: unknown) =>
+      useRef(require("@/test-support/mocks/reanimated").mockSharedValue(initial)).current,
     useAnimatedStyle: (worklet: () => unknown) => worklet(),
     withTiming: (toValue: unknown, _config: unknown, done?: (finished: boolean) => void) => {
       if (done) mockPendingAnimations.push(done);

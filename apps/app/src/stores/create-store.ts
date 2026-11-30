@@ -64,6 +64,7 @@ function shallowEqual<S>(a: S, b: S): boolean {
  * React 19 then treated each new object returned by those selectors as a store
  * update → "Maximum update depth exceeded" on home / widget sync.
  */
+// React Compiler bails out here: getSnapshot runs during render and must apply this render's selector (a ref synced after commit would select with the previous one).
 export function useStore<T, S>(store: Store<T>, selector: (state: T) => S): S {
   "use no memo";
   const selectorRef = useRef(selector);

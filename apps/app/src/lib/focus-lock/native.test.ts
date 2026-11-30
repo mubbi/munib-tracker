@@ -1,5 +1,5 @@
 import { loadOnPlatformWithNativeModules } from "@/test-support/mocks/expo-native-modules";
-import type { PlatformOverrides } from "@/test-support/platform";
+import { type PlatformOverrides, setPlatform } from "@/test-support/platform";
 
 type Native = typeof import("./native");
 
@@ -215,5 +215,17 @@ describe("native wrappers — full contract", () => {
     if (value === undefined) delete process.env[ENV];
     else process.env[ENV] = value;
     expect(native.isHardIosFlagOn()).toBe(expected);
+  });
+});
+
+describe("focusLockPlatform on an unexpected OS", () => {
+  it("reports no platform when the OS no longer reads as iOS or Android", () => {
+    const native = load(fakeModule(), { OS: "android" });
+    const restoreOs = setPlatform({ OS: "web" });
+    try {
+      expect(native.focusLockPlatform()).toBeNull();
+    } finally {
+      restoreOs();
+    }
   });
 });

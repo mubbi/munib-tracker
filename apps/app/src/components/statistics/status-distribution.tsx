@@ -26,9 +26,12 @@ type StatusDistributionProps = {
  * legend of counts and shares underneath. Segments with no value are skipped
  * in the bar but kept in the legend so the categories stay stable.
  */
+// Module-level default: an inline arrow default parameter stops the React Compiler.
+const formatValueDefault = (value: number) => `${value}`;
+
 export function StatusDistribution({
   segments,
-  formatValue = (value) => `${value}`,
+  formatValue = formatValueDefault,
   accessibilityLabel,
 }: StatusDistributionProps) {
   const { tokens } = useThemeTokens();

@@ -292,9 +292,11 @@ function assignRef<T>(ref: ForwardedRef<T>, node: T | null): void {
 
 /**
  * TV: reports this control's focus to `tv-focus-memory` so a `Sheet` opened
- * from it can hand focus back on close. Returns the host ref callback.
+ * from it can hand focus back on close. Returns the host-node setter; the
+ * component composes it with the forwarded ref (passing the forwarded ref into
+ * this hook made the compiler treat its result as a ref and skip PressableScale).
  */
-function useTvFocusMemory(tv: boolean, forwarded: ForwardedRef<ViewInstance>) {
+function useTvFocusMemory(tv: boolean) {
   const host = useRef<ViewInstance | null>(null);
   const mounted = useRef(true);
   const handle = useMemo<TvFocusHandle>(
@@ -311,17 +313,13 @@ function useTvFocusMemory(tv: boolean, forwarded: ForwardedRef<ViewInstance>) {
       forgetTvFocus(handle);
     };
   }, [handle]);
-  const setRef = useCallback(
-    (node: ViewInstance | null) => {
-      host.current = node;
-      assignRef(forwarded, node);
-    },
-    [forwarded],
-  );
+  const attachHost = useCallback((node: ViewInstance | null) => {
+    host.current = node;
+  }, []);
   const onFocused = useCallback(() => {
     if (tv) noteTvFocus(handle);
   }, [tv, handle]);
-  return { setRef, onFocused };
+  return { attachHost, onFocused };
 }
 
 /**
@@ -392,7 +390,15 @@ export const PressableScale = forwardRef<ViewInstance, PressableScaleProps>(func
   // from react-native-web's Pressable state instead.
   const [nativeHovered, setNativeHovered] = useState(false);
   const tvFocusScale = tvFocusScaleProp ?? focusScale;
-  const tvFocusMemory = useTvFocusMemory(tv, ref);
+  const tvFocusMemory = useTvFocusMemory(tv);
+  const { attachHost } = tvFocusMemory;
+  const setHostRef = useCallback(
+    (node: ViewInstance | null) => {
+      attachHost(node);
+      assignRef(ref, node);
+    },
+    [attachHost, ref],
+  );
 
   const interactive = Boolean(onPress || rest.onLongPress);
   // Web anchor: `href` turns the host into `<a href>` (react-native-web emits an
@@ -439,12 +445,15 @@ export const PressableScale = forwardRef<ViewInstance, PressableScaleProps>(func
     !(typeof ripple === "object" && ripple.borderless) &&
     !android_ripple?.borderless;
 
-  const clipRadius = useMemo(() => {
-    if (!boundedRipple) return undefined;
-    if (typeof rippleRadius === "number") return rippleRadius;
-    if (hasExplicitCornerRadius(flatStyle)) return resolveRippleRadius(flatStyle);
-    return DEFAULT_RIPPLE_RADIUS;
-  }, [boundedRipple, rippleRadius, flatStyle]);
+  // A number: no manual memo (the compiler memoizes it; a manual one couldn't be
+  // preserved because the style helpers might mutate `flatStyle`).
+  const clipRadius = !boundedRipple
+    ? undefined
+    : typeof rippleRadius === "number"
+      ? rippleRadius
+      : hasExplicitCornerRadius(flatStyle)
+        ? resolveRippleRadius(flatStyle)
+        : DEFAULT_RIPPLE_RADIUS;
 
   // Native Material ripple on Android. An explicit `android_ripple` prop or a
   // config passed via `ripple` always wins over the themed default.
@@ -479,14 +488,14 @@ export const PressableScale = forwardRef<ViewInstance, PressableScaleProps>(func
   });
 
   const handlePressIn = (event: GestureResponderEvent) => {
-    pressed.value = 1;
+    pressed.set(1);
     // All haptic props route through triggerHaptic (respects Settings toggle).
     if (haptic) triggerHaptic(haptic);
     onPressIn?.(event);
   };
 
   const handlePressOut = (event: GestureResponderEvent) => {
-    pressed.value = 0;
+    pressed.set(0);
     onPressOut?.(event);
   };
 
@@ -547,7 +556,7 @@ export const PressableScale = forwardRef<ViewInstance, PressableScaleProps>(func
 
   const pressable = (
     <Pressable
-      ref={tvFocusMemory.setRef}
+      ref={setHostRef}
       // `undefined` when enabled: RN's Pressable writes `disabled` over
       // `accessibilityState.disabled`, which would erase a caller's soft-disabled
       // state (TV bounds stay focusable but report disabled).
@@ -563,19 +572,19 @@ export const PressableScale = forwardRef<ViewInstance, PressableScaleProps>(func
       onHoverOut={handleHoverOut}
       onFocus={(event) => {
         if (tv) {
-          focused.value = 1;
+          focused.set(1);
           tvFocusMemory.onFocused();
         }
         onFocus?.(event);
       }}
       onBlur={(event) => {
-        if (tv) focused.value = 0;
+        if (tv) focused.set(0);
         onBlur?.(event);
       }}
       onLayout={
         tv
           ? (event) => {
-              layoutWidth.value = event.nativeEvent.layout.width;
+              layoutWidth.set(event.nativeEvent.layout.width);
               onLayout?.(event);
             }
           : onLayout

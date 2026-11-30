@@ -69,7 +69,7 @@ export function SettingsHubList({
 }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const ctx = useMemo(getPlatformCtx, []);
+  const ctx = useMemo(() => getPlatformCtx(), []);
   const groups = useMemo(() => availableGroups(ctx), [ctx]);
   const [query, setQuery] = useState("");
   const results = useSettingsSearch(query);
@@ -139,7 +139,7 @@ type HubNoticeId = "update" | "hijri" | "setup" | "layoutTip";
 
 /** Which single notice the hub shows: app update > Hijri move > setup checklist > layout tip. */
 function useHubNotice(): HubNoticeId | null {
-  const ctx = useMemo(getPlatformCtx, []);
+  const ctx = useMemo(() => getPlatformCtx(), []);
   const { versionMeta, hasPendingUpdate, updatePromptDismissed } = useAppVersion();
   const adjustment = useHijriAdjustment();
   // Re-keys when the location moves the sighting observer, so the basis is re-read.
@@ -302,7 +302,7 @@ function GroupRow({
 }) {
   const { t } = useTranslation();
   const { colors } = useThemeTokens();
-  const ctx = useMemo(getPlatformCtx, []);
+  const ctx = useMemo(() => getPlatformCtx(), []);
   const summary = useSettingsSelector((s) => groupSummary(group, s, t, ctx));
   return (
     <SettingsRow

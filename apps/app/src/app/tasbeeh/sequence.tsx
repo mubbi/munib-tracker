@@ -1,7 +1,7 @@
 import { OBLIGATORY_PRAYERS } from "@munib-tracker/shared/constants";
 import type { AfterSalahPrayer, ObligatoryPrayer, ZikrItem } from "@munib-tracker/shared/types";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 
@@ -135,15 +135,22 @@ export default function TasbeehSequenceScreen() {
 
   const dayCounts = day.counts;
   const dayCountsRef = useRef(dayCounts);
-  dayCountsRef.current = dayCounts;
+  useLayoutEffect(() => {
+    dayCountsRef.current = dayCounts;
+  }, [dayCounts]);
   const datasetTarget = useCallback(
     (item: ZikrItem | undefined) => (item ? zikrTarget(item, prayer) : 1),
     [prayer],
   );
 
   const [counts, setCounts] = useState<number[]>(() => steps.map(() => 0));
+  // Tap buffer: every writer below also sets countsRef synchronously, so rapid
+  // taps never read a stale count; this only re-syncs after commit (a write
+  // during render made the compiler skip the screen).
   const countsRef = useRef(counts);
-  countsRef.current = counts;
+  useLayoutEffect(() => {
+    countsRef.current = counts;
+  }, [counts]);
   const [index, setIndex] = useState(0);
   const [finished, setFinished] = useState(false);
   const [burst, setBurst] = useState(0);
@@ -188,6 +195,7 @@ export default function TasbeehSequenceScreen() {
     setIndex(next);
   }, []);
 
+  const setDayCount = day.setCount;
   const log = useCallback(
     (stepIndex: number, next: number, direction: "up" | "down") => {
       const step = steps[stepIndex];
@@ -198,10 +206,10 @@ export default function TasbeehSequenceScreen() {
       const logged = dayCountsRef.current[key] ?? 0;
       const capped = loggedCount(next, target);
       if (direction === "up" ? capped > logged : !restarted && capped < logged) {
-        void day.setCount(step.zikrId, capped, target, prayer);
+        void setDayCount(step.zikrId, capped, target, prayer);
       }
     },
-    [datasetTarget, day.setCount, items, prayer, restarted, steps],
+    [datasetTarget, setDayCount, items, prayer, restarted, steps],
   );
 
   const setStepCount = useCallback(

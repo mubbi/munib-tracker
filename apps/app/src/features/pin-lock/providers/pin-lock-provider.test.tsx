@@ -40,6 +40,10 @@ jest.mock(
   "@/lib/notifications/platform",
   () => require("@/test-support/mocks/notifications-platform").notificationsPlatformMock,
 );
+jest.mock(
+  "@/lib/storage/device-key",
+  () => require("@/test-support/mocks/device-key").deviceKeyMock,
+);
 
 const mockLocalAuth = {
   hasHardwareAsync: jest.fn(async () => true),
@@ -549,6 +553,8 @@ describe("PinLockProvider", () => {
 
   describe("on web", () => {
     usePlatform({ OS: "web" });
+    // The web record lives in AsyncStorage (sealed): start each case without one.
+    beforeEach(() => require("@react-native-async-storage/async-storage").default.clear());
 
     it("never touches secure storage", async () => {
       const { run } = await setup();
@@ -566,16 +572,21 @@ describe("PinLockProvider", () => {
       expect(mockSetSecureItem).not.toHaveBeenCalled();
     });
 
+    // App Lock on web (owner request): the PIN record is sealed with the device
+    // key instead of SecureStore, so enabling and setting a PIN now succeed
+    // there (they returned false while web had no App Lock). Biometrics stay off.
+    // Full web lifecycle: pin-lock-provider.web.test.tsx.
     it.each([
-      ["enablePin", (c: PinLockContextValue) => c.enablePin(PIN), false],
+      ["enablePin", (c: PinLockContextValue) => c.enablePin(PIN), true],
       ["unlockWithBiometrics", (c: PinLockContextValue) => c.unlockWithBiometrics(), false],
-      ["setPin", (c: PinLockContextValue) => c.setPin("", PIN), false],
+      ["setPin", (c: PinLockContextValue) => c.setPin("", PIN), true],
       ["unlock", (c: PinLockContextValue) => c.unlock(PIN), true],
       ["disablePin", (c: PinLockContextValue) => c.disablePin(PIN), true],
-    ])("%s uses the web fallback", async (_name, action, expected) => {
+    ])("%s works with the sealed web record", async (_name, action, expected) => {
       const { ctx, run } = await setup();
       await expect(run(action)).resolves.toBe(expected);
       expect(ctx().pinSetupRequired).toBe(false);
+      expect(ctx().biometricsAvailable).toBe(false);
     });
   });
 });

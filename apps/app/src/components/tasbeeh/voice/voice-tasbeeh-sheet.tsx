@@ -11,6 +11,7 @@ import { engineDownloadMb } from "@/constants/recitation-models";
 import { BorderWidth, Radius, Spacing } from "@/constants/theme";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import type { VoiceTasbeeh } from "@/hooks/use-voice-tasbeeh";
+import { attempt } from "@/lib/attempt";
 import { canOpenAppSettings, openAppSettings } from "@/lib/quran-companion/open-app-settings";
 import { FASTCONFORMER_ENGINE } from "@/lib/speech/fastconformer";
 import { usesModel } from "@/lib/tasbeeh-voice/mode";
@@ -96,12 +97,12 @@ export function VoiceTasbeehSheet({
 
   const run = async (action: () => Promise<string>) => {
     setBusy(true);
-    try {
+    const outcome = await attempt(async () => {
       const result = await action();
       if (result === "needs-permission") await voice.requestPermission();
-    } finally {
-      setBusy(false);
-    }
+    });
+    setBusy(false);
+    if (!outcome.ok) throw outcome.error;
   };
 
   const showPicker = choosable && (picking || zikr == null);

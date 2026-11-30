@@ -480,3 +480,18 @@ describe("useExternalCommandProcessor", () => {
     });
   });
 });
+
+describe("useExternalCommandProcessor blank result copy", () => {
+  it("skips the toast when the result's translation is blank", async () => {
+    const t = jest.spyOn(i18n, "t").mockReturnValue("" as never);
+    try {
+      handleMock.mockResolvedValueOnce({ ok: false, reason: "no_prayer" });
+      await drainWith([MARK]);
+      expect(handleMock).toHaveBeenCalledWith(MARK, { defer: false });
+      expect(mockToast.info).not.toHaveBeenCalled();
+      expect(mockToast.success).not.toHaveBeenCalled();
+    } finally {
+      t.mockRestore();
+    }
+  });
+});

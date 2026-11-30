@@ -65,7 +65,7 @@ export function SettingsGroupBody({
   /** Master–detail opens a sub-screen in place; routes push it (default). */
   onOpenSubgroup?: (subgroup: SettingsSubgroupId) => void;
 }) {
-  const ctx = useMemo(getPlatformCtx, []);
+  const ctx = useMemo(() => getPlatformCtx(), []);
   const meta = getSettingsGroup(group);
   const sections = useMemo(() => {
     const all = sectionsForGroup(group, ctx);

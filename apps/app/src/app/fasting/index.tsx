@@ -54,6 +54,7 @@ import { useMadhhabPrompt } from "@/hooks/use-madhhab-prompt";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { useToday } from "@/hooks/use-today";
 import { useUndoToast } from "@/hooks/use-undo-toast";
+import { attempt } from "@/lib/attempt";
 import { formatCalendarDateFromIso } from "@/lib/calendar-format";
 import { triggerHaptic } from "@/lib/haptics";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -214,8 +215,9 @@ export default function VoluntaryFastingScreen() {
       });
       if (!result.ok) setBlockedMessage(t(`voluntaryFasting.blocked.${result.reason}`));
     };
-    try {
-      await undoToast.run({
+    // `attempt()` instead of try/catch keeps this screen compilable by the React Compiler.
+    const outcome = await attempt(() =>
+      undoToast.run({
         do: async () => {
           if (status === null) {
             await clearFast(date);
@@ -231,8 +233,10 @@ export default function VoluntaryFastingScreen() {
         messageKey:
           status === null ? "voluntaryFasting.toast.cleared" : `voluntaryFasting.toast.${status}`,
         type: status === null ? "info" : "success",
-      });
-    } catch (error) {
+      }),
+    );
+    if (!outcome.ok) {
+      const error = outcome.error;
       if (error instanceof FastBlockedError) {
         setBlockedMessage(t(`voluntaryFasting.blocked.${error.reason}`));
         return false;

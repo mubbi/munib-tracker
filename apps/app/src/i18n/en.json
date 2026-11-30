@@ -2337,7 +2337,9 @@
       "needCurrentAge": "Enter your current age to estimate missed Salah.",
       "pubertyAfterAge": "Age at puberty cannot be later than your current age.",
       "yearsPrayedExceed": "Years prayed ({{entered}}) cannot exceed years since puberty ({{obligatedYears}}).",
-      "exemptExceedsYear": "Exempt days ({{entered}}) cannot exceed the year length you selected ({{maxDays}})."
+      "exemptExceedsYear": "Exempt days ({{entered}}) cannot exceed the year length you selected ({{maxDays}}).",
+      "invalidNumber": "Enter a valid number.",
+      "negativeNumber": "Enter 0 or more."
     },
     "enterAgePromptTv": "Set your current age above to see an estimate.",
     "confirmTotalsMsg": "This replaces the remaining Qaza for each fard Salah and Witr with the estimate above. Your remaining Qaza changes from {{from}} to {{to}}. Made-up counts are kept.",
@@ -5896,7 +5898,8 @@
       "confirmHint": "Marks {{salah}} as prayed in your checklist",
       "cancelHint": "Leaves without marking anything",
       "checking": "Checking which Salah is due…"
-    }
+    },
+    "siriLocked": "Munib Tracker is locked. Open the app to mark your Salah."
   },
   "pinLock": {
     "title": "App lock",
@@ -5970,7 +5973,24 @@
       "cancelHint": "Closes without turning on App lock",
       "gotIt": "Got it",
       "rowTitle": "What App lock changes",
-      "rowSubtitle": "Widgets, reminders, watch and more"
+      "rowSubtitle": "Widgets, reminders, watch and more",
+      "webPinOnOpenOrReturn": "Munib Tracker asks for your PIN each time you open it, and when you come back to its tab after the lock time you choose.",
+      "webHiddenWhenTabHidden": "While its tab is in the background, the app's content is hidden.",
+      "webThisBrowserOnly": "The PIN works only in this browser on this device.",
+      "webForgotPin": "If you forget your PIN, clearing this site's data in your browser turns App lock off and erases everything Munib Tracker stored in this browser.",
+      "webBrowserLimits": "In a browser, App lock keeps other people who use this computer out. It can't protect against harmful browser extensions or other software on the computer."
+    },
+    "webPrivateTitle": "Not available in a private window",
+    "webPrivateHint": "This private window forgets its encryption key when it closes, so a PIN set now couldn't be checked later. Open Munib Tracker in a normal window to use App lock.",
+    "record": {
+      "title": "App lock can't check your PIN",
+      "unreadable": "Your PIN can't be read on this device any more. Reset App lock to continue.",
+      "unavailable": "Your PIN can't be checked right now. Try again in a moment.",
+      "retry": "Try again",
+      "reset": "Reset App lock",
+      "resetHint": "Shows what resetting erases before anything happens",
+      "resetConfirm": "Resetting erases Munib Tracker's data stored in this browser and turns App lock off. If you're signed in, what you synced to your account comes back when the app syncs.",
+      "resetConfirmCta": "Erase and reset"
     }
   },
   "sahaba": {
@@ -12408,6 +12428,7 @@
         "title": "Follow your local masjid",
         "body": "If a masjid or a trusted scholar where you live has set a timetable, follow it. This guide presents the evidence, the positions and the method you chose; it is not a fatwa."
       }
-    }
+    },
+    "basedOnEstimate": "Based on an estimated Salah time."
   }
 }

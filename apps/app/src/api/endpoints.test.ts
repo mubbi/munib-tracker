@@ -2,6 +2,7 @@ import { WEB_COOKIE_SESSION_TOKEN } from "@munib-tracker/api-client";
 
 import { fakeResponse, mockFetch } from "@/test-support/fetch";
 import { buildAuthSessionDto, buildAuthUser } from "@/test-support/fixtures/auth";
+import { usePlatform } from "@/test-support/platform";
 
 import {
   authApple,
@@ -23,6 +24,7 @@ import {
   resetAppData,
   syncPull,
   syncPush,
+  webCookieSessionWorks,
 } from "./endpoints";
 
 /** The last request `fetch` received, reduced to what the endpoint controls. */
@@ -112,6 +114,50 @@ describe("unauthenticated auth endpoints", () => {
       method: "POST",
       body,
       authorization: undefined,
+    });
+  });
+
+  describe("guest sessions on web", () => {
+    usePlatform({ OS: "web" });
+
+    it("asks for a cookie session and stores no token from the response", async () => {
+      const fetchMock = mockFetch(
+        fakeResponse({ user: buildAuthUser({ accountType: "guest", userId: "g1" }) }),
+      );
+      const dto = await requestGuestSession("dev-1");
+      expect(lastRequest(fetchMock)).toMatchObject({
+        path: "/auth/guest",
+        method: "POST",
+        body: { deviceId: "dev-1", cookieSession: true },
+      });
+      expect(dto).toMatchObject({
+        accessToken: WEB_COOKIE_SESSION_TOKEN,
+        refreshToken: WEB_COOKIE_SESSION_TOKEN,
+        accountType: "guest",
+        userId: "g1",
+      });
+    });
+
+    it("can force the token response when cookies are not usable", async () => {
+      const fetchMock = mockFetch(fakeResponse(buildAuthSessionDto({ accountType: "guest" })));
+      await requestGuestSession("dev-1", { cookieSession: false });
+      expect(lastRequest(fetchMock).body).toEqual({ deviceId: "dev-1" });
+    });
+
+    it("webCookieSessionWorks reports whether the cookies authenticate", async () => {
+      const ok = mockFetch(fakeResponse(buildAuthUser()));
+      await expect(webCookieSessionWorks()).resolves.toBe(true);
+      expect(lastRequest(ok)).toMatchObject({
+        path: "/auth/me",
+        method: "GET",
+        authorization: undefined,
+      });
+
+      mockFetch(fakeResponse({ message: "Missing bearer token" }, { status: 401 }));
+      await expect(webCookieSessionWorks()).resolves.toBe(false);
+
+      mockFetch(fakeResponse({ message: "boom" }, { status: 503 }));
+      await expect(webCookieSessionWorks()).rejects.toMatchObject({ status: 503 });
     });
   });
 

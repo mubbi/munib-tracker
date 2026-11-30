@@ -39,9 +39,11 @@ import { useContentCorpus } from "@/hooks/use-content-corpus";
 import { useScriptureTranslation } from "@/hooks/use-scripture-translation";
 import { useScrollToActiveIndex } from "@/hooks/use-scroll-to-active";
 import { useShareContentCard } from "@/hooks/use-share-content-card";
+import { useStableEvent } from "@/hooks/use-stable-event";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { useUndoToast } from "@/hooks/use-undo-toast";
 import { useWebScreenKeyHandler } from "@/hooks/use-web-key-handler";
+import { attemptSync } from "@/lib/attempt";
 import { allNameTracks, nameAudioTrack, namesCompleteTrack } from "@/lib/audio-tracks";
 import { NAMES_CORPUS } from "@/lib/content-loaders";
 import { buildNamesActivity } from "@/lib/continue-activity";
@@ -109,28 +111,22 @@ export default function NamesOfAllahScreen() {
   const favoriteIds = useFavoriteNameIds();
   const { toggle: toggleStored, restore } = useNameFavoritesActions();
   const undoToast = useUndoToast();
-  // Saving toggles directly; un-saving offers Undo (never silent).
-  const toggle = useCallback(
-    (id: string) => {
-      if (!favoriteIdsRef.current.has(id)) {
-        void toggleStored(id);
-        return;
-      }
-      // Undo restores the saved position (B-30), not the end of the list.
-      const position = favoriteOrderRef.current.indexOf(id);
-      void undoToast.run({
-        do: () => toggleStored(id),
-        undo: () => restore(id, position),
-        messageKey: "names.removedToast",
-      });
-    },
-    [restore, toggleStored, undoToast],
-  );
   const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
-  const favoriteIdsRef = useRef(favoriteSet);
-  favoriteIdsRef.current = favoriteSet;
-  const favoriteOrderRef = useRef(favoriteIds);
-  favoriteOrderRef.current = favoriteIds;
+  // Saving toggles directly; un-saving offers Undo (never silent). Stable
+  // identity that reads the latest favourites (no refs written during render).
+  const toggle = useStableEvent((id: string) => {
+    if (!favoriteSet.has(id)) {
+      void toggleStored(id);
+      return;
+    }
+    // Undo restores the saved position (B-30), not the end of the list.
+    const position = favoriteIds.indexOf(id);
+    void undoToast.run({
+      do: () => toggleStored(id),
+      undo: () => restore(id, position),
+      messageKey: "names.removedToast",
+    });
+  });
   const { share, isSharing, isGesturePending, SnapshotHost } = useShareContentCard();
 
   const [query, setQuery] = useState("");
@@ -156,7 +152,7 @@ export default function NamesOfAllahScreen() {
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
       const range = contentSize.height - layoutMeasurement.height;
-      readingProgress.value = range > 0 ? Math.min(1, Math.max(0, contentOffset.y / range)) : 0;
+      readingProgress.set(range > 0 ? Math.min(1, Math.max(0, contentOffset.y / range)) : 0);
     },
     [readingProgress],
   );
@@ -301,11 +297,10 @@ export default function NamesOfAllahScreen() {
       if (!next) return false;
       setSelectedId(next.id);
       const listIndex = selectedIndex + delta;
-      try {
-        listRef.current?.scrollToIndex({ index: listIndex, viewPosition: 0.5, animated: true });
-      } catch {
-        // Out-of-window rows on first paint: selection still updates.
-      }
+      // Out-of-window rows on first paint can throw: selection still updates.
+      attemptSync(() =>
+        listRef.current?.scrollToIndex({ index: listIndex, viewPosition: 0.5, animated: true }),
+      );
       return true;
     },
     [names, selectedIndex],
@@ -328,12 +323,11 @@ export default function NamesOfAllahScreen() {
     [activeId, audio.isPlaying, favoriteSet, selectedName?.id],
   );
 
-  const rowExtrasRef = useRef(rowExtras);
-  rowExtrasRef.current = rowExtras;
-
   const renderItem = useCallback<ListRenderItem<Name>>(
     ({ item: name }: ListRenderItemInfo<Name>) => {
-      const extras = rowExtrasRef.current;
+      // A real input (not a ref written during render): the list re-renders its
+      // rows when the extras change anyway (`extraData`).
+      const extras = rowExtras;
       const rowIsPlaying = extras.activeId === name.id;
       return (
         <NameRow
@@ -359,6 +353,7 @@ export default function NamesOfAllahScreen() {
       isSharing,
       numberById,
       playName,
+      rowExtras,
       selectName,
       shareName,
       showPanel,

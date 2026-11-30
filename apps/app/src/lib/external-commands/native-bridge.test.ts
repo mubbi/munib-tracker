@@ -218,3 +218,29 @@ describe("Android-only surfaces", () => {
     await expect(bridge.nativeOpenPromotedNotificationSettings()).resolves.toBeUndefined();
   });
 });
+
+describe("widget queue peek, refresh alarms and App Lock mirror", () => {
+  it("peeks the native queue without draining, skipping malformed entries", async () => {
+    const module = fakeModule({
+      peekCommands: jest.fn(async () => [JSON.stringify(COMMAND), "{bad json"]),
+    });
+    const bridge = load(module, "android");
+    expect(await bridge.nativePeekCommands()).toEqual([COMMAND]);
+    expect(module.drainCommands).not.toHaveBeenCalled();
+  });
+
+  it("arms widget refresh alarms on Android with a copy of the instants", async () => {
+    const module = fakeModule({ scheduleWidgetRefresh: jest.fn(async () => undefined) });
+    const bridge = load(module, "android");
+    await bridge.nativeScheduleWidgetRefresh([1_000, 2_000]);
+    expect(module.scheduleWidgetRefresh).toHaveBeenCalledWith([1_000, 2_000]);
+  });
+
+  it("reads the mirrored App Lock flag on Android, false on iOS", async () => {
+    const module = fakeModule({ isAppLockEnabled: jest.fn(async () => true) });
+    expect(await load(module, "android").nativeIsAppLockEnabled()).toBe(true);
+    restorePlatform();
+    expect(await load(module, "ios").nativeIsAppLockEnabled()).toBe(false);
+    expect(module.isAppLockEnabled).toHaveBeenCalledTimes(1);
+  });
+});

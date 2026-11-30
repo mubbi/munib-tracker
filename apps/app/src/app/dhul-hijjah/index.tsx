@@ -38,6 +38,22 @@ import { useLocation } from "@/stores/location-store";
 import { usePreferences } from "@/stores/preferences-store";
 
 /**
+ * "Monday, 18 May"-style label for 1 Dhul-Hijjah; `toDateString()` when the
+ * locale isn't supported. Module-level so the screen has no `try` (React Compiler).
+ */
+function formatDhulHijjahStart(year: number, locale: string): string {
+  try {
+    return dhulHijjahStart(year).toLocaleDateString(locale, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    });
+  } catch {
+    return dhulHijjahStart(year).toDateString();
+  }
+}
+
+/**
  * Dhul-Hijjah mode (NF-3.3): the ten-days dashboard (day X/10, today's deeds),
  * the Day of Arafah, Takbir al-Tashriq X/N and the udhiyah intention. Teaser
  * from 25 Dhul-Qa'dah; off-season it shows when the next ten days begin.
@@ -67,17 +83,7 @@ export default function DhulHijjahScreen() {
   const showTashriq =
     season.phase === "arafah" || season.phase === "eid" || season.phase === "tashriq";
 
-  const startLabel = (() => {
-    try {
-      return dhulHijjahStart(season.year).toLocaleDateString(i18n.language || "en", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-      });
-    } catch {
-      return dhulHijjahStart(season.year).toDateString();
-    }
-  })();
+  const startLabel = formatDhulHijjahStart(season.year, i18n.language || "en");
 
   const arafah =
     showArafah || focus === "arafah" ? (

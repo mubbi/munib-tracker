@@ -15,6 +15,7 @@ import { Stagger } from "@/components/ui/stagger";
 import { TextField } from "@/components/ui/text-field";
 import { canSubmitNewPassphrase, NewPassphraseFields, PassphraseField } from "@/components/vault";
 import { Spacing } from "@/constants/theme";
+import { attempt } from "@/lib/attempt";
 import {
   applyBackup,
   type BackupFile,
@@ -102,7 +103,8 @@ export default function BackupScreen() {
     if (saving || !canExport) return;
     setSaving(true);
     setExportError(null);
-    try {
+    // `attempt()` instead of try/catch/finally keeps this screen compilable by the React Compiler.
+    const outcome = await attempt(async () => {
       const nowIso = new Date().toISOString();
       const text = await buildExportText(nowIso);
       const result = await saveBackupFile(
@@ -112,11 +114,9 @@ export default function BackupScreen() {
       );
       if (result === "unavailable") setExportError(t("backup.saveUnavailable"));
       else if (web) toast.success(t("backup.downloaded"));
-    } catch {
-      setExportError(t("backup.exportFailed"));
-    } finally {
-      setSaving(false);
-    }
+    });
+    if (!outcome.ok) setExportError(t("backup.exportFailed"));
+    setSaving(false);
   };
 
   const onCopyText = async () => {
@@ -124,24 +124,25 @@ export default function BackupScreen() {
     setCopying(true);
     setExportError(null);
     setCopyFallback(null);
-    let text: string | null = null;
-    try {
-      text = await buildExportText();
-      if (web) {
-        await navigator.clipboard.writeText(text);
-        toast.success(t("backup.copied"));
-      } else {
-        await Share.share({ message: text });
-      }
-    } catch {
-      if (web && text != null) {
-        setCopyFallback(text);
-        return;
-      }
-      setExportError(t("backup.exportFailed"));
-    } finally {
-      setCopying(false);
+    const built = await attempt(() => buildExportText());
+    const text = built.ok ? built.value : null;
+    const shared =
+      text == null
+        ? null
+        : await attempt(async () => {
+            if (web) {
+              await navigator.clipboard.writeText(text);
+              toast.success(t("backup.copied"));
+            } else {
+              await Share.share({ message: text });
+            }
+          });
+    if (shared == null || !shared.ok) {
+      // The text was built but the web clipboard refused it: show it to copy by hand.
+      if (web && text != null) setCopyFallback(text);
+      else setExportError(t("backup.exportFailed"));
     }
+    setCopying(false);
   };
 
   /** Validates text from a file or the paste field and shows its contents. */
@@ -171,7 +172,7 @@ export default function BackupScreen() {
     if (!locked || unlocking || unlockPassphrase.length === 0) return;
     setUnlocking(true);
     setUnlockError(null);
-    try {
+    const outcome = await attempt(async () => {
       const result = await unlockBackup(locked, unlockPassphrase);
       if (!result.ok) {
         setUnlockError(t(`backup.error.${result.error}`));
@@ -180,25 +181,21 @@ export default function BackupScreen() {
       setUnlockPassphrase("");
       setLocked(null);
       setPending({ file: result.file, summary: summarizeBackup(result.file, result.entries) });
-    } catch {
-      setUnlockError(t("backup.unlockFailed"));
-    } finally {
-      setUnlocking(false);
-    }
+    });
+    if (!outcome.ok) setUnlockError(t("backup.unlockFailed"));
+    setUnlocking(false);
   };
 
   const onChooseFile = async () => {
     if (picking) return;
     setPicking(true);
     setRestoreError(null);
-    try {
+    const outcome = await attempt(async () => {
       const text = await pickBackupFileText();
       if (text != null) preview(text);
-    } catch {
-      setRestoreError(t("backup.pickFailed"));
-    } finally {
-      setPicking(false);
-    }
+    });
+    if (!outcome.ok) setRestoreError(t("backup.pickFailed"));
+    setPicking(false);
   };
 
   const onRestore = async () => {

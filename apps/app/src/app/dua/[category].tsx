@@ -1,6 +1,6 @@
 import type { DuaCategoryId, DuaItem } from "@munib-tracker/shared/types";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type ListRenderItem, StyleSheet, View } from "react-native";
 import { DuaListRow } from "@/components/dua/dua-list-row";
@@ -118,10 +118,11 @@ export default function DuaCategoryScreen() {
 
   // TV: the first dua row takes initial D-pad focus (not the search field).
   // Pinned once so search changes never yank focus back into the list.
-  const tvFirstFocusId = useRef<string | null>(null);
-  if (tv && tvFirstFocusId.current == null && sections[0]?.items[0]) {
-    tvFirstFocusId.current = sections[0].items[0].id;
-  }
+  // State (pinned via React's previous-render pattern), not a ref written during
+  // render, which made the compiler skip this screen.
+  const [tvFirstFocusId, setTvFirstFocusId] = useState<string | null>(null);
+  const firstItemId = sections[0]?.items[0]?.id;
+  if (tv && tvFirstFocusId == null && firstItemId) setTvFirstFocusId(firstItemId);
 
   const onOpen = useCallback(
     (id: string) => router.push({ pathname: "/dua/detail/[id]", params: { id } }),
@@ -141,11 +142,11 @@ export default function DuaCategoryScreen() {
         translationOf={translationOf}
         onToggleFavorite={toggle}
         onOpen={onOpen}
-        tvFirstFocusId={tvFirstFocusId.current}
+        tvFirstFocusId={tvFirstFocusId}
         accent={hue.icon}
       />
     ),
-    [columns, favoriteSet, hue.icon, onOpen, toggle, translationOf],
+    [columns, favoriteSet, hue.icon, onOpen, toggle, translationOf, tvFirstFocusId],
   );
   const renderItem = useCallback<ListRenderItem<DuaSection>>(
     ({ item }) => renderSection(item),

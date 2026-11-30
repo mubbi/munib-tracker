@@ -1,6 +1,7 @@
 import { DEFAULT_USER_PREFERENCES } from "@munib-tracker/shared/constants";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, screen, waitFor } from "@testing-library/react-native";
+import { AppState } from "react-native";
 
 import en from "@/i18n/en.json";
 import type { ScheduledReminderRow } from "@/lib/notifications/build-reminders";
@@ -84,6 +85,44 @@ describe("UpcomingRemindersPreview", () => {
     expect(screen.getByText(en.notif.upcomingHint)).toBeTruthy();
     expect(screen.getByText("Reminder 6")).toBeTruthy();
     expect(screen.queryByText("Reminder 7")).toBeNull();
+  });
+
+  describe("one clock for the whole list", () => {
+    // Every `useNow()` subscribes to AppState once, so the subscriptions made
+    // while the preview mounts must not grow with the number of rows.
+    const subscriptions: Record<number, number> = {};
+
+    it.each([1, 6])("counts the clocks started with %i row(s)", async (count) => {
+      // Calls through to the real listener; only its call count is read.
+      const listen = jest.spyOn(AppState, "addEventListener");
+      mockedList.mockResolvedValue(Array.from({ length: count }, (_, i) => row(i + 1)));
+      await renderWithTheme(<UpcomingRemindersPreview />);
+      expect(await screen.findByText(`Reminder ${count}`)).toBeTruthy();
+      subscriptions[count] = listen.mock.calls.length;
+      expect(subscriptions[count]).toBeGreaterThan(0);
+    });
+
+    it("starts as many with six rows as with one", () => {
+      expect(subscriptions[6]).toBe(subscriptions[1]);
+    });
+  });
+
+  it("drops a row's Upcoming mark when the list's clock passes its time", async () => {
+    // 04:30 UTC: the reminders at 05:00 and 06:00 are both ahead.
+    jest.useFakeTimers({ now: new Date(Date.UTC(2026, 10, 30, 4, 30)) });
+    mockedList.mockResolvedValue([row(1), row(2)]);
+    await renderWithTheme(<UpcomingRemindersPreview />);
+    await settle();
+    expect(screen.getAllByText(en.notifCenter.upcoming)).toHaveLength(2);
+
+    // 05:00:30 — the minute tick lands; nothing reloads the list (same rows).
+    mockedList.mockClear();
+    await act(async () => {
+      jest.advanceTimersByTime(30 * 60_000 + 30_000);
+    });
+    expect(screen.getAllByText(en.notifCenter.upcoming)).toHaveLength(1);
+    expect(screen.getByText("Reminder 1")).toBeTruthy();
+    expect(screen.getByText("Reminder 2")).toBeTruthy();
   });
 
   it("shows only the hint while notifications are off", async () => {

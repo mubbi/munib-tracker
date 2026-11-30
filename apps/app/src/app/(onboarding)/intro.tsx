@@ -2,7 +2,7 @@ import type { AppLocale } from "@munib-tracker/shared/types";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type NativeScrollEvent,
@@ -33,6 +33,7 @@ import { BorderWidth, Brand, Radius, Spacing, withAlpha } from "@/constants/them
 import { tvDp } from "@/constants/tv-density";
 import { TvLayout } from "@/constants/tv-layout";
 import { useAppSafeAreaInsets } from "@/hooks/use-app-safe-area-insets";
+import { useStableEvent } from "@/hooks/use-stable-event";
 import { useMarkColdStartReady } from "@/lib/boot/cold-start";
 import { gradientBackground } from "@/lib/gradient";
 import { triggerHaptic } from "@/lib/haptics";
@@ -164,31 +165,32 @@ export default function OnboardingIntroScreen() {
   // Web: Left/Right arrows page the carousel (mouse users can't swipe). The
   // direction follows reading order, so in RTL the left arrow advances. Never
   // hijack keys while typing or while the language sheet is open.
-  const keyNavRef = useRef({ goNext, goPrev, isRtl, blocked: languagePickerOpen });
-  keyNavRef.current = { goNext, goPrev, isRtl, blocked: languagePickerOpen };
+  // A stable event reads the latest handlers / direction / sheet state.
+  const onArrowKey = useStableEvent((event: KeyboardEvent) => {
+    if (languagePickerOpen || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    const target = event.target as HTMLElement | null;
+    const tag = target?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
+      return;
+    }
+    const forward = (event.key === "ArrowRight") !== isRtl;
+    event.preventDefault();
+    if (forward) goNext();
+    else goPrev();
+  });
   useEffect(() => {
     if (Platform.OS !== "web" || tv || typeof window === "undefined") return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      const nav = keyNavRef.current;
-      if (nav.blocked || event.altKey || event.ctrlKey || event.metaKey) return;
-      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-      const target = event.target as HTMLElement | null;
-      const tag = target?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
-        return;
-      }
-      const forward = (event.key === "ArrowRight") !== nav.isRtl;
-      event.preventDefault();
-      if (forward) nav.goNext();
-      else nav.goPrev();
-    };
+    const onKeyDown = (event: KeyboardEvent) => onArrowKey(event);
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [tv]);
+  }, [tv, onArrowKey]);
 
   // Re-snap after width / direction changes.
   const indexRef = useRef(index);
-  indexRef.current = index;
+  useLayoutEffect(() => {
+    indexRef.current = index;
+  }, [index]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: snap only when geometry/direction changes; scrollToLogical closes over width/isRtl
   useEffect(() => {
     const frame = requestAnimationFrame(() => {

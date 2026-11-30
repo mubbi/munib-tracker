@@ -1,6 +1,6 @@
 import type { NotificationResponse } from "expo-notifications";
 import { useRouter } from "expo-router";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Platform } from "react-native";
 import { isAppLockOnNow } from "@/features/pin-lock/lib/app-lock-native";
@@ -48,6 +48,10 @@ import { locationStore } from "@/stores/location-store";
 import { preferencesStore, usePreferencesReady } from "@/stores/preferences-store";
 import { trackerStore } from "@/stores/tracker-store";
 
+// Loaded on first use (native only). Module-level: the React Compiler can't
+// compile a component that contains `import()`.
+const loadExpoNotifications = () => import("expo-notifications");
+
 const isNative = Platform.OS === "ios" || Platform.OS === "android";
 /** The URL-style confirm screen ("Mark {{salah}} as prayed?"), used while App Lock is on. */
 const MARK_CURRENT_ROUTE = "/mark-current";
@@ -72,8 +76,11 @@ function shouldDeliverReminder(reminderId: string): boolean {
  */
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+  // Latest router for the notification listeners; synced after commit.
   const routerRef = useRef(router);
-  routerRef.current = router;
+  useLayoutEffect(() => {
+    routerRef.current = router;
+  }, [router]);
   // Taps already handled, per delivery (identifier + fire date) — a DAILY
   // reminder reuses its identifier every day, so the bare id is not enough
   // (MOB-Q-9). Bounded, and kept across listener re-subscriptions.
@@ -250,7 +257,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     let receivedSub: { remove: () => void } | undefined;
     let responseSub: { remove: () => void } | undefined;
 
-    void import("expo-notifications").then((Notifications) => {
+    void loadExpoNotifications().then((Notifications) => {
       if (!isMounted) return;
 
       const clearLastResponse = () => {

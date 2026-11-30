@@ -33,6 +33,15 @@ import { join, relative, sep } from "node:path";
  *    functions that (transitively, within their module) use the overlay /
  *    localize helpers or `i18n` → `useContentRead()`.
  *
+ * Compiler-bailout patterns (5): inside a component / hook function (skipping
+ * `"use no memo"` ones), constructs the compiler can't compile, which make it
+ * skip the WHOLE function: `try … finally`, `try` without `catch`, a
+ * conditional / `?.` / `??` / `&&` inside a `try` block (→ `attempt()` from
+ * `lib/attempt.ts`); a dynamic `import()` (→ a module-level loader); a
+ * `ref.current =` write during render (→ `useLayoutEffect` sync /
+ * `useStableEvent`). (Reanimated `sv.value =` writes are not flagged: the
+ * compiler accepts many of them, so prefer `sv.set()` but check with a scan.)
+ *
  * Not caught: getters called with only constant arguments, member calls
  * (`guide.getTopics()`), custom hooks taking dep arrays, deps that are
  * referenced but read through a value the compiler considers constant.
@@ -53,7 +62,16 @@ const SKIP = [/\.test\.tsx?$/, /\.d\.ts$/, /(^|\/)__tests__\//, /^test-support\/
  * `file#finding` entries that may stay, each with a reason (`"path#key": "why"`).
  * Keep it short: a stale entry fails the test, so fixed sites must be removed.
  */
-const ALLOW: Record<string, string> = {};
+const ALLOW: Record<string, string> = {
+  // Deliberate: the queue scrubber reads/writes refs during render (see the comment above
+  // AudioPlayerProviderLive) and useLatestRef syncs during render by contract.
+  "providers/audio-player-provider.tsx#bailout:ref write during render":
+    "deliberate render-phase scrubber refs",
+  "providers/audio-player-provider.tsx#bailout:conditional inside try":
+    "provider stays uncompiled (scrubber refs)",
+  "providers/audio-player/use-latest-ref.ts#bailout:ref write during render":
+    "render-phase sync is its contract",
+};
 
 /**
  * Zero-argument calls that read the clock or other module state React can't
@@ -236,8 +254,12 @@ function functionName(fn: NodePath): string | undefined {
   const node = fn.node as { id?: { name: string } | null };
   if (node.id?.name) return node.id.name;
   let parent = fn.parentPath;
-  // `memo(…)` / `forwardRef(…)` wrappers
-  if (parent?.isCallExpression()) parent = parent.parentPath;
+  // `memo(…)` / `forwardRef(…)` wrappers (not `lazy(() => import(…))` loaders)
+  if (parent?.isCallExpression()) {
+    const wrapper = calleeName(parent.node);
+    if (wrapper !== "memo" && wrapper !== "forwardRef") return undefined;
+    parent = parent.parentPath;
+  }
   if (parent?.isVariableDeclarator() && parent.node.id.type === "Identifier") {
     return parent.node.id.name;
   }
@@ -330,6 +352,77 @@ function scanRenderReads(
   });
 }
 
+/** The outermost function containing `p` (a component / hook body or a helper). */
+function outermostFunction(p: NodePath): NodePath | null {
+  let fn = p.getFunctionParent();
+  for (let up = fn?.getFunctionParent(); up; up = up.getFunctionParent()) fn = up;
+  return fn;
+}
+
+function hasNoMemoDirective(fn: NodePath): boolean {
+  const body = (fn.node as { body?: Node }).body;
+  return (
+    body?.type === "BlockStatement" &&
+    body.directives.some(
+      (d) => d.value.value === "use no memo" || d.value.value === "use no forget",
+    )
+  );
+}
+
+/** `p` sits in a component / hook (or a callback inside one) the compiler compiles. */
+function inCompiledFunction(p: NodePath): boolean {
+  const fn = outermostFunction(p);
+  if (!fn || hasNoMemoDirective(fn)) return false;
+  const name = functionName(fn);
+  return name != null && COMPONENT_OR_HOOK.test(name);
+}
+
+const VALUE_BLOCKS = new Set([
+  "ConditionalExpression",
+  "LogicalExpression",
+  "OptionalMemberExpression",
+  "OptionalCallExpression",
+]);
+
+function scanBailoutPatterns(ast: Ast, rel: string, findings: Map<string, string>): void {
+  const flag = (p: NodePath, kind: string, fix: string) => {
+    if (!inCompiledFunction(p)) return;
+    findings.set(
+      `${rel}#bailout:${kind}`,
+      `${kind} (line ${p.node.loc?.start.line}) makes the React Compiler skip the whole component — ${fix}`,
+    );
+  };
+  babel.traverse(ast, {
+    TryStatement(p) {
+      if (p.node.finalizer) flag(p, "try…finally", "use attempt() from @/lib/attempt");
+      else if (!p.node.handler) flag(p, "try without catch", "use attempt() from @/lib/attempt");
+      else {
+        let valueBlock = false;
+        p.get("block").traverse({
+          enter(q) {
+            if (VALUE_BLOCKS.has(q.node.type)) {
+              valueBlock = true;
+              q.stop();
+            }
+          },
+        });
+        if (valueBlock) flag(p, "conditional inside try", "use attempt() from @/lib/attempt");
+      }
+    },
+    Import(p) {
+      flag(p, "dynamic import()", "hoist a module-level loader: const loadX = () => import(…)");
+    },
+    AssignmentExpression(p) {
+      const left = p.node.left;
+      if (left.type !== "MemberExpression" || left.computed) return;
+      if (left.property.type !== "Identifier" || left.object.type !== "Identifier") return;
+      if (left.property.name === "current" && isRenderScope(p)) {
+        flag(p, "ref write during render", "sync it in useLayoutEffect or use useStableEvent");
+      }
+    },
+  });
+}
+
 function scanMemoDeps(ast: Ast, rel: string, findings: Map<string, string>): void {
   babel.traverse(ast, {
     CallExpression(p) {
@@ -380,11 +473,13 @@ function scanSource(
     /new Date\(\)|Date\.now\(\)/.test(code) ||
     Object.keys(RENDER_READ_DENYLIST).some((name) => code.includes(`${name}()`)) ||
     [...accessors.keys()].some((id) => code.includes(`"${id}"`));
-  if (!hasMemo && !mayReadInRender) return;
+  const mayBail = /\btry\b|\bimport\(|\.current =/.test(code);
+  if (!hasMemo && !mayReadInRender && !mayBail) return;
   const ast = parseSource(code, rel);
   if (!ast) return;
   if (mayReadInRender) scanRenderReads(ast, rel, accessors, findings);
   if (hasMemo) scanMemoDeps(ast, rel, findings);
+  if (mayBail) scanBailoutPatterns(ast, rel, findings);
 }
 
 describe("React Compiler memo dependencies and render reads", () => {
@@ -422,6 +517,32 @@ describe("React Compiler memo dependencies and render reads", () => {
       local,
     );
     expect([...local.keys()]).toEqual(["probe.tsx#lang"]);
+  });
+
+  it("flags compiler-bailout patterns in components, not in plain helpers (self-check)", () => {
+    const local = new Map<string, string>();
+    scanSource(
+      `import { useRef } from "react";
+      async function helper() {
+        try { return await work(); } finally { done(); }
+      }
+      export function Probe({ value }: { value: number }) {
+        const latest = useRef(value);
+        latest.current = value;
+        const onPress = async () => {
+          const mod = await import("./x");
+          try { await mod.run(value ?? 0); } catch { latest.current = 0; }
+        };
+        return <Button onPress={onPress} />;
+      }`,
+      "probe.tsx",
+      local,
+    );
+    expect([...local.keys()].sort()).toEqual([
+      "probe.tsx#bailout:conditional inside try",
+      "probe.tsx#bailout:dynamic import()",
+      "probe.tsx#bailout:ref write during render",
+    ]);
   });
 
   it("flags clock and localized-accessor reads in render, not in handlers or initializers (self-check)", () => {

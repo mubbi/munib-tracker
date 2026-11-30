@@ -34,8 +34,23 @@ The compiler (`app.json` `experiments.reactCompiler`) runs under **Metro only �
   - For RTL, use `useIsRTL()` / `useChevronForward()` etc. (`lib/rtl.ts`), not `isRTL()`.
   - Handlers, effects and `useState` initializers may still read the clock.
 - Never read `getContentOverlaysReadyVersion()` in render; use the reader.
-- Reanimated shared values: write with `sv.set(x)`, not `sv.value = x` — the compiler skips a component that assigns `.value`. Don't read or write `ref.current` during render (sync a "latest value" ref in a `useLayoutEffect`); that also makes the compiler skip the whole function.
-- Enforced by `src/__tests__/memo-deps-guard.test.ts`. It flags an unreferenced or module-scope memo dep, a bare overlay-version read, and render-scope reads of the clock / module-state getters in its `RENDER_READ_DENYLIST` or of zero-argument localized `lib/` accessors (detected automatically). Exceptions go in its `ALLOW` map with a reason.
+- **Keep components compilable.** The constructs below make the compiler skip the _whole_ function (nested callbacks count):
+  - **`try`:** no `try … finally`, no `try` without `catch`, and no conditional / `?.` / `??` / `&&` inside a `try`. Use `attempt()` / `attemptSync()` (`lib/attempt.ts`), then run the old `finally` code and re-throw if needed.
+  - **`import()`:** no dynamic `import()` in a component or hook. Hoist `const loadX = () => import("…")` to module scope.
+  - **Reanimated writes:** use `sv.set(x)`, not `sv.value = x`.
+  - **Refs during render:** don't read or write `ref.current` there.
+    - Sync a "latest value" ref in a `useLayoutEffect`.
+    - Pass ref-reading callbacks to long-lived objects (PanResponder, subscriptions, hook options) as `useStableEvent(fn)` (`hooks/use-stable-event.ts`: stable identity, always the latest).
+    - Replace render-time caches with state ("information from previous renders": `if (prev !== x) setPrev(x)`).
+  - **Hook names:** never name a non-hook `use*`.
+  - **Check a file:** with `node scripts/react-compiler-bailouts.cjs [files…]` (whole `src/` without arguments) or the guard below. A deliberate bailout gets a one-line `// React Compiler bails out here: <why>` comment.
+- Enforced by `src/__tests__/memo-deps-guard.test.ts`. It flags:
+  - an unreferenced or module-scope memo dep;
+  - a bare overlay-version read;
+  - render-scope reads of the clock / module-state getters in its `RENDER_READ_DENYLIST`, or of zero-argument localized `lib/` accessors (detected automatically);
+  - the bailout patterns above: `try`, `import()` and render-time ref writes in components and hooks.
+
+  Exceptions go in its `ALLOW` map with a reason.
 
 ### Web (React Native Web) pitfalls
 
@@ -85,6 +100,8 @@ Guest-first sessions with optional Google / Apple / Facebook sign-in for cloud s
 | **Android** | Same as iOS                                            | Services ID PKCE → HTTPS App Link → `POST /auth/apple/oauth` | Same as iOS                                  |
 | **Web**     | PKCE → `POST /auth/google/oauth` (HttpOnly cookies)    | Apple `form_post` via API callback → cookies                 | PKCE → `POST /auth/oauth/facebook` (cookies) |
 
+Web sessions — guest and signed-in — live in HttpOnly cookies set by the API; `SessionStore` keeps only the `"cookie"` marker and never writes a token to `sessionStorage` / `localStorage` (a token session on web is page-memory only). The guest device id (`munib.deviceId`) is the resume credential and stays in storage.
+
 Key files: `src/hooks/use-social-auth.ts`, `src/lib/auth/oauth-config.ts`, `src/lib/auth/appleAuth.ios.ts`, `src/providers/auth-provider.tsx`, `src/auth/session-store.ts`. Social buttons only render when the matching `EXPO_PUBLIC_*` client env is set.
 
 ## Admin broadcasts (product side)
@@ -102,7 +119,7 @@ Every user-facing persisted option is declared once in `src/lib/settings/` — o
 ## Private data (E2E vault)
 
 - Encrypted per-feature documents live in `src/lib/vault` — feature code imports only the barrel and uses `createVaultStore<T>(docId)`. The server stores ciphertext only (`apps/api/src/sync/dto/vault-payload.validator.ts`); a new doc = a `DB_KEYS.vault*` key, a row in `vault-docs.ts`, and `vault_<id>` in the API's `SYNC_ENTITIES` + `VAULT_DOC_ENTITIES`.
-- **D46 private mirrors** (`src/lib/private-sync/`): private data that keeps a plaintext local store (excused periods, khushu) syncs **only** through a vault document — never add it to plaintext sync. Register new mirrors in `PRIVATE_VAULT_MIRRORS`.
+- **D46 private mirrors** (`src/lib/private-sync/`): private data that keeps a plaintext local store (excused periods, khushu) syncs **only** through a vault document — never add it to plaintext sync. Register new mirrors in `PRIVATE_VAULT_MIRRORS`, and add their local key to `SEALED_KEYS` in `src/db/device-seal.ts` (encrypted at rest with the device key, `src/lib/storage/device-key.ts`, so OS backups never hold it in plaintext).
 
 ## Tests
 

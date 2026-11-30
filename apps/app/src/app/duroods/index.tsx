@@ -1,6 +1,6 @@
 import type { DurudItem } from "@munib-tracker/shared/types";
 import { useRouter } from "expo-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
@@ -68,8 +68,11 @@ export default function DuroodsScreen() {
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   // TV: the first row takes initial D-pad focus (not the search field). Pinned
   // once so searching never yanks focus back into the list.
-  const tvFirstFocusId = useRef<string | null>(null);
-  if (tv && tvFirstFocusId.current == null && items[0]) tvFirstFocusId.current = items[0].id;
+  // State (pinned via React's previous-render pattern), not a ref written during
+  // render, which made the compiler skip this screen.
+  const [tvFirstFocusId, setTvFirstFocusId] = useState<string | null>(null);
+  const firstItemId = items[0]?.id;
+  if (tv && tvFirstFocusId == null && firstItemId) setTvFirstFocusId(firstItemId);
 
   const onOpen = useCallback(
     (id: string) => router.push({ pathname: "/duroods/[id]", params: { id } }),
@@ -183,7 +186,7 @@ export default function DuroodsScreen() {
                     onInfo={onInfo}
                     onPlay={duroodHasAudio(item) ? onPlay : undefined}
                     playing={listAudio.playingId === item.id}
-                    preferredFocus={item.id === tvFirstFocusId.current}
+                    preferredFocus={item.id === tvFirstFocusId}
                   />
                 ))}
               </ResponsiveGrid>

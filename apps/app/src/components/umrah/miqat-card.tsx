@@ -135,6 +135,21 @@ function LandCheck() {
   );
 }
 
+/**
+ * Clock time of the flight's miqat in the UI locale (24h `HH:MM` if the locale is
+ * rejected). Module-level so the `try` stays out of the component (React Compiler).
+ */
+function formatMiqatTime(iso: string, language: string | undefined): string {
+  try {
+    return new Date(iso).toLocaleTimeString(language || "en", {
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  } catch {
+    return new Date(iso).toTimeString().slice(0, 5);
+  }
+}
+
 function FlightTimer({
   flightMiqatAt,
   onSetTravel,
@@ -164,17 +179,7 @@ function FlightTimer({
     setNow(new Date());
     onSetTravel({ travelMode: "air", flightMiqatAt: at.toISOString() });
   };
-  let timeLabel = "";
-  if (flightMiqatAt) {
-    try {
-      timeLabel = new Date(flightMiqatAt).toLocaleTimeString(i18n.language || "en", {
-        hour: "numeric",
-        minute: "2-digit",
-      });
-    } catch {
-      timeLabel = new Date(flightMiqatAt).toTimeString().slice(0, 5);
-    }
-  }
+  const timeLabel = flightMiqatAt ? formatMiqatTime(flightMiqatAt, i18n.language) : "";
 
   return (
     <View style={styles.block}>

@@ -8,11 +8,7 @@ import {
   learnColumnsFor,
   useLearnHubLayout,
 } from "@/components/jannah/hub-layout";
-import {
-  JannahCallout,
-  JannahHadithEvidence,
-  JannahQuranEvidence,
-} from "@/components/jannah/primitives";
+import { HadithEvidence, JannahCallout, QuranEvidence } from "@/components/jannah/primitives";
 import { Spacing } from "@/constants/theme";
 
 export function ZakatEvidenceContent() {
@@ -40,13 +36,13 @@ export function ZakatEvidenceContent() {
       <JannahCallout tone="info">{t("zakat.evidenceIntro")}</JannahCallout>
       {columns > 1 ? (
         <LearnColumnsGrid columns={columns} gap={Spacing.four}>
-          <JannahQuranEvidence refs={quranRefs} />
-          <JannahHadithEvidence refs={hadithRefs} />
+          <QuranEvidence refs={quranRefs} />
+          <HadithEvidence refs={hadithRefs} />
         </LearnColumnsGrid>
       ) : (
         <>
-          <JannahQuranEvidence refs={quranRefs} />
-          <JannahHadithEvidence refs={hadithRefs} />
+          <QuranEvidence refs={quranRefs} />
+          <HadithEvidence refs={hadithRefs} />
         </>
       )}
     </>

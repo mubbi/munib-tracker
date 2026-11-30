@@ -1,5 +1,15 @@
-import { useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { AppState } from "react-native";
+import { attempt } from "@/lib/attempt";
 import { setTaggedKeepAwake } from "@/lib/audio-keep-awake";
 import { isTV } from "@/lib/platform/is-tv";
 import { useRecitationCapture } from "@/lib/quran-companion/audio/capture";
@@ -46,6 +56,9 @@ import {
   useEnsureTasbeehVoiceTemplatesLoaded,
   useIsZikrTaught,
 } from "@/stores/tasbeeh-voice-templates-store";
+
+/** Loaded on first use (keeps the DSP / ORT loaders out of the startup graph). */
+const loadVoicePipeline = () => import("@/lib/tasbeeh-voice/pipeline");
 
 const KEEP_AWAKE_TAG = "tasbeeh-voice";
 const TICK_MS = 1000;
@@ -271,20 +284,27 @@ export function useVoiceTasbeeh({
     dispatch(event);
     return result;
   }, []);
+  // Latest values for the pipeline callbacks and handlers, synced after every
+  // commit (before any of them can run) — writing them during render made the
+  // compiler skip this hook.
   const atLimitRef = useRef(atLimit);
-  atLimitRef.current = atLimit;
   const countRef = useRef(onVoiceCount);
-  countRef.current = onVoiceCount;
   const autoStopRef = useRef(onAutoStop);
-  autoStopRef.current = onAutoStop;
   const sensitivityRef = useRef(voicePrefs.sensitivity);
-  sensitivityRef.current = voicePrefs.sensitivity;
   const silenceRef = useRef(voicePrefs.silenceStopSec);
-  silenceRef.current = voicePrefs.silenceStopSec;
   const zikrRef = useRef(zikr);
-  zikrRef.current = zikr;
   const sessionPatternRef = useRef(sessionPattern);
-  sessionPatternRef.current = sessionPattern;
+  const sensitivity = voicePrefs.sensitivity;
+  const silenceStopSec = voicePrefs.silenceStopSec;
+  useLayoutEffect(() => {
+    atLimitRef.current = atLimit;
+    countRef.current = onVoiceCount;
+    autoStopRef.current = onAutoStop;
+    sensitivityRef.current = sensitivity;
+    silenceRef.current = silenceStopSec;
+    zikrRef.current = zikr;
+    sessionPatternRef.current = sessionPattern;
+  });
 
   // Make sure the shared listener store knows what is installed (spotter only).
   useEffect(() => {
@@ -367,7 +387,8 @@ export function useVoiceTasbeeh({
         return "started";
       }
       startingRef.current = true;
-      try {
+      // `attempt` instead of try/finally (compiler-friendly): reset, then re-throw.
+      const outcome = await attempt(async (): Promise<VoiceStartResult> => {
         const pattern =
           taughtPatternFor(current.key) ??
           (sessionPatternRef.current?.identity === zikrIdentity(current)
@@ -396,10 +417,10 @@ export function useVoiceTasbeeh({
         // Recitation through the speaker would be counted: pause the app's player.
         if (audio?.isPlaying) audio.toggle();
         void setTaggedKeepAwake(KEEP_AWAKE_TAG, true);
-        try {
+        const launched = await attempt(async (): Promise<VoiceStartResult> => {
           // Loaded on first use: the pipeline and its DSP / ORT loaders stay out of
           // the counter screens' startup graph.
-          const { startVoicePipeline } = await import("@/lib/tasbeeh-voice/pipeline");
+          const { startVoicePipeline } = await loadVoicePipeline();
           const spotterPhrase = current.phrase;
           pipelineRef.current = await startVoicePipeline({
             capture,
@@ -450,15 +471,16 @@ export function useVoiceTasbeeh({
           }
           send({ type: "listening", at: Date.now() });
           return "started";
-        } catch (error) {
-          const code = toPracticeErrorCode(error, "engine-init-failed");
-          reportPracticeError(error, code, "tasbeeh-voice-start");
-          stop("error", code);
-          return code === "mic-denied" ? "denied" : "error";
-        }
-      } finally {
-        startingRef.current = false;
-      }
+        });
+        if (launched.ok) return launched.value;
+        const code = toPracticeErrorCode(launched.error, "engine-init-failed");
+        reportPracticeError(launched.error, code, "tasbeeh-voice-start");
+        stop("error", code);
+        return code === "mic-denied" ? "denied" : "error";
+      });
+      startingRef.current = false;
+      if (!outcome.ok) throw outcome.error;
+      return outcome.value;
     },
     [audio, available, capture, checkPermission, send, stop, teardownCounting],
   );
@@ -513,7 +535,9 @@ export function useVoiceTasbeeh({
   }, [endTeaching, start, stopTeachPipeline]);
 
   const finishRef = useRef(finishTeaching);
-  finishRef.current = finishTeaching;
+  useLayoutEffect(() => {
+    finishRef.current = finishTeaching;
+  });
 
   const startTeaching = useCallback(async (): Promise<VoiceStartResult> => {
     if (!available || !zikrRef.current) return "unavailable";
@@ -542,8 +566,8 @@ export function useVoiceTasbeeh({
     await teardownCounting();
     if (!teachingRef.current) return "error";
     if (audio?.isPlaying) audio.toggle();
-    try {
-      const { startVoicePipeline } = await import("@/lib/tasbeeh-voice/pipeline");
+    const launched = await attempt(async (): Promise<VoiceStartResult> => {
+      const { startVoicePipeline } = await loadVoicePipeline();
       teachPipelineRef.current = await startVoicePipeline({
         capture,
         mode: "teach",
@@ -576,12 +600,12 @@ export function useVoiceTasbeeh({
         return "error";
       }
       return "started";
-    } catch (error) {
-      const code = toPracticeErrorCode(error, "capture-failed");
-      reportPracticeError(error, code, "tasbeeh-voice-teach");
-      cancelTeaching();
-      return code === "mic-denied" ? "denied" : "error";
-    }
+    });
+    if (launched.ok) return launched.value;
+    const code = toPracticeErrorCode(launched.error, "capture-failed");
+    reportPracticeError(launched.error, code, "tasbeeh-voice-teach");
+    cancelTeaching();
+    return code === "mic-denied" ? "denied" : "error";
   }, [
     audio,
     available,

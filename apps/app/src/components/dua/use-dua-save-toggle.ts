@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 
 import { useUndoToast } from "@/hooks/use-undo-toast";
 import { useDuaFavoritesActions, useFavoriteDuaIds } from "@/stores/dua-favorites-store";
@@ -11,8 +11,11 @@ import { useDuaFavoritesActions, useFavoriteDuaIds } from "@/stores/dua-favorite
  */
 export function useDuaSaveToggle() {
   const order = useFavoriteDuaIds();
+  // Latest order for the tap handler (synced after commit, not during render).
   const orderRef = useRef(order);
-  orderRef.current = order;
+  useLayoutEffect(() => {
+    orderRef.current = order;
+  }, [order]);
   const { toggle, restore } = useDuaFavoritesActions();
   const undoToast = useUndoToast();
 

@@ -22,6 +22,9 @@ export async function generateStaticParams(): Promise<Array<{ topic: string }>> 
   return ZAKAT_GUIDE_SECTIONS.map((section) => ({ topic: section }));
 }
 
+/** Module-level loader: an `import()` inside the screen stops the React Compiler. */
+const loadZakatGuide = () => import("@munib-tracker/shared/content/zakat-guide");
+
 export default function ZakatTopicScreen() {
   const router = useRouter();
   const { t, i18n } = useTranslation();
@@ -33,7 +36,7 @@ export default function ZakatTopicScreen() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` re-runs the load on retry
   useEffect(() => {
     setLoadError(null);
-    import("@munib-tracker/shared/content/zakat-guide").then(
+    loadZakatGuide().then(
       ({ ZAKAT_GUIDE_SECTIONS }) => setSections([...ZAKAT_GUIDE_SECTIONS]),
       (error: unknown) => setLoadError(error ?? new Error("zakat-guide chunk failed")),
     );

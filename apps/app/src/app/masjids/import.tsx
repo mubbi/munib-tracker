@@ -22,6 +22,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Spacing } from "@/constants/theme";
 import { useNow } from "@/hooks/use-now";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { attempt } from "@/lib/attempt";
 import { toAppLocale } from "@/lib/locale-bcp47";
 import { useHomeMasjid } from "@/lib/masjid/home-masjid";
 import { saveImportedTimetable } from "@/lib/masjid/timetable-import";
@@ -109,10 +110,14 @@ function ImportFlow() {
       ? withOverrides(draftFromMarks(marked), overrides)
       : parsed && draftFromParsed(parsed, overrides);
     if (base && jumuahEdits) {
-      base.jumuah = jumuahEdits.map((text, i) => ({
-        text,
-        kind: base.jumuah[i]?.kind ?? "iqamah",
-      }));
+      // A copy, not a mutation of the draft builders' result (that stops the compiler).
+      return {
+        ...base,
+        jumuah: jumuahEdits.map((text, i) => ({
+          text,
+          kind: base.jumuah[i]?.kind ?? "iqamah",
+        })),
+      };
     }
     return base;
   }, [marked, parsed, overrides, jumuahEdits]);
@@ -150,7 +155,7 @@ function ImportFlow() {
     setPeriod(null);
     setDateColumn(null);
     setMarked(null);
-    try {
+    const outcome = await attempt(async () => {
       const referenceDate = { year: today.year, month: today.month, day: today.day };
       let result = await recognizeImage(uri, { arabic });
       let first = parseTimetable(result, { referenceDate });
@@ -178,7 +183,8 @@ function ImportFlow() {
         });
       }
       setPhase(first.layout === "none" ? "empty" : "review");
-    } catch {
+    });
+    if (!outcome.ok) {
       discardPhoto(uri);
       setPhase("error");
     }
@@ -214,7 +220,8 @@ function ImportFlow() {
   };
 
   const edit = (day: number | null, prayer: IqamahPrayer, text: string, monthOffset: number) => {
-    setOverrides((prev) => ({ ...prev, [overrideKey(day, prayer, monthOffset)]: text }));
+    const key = overrideKey(day, prayer, monthOffset);
+    setOverrides((prev) => ({ ...prev, [key]: text }));
   };
 
   const chooseDateColumn = (id: number) => {
@@ -233,7 +240,7 @@ function ImportFlow() {
   const save = async () => {
     if (!draft) return;
     setSaving(true);
-    try {
+    const result = await attempt(async () => {
       const imported = draftToImported(draft, period ?? thisMonth);
       const ok = await saveImportedTimetable(masjidKey(home), imported);
       if (!ok) {
@@ -243,11 +250,9 @@ function ImportFlow() {
       photo.clear();
       toast.success(t("timetableImport.savedToast"), t("masjids.yourTimesNote"));
       router.replace(TIMES_HREF);
-    } catch {
-      toast.error(t("masjids.times.saveError"));
-    } finally {
-      setSaving(false);
-    }
+    });
+    if (!result.ok) toast.error(t("masjids.times.saveError"));
+    setSaving(false);
   };
 
   if (phase === "recognizing") {

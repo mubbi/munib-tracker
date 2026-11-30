@@ -206,7 +206,7 @@ function Sortable({
   );
   const metrics = useSharedValue(metricsValue);
   useEffect(() => {
-    metrics.value = metricsValue;
+    metrics.set(metricsValue);
   }, [metrics, metricsValue]);
 
   // External order changes (a drop the parent accepted, an add / remove) re-seed
@@ -215,8 +215,8 @@ function Sortable({
   // re-seeding mid-drag would drop the lifted item.
   const idsKey = ids.join("\u0000");
   useLayoutEffect(() => {
-    positions.value = indexMap(idsKey.length > 0 ? idsKey.split("\u0000") : []);
-    animating.value = false;
+    positions.set(indexMap(idsKey.length > 0 ? idsKey.split("\u0000") : []));
+    animating.set(false);
   }, [animating, idsKey, positions]);
 
   // Absolute layout only once the container and every item are measured; until
@@ -226,7 +226,7 @@ function Sortable({
   const onItemLayout = useCallback(
     (id: string, height: number) => {
       setHeights((prev) => (prev[id] === height ? prev : { ...prev, [id]: height }));
-      heightsSV.value = { ...heightsSV.value, [id]: height };
+      heightsSV.set({ ...heightsSV.value, [id]: height });
     },
     [heightsSV],
   );
@@ -445,16 +445,16 @@ function SortableItem({
       const slot = positions.value[id] ?? 0;
       if (grid) {
         const origin = gridSlotOrigin(slot, m);
-        startX.value = origin.x;
-        startY.value = origin.y;
+        startX.set(origin.x);
+        startY.set(origin.y);
       } else {
-        startX.value = 0;
-        startY.value = listOffsets(positions.value, heights.value, m.fallback, m.gap)[id] ?? 0;
+        startX.set(0);
+        startY.set(listOffsets(positions.value, heights.value, m.fallback, m.gap)[id] ?? 0);
       }
-      dragX.value = startX.value;
-      dragY.value = startY.value;
-      animating.value = true;
-      activeId.value = id;
+      dragX.set(startX.value);
+      dragY.set(startY.value);
+      animating.set(true);
+      activeId.set(id);
       scheduleOnRN(onDragStart, id);
     },
     onUpdate: (event) => {
@@ -463,18 +463,18 @@ function SortableItem({
       const m = metrics.value;
       const count = Object.keys(positions.value).length;
       if (grid) {
-        dragX.value = startX.value + (rtl ? -event.translationX : event.translationX);
-        dragY.value = startY.value + event.translationY;
+        dragX.set(startX.value + (rtl ? -event.translationX : event.translationX));
+        dragY.set(startY.value + event.translationY);
         const slot = gridSlotAt(dragX.value, dragY.value, count, m);
         if (slot !== positions.value[id]) {
-          positions.value = movePosition(positions.value, id, slot);
+          positions.set(movePosition(positions.value, id, slot));
           scheduleOnRN(onSlotChange);
         }
       } else {
-        dragY.value = startY.value + event.translationY;
+        dragY.set(startY.value + event.translationY);
         const slot = listSlotAt(id, dragY.value, positions.value, heights.value, m.fallback, m.gap);
         if (slot !== positions.value[id]) {
-          positions.value = movePosition(positions.value, id, slot);
+          positions.set(movePosition(positions.value, id, slot));
           scheduleOnRN(onSlotChange);
         }
       }
@@ -482,7 +482,7 @@ function SortableItem({
     onFinalize: () => {
       "worklet";
       if (activeId.value !== id) return;
-      activeId.value = null;
+      activeId.set(null);
       scheduleOnRN(onDragEnd, orderFromPositions(positions.value));
     },
   });

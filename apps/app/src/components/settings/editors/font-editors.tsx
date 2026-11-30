@@ -21,6 +21,10 @@ import { usePreferences } from "@/stores/preferences-store";
 import { ActionRow } from "../action-row";
 import { ChoiceList } from "../choice-list";
 
+// Module-level loaders: an `import()` inside the component stops the React Compiler.
+const loadArabicFontFiles = () => import("@/lib/arabic-font-files");
+const loadExpoFont = () => import("expo-font");
+
 /** Arabic typeface list with a live sample per face. */
 export function ArabicTypefacePicker({ settingId }: { settingId: string }) {
   const { t } = useTranslation();
@@ -30,8 +34,8 @@ export function ArabicTypefacePicker({ settingId }: { settingId: string }) {
   useEffect(() => {
     void (async () => {
       const [{ ARABIC_FONT_FILES }, Font] = await Promise.all([
-        import("@/lib/arabic-font-files"),
-        import("expo-font"),
+        loadArabicFontFiles(),
+        loadExpoFont(),
       ]);
       await Font.loadAsync({ ...ARABIC_FONT_FILES });
     })().catch(() => {

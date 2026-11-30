@@ -39,7 +39,7 @@ export function SetupChecklistCard({
   hintKey?: string;
 }) {
   const { t } = useTranslation();
-  const ctx = useMemo(getPlatformCtx, []);
+  const ctx = useMemo(() => getPlatformCtx(), []);
   const dismissed = useDismissedSetupItems();
   const pending = useSettingsSelector((s) => pendingSetupItems(s, ctx));
   const items = pending.filter(

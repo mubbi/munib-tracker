@@ -10,7 +10,15 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { AccessibilityInfo, PanResponder, Platform, StyleSheet, Text, View } from "react-native";
+import {
+  AccessibilityInfo,
+  PanResponder,
+  type PanResponderGestureState,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import Animated, {
   FadeInDown,
   FadeOut,
@@ -27,6 +35,7 @@ import { PressableScale } from "@/components/ui/pressable-scale";
 import { Durations, Springs } from "@/constants/motion";
 import { BorderWidth, Control, IconSize, Radius, Spacing, ZIndex } from "@/constants/theme";
 import { useAppSafeAreaInsets } from "@/hooks/use-app-safe-area-insets";
+import { useStableEvent } from "@/hooks/use-stable-event";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { triggerHaptic } from "@/lib/haptics";
 import { isTV } from "@/lib/platform/is-tv";
@@ -420,8 +429,7 @@ function ToastCard({
   const palette = tokens.status[statusKey];
   const web = Platform.OS === "web";
 
-  const onDismissRef = useRef(onDismiss);
-  onDismissRef.current = onDismiss;
+  const dismiss = useStableEvent(onDismiss);
   const translateY = useSharedValue(0);
   const opacity = useSharedValue(1);
   const dismissing = useRef(false);
@@ -431,8 +439,28 @@ function ToastCard({
   const [swipedAway, setSwipedAway] = useState(false);
 
   useEffect(() => {
-    if (swipedAway) onDismissRef.current();
-  }, [swipedAway]);
+    if (swipedAway) dismiss();
+  }, [swipedAway, dismiss]);
+
+  // Gesture handlers read the `dismissing` ref, so they run as stable events
+  // (a ref read inside a PanResponder built during render skips compilation).
+  const onRelease = useStableEvent((gesture: PanResponderGestureState) => {
+    if (gesture.dy < -SWIPE_DISMISS_PX || gesture.vy < -SWIPE_DISMISS_VELOCITY) {
+      dismissing.current = true;
+      opacity.set(withTiming(0, { duration: Durations.fast }));
+      translateY.set(
+        withTiming(-160, { duration: Durations.fast }, (finished) => {
+          if (finished) scheduleOnRN(setSwipedAway, true);
+        }),
+      );
+      return;
+    }
+    translateY.set(withSpring(0, Springs.sheet));
+  });
+  const onTerminate = useStableEvent(() => {
+    if (dismissing.current) return;
+    translateY.set(withSpring(0, Springs.sheet));
+  });
 
   const panResponder = useMemo(
     () =>
@@ -445,25 +473,12 @@ function ToastCard({
         onPanResponderTerminationRequest: () => false,
         onPanResponderMove: (_, gesture) => {
           // Track upward drags 1:1; add light resistance if dragged downward.
-          translateY.value = gesture.dy < 0 ? gesture.dy : gesture.dy * 0.2;
+          translateY.set(gesture.dy < 0 ? gesture.dy : gesture.dy * 0.2);
         },
-        onPanResponderRelease: (_, gesture) => {
-          if (gesture.dy < -SWIPE_DISMISS_PX || gesture.vy < -SWIPE_DISMISS_VELOCITY) {
-            dismissing.current = true;
-            opacity.value = withTiming(0, { duration: Durations.fast });
-            translateY.value = withTiming(-160, { duration: Durations.fast }, (finished) => {
-              if (finished) scheduleOnRN(setSwipedAway, true);
-            });
-            return;
-          }
-          translateY.value = withSpring(0, Springs.sheet);
-        },
-        onPanResponderTerminate: () => {
-          if (dismissing.current) return;
-          translateY.value = withSpring(0, Springs.sheet);
-        },
+        onPanResponderRelease: (_, gesture) => onRelease(gesture),
+        onPanResponderTerminate: () => onTerminate(),
       }),
-    [translateY, opacity],
+    [translateY, onRelease, onTerminate],
   );
 
   const dragStyle = useAnimatedStyle(() => ({
@@ -537,6 +552,11 @@ function ToastCard({
       </Animated.View>
     </Animated.View>
   );
+}
+
+/** The toast API when a `ToastProvider` is mounted, else null (never throws). */
+export function useOptionalToast(): ToastContextValue | null {
+  return useContext(ToastContext);
 }
 
 export function useToast(): ToastContextValue {

@@ -53,6 +53,8 @@ export interface FocusDayInput {
   adhan: Partial<Record<ObligatoryPrayer, Date>>;
   /** Fajr's window never runs past sunrise (its time has ended). */
   sunrise?: Date;
+  /** Adhan instants that are polar-region estimates, not times that occur at the place. */
+  estimated?: Partial<Record<ObligatoryPrayer, boolean>>;
   /** Iqamah instants from the home masjid (private or public, NF-3.11), when known. */
   iqamah?: Partial<Record<FocusLockPrayer, Date>>;
 }
@@ -66,6 +68,12 @@ export interface FocusWindow {
   end: Date;
   /** What the first prayer was anchored to (iqamah falls back to adhan when missing). */
   anchor: FocusLockAnchor;
+  /**
+   * True when the window hangs on an estimated adhan time (polar regions): the
+   * shield and the soft prompt then add "Based on an estimated Salah time."
+   * Never set for a window anchored to the masjid's iqamah.
+   */
+  estimated?: boolean;
 }
 
 export interface PlanFocusInput {
@@ -173,6 +181,7 @@ function windowFor(
     start: new Date(start),
     end: new Date(end),
     anchor: useIqamah ? "iqamah" : "adhan",
+    ...(!useIqamah && day.estimated?.[fardFor(prayer)] === true ? { estimated: true } : null),
   };
 }
 
@@ -194,6 +203,7 @@ function mergeWithParts(windows: readonly FocusWindow[]): MergedWindow[] {
         id: `${last.window.date}:${prayers.join("+")}`,
         prayers,
         end: new Date(Math.max(last.window.end.getTime(), w.end.getTime())),
+        ...(last.window.estimated || w.estimated ? { estimated: true } : null),
       };
       last.parts.push(w.id);
     } else {

@@ -20,6 +20,9 @@ struct FocusLockWindow: Codable, Equatable {
   var body: String
   var start: Date
   var end: Date
+  /// UNTESTED ON DEVICE. Polar regions (D79): the window hangs on an estimated adhan
+  /// time. Optional, so plans saved by older builds still decode.
+  var estimated: Bool? = nil
 }
 
 struct FocusLockLabels: Codable {
@@ -33,6 +36,16 @@ struct FocusLockLabels: Codable {
   var ongoingBody: String
   var channelName: String
   var done: String
+  /// "Based on an estimated Salah time." Optional for plans saved by older builds.
+  var estimatedNote: String? = nil
+}
+
+extension FocusLockLabels {
+  /// UNTESTED ON DEVICE. `body`, plus the estimate note when `window` is estimated.
+  func withEstimateNote(_ body: String, for window: FocusLockWindow?) -> String {
+    guard window?.estimated == true, let note = estimatedNote, !note.isEmpty else { return body }
+    return body + " " + note
+  }
 }
 
 struct FocusLockTheme: Codable {

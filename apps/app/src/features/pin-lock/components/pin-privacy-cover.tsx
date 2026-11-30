@@ -1,6 +1,6 @@
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
-import { AppState, type AppStateStatus, Platform, StyleSheet, View } from "react-native";
+import { AppState, type AppStateStatus, StyleSheet, View } from "react-native";
 
 import { ZIndex } from "@/constants/theme";
 import { shouldShowPrivacyCover } from "@/features/pin-lock/lib/pin-lock-app-state";
@@ -16,10 +16,14 @@ import { isTV } from "@/lib/platform/is-tv";
  * Android recents (captured before JS can react) are covered by `FLAG_SECURE`
  * (`AppLockNativeSync`, native, untested on device). PIN timing is untouched — this only
  * draws; `pin-lock-provider` still decides when to lock.
+ *
+ * Web: react-native-web's AppState follows the Page Visibility API, so the cover
+ * is up while the tab is hidden — where a browser captures a tab-switcher
+ * thumbnail on hide, it shows the cover rather than the page.
  */
 export function PinPrivacyCover() {
   const { isReady, isPinEnabled, hasStoredPin } = usePinLock();
-  const enabled = Platform.OS !== "web" && !isTV() && isReady && isPinEnabled && hasStoredPin;
+  const enabled = !isTV() && isReady && isPinEnabled && hasStoredPin;
   const [appState, setAppState] = useState<AppStateStatus | null>(
     () => (AppState.currentState as AppStateStatus | null) ?? "active",
   );

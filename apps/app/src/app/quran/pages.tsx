@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type FlatList,
@@ -150,7 +150,9 @@ export default function QuranPagesBrowserScreen() {
   // tile 2–4 pages per row by window width.
   const columns = tv ? TV_COLUMNS : responsiveColumns(windowWidth, { max: WIDE_MAX_COLUMNS });
   const columnsRef = useRef(columns);
-  columnsRef.current = columns;
+  useLayoutEffect(() => {
+    columnsRef.current = columns;
+  }, [columns]);
   // Measured list width → exact cell width so a lone last tile keeps its size.
   const [listWidth, setListWidth] = useState(0);
   const cellWidth =

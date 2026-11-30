@@ -4,11 +4,11 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { GuideTopicFooter } from "@/components/guide-topic-footer";
 import {
+  HadithEvidence,
   JannahActionSteps,
   JannahBody,
-  JannahHadithEvidence,
-  JannahQuranEvidence,
   JannahTakeaway,
+  QuranEvidence,
 } from "@/components/jannah/primitives";
 import { BalancePansBlock } from "@/components/learn-mizan";
 import { LearnProseText } from "@/components/reading-typography-context";
@@ -83,8 +83,8 @@ export function LastDayTopicContent({ topic }: { topic: LastDayTopic }) {
         <BalancePansBlock deeds={topic.mizanDeeds} />
       ) : null}
 
-      {topic.quran?.length ? <JannahQuranEvidence refs={topic.quran} /> : null}
-      {topic.hadith?.length ? <JannahHadithEvidence refs={topic.hadith} /> : null}
+      {topic.quran?.length ? <QuranEvidence refs={topic.quran} /> : null}
+      {topic.hadith?.length ? <HadithEvidence refs={topic.hadith} /> : null}
       {topic.misconceptions?.length ? <LastDayMisconceptions items={topic.misconceptions} /> : null}
       {topic.actions?.length ? <JannahActionSteps steps={topic.actions} /> : null}
 

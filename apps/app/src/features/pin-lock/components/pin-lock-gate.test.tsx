@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react-native";
+import { fireEvent, screen } from "@testing-library/react-native";
 
 import { PinLockGate } from "@/features/pin-lock/components/pin-lock-gate";
 import type { PinLockContextValue } from "@/features/pin-lock/providers/pin-lock-provider";
@@ -75,5 +75,54 @@ describe("PinLockGate", () => {
     await pressPinDigits("121212");
     expect(enablePin).toHaveBeenCalledWith("121212");
     expect(await screen.findByText("PIN saved")).toBeTruthy();
+  });
+  describe("when the web PIN record can't be opened", () => {
+    it("stays locked and offers only a confirmed reset when the record is unreadable", async () => {
+      const resetUnreadableAppLock = jest.fn(async () => true);
+      await renderGate({ pinRecordProblem: "unreadable", resetUnreadableAppLock });
+
+      expect(
+        screen.getByText(
+          "Your PIN can't be read on this device any more. Reset App lock to continue.",
+        ),
+      ).toBeTruthy();
+      expect(screen.queryByText("Enter PIN")).toBeNull();
+
+      await fireEvent.press(screen.getByRole("button", { name: "Reset App lock" }));
+      expect(resetUnreadableAppLock).not.toHaveBeenCalled();
+      expect(screen.getByText(/erases Munib Tracker's data stored in this browser/)).toBeTruthy();
+
+      await fireEvent.press(screen.getByRole("button", { name: "Erase and reset" }));
+      expect(resetUnreadableAppLock).toHaveBeenCalledTimes(1);
+    });
+
+    it("cancelling the reset erases nothing", async () => {
+      const resetUnreadableAppLock = jest.fn(async () => true);
+      await renderGate({ pinRecordProblem: "unreadable", resetUnreadableAppLock });
+      await fireEvent.press(screen.getByRole("button", { name: "Reset App lock" }));
+      await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+      expect(resetUnreadableAppLock).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: "Reset App lock" })).toBeTruthy();
+    });
+
+    it("offers Try again when the record can't be checked right now", async () => {
+      const retryPinRecord = jest.fn(async () => undefined);
+      await renderGate({ pinRecordProblem: "unavailable", retryPinRecord });
+      await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+      expect(retryPinRecord).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("button", { name: "Reset App lock" })).toBeNull();
+    });
+
+    it("marks the lock as a modal dialog for assistive tech", async () => {
+      await renderGate();
+      const [dialog] = screen.container.queryAll((node) => node.props.role === "dialog");
+      expect(dialog?.props).toEqual(
+        expect.objectContaining({
+          "aria-modal": true,
+          "aria-label": "App lock",
+          accessibilityViewIsModal: true,
+        }),
+      );
+    });
   });
 });

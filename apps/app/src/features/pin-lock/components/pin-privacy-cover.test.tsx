@@ -87,9 +87,18 @@ describe("PinPrivacyCover (MOB-SEC-9)", () => {
 describe("PinPrivacyCover on web", () => {
   usePlatform({ OS: "web" });
 
-  it("does nothing (no app-switcher snapshot, no App Lock on web)", async () => {
+  // App Lock is offered on web now: react-native-web's AppState follows the Page
+  // Visibility API, so a hidden tab ("background") is covered.
+  it("covers the page while its tab is hidden", async () => {
     await renderCover();
     await emit("background");
+    expect(screen.getByTestId(COVER, HIDDEN)).toBeTruthy();
+  });
+
+  it("uncovers when the tab is visible again", async () => {
+    await renderCover();
+    await emit("background");
+    await emit("active");
     expect(screen.queryByTestId(COVER, HIDDEN)).toBeNull();
   });
 });

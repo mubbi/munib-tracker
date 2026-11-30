@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { usePinLock } from "@/features/pin-lock";
+import { attempt } from "@/lib/attempt";
 import { useAuth } from "@/providers/auth-provider";
 import { useInAppNotifications } from "@/providers/in-app-notifications-provider";
 import { useToast } from "@/providers/toast-provider";
@@ -25,7 +26,7 @@ export function LocalDataHandoffHost() {
     if (!localDataReplaced || running.current) return;
     running.current = true;
     void (async () => {
-      try {
+      const result = await attempt(async () => {
         // Storage was already cleared by the wipe; these reset the providers.
         await factoryResetPinLock().catch(() => {});
         await clearAll().catch(() => {});
@@ -34,9 +35,9 @@ export function LocalDataHandoffHost() {
           subtitle: t("profile.handoffBody"),
         });
         await acknowledgeLocalDataReplaced();
-      } finally {
-        running.current = false;
-      }
+      });
+      running.current = false;
+      if (!result.ok) throw result.error;
     })();
   }, [localDataReplaced, acknowledgeLocalDataReplaced, factoryResetPinLock, clearAll, toast, t]);
 

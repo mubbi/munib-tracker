@@ -19,6 +19,7 @@ import { Chip } from "@/components/ui/chip";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { SectionHeader } from "@/components/ui/section-header";
 import { BorderWidth, Radius, Spacing } from "@/constants/theme";
+import { useStableEvent } from "@/hooks/use-stable-event";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { readMarkedTime, releaseRegionReader } from "@/lib/timetable-ocr";
 import {
@@ -115,7 +116,7 @@ export function TimetableMarkTimes({
     setReading((current) => (current === slot ? null : current));
     if (time) {
       setSlots((prev) => ({ ...prev, [slot]: { text: time, rect } }));
-      const { slots: latest } = live.current;
+      const latest = latestSlots();
       const next = MARK_SLOTS.find((s) => s !== slot && !latest[s]?.text);
       if (next) setActive(next);
     } else {
@@ -123,9 +124,25 @@ export function TimetableMarkTimes({
     }
   };
 
-  // The responder is created once and reads the latest values through this ref.
-  const live = useRef({ frame, active, slots, readArea, setDrag });
-  live.current = { frame, active, slots, readArea, setDrag };
+  // The responder is created once; these stable events always see the latest
+  // frame / active slot / slots (a ref written during render made the compiler
+  // skip this component).
+  const latestSlots = useStableEvent(() => slots);
+  const startDrag = useStableEvent((point: Point) => setDrag({ start: point, end: point }));
+  const moveDrag = useStableEvent((dx: number, dy: number) => {
+    const prev = dragRef.current;
+    if (!prev) return;
+    setDrag({ start: prev.start, end: { x: prev.start.x + dx, y: prev.start.y + dy } });
+  });
+  const endDrag = useStableEvent((dx: number, dy: number) => {
+    const prev = dragRef.current;
+    setDrag(null);
+    if (!prev) return;
+    const end = { x: prev.start.x + dx, y: prev.start.y + dy };
+    const rect = rectFromDrag(prev.start, end, frame);
+    if (rect) void readArea(active, rect);
+  });
+  const cancelDrag = useStableEvent(() => setDrag(null));
 
   const responder = useMemo(
     () =>
@@ -134,29 +151,13 @@ export function TimetableMarkTimes({
         onMoveShouldSetPanResponder: () => true,
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: (event) => {
-          const point = { x: event.nativeEvent.locationX, y: event.nativeEvent.locationY };
-          live.current.setDrag({ start: point, end: point });
+          startDrag({ x: event.nativeEvent.locationX, y: event.nativeEvent.locationY });
         },
-        onPanResponderMove: (_event, gesture) => {
-          const prev = dragRef.current;
-          if (!prev) return;
-          live.current.setDrag({
-            start: prev.start,
-            end: { x: prev.start.x + gesture.dx, y: prev.start.y + gesture.dy },
-          });
-        },
-        onPanResponderRelease: (_event, gesture) => {
-          const prev = dragRef.current;
-          const current = live.current;
-          current.setDrag(null);
-          if (!prev) return;
-          const end = { x: prev.start.x + gesture.dx, y: prev.start.y + gesture.dy };
-          const rect = rectFromDrag(prev.start, end, current.frame);
-          if (rect) void current.readArea(current.active, rect);
-        },
-        onPanResponderTerminate: () => live.current.setDrag(null),
+        onPanResponderMove: (_event, gesture) => moveDrag(gesture.dx, gesture.dy),
+        onPanResponderRelease: (_event, gesture) => endDrag(gesture.dx, gesture.dy),
+        onPanResponderTerminate: () => cancelDrag(),
       }),
-    [],
+    [startDrag, moveDrag, endDrag, cancelDrag],
   );
 
   const setText = (slot: MarkSlot, text: string) => {

@@ -2310,7 +2310,9 @@
       "needCurrentAge": "Andika umri wako wa sasa ili kukadiria Swala zilizokupita.",
       "pubertyAfterAge": "Umri wa kubalehe hauwezi kuwa mkubwa kuliko umri wako wa sasa.",
       "yearsPrayedExceed": "Miaka uliyoswali ({{entered}}) haiwezi kuzidi miaka tangu kubalehe ({{obligatedYears}}).",
-      "exemptExceedsYear": "Siku za udhuru ({{entered}}) haziwezi kuzidi urefu wa mwaka uliouchagua ({{maxDays}})."
+      "exemptExceedsYear": "Siku za udhuru ({{entered}}) haziwezi kuzidi urefu wa mwaka uliouchagua ({{maxDays}}).",
+      "invalidNumber": "Weka nambari sahihi.",
+      "negativeNumber": "Weka 0 au zaidi."
     },
     "enterAgePromptTv": "Weka umri wako wa sasa hapo juu ili kuona makadirio.",
     "confirmTotalsMsg": "Hii inabadilisha kadha iliyobaki ya kila Swala ya faradhi na Witri kwa makadirio yaliyo hapo juu. Kadha yako iliyobaki inabadilika kutoka {{from}} hadi {{to}}. Idadi iliyotimizwa inabaki.",
@@ -5740,7 +5742,8 @@
       "confirmHint": "Inaweka alama kuwa {{salah}} imeswaliwa kwenye orodha yako",
       "cancelHint": "Inaondoka bila kuweka alama yoyote",
       "checking": "Inaangalia Swala ambayo wakati wake umefika…"
-    }
+    },
+    "siriLocked": "Programu imefungwa. Fungua programu ili kuweka alama kwenye Swala yako."
   },
   "pinLock": {
     "title": "Kufuli ya programu",
@@ -5814,7 +5817,24 @@
       "cancelHint": "Inafunga bila kuwasha kufuli ya programu",
       "gotIt": "Nimeelewa",
       "rowTitle": "Kufuli ya programu inabadilisha nini",
-      "rowSubtitle": "Wijeti, vikumbusho, saa na zaidi"
+      "rowSubtitle": "Wijeti, vikumbusho, saa na zaidi",
+      "webPinOnOpenOrReturn": "Munib Tracker huomba PIN yako kila unapoifungua, na unaporudi kwenye kichupo chake baada ya muda wa kufunga uliouchagua.",
+      "webHiddenWhenTabHidden": "Kichupo chake kikiwa nyuma, maudhui ya programu hufichwa.",
+      "webThisBrowserOnly": "PIN hufanya kazi kwenye kivinjari hiki tu kwenye kifaa hiki.",
+      "webForgotPin": "Ukisahau PIN yako, kufuta data ya tovuti hii kwenye kivinjari huzima kufuli ya programu na kufuta kila kitu Munib Tracker ilichohifadhi kwenye kivinjari hiki.",
+      "webBrowserLimits": "Kwenye kivinjari, kufuli ya programu huzuia watu wengine wanaotumia kompyuta hii. Haiwezi kulinda dhidi ya viendelezi hatari vya kivinjari au programu nyingine kwenye kompyuta."
+    },
+    "webPrivateTitle": "Haipatikani kwenye dirisha la faragha",
+    "webPrivateHint": "Dirisha hili la faragha husahau ufunguo wake wa usimbaji linapofungwa, kwa hiyo PIN uliyoweka sasa haingeweza kukaguliwa baadaye. Fungua Munib Tracker kwenye dirisha la kawaida ili kutumia kufuli ya programu.",
+    "record": {
+      "title": "Kufuli ya programu haiwezi kukagua PIN yako",
+      "unreadable": "PIN yako haiwezi kusomwa tena kwenye kifaa hiki. Weka upya kufuli ya programu ili kuendelea.",
+      "unavailable": "PIN yako haiwezi kukaguliwa sasa hivi. Jaribu tena baada ya muda mfupi.",
+      "retry": "Jaribu tena",
+      "reset": "Weka upya kufuli ya programu",
+      "resetHint": "Inaonyesha kitakachofutwa kabla ya chochote kufanyika",
+      "resetConfirm": "Kuweka upya hufuta data ya Munib Tracker iliyohifadhiwa kwenye kivinjari hiki na kuzima kufuli ya programu. Ikiwa umeingia, ulichosawazisha na akaunti yako hurudi wakati wa kusawazisha.",
+      "resetConfirmCta": "Futa na uweke upya"
     }
   },
   "notifications": {
@@ -12355,6 +12375,7 @@
         "title": "Fuata msikiti wa eneo lako",
         "body": "Ikiwa msikiti au mwanazuoni unayemwamini mahali unapoishi ameweka ratiba, ifuate. Mwongozo huu unawasilisha ushahidi, misimamo na mbinu uliyochagua; si fatwa."
       }
-    }
+    },
+    "basedOnEstimate": "Kulingana na wakati wa Swala wa makadirio."
   }
 }

@@ -1,6 +1,15 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { AppState } from "react-native";
 
+import { attempt } from "@/lib/attempt";
 import { setTaggedKeepAwake } from "@/lib/audio-keep-awake";
 import { isTV } from "@/lib/platform/is-tv";
 import { alignPracticeWords } from "@/lib/quran-companion/align-words";
@@ -41,6 +50,8 @@ import {
 import { quranListenerStore, useListenerState } from "@/stores/quran-listener-store";
 
 const KEEP_AWAKE_TAG = "quran-pronunciation";
+/** Module-level loader: an `import()` inside the hook stops the React Compiler. */
+const loadPronunciationPipeline = () => import("@/lib/quran-pronunciation/pipeline");
 
 function releaseKeepAwake(): void {
   void setTaggedKeepAwake(KEEP_AWAKE_TAG, false);
@@ -240,10 +251,10 @@ export function usePronunciationCheck(): PronunciationCheck {
       // Recitation through the speaker would be heard as the take: pause the player.
       if (audio?.isPlaying) audio.toggle();
       void setTaggedKeepAwake(KEEP_AWAKE_TAG, true);
-      try {
+      const result = await attempt(async (): Promise<"error" | "started"> => {
         if (!recorderRef.current) {
           // Loaded on first use: the runner and its ORT loader stay out of the route's startup graph.
-          const { openPronunciationRecorder } = await import("@/lib/quran-pronunciation/pipeline");
+          const { openPronunciationRecorder } = await loadPronunciationPipeline();
           recorderRef.current = await openPronunciationRecorder();
         }
         if (stateRef.current.status !== "preparing") return "error" as const;
@@ -262,12 +273,12 @@ export function usePronunciationCheck(): PronunciationCheck {
         });
         send({ type: "listening", at: Date.now() });
         return "started" as const;
-      } catch (error) {
-        fail(error, "engine-init-failed", "pronunciation-start");
-        return toPracticeErrorCode(error) === "mic-denied"
-          ? ("denied" as const)
-          : ("error" as const);
-      }
+      });
+      if (result.ok) return result.value;
+      fail(result.error, "engine-init-failed", "pronunciation-start");
+      return toPracticeErrorCode(result.error) === "mic-denied"
+        ? ("denied" as const)
+        : ("error" as const);
     },
     [audio, available, capture, fail, onLiveRun, send],
   );
@@ -287,7 +298,7 @@ export function usePronunciationCheck(): PronunciationCheck {
       const recorder = recorderRef.current;
       const job = targetRef.current;
       if (!recorder || !job) return;
-      try {
+      const result = await attempt(async () => {
         const run = await recorder.finishTake(MIN_TAKE_MS);
         if (targetRef.current !== job) return;
         if (!run) {
@@ -355,14 +366,17 @@ export function usePronunciationCheck(): PronunciationCheck {
           partial: outcome.partial,
           mostlyUnclear: outcome.mostlyUnclear,
         });
-      } catch (error) {
-        if (job.calibrate) setCalibration("error");
-        fail(error, "engine-runtime", "pronunciation-assess");
-      }
+      });
+      if (result.ok) return;
+      if (job.calibrate) setCalibration("error");
+      fail(result.error, "engine-runtime", "pronunciation-assess");
     },
     [fail, send],
   );
-  stopRef.current = stop;
+  // Latest `stop` for the auto-stop / recorder callbacks, synced after commit.
+  useLayoutEffect(() => {
+    stopRef.current = stop;
+  }, [stop]);
 
   const reset = useCallback(() => {
     if (isBusy(stateRef.current)) void recorderRef.current?.cancelTake();

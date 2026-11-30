@@ -40,6 +40,7 @@ import { PrayerRepository } from "@/db";
 import { useDefaultCalendar } from "@/hooks/use-calendar-format";
 import { useHijriRead } from "@/hooks/use-hijri-adjustment";
 import { useNow } from "@/hooks/use-now";
+import { useStableEvent } from "@/hooks/use-stable-event";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { useToday } from "@/hooks/use-today";
 import {
@@ -261,53 +262,51 @@ export default function CalendarScreen() {
   // Desktop web: ←/→ move a day (mirrored in RTL), ↑/↓ a week, Home jumps to
   // today, PageUp/PageDown change month. Only while this screen is focused, never
   // while typing or with a dialog (month picker / status sheet) open.
-  const shiftRef = useRef(shift);
-  shiftRef.current = shift;
-  const selectedRef = useRef(selectedDate);
-  selectedRef.current = selectedDate;
+  // A stable event reads the latest selection / month handlers.
+  const onCalendarKey = useStableEvent((event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (isTypingTarget(event.target)) return;
+    if (document.querySelector('[aria-modal="true"]')) return;
+    const forward = I18nManager.isRTL ? -1 : 1;
+    let delta: number | null = null;
+    switch (event.key) {
+      case "ArrowRight":
+        delta = forward;
+        break;
+      case "ArrowLeft":
+        delta = -forward;
+        break;
+      case "ArrowDown":
+        delta = 7;
+        break;
+      case "ArrowUp":
+        delta = -7;
+        break;
+      case "Home":
+        event.preventDefault();
+        selectDay(getLocalDateString());
+        return;
+      case "PageUp":
+        event.preventDefault();
+        shift(-1);
+        return;
+      case "PageDown":
+        event.preventDefault();
+        shift(1);
+        return;
+      default:
+        return;
+    }
+    event.preventDefault();
+    selectDay(addDays(selectedDate, delta));
+  });
   useFocusEffect(
     useCallback(() => {
       if (Platform.OS !== "web" || !twoPane || typeof window === "undefined") return;
-      const onKeyDown = (event: KeyboardEvent) => {
-        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-        if (isTypingTarget(event.target)) return;
-        if (document.querySelector('[aria-modal="true"]')) return;
-        const forward = I18nManager.isRTL ? -1 : 1;
-        let delta: number | null = null;
-        switch (event.key) {
-          case "ArrowRight":
-            delta = forward;
-            break;
-          case "ArrowLeft":
-            delta = -forward;
-            break;
-          case "ArrowDown":
-            delta = 7;
-            break;
-          case "ArrowUp":
-            delta = -7;
-            break;
-          case "Home":
-            event.preventDefault();
-            selectDay(getLocalDateString());
-            return;
-          case "PageUp":
-            event.preventDefault();
-            shiftRef.current(-1);
-            return;
-          case "PageDown":
-            event.preventDefault();
-            shiftRef.current(1);
-            return;
-          default:
-            return;
-        }
-        event.preventDefault();
-        selectDay(addDays(selectedRef.current, delta));
-      };
+      const onKeyDown = (event: KeyboardEvent) => onCalendarKey(event);
       window.addEventListener("keydown", onKeyDown);
       return () => window.removeEventListener("keydown", onKeyDown);
-    }, [selectDay, twoPane]),
+    }, [onCalendarKey, twoPane]),
   );
 
   const modeControl = (

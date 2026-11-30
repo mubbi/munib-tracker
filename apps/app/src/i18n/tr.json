@@ -2310,7 +2310,9 @@
       "needCurrentAge": "Kaçırılan namazları tahmin etmek için şu anki yaşınızı girin.",
       "pubertyAfterAge": "Ergenlik yaşı mevcut yaşınızdan sonra olamaz.",
       "yearsPrayedExceed": "Namaz yılları ({{entered}}), ergenlikten bu yana geçen yılları ({{obligatedYears}}) aşamaz.",
-      "exemptExceedsYear": "Muaf günler ({{entered}}), seçtiğiniz yıl uzunluğunu ({{maxDays}}) aşamaz."
+      "exemptExceedsYear": "Muaf günler ({{entered}}), seçtiğiniz yıl uzunluğunu ({{maxDays}}) aşamaz.",
+      "invalidNumber": "Geçerli bir sayı girin.",
+      "negativeNumber": "0 veya daha fazla girin."
     },
     "enterAgePromptTv": "Tahmini görmek için yukarıda mevcut yaşınızı ayarlayın.",
     "confirmTotalsMsg": "Bu işlem, her farz namaz ve Vitir için kalan kaza sayısını yukarıdaki tahminle değiştirir. Kalan kazanız {{from}} değerinden {{to}} değerine değişir. Kaza edilen sayılar korunur.",
@@ -5740,7 +5742,8 @@
       "confirmHint": "{{salah}} listenizde kılındı olarak işaretlenir",
       "cancelHint": "Hiçbir şey işaretlemeden çıkar",
       "checking": "Vakti gelen namaz kontrol ediliyor…"
-    }
+    },
+    "siriLocked": "Uygulama kilitli. Namazınızı işaretlemek için uygulamayı açın."
   },
   "pinLock": {
     "title": "Uygulama kilidi",
@@ -5814,7 +5817,24 @@
       "cancelHint": "Uygulama kilidini açmadan kapatır",
       "gotIt": "Anladım",
       "rowTitle": "Uygulama kilidi neleri değiştirir",
-      "rowSubtitle": "Widget'lar, hatırlatıcılar, saat ve fazlası"
+      "rowSubtitle": "Widget'lar, hatırlatıcılar, saat ve fazlası",
+      "webPinOnOpenOrReturn": "Munib Tracker her açılışta ve seçtiğiniz kilit süresinden sonra sekmesine döndüğünüzde PIN'inizi sorar.",
+      "webHiddenWhenTabHidden": "Sekmesi arka plandayken uygulamanın içeriği gizlenir.",
+      "webThisBrowserOnly": "PIN yalnızca bu cihazdaki bu tarayıcıda çalışır.",
+      "webForgotPin": "PIN'inizi unutursanız, tarayıcınızda bu sitenin verilerini temizlemek uygulama kilidini kapatır ve Munib Tracker'ın bu tarayıcıda sakladığı her şeyi siler.",
+      "webBrowserLimits": "Tarayıcıda uygulama kilidi bu bilgisayarı kullanan diğer kişileri dışarıda tutar. Zararlı tarayıcı uzantılarına veya bilgisayardaki diğer yazılımlara karşı koruyamaz."
+    },
+    "webPrivateTitle": "Gizli pencerede kullanılamaz",
+    "webPrivateHint": "Bu gizli pencere kapandığında şifreleme anahtarını unutur; bu yüzden şimdi belirlenen bir PIN daha sonra doğrulanamaz. Uygulama kilidini kullanmak için Munib Tracker'ı normal bir pencerede açın.",
+    "record": {
+      "title": "Uygulama kilidi PIN'inizi doğrulayamıyor",
+      "unreadable": "PIN'iniz bu cihazda artık okunamıyor. Devam etmek için uygulama kilidini sıfırlayın.",
+      "unavailable": "PIN'iniz şu anda doğrulanamıyor. Biraz sonra tekrar deneyin.",
+      "retry": "Tekrar dene",
+      "reset": "Uygulama kilidini sıfırla",
+      "resetHint": "Bir şey olmadan önce sıfırlamanın neleri sileceğini gösterir",
+      "resetConfirm": "Sıfırlama, Munib Tracker'ın bu tarayıcıda saklanan verilerini siler ve uygulama kilidini kapatır. Oturum açtıysanız hesabınızla eşitlediğiniz veriler eşitlemede geri gelir.",
+      "resetConfirmCta": "Sil ve sıfırla"
     }
   },
   "notifications": {
@@ -12355,6 +12375,7 @@
         "title": "Yerel caminize uyun",
         "body": "Yaşadığınız yerde bir cami veya güvenilir bir âlim bir vakit çizelgesi belirlemişse ona uyun. Bu rehber delilleri, görüşleri ve seçtiğiniz yöntemi sunar; fetva değildir."
       }
-    }
+    },
+    "basedOnEstimate": "Tahminî bir namaz vaktine dayanır."
   }
 }

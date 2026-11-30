@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type AccessibilityActionEvent,
@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { Shadows, Spacing } from "@/constants/theme";
+import { useStableEvent } from "@/hooks/use-stable-event";
 import { triggerHaptic } from "@/lib/haptics";
 import { BufferingBand } from "./buffering-band";
 import { SEEK_STEP } from "./player-constants";
@@ -37,38 +38,35 @@ export function SeekBar({
   // "not scrubbing — follow the live playback position".
   const [scrub, setScrub] = useState<number | null>(null);
 
-  // Refs keep the gesture handlers reading current values without recreating the
-  // PanResponder (which would drop an in-flight drag) on every render.
-  const widthRef = useRef(0);
-  widthRef.current = barWidth;
-  const durationRef = useRef(0);
-  durationRef.current = duration;
+  // Stable-identity reader of the current width / duration, so the gesture
+  // handlers see live values without recreating the PanResponder (which would
+  // drop an in-flight drag) on every render.
+  const secondsAtX = useStableEvent((x: number) => {
+    const ratio = barWidth <= 0 ? 0 : Math.max(0, Math.min(1, x / barWidth));
+    return ratio * duration;
+  });
 
-  const responder = useMemo(() => {
-    // Reads refs only, so it lives inside the memo and needs no dependency.
-    const ratioFromX = (x: number) => {
-      const w = widthRef.current;
-      if (w <= 0) return 0;
-      return Math.max(0, Math.min(1, x / w));
-    };
-    return PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: (e) => {
-        triggerHaptic("selection");
-        setScrub(ratioFromX(e.nativeEvent.locationX) * durationRef.current);
-      },
-      onPanResponderMove: (e) => {
-        setScrub(ratioFromX(e.nativeEvent.locationX) * durationRef.current);
-      },
-      onPanResponderRelease: (e) => {
-        const seconds = ratioFromX(e.nativeEvent.locationX) * durationRef.current;
-        onSeek(seconds);
-        setScrub(null);
-      },
-      onPanResponderTerminate: () => setScrub(null),
-    });
-  }, [onSeek]);
+  const responder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderGrant: (e) => {
+          triggerHaptic("selection");
+          setScrub(secondsAtX(e.nativeEvent.locationX));
+        },
+        onPanResponderMove: (e) => {
+          setScrub(secondsAtX(e.nativeEvent.locationX));
+        },
+        onPanResponderRelease: (e) => {
+          const seconds = secondsAtX(e.nativeEvent.locationX);
+          onSeek(seconds);
+          setScrub(null);
+        },
+        onPanResponderTerminate: () => setScrub(null),
+      }),
+    [onSeek, secondsAtX],
+  );
 
   const shown = scrub ?? position;
   const progress = duration > 0 ? Math.min(Math.max(shown / duration, 0), 1) : 0;

@@ -167,14 +167,15 @@ export function RawatibChipRow({
         ]
           .filter(Boolean)
           .join(", ");
-        const a11yHint =
-          [
-            canLongPress ? t("rawatib.chip.a11yHintRakahs") : null,
-            future ? t("rawatib.chip.notYetHint") : null,
-            beforeFard ? t("rawatib.chip.beforeFardHint") : null,
-          ]
-            .filter(Boolean)
-            .join(". ") || undefined;
+        // Two steps: a ternary inside a `||` operand stops the React Compiler.
+        const hintText = [
+          canLongPress ? t("rawatib.chip.a11yHintRakahs") : null,
+          future ? t("rawatib.chip.notYetHint") : null,
+          beforeFard ? t("rawatib.chip.beforeFardHint") : null,
+        ]
+          .filter(Boolean)
+          .join(". ");
+        const a11yHint = hintText || undefined;
         return (
           <View key={id} style={[styles.item, future ? styles.future : null]}>
             <PressableScale

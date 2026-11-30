@@ -46,6 +46,22 @@ const ANIMALS: readonly UdhiyahAnimal[] = [
 const PROGRESS_STATUSES = UDHIYAH_STATUS_ORDER.filter((s) => s !== "planned");
 
 /**
+ * "18 May"-style label for a `YYYY-MM-DD` day; the ISO string when the locale
+ * isn't supported. Module-level so the screen has no `try` (React Compiler).
+ */
+function formatUdhiyahDate(iso: string, locale: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  try {
+    return new Date(y as number, (m as number) - 1, d as number).toLocaleDateString(locale, {
+      day: "numeric",
+      month: "long",
+    });
+  } catch {
+    return iso;
+  }
+}
+
+/**
  * Udhiyah planner (NF-3.3): eligibility per the user's school (all views when
  * none), the planner (animal, shares, arranged via, on behalf of), the status
  * checklist arranged → slaughtered → distributed, the minimum-age table, the
@@ -76,17 +92,7 @@ export default function UdhiyahPlannerScreen() {
         .filter(Boolean),
     });
 
-  const formatDate = (iso: string) => {
-    const [y, m, d] = iso.split("-").map(Number);
-    try {
-      return new Date(y as number, (m as number) - 1, d as number).toLocaleDateString(
-        i18n.language || "en",
-        { day: "numeric", month: "long" },
-      );
-    } catch {
-      return iso;
-    }
-  };
+  const formatDate = (iso: string) => formatUdhiyahDate(iso, i18n.language || "en");
 
   const statusIndex = plan ? UDHIYAH_STATUS_ORDER.indexOf(plan.status) : 0;
   const setStatus = (status: UdhiyahStatus) => {

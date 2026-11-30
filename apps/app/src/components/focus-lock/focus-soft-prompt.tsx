@@ -14,6 +14,7 @@ import { asTranslate, windowPrayerLabel } from "@/lib/focus-lock/payload";
 import type { FocusWindow } from "@/lib/focus-lock/plan";
 import { GENTLE_HOLD_MS } from "@/lib/focus-lock/prefs";
 import { canUnlock, type FocusUnlockAction } from "@/lib/focus-lock/state";
+import { ESTIMATE_NOTE_KEY } from "@/lib/polar-estimate-note";
 import { formatPrayerTime } from "@/lib/prayer-times";
 import { usePreferences } from "@/stores/preferences-store";
 import { trackerStore } from "@/stores/tracker-store";
@@ -63,6 +64,11 @@ export function FocusSoftPrompt({
         <ThemedText type="small" themeColor="mutedForeground">
           {t("focusLock.soft.body", { time: endsAt })}
         </ThemedText>
+        {window.estimated ? (
+          <ThemedText type="caption" themeColor="mutedForeground" testID="focus-soft-estimated">
+            {t(ESTIMATE_NOTE_KEY)}
+          </ThemedText>
+        ) : null}
         <Button
           label={t("focusLock.soft.markPrayed")}
           onPress={() => void markPrayed()}

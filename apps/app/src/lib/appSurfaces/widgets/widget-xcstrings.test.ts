@@ -20,6 +20,22 @@ describe("iOS widget Localizable.xcstrings", () => {
     expect(result.status).toBe(0);
   });
 
+  it("localizes Siri's App Lock reply in every app locale (AppIntents table)", () => {
+    const xc = JSON.parse(
+      readFileSync(join(APP, "targets/munib-tracker-intents/_shared/AppIntents.xcstrings"), "utf8"),
+    ) as { strings: Record<string, { localizations: Record<string, unknown> }> };
+    const locales = Object.keys(xc.strings["siri.appLocked"]?.localizations ?? {});
+    expect(locales).toHaveLength(24);
+    expect(locales).toContain("ckb"); // app "ku" is Sorani
+    const swift = readFileSync(
+      join(APP, "targets/munib-tracker-intents/_shared/MunibAppIntents.swift"),
+      "utf8",
+    );
+    expect(swift).toContain('"siri.appLocked"');
+    expect(swift).toContain('table: "AppIntents"');
+    expect(swift).not.toContain('dialog: "Munib Tracker is locked');
+  });
+
   it("names every widget the app ships", () => {
     const xc = JSON.parse(
       readFileSync(join(APP, "targets/munib-tracker-widgets/Localizable.xcstrings"), "utf8"),

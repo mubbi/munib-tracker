@@ -86,20 +86,25 @@ function twilightAbsence(
   const probe = twilightProbe(method);
   const today = new PrayerTimes(coordinates, date, probe);
   const tomorrow = new PrayerTimes(coordinates, shiftPrayerDay(date, 1), probe);
-  const usable = [today.fajr, today.sunrise, today.maghrib, today.isha, tomorrow.sunrise].every(
-    isValidPrayerTime,
-  );
-  if (!usable) return { fajr: false, isha: false };
+  const interval = probe.ishaInterval > 0;
+  // No sunset today: not a twilight question (the caller sees a missing time).
+  if (!isValidPrayerTime(today.sunrise) || !isValidPrayerTime(today.maghrib)) {
+    return { fajr: false, isha: false };
+  }
+  // The sun sets today but does not rise again tomorrow (the eve of the midnight
+  // sun): there is no night for either sign to appear in. A method that still
+  // fills in Fajr / Isha by its own seasonal rule (Moonsighting Committee) keeps
+  // the day complete, so this is where such a day is recognised — from the plain
+  // angles, the same way in both hemispheres, never from the method's adjustments.
+  const measurable = [today.fajr, today.isha, tomorrow.sunrise].every(isValidPrayerTime);
+  if (!measurable) return { fajr: true, isha: !interval };
 
   const halfNight = (tomorrow.sunrise.getTime() - today.maghrib.getTime()) / 2;
   const near = (a: number, b: number) => Math.abs(a - b) <= MIDDLE_OF_NIGHT_SLACK_MS;
   return {
     fajr: near(today.fajr.getTime(), today.sunrise.getTime() - halfNight),
     // A fixed interval after Maghrib (Umm al-Qura, Qatar) is a convention, never an absent sign.
-    isha:
-      probe.ishaInterval > 0
-        ? false
-        : near(today.isha.getTime(), today.maghrib.getTime() + halfNight),
+    isha: interval ? false : near(today.isha.getTime(), today.maghrib.getTime() + halfNight),
   };
 }
 

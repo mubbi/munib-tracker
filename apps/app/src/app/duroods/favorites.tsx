@@ -104,7 +104,7 @@ export default function DuroodFavoritesScreen() {
       const nextToolbar = y > threshold;
       setToolbarVisible((prev) => (prev === nextToolbar ? prev : nextToolbar));
       const range = contentSize.height - layoutMeasurement.height;
-      readingProgress.value = range > 0 ? Math.min(1, Math.max(0, y / range)) : 0;
+      readingProgress.set(range > 0 ? Math.min(1, Math.max(0, y / range)) : 0);
     },
     [readingProgress],
   );

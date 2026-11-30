@@ -1,6 +1,6 @@
 import type { WeatherEffectKind } from "@munib-tracker/shared/types";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   I18nManager,
@@ -261,10 +261,10 @@ export function PrayerTimesHero({
   const clearOfTvDateChip = !tv || Math.abs(celestial.x - 50) > TV_DATE_CHIP_HALF_SPAN_PCT;
   const bodyVisible = roomyLayout && clearOfTvDateChip && celestial.body != null && overcast === 0;
   // "Clear" draws sun rays — only meaningful while the sun is actually up.
-  const skyEffects = useMemo(
-    () => (celestial.body === "sun" ? weatherEffects : weatherEffects.filter((e) => e !== "clear")),
-    [weatherEffects, celestial.body],
-  );
+  // Left to the compiler: a manual useMemo here couldn't be preserved (it can't prove
+  // `weatherEffects` isn't mutated), which made it skip the whole hero.
+  const skyEffects =
+    celestial.body === "sun" ? weatherEffects : weatherEffects.filter((e) => e !== "clear");
   // The sky is a fixed scene (sun rises on the left in every locale). Native
   // swaps `left`/`right` under RTL, so undo that for the celestial disc; the
   // gradient glow underneath is never mirrored.

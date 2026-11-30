@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { PrayerTime } from "@/components/prayer-times-hero";
-import { useKeyedRead } from "@/hooks/use-keyed-read";
+import { useLatched } from "@/hooks/use-latched";
 import { useMadhhab } from "@/hooks/use-madhhab";
 import { useNow } from "@/hooks/use-now";
 import { type DualCalendarDates, formatDualCalendarDate } from "@/lib/calendar-format";
@@ -159,32 +159,28 @@ export function useHomeHero(): HomeHeroData {
   // Day-scoped adhan objects: stable for the whole local calendar day at a given
   // location. Recomputing these is the expensive part, so they are memoized here
   // and everything below reuses them.
-  // `readDay` re-keys per calendar day — the proxy for `now` here.
-  const readDay = useKeyedRead(dayKey);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `now` is intentionally not a dep (read via the per-day `readDay`), so the adhan objects aren't rebuilt every tick.
-  const day = useMemo(
-    () =>
-      readDay(() => {
-        const coords = { latitude: location.latitude, longitude: location.longitude };
-        const anchor = prayerDayAnchor(now, location.timeZone);
-        const today = computeLocationPrayerTimes(location, anchor);
-        const tomorrowTimes = computeLocationPrayerTimes(location, shiftPrayerDay(anchor, 1));
-        const yesterdayTimes = computeLocationPrayerTimes(location, shiftPrayerDay(anchor, -1));
-        const slots = prayerSlots(today);
-        const boundaries = scheduleBoundaries(today, tomorrowTimes, yesterdayTimes, now);
-        // Sky-phase markers are day-stable; build them once so the per-tick palette
-        // lookup below is a cheap `skyPhaseForTime(now, markers)` call. Flagged
-        // `polar` when the sun neither rises nor sets, so the sky follows Dhuhr.
-        // The sky is drawn from the real sun, never from estimated Salah times.
-        const markers = skyMarkersFor(
-          computeLocationAstronomicalTimes(location, anchor),
-          location.latitude,
-          anchor,
-        );
-        return { coords, today, tomorrow: tomorrowTimes, slots, boundaries, markers };
-      }),
-    [location, readDay],
-  );
+  // `dayNow` is the clock as of the render where the day (or location) last
+  // changed, so these are not rebuilt on the per-minute tick.
+  const dayNow = useLatched(now, [location, dayKey]);
+  const day = useMemo(() => {
+    const coords = { latitude: location.latitude, longitude: location.longitude };
+    const anchor = prayerDayAnchor(dayNow, location.timeZone);
+    const today = computeLocationPrayerTimes(location, anchor);
+    const tomorrowTimes = computeLocationPrayerTimes(location, shiftPrayerDay(anchor, 1));
+    const yesterdayTimes = computeLocationPrayerTimes(location, shiftPrayerDay(anchor, -1));
+    const slots = prayerSlots(today);
+    const boundaries = scheduleBoundaries(today, tomorrowTimes, yesterdayTimes, dayNow);
+    // Sky-phase markers are day-stable; build them once so the per-tick palette
+    // lookup below is a cheap `skyPhaseForTime(now, markers)` call. Flagged
+    // `polar` when the sun neither rises nor sets, so the sky follows Dhuhr.
+    // The sky is drawn from the real sun, never from estimated Salah times.
+    const markers = skyMarkersFor(
+      computeLocationAstronomicalTimes(location, anchor),
+      location.latitude,
+      anchor,
+    );
+    return { coords, today, tomorrow: tomorrowTimes, slots, boundaries, markers };
+  }, [location, dayNow]);
 
   // Preferred-time sub-bands (Fajr isfar/taghlis, Asr, Isha) — day-stable, and
   // re-derived when the user's madhhab (salah domain) changes.
@@ -239,64 +235,62 @@ export function useHomeHero(): HomeHeroData {
   // Selection layer: which prayer is next and the schedule's active windows.
   // Recomputed only on a boundary crossing (or day/location/formatting change),
   // never on a plain minute tick.
-  const readCrossing = useKeyedRead(crossingKey);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `readCrossing` gates the boundary-sensitive parts; `now` is intentionally excluded so this doesn't re-run every tick.
-  const selection = useMemo(
-    () =>
-      readCrossing(() => {
-        const { coords } = day;
-        const tz = location.timeZone;
-        const flexibleTime = t("home.scheduleAnyTime");
-        const extras = locationCalcExtras(location);
-        const next = nextPrayer(
-          coords,
-          now,
-          location.method,
-          location.madhab,
-          location.timeZone,
-          extras,
-        );
-        const rawSchedule = buildDailySchedule(
-          coords,
-          now,
-          location.method,
-          location.madhab,
-          location.timeZone,
-          extras,
-        );
-        const nextEntry = nextScheduleEntry(rawSchedule, now);
-
-        const schedule: ScheduleItem[] = rawSchedule.map((entry) => ({
-          id: entry.id,
-          name: t(`prayers.${entry.id}`),
-          time: entry.at ? formatPrayerTime(entry.at, timeFormat, tz) : flexibleTime,
-          kind: entry.kind,
-          active: entry.active,
-          status: scheduleEntryStatus(entry.kind, entry.active, entry.at, now),
-          // A marker that does not occur today (polar day / night) has no instant.
-          atMs: isValidPrayerTime(entry.at) ? entry.at.getTime() : null,
-          ...(entry.estimated && isValidPrayerTime(entry.at) ? { estimated: true } : null),
-          ...(preferredLabels[entry.id] ? { preferred: preferredLabels[entry.id] } : null),
-        }));
-
-        return {
-          next,
-          schedule,
-          nextScheduleId: nextEntry?.id ?? null,
-          nextEntryAt: nextEntry?.at ?? null,
-        };
-      }),
-    [
-      day,
-      readCrossing,
+  // The clock and location as of the render where one of these keys last
+  // changed — the same values the selection was computed from before.
+  const selectionInputs = useLatched({ now, location }, [
+    day,
+    crossingKey,
+    location.method,
+    location.madhab,
+    location.timeZone,
+    timeFormat,
+    t,
+    preferredLabels,
+  ]);
+  const selection = useMemo(() => {
+    const { now, location } = selectionInputs;
+    const { coords } = day;
+    const tz = location.timeZone;
+    const flexibleTime = t("home.scheduleAnyTime");
+    const extras = locationCalcExtras(location);
+    const next = nextPrayer(
+      coords,
+      now,
       location.method,
       location.madhab,
       location.timeZone,
-      timeFormat,
-      t,
-      preferredLabels,
-    ],
-  );
+      extras,
+    );
+    const rawSchedule = buildDailySchedule(
+      coords,
+      now,
+      location.method,
+      location.madhab,
+      location.timeZone,
+      extras,
+    );
+    const nextEntry = nextScheduleEntry(rawSchedule, now);
+
+    const schedule: ScheduleItem[] = rawSchedule.map((entry) => ({
+      id: entry.id,
+      name: t(`prayers.${entry.id}`),
+      time: entry.at ? formatPrayerTime(entry.at, timeFormat, tz) : flexibleTime,
+      kind: entry.kind,
+      active: entry.active,
+      status: scheduleEntryStatus(entry.kind, entry.active, entry.at, now),
+      // A marker that does not occur today (polar day / night) has no instant.
+      atMs: isValidPrayerTime(entry.at) ? entry.at.getTime() : null,
+      ...(entry.estimated && isValidPrayerTime(entry.at) ? { estimated: true } : null),
+      ...(preferredLabels[entry.id] ? { preferred: preferredLabels[entry.id] } : null),
+    }));
+
+    return {
+      next,
+      schedule,
+      nextScheduleId: nextEntry?.id ?? null,
+      nextEntryAt: nextEntry?.at ?? null,
+    };
+  }, [selectionInputs, day, timeFormat, t, preferredLabels]);
 
   // Minute-scoped layer: the clock, countdown, live progress, and sky/moon. These
   // are cheap scalars derived from the memoized selection + day objects each tick.

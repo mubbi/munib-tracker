@@ -1,5 +1,13 @@
 import type { ZikrItem } from "@munib-tracker/shared/types";
-import { useCallback, useContext, useEffect, useMemo, useRef } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { contentAudioTrack } from "@/lib/audio-tracks";
 import { DEFAULT_RECITER_DIR, singleAyahTrack } from "@/lib/quran-audio";
@@ -81,9 +89,12 @@ export function useZikrAudio(
   const playing = mine && (audio.isPlaying || audio.isBuffering) && !audio.isQueueFinished;
 
   const audioRef = useRef(audio);
-  audioRef.current = audio;
   const idsRef = useRef(ids);
-  idsRef.current = ids;
+  // Read by the handlers / cleanup below; synced after commit.
+  useLayoutEffect(() => {
+    audioRef.current = audio;
+    idsRef.current = ids;
+  });
 
   const stop = useCallback(() => {
     const live = audioRef.current;
@@ -123,18 +134,26 @@ export function useZikrListAudio(sourceHref?: string): {
 } {
   const audio = useAudioPlayer();
   const reciterDir = useReciterDir();
+  // The handler reads the ref (rapid taps between renders); render reads the
+  // state mirror, set in the same batch as `play()`.
   const owner = useRef<{ id: string; trackIds: Set<string> } | null>(null);
+  const [renderedOwner, setRenderedOwner] = useState<{
+    id: string;
+    trackIds: Set<string>;
+  } | null>(null);
   const active = audio.isPlaying || audio.isBuffering;
   const playingId =
     active &&
     !audio.isQueueFinished &&
     audio.current &&
-    owner.current?.trackIds.has(audio.current.id)
-      ? owner.current.id
+    renderedOwner?.trackIds.has(audio.current.id)
+      ? renderedOwner.id
       : null;
 
   const audioRef = useRef(audio);
-  audioRef.current = audio;
+  useLayoutEffect(() => {
+    audioRef.current = audio;
+  });
 
   const toggle = useCallback(
     (item: AudioZikr) => {
@@ -148,7 +167,9 @@ export function useZikrListAudio(sourceHref?: string): {
       }
       const tracks = zikrAudioTracks(item, reciterDir);
       if (tracks.length === 0) return;
-      owner.current = { id: item.id, trackIds: new Set(tracks.map((track) => track.id)) };
+      const next = { id: item.id, trackIds: new Set(tracks.map((track) => track.id)) };
+      owner.current = next;
+      setRenderedOwner(next);
       live.play(tracks, 0, sourceHref ? { sourceHref } : undefined);
     },
     [reciterDir, sourceHref],

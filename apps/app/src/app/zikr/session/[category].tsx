@@ -3,7 +3,15 @@ import type { AfterSalahPrayer, ZikrCategoryId } from "@munib-tracker/shared/typ
 import { parseLocalDateString } from "@munib-tracker/shared/utils";
 import { isAfterSalahPrayer, isZikrCategoryId } from "@munib-tracker/shared/validators";
 import { type Href, useLocalSearchParams, useRouter } from "expo-router";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   AccessibilityInfo,
@@ -47,6 +55,7 @@ import { useAdhkarClock } from "@/hooks/use-adhkar-clock";
 import { useAdhkarDayCounts } from "@/hooks/use-adhkar-day-counts";
 import { useContentBottomInset } from "@/hooks/use-content-bottom-inset";
 import { useKeyedRead } from "@/hooks/use-keyed-read";
+import { useStableEvent } from "@/hooks/use-stable-event";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { useUndoToast } from "@/hooks/use-undo-toast";
 import { useVoiceTasbeehSteps } from "@/hooks/use-voice-tasbeeh-steps";
@@ -129,9 +138,13 @@ export default function AdhkarSessionScreen() {
   // Logged under the adhkar day (Fajr → Fajr): last night's Isha after midnight
   // still lands on last night's date, so calendar and stats stay correct.
   const day = useAdhkarDayCounts(clock.date);
+  const setDayCount = day.setCount;
   const counts = day.counts;
+  // Read by the seeding effect and the advance timer; synced after commit.
   const countsRef = useRef(counts);
-  countsRef.current = counts;
+  useLayoutEffect(() => {
+    countsRef.current = counts;
+  });
   const favoriteIds = useFavoriteZikrIds();
   const { toggleFavorite } = usePreferencesActions();
   const contentBottomInset = useContentBottomInset();
@@ -214,16 +227,24 @@ export default function AdhkarSessionScreen() {
   // Store writes are queued (async), so rapid taps could read a stale count from
   // the last render and drop a recitation. Track the latest written value
   // synchronously and count from it until the store catches up.
+  // `liveCount` is what handlers read synchronously; `live` mirrors it for
+  // render. Both are set together in `write` and dropped once the store has
+  // caught up — the state during render, the ref right after commit (before
+  // any handler can run), so handlers see exactly what they did when the ref
+  // was cleared during render, and the compiler can compile this screen.
   const itemKey = item ? zikrCountKey(item.id, prayerId) : "";
   const liveCount = useRef<{ key: string; value: number } | null>(null);
-  if (
-    liveCount.current &&
-    liveCount.current.key === itemKey &&
-    liveCount.current.value === storedCount
-  ) {
-    liveCount.current = null;
+  const [live, setLive] = useState<{ key: string; value: number } | null>(null);
+  if (live && live.key === itemKey && live.value === storedCount) {
+    setLive(null);
   }
-  const count = liveCount.current?.key === itemKey ? liveCount.current.value : storedCount;
+  useLayoutEffect(() => {
+    const current = liveCount.current;
+    if (current && current.key === itemKey && current.value === storedCount) {
+      liveCount.current = null;
+    }
+  });
+  const count = live?.key === itemKey ? live.value : storedCount;
 
   const state = useMemo(
     () => adhkarScopeState(scope, counts, clock.now, clock.times, items),
@@ -277,6 +298,7 @@ export default function AdhkarSessionScreen() {
     scrollRef.current?.scrollTo({ y: 0, animated: true });
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the state setters are listed because the React Compiler infers them as this memo's deps here (stable, so no runtime change)
   const goTo = useCallback(
     (next: number) => {
       if (advanceTimer.current) clearTimeout(advanceTimer.current);
@@ -284,9 +306,10 @@ export default function AdhkarSessionScreen() {
       setIndex(next);
       scrollToTop();
     },
-    [scrollToTop],
+    [scrollToTop, setAdvancing, setIndex],
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the state setters are listed because the React Compiler infers them as this memo's deps here (stable, so no runtime change)
   const scheduleAdvance = useCallback(
     (fromIndex: number, delay = ADVANCE_DELAY_MS) => {
       if (advanceTimer.current) clearTimeout(advanceTimer.current);
@@ -315,7 +338,7 @@ export default function AdhkarSessionScreen() {
         scrollToTop();
       }, delay);
     },
-    [items, scope, scrollToTop, t],
+    [items, scope, scrollToTop, t, setAdvancing, setCelebrate, setBurst, setIndex],
   );
 
   const write = useCallback(
@@ -323,9 +346,10 @@ export default function AdhkarSessionScreen() {
       if (!item) return;
       const safe = Math.max(0, Math.min(next, target));
       liveCount.current = { key: itemKey, value: safe };
-      void day.setCount(item.id, safe, target, prayerId);
+      setLive({ key: itemKey, value: safe });
+      void setDayCount(item.id, safe, target, prayerId);
     },
-    [day.setCount, item, itemKey, prayerId, target],
+    [setDayCount, item, itemKey, prayerId, target],
   );
 
   const onTap = useCallback(() => {
@@ -356,21 +380,18 @@ export default function AdhkarSessionScreen() {
   // another zikr stops it; hands-free listening pauses while it plays so the
   // microphone never counts the recitation (it resumes once audio stops).
   const zikrAudio = useZikrAudio(item, `/zikr/session/${categoryId}`);
-  const voiceTapRef = useRef(onTap);
-  voiceTapRef.current = onTap;
-  const voiceCountRef = useRef({ count, target });
-  voiceCountRef.current = { count, target };
+  // A stable event: always the latest committed count / target / onTap.
+  const onVoiceCount = useStableEvent(() => {
+    triggerHaptic(count + 1 >= target ? "success" : "light");
+    onTap();
+  });
   const handsFree = useVoiceTasbeehSteps({
     zikr: voiceZikr,
     eligible: item ? isHandsFreeStep(item, target) : false,
     count,
     target,
     active: !advancing && !(celebrate && allDone) && !zikrAudio.playing,
-    onVoiceCount: () => {
-      const latest = voiceCountRef.current;
-      triggerHaptic(latest.count + 1 >= latest.target ? "success" : "light");
-      voiceTapRef.current();
-    },
+    onVoiceCount,
   });
 
   // A manual tap / undo while the mic is counting means the voice count needed

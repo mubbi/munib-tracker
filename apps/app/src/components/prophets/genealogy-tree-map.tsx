@@ -1,5 +1,13 @@
 import type { ProphetsGenealogyNode } from "@munib-tracker/shared/types";
-import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   Platform,
@@ -122,12 +130,12 @@ export function GenealogyTreeMap({
     const next = Math.min(Math.max(Math.min(sx, sy), MIN_SCALE), 1.05);
     const offsetX = (viewportW - layout.width * next) / 2;
     const offsetY = Math.max(20, (viewportH - layout.height * next) / 2);
-    scale.value = withTiming(next, { duration: 280 * motion });
-    savedScale.value = next;
-    translateX.value = withTiming(offsetX, { duration: 280 * motion });
-    translateY.value = withTiming(offsetY, { duration: 280 * motion });
-    savedTranslateX.value = offsetX;
-    savedTranslateY.value = offsetY;
+    scale.set(withTiming(next, { duration: 280 * motion }));
+    savedScale.set(next);
+    translateX.set(withTiming(offsetX, { duration: 280 * motion }));
+    translateY.set(withTiming(offsetY, { duration: 280 * motion }));
+    savedTranslateX.set(offsetX);
+    savedTranslateY.set(offsetY);
   }, [
     motion,
     layout.height,
@@ -150,12 +158,12 @@ export function GenealogyTreeMap({
       const worldY = (cy - savedTranslateY.value) / savedScale.value;
       const offsetX = cx - worldX * next;
       const offsetY = cy - worldY * next;
-      scale.value = withTiming(next, { duration: duration * motion });
-      savedScale.value = next;
-      translateX.value = withTiming(offsetX, { duration: duration * motion });
-      translateY.value = withTiming(offsetY, { duration: duration * motion });
-      savedTranslateX.value = offsetX;
-      savedTranslateY.value = offsetY;
+      scale.set(withTiming(next, { duration: duration * motion }));
+      savedScale.set(next);
+      translateX.set(withTiming(offsetX, { duration: duration * motion }));
+      translateY.set(withTiming(offsetY, { duration: duration * motion }));
+      savedTranslateX.set(offsetX);
+      savedTranslateY.set(offsetY);
     },
     [motion, scale, savedScale, translateX, translateY, savedTranslateX, savedTranslateY],
   );
@@ -173,7 +181,9 @@ export function GenealogyTreeMap({
   // passive, so preventDefault there can't stop the page from scrolling.
   const viewportRef = useRef<ViewInstance>(null);
   const zoomAtRef = useRef(zoomAt);
-  zoomAtRef.current = zoomAt;
+  useLayoutEffect(() => {
+    zoomAtRef.current = zoomAt;
+  }, [zoomAt]);
   useEffect(() => {
     if (Platform.OS !== "web" || tv) return;
     const node = viewportRef.current as unknown as HTMLElement | null;
@@ -238,12 +248,12 @@ export function GenealogyTreeMap({
     const s = Math.min(Math.max(savedScale.value, 0.9), 1.4);
     const targetX = viewportW / 2 - (pos.x + pos.width / 2) * s;
     const targetY = viewportH / 2 - (pos.y + pos.height / 2) * s;
-    scale.value = withTiming(s, { duration: 320 * motion });
-    savedScale.value = s;
-    translateX.value = withTiming(targetX, { duration: 320 * motion });
-    translateY.value = withTiming(targetY, { duration: 320 * motion });
-    savedTranslateX.value = targetX;
-    savedTranslateY.value = targetY;
+    scale.set(withTiming(s, { duration: 320 * motion }));
+    savedScale.set(s);
+    translateX.set(withTiming(targetX, { duration: 320 * motion }));
+    translateY.set(withTiming(targetY, { duration: 320 * motion }));
+    savedTranslateX.set(targetX);
+    savedTranslateY.set(targetY);
   }, [
     motion,
     focusId,
@@ -266,14 +276,14 @@ export function GenealogyTreeMap({
       const fy = event.focalY;
       const worldX = (fx - savedTranslateX.value) / savedScale.value;
       const worldY = (fy - savedTranslateY.value) / savedScale.value;
-      scale.value = next;
-      translateX.value = fx - worldX * next;
-      translateY.value = fy - worldY * next;
+      scale.set(next);
+      translateX.set(fx - worldX * next);
+      translateY.set(fy - worldY * next);
     },
     onDeactivate: () => {
-      savedScale.value = scale.value;
-      savedTranslateX.value = translateX.value;
-      savedTranslateY.value = translateY.value;
+      savedScale.set(scale.value);
+      savedTranslateX.set(translateX.value);
+      savedTranslateY.set(translateY.value);
     },
   });
 
@@ -284,12 +294,12 @@ export function GenealogyTreeMap({
     activeOffsetX: [-12, 12],
     activeOffsetY: [-12, 12],
     onUpdate: (event) => {
-      translateX.value = savedTranslateX.value + event.translationX;
-      translateY.value = savedTranslateY.value + event.translationY;
+      translateX.set(savedTranslateX.value + event.translationX);
+      translateY.set(savedTranslateY.value + event.translationY);
     },
     onDeactivate: () => {
-      savedTranslateX.value = translateX.value;
-      savedTranslateY.value = translateY.value;
+      savedTranslateX.set(translateX.value);
+      savedTranslateY.set(translateY.value);
     },
   });
 

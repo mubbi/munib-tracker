@@ -34,6 +34,7 @@ import { usePracticeSession } from "@/hooks/use-practice-session";
 import { useSurahTajweed } from "@/hooks/use-quran";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { isWebInteractiveTarget, useWebScreenKeyHandler } from "@/hooks/use-web-key-handler";
+import { attempt } from "@/lib/attempt";
 import { buildPracticeActivity } from "@/lib/continue-activity";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isPracticeAvailable } from "@/lib/quran-companion/availability";
@@ -285,7 +286,8 @@ function PracticeSessionScreen({
   const onEnd = async () => {
     if (ending) return;
     setEnding(true);
-    try {
+    // `attempt()` + re-throw instead of try/finally keeps this screen compilable by the React Compiler.
+    const outcome = await attempt(async () => {
       const summary = await s.finish();
       quranPracticeStore.getState().setLastSummary(summary);
       recordContinueActivity(buildPracticeActivity(passage, mode));
@@ -293,9 +295,9 @@ function PracticeSessionScreen({
         pathname: "/quran/practice/summary",
         params: { source, ...(habitId ? { habit: habitId } : {}) },
       } as unknown as Href);
-    } finally {
-      setEnding(false);
-    }
+    });
+    setEnding(false);
+    if (!outcome.ok) throw outcome.error;
   };
 
   const onBack = () => {

@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { attempt } from "@/lib/attempt";
 import type { ExportDocumentResult } from "@/lib/printable/export-document-types";
 import { useToast } from "@/providers/toast-provider";
 
@@ -21,14 +22,12 @@ export function useExportFeedback() {
       if (running.current) return;
       running.current = true;
       setBusy(true);
-      try {
+      const result = await attempt(async () => {
         if ((await task()) === "unavailable") toast.info(t("common.export.unavailable"));
-      } catch {
-        toast.error(t("common.export.failed"));
-      } finally {
-        running.current = false;
-        setBusy(false);
-      }
+      });
+      if (!result.ok) toast.error(t("common.export.failed"));
+      running.current = false;
+      setBusy(false);
     },
     [t, toast],
   );

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { LayoutChangeEvent } from "react-native";
 import { Spacing } from "@/constants/theme";
 
@@ -15,7 +15,10 @@ export function useReaderChromeVisibility(showTajweed: boolean) {
   const tajweedLegendBottomRef = useRef(0);
   const showTajweedRef = useRef(false);
   const scrollYRef = useRef(0);
-  showTajweedRef.current = showTajweed;
+  // Read by the layout / scroll handlers; synced after commit.
+  useLayoutEffect(() => {
+    showTajweedRef.current = showTajweed;
+  }, [showTajweed]);
 
   const onHeaderCardLayout = useCallback((event: LayoutChangeEvent) => {
     headerCardHeightRef.current = event.nativeEvent.layout.height;

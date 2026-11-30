@@ -178,10 +178,11 @@ export function noteHintHandlers(ref: NoteHintRef, fineHover: boolean): NoteHint
 /** Hook form for a single target (marker / ayah block). */
 export function useNoteHintHandlers(ref: NoteHintRef): NoteHintHandlers {
   const fineHover = useFinePointerHover();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the ref's fields
+  // Keyed on the ref's fields (callers pass a fresh object each render).
+  const { surah, ayah, noteId } = ref;
   return useMemo(
-    () => noteHintHandlers(ref, fineHover),
-    [ref.surah, ref.ayah, ref.noteId, fineHover],
+    () => noteHintHandlers({ surah, ayah, noteId }, fineHover),
+    [surah, ayah, noteId, fineHover],
   );
 }
 

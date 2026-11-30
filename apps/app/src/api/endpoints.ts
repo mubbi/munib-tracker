@@ -1,4 +1,5 @@
 import {
+  ApiError,
   type AuthSessionResponseDto,
   type AuthUserResponseDto,
   apiFetch,
@@ -7,6 +8,8 @@ import {
   type SyncRecordDto,
   WEB_COOKIE_SESSION_TOKEN,
 } from "@munib-tracker/api-client";
+
+import { Platform } from "react-native";
 
 import { apiAuthOptions } from "@/api/auth-options";
 
@@ -32,9 +35,6 @@ type OAuthPayload = {
 };
 
 export type OAuthProvider = "google" | "apple" | "facebook";
-
-/** @deprecated Import from `@munib-tracker/api-client` or `@/api/auth-options`. */
-export { WEB_COOKIE_SESSION_TOKEN };
 
 export type WebAuthSessionResponse = {
   user: AuthUserResponseDto;
@@ -67,12 +67,44 @@ export function normalizeAuthSessionResponse(
   return body;
 }
 
-export function requestGuestSession(deviceId: string): Promise<AuthSessionResponseDto> {
-  return apiFetch<AuthSessionResponseDto>({
+/**
+ * Creates or resumes the guest session for this device id.
+ *
+ * Web asks for a cookie session (`cookieSession: true`): the API sets HttpOnly
+ * cookies and returns `{ user }`, normalised here to the `"cookie"` marker, so
+ * no guest token ever reaches page JavaScript or storage. Native always gets
+ * tokens (kept in the OS keychain). `cookieSession: false` forces the token
+ * response on web, for a browser that does not send the cookies back.
+ */
+export async function requestGuestSession(
+  deviceId: string,
+  options: { cookieSession?: boolean } = {},
+): Promise<AuthSessionResponseDto> {
+  const cookieSession = options.cookieSession ?? Platform.OS === "web";
+  const body = await apiFetch<AuthSessionResponseDto | WebAuthSessionResponse>({
     url: "/auth/guest",
     method: "POST",
-    body: JSON.stringify({ deviceId }),
+    body: JSON.stringify(cookieSession ? { deviceId, cookieSession: true } : { deviceId }),
   });
+  return normalizeAuthSessionResponse(body);
+}
+
+/**
+ * Whether the browser really authenticates with the session cookies it was just
+ * given (`GET /auth/me`, no token, no refresh-and-retry). `false` only for a
+ * definite 401; any other failure (offline, 5xx) is thrown.
+ */
+export async function webCookieSessionWorks(): Promise<boolean> {
+  try {
+    await apiFetch<AuthUserResponseDto>(
+      { url: "/auth/me", method: "GET" },
+      { skipAuthRefresh: true },
+    );
+    return true;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return false;
+    throw error;
+  }
 }
 
 export async function completeOAuth(

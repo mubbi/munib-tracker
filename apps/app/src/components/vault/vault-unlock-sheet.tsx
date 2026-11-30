@@ -6,6 +6,7 @@ import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Sheet } from "@/components/ui/sheet";
+import { attempt } from "@/lib/attempt";
 import { vaultErrorI18nKey } from "@/lib/vault/errors";
 import { isRecoveryCodeWellFormed } from "@/lib/vault/keyring";
 import {
@@ -71,13 +72,9 @@ export function VaultUnlockSheet({
   const run = async (task: () => Promise<void>) => {
     setBusy(true);
     setError(null);
-    try {
-      await task();
-    } catch (e) {
-      setError(t(vaultErrorI18nKey(e)));
-    } finally {
-      setBusy(false);
-    }
+    const result = await attempt(task);
+    if (!result.ok) setError(t(vaultErrorI18nKey(result.error)));
+    setBusy(false);
   };
 
   const finish = () => {
