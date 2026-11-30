@@ -159,6 +159,14 @@ describe("isCredentialEndpoint — unparseable URLs", () => {
     expect(isCredentialEndpoint("http://[bad/auth/logout/?x=1#y")).toBe(true);
     expect(isCredentialEndpoint("http://[bad/auth/me?next=/auth/guest")).toBe(false);
   });
+
+  it("trims long runs of trailing slashes in linear time", () => {
+    const slashes = "/".repeat(200_000);
+    const started = performance.now();
+    expect(isCredentialEndpoint(`http://[bad/auth/guest${slashes}`)).toBe(true);
+    expect(isCredentialEndpoint(`http://[bad/x${slashes}a`)).toBe(false);
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
 });
 
 describe("apiFetch — credential endpoints never refresh", () => {

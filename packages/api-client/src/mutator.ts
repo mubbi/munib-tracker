@@ -144,11 +144,18 @@ function isLikelyWebCookieSession(): boolean {
   return isWebRuntime();
 }
 
+/** Drops trailing `/`s with a linear scan (a `/\/+$/` replace is quadratic on many `/`). */
+function trimTrailingSlashes(path: string): string {
+  let end = path.length;
+  while (end > 0 && path.charCodeAt(end - 1) === 47 /* "/" */) end--;
+  return path.slice(0, end);
+}
+
 function pathOf(url: string): string {
   try {
-    return new URL(url, "http://local.invalid").pathname.replace(/\/+$/, "");
+    return trimTrailingSlashes(new URL(url, "http://local.invalid").pathname);
   } catch {
-    return url.split(/[?#]/)[0]?.replace(/\/+$/, "") ?? url;
+    return trimTrailingSlashes(url.split(/[?#]/)[0] ?? url);
   }
 }
 

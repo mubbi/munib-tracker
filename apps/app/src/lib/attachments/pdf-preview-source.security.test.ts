@@ -37,7 +37,7 @@ describe("document bytes stay data", () => {
 
   it("keeps exactly one executable inline script and the two pinned external ones", () => {
     const html = buildPdfJsViewerHtml(HOSTILE);
-    const scripts = [...html.matchAll(/<script([^>]*)>/g)].map(([, attrs]) => attrs ?? "");
+    const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)].map(([, attrs]) => attrs ?? "");
 
     expect(scripts.filter((attrs) => /type="application\/json"/.test(attrs))).toHaveLength(1);
     const external = scripts.filter((attrs) => /\bsrc=/.test(attrs));

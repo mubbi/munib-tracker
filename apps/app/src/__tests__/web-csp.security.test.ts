@@ -29,8 +29,8 @@ const scriptSrc =
 const sha256 = (text: string) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
 
 function inlineScripts(html: string): string[] {
-  return [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)]
-    .filter(([, attrs]) => !/\bsrc=/.test(attrs) && !/\btype=/.test(attrs))
+  return [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
+    .filter(([, attrs]) => !/\bsrc=/i.test(attrs) && !/\btype=/i.test(attrs))
     .map(([, , body]) => body);
 }
 

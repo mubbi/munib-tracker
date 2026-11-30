@@ -43,8 +43,8 @@ const sha256 = (text: string) => `'sha256-${createHash("sha256").update(text).di
 
 /** Executable inline `<script>` bodies (no `src`, no data `type`) in an HTML document. */
 function inlineScripts(html: string): string[] {
-  return [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)]
-    .filter(([, attrs]) => !/\bsrc=/.test(attrs) && !/\btype=/.test(attrs))
+  return [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
+    .filter(([, attrs]) => !/\bsrc=/i.test(attrs) && !/\btype=/i.test(attrs))
     .map(([, , body]) => body);
 }
 
