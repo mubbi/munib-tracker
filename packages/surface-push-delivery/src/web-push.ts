@@ -1,5 +1,6 @@
 import { sendNotification, setVapidDetails } from "web-push";
 
+import { PUSH_REQUEST_TIMEOUT_MS } from "./constants.js";
 import type { SurfaceSender, SurfaceSendOptions, SurfaceSendResult } from "./types.js";
 
 export type WebPushSubscription = {
@@ -13,7 +14,40 @@ export type WebPushSenderConfig = {
   privateKey: string;
   subject: string;
   ttlSeconds?: number;
+  /** Per-request deadline (default {@link PUSH_REQUEST_TIMEOUT_MS}). */
+  timeoutMs?: number;
 };
+
+/** Rejection raised when a push request misses its deadline. */
+export class PushRequestTimeoutError extends Error {
+  constructor(message = "Web Push request timed out") {
+    super(message);
+    this.name = "TimeoutError";
+  }
+}
+
+/**
+ * Bound a provider call by a total deadline. `web-push`'s own `timeout` is a
+ * socket *idle* timeout only (a slow trickle never trips it), so the race is
+ * what guarantees the job lease is never outlived.
+ */
+export function withDeadline<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new PushRequestTimeoutError()), timeoutMs);
+    timer.unref?.();
+  });
+  return Promise.race([promise, deadline]).finally(() => clearTimeout(timer));
+}
+
+/** `web-push` request options shared by the silent and visible senders. */
+export function webPushRequestOptions(
+  ttlSeconds: number,
+  urgency: "high" | "normal",
+  timeoutMs: number,
+): { TTL: number; urgency: "high" | "normal"; timeout: number } {
+  return { TTL: ttlSeconds, urgency, timeout: timeoutMs };
+}
 
 /** Structural check only: an `https://` endpoint string plus non-empty keys. */
 function hasWebPushShape(value: unknown): value is WebPushSubscription {
@@ -73,6 +107,7 @@ export function isAllowedWebPushEndpoint(endpoint: unknown): boolean {
 export function createWebPushSender(config: WebPushSenderConfig): SurfaceSender {
   setVapidDetails(config.subject, config.publicKey, config.privateKey);
   const ttl = config.ttlSeconds ?? 86_400;
+  const timeoutMs = config.timeoutMs ?? PUSH_REQUEST_TIMEOUT_MS;
 
   return {
     channel: "web_push",
@@ -86,15 +121,19 @@ export function createWebPushSender(config: WebPushSenderConfig): SurfaceSender 
       const { subscription } = parsed;
 
       try {
-        await sendNotification(
-          { endpoint: subscription.endpoint, keys: subscription.keys },
-          payloadJson,
-          {
-            TTL: options?.ttlSeconds != null ? Math.min(ttl, options.ttlSeconds) : ttl,
+        await withDeadline(
+          sendNotification(
+            { endpoint: subscription.endpoint, keys: subscription.keys },
+            payloadJson,
             // Phase boundaries are time-critical; "normal" lets mobile push
             // services defer delivery under battery saver.
-            urgency: "high",
-          },
+            webPushRequestOptions(
+              options?.ttlSeconds != null ? Math.min(ttl, options.ttlSeconds) : ttl,
+              "high",
+              timeoutMs,
+            ),
+          ),
+          timeoutMs,
         );
         return { ok: true };
       } catch (err) {
@@ -140,7 +179,20 @@ export function parseWebPushTarget(
   return { ok: true, subscription };
 }
 
-/** `web-push` error → result: 404/410 invalidate, 429/5xx retryable. */
+/**
+ * Transport failure with no HTTP status: our deadline, the socket idle
+ * timeout, or a Node system error (`ECONNRESET`, `ETIMEDOUT`, ...). Retryable;
+ * the attempt cap bounds it.
+ */
+function isTransportFailure(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  if (err.name === "TimeoutError" || err.name === "AbortError") return true;
+  if (/timeout/i.test(err.message)) return true;
+  const code = (err as { code?: unknown }).code;
+  return typeof code === "string" && /^E[A-Z_]+$/.test(code);
+}
+
+/** `web-push` error → result: 404/410 invalidate, 429/5xx/transport retryable. */
 export function webPushFailure(err: unknown): SurfaceSendResult {
   const status =
     err && typeof err === "object" && "statusCode" in err
@@ -160,6 +212,15 @@ export function webPushFailure(err: unknown): SurfaceSendResult {
       ok: false,
       status,
       reason: `Transient Web Push failure (${status})`,
+      retryable: true,
+      invalidateToken: false,
+    };
+  }
+  if (status == null && isTransportFailure(err)) {
+    return {
+      ok: false,
+      status,
+      reason: err instanceof PushRequestTimeoutError ? err.message : "Web Push network error",
       retryable: true,
       invalidateToken: false,
     };

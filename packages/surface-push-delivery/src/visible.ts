@@ -1,5 +1,6 @@
 import { sendNotification, setVapidDetails } from "web-push";
 
+import { PUSH_REQUEST_TIMEOUT_MS } from "./constants.js";
 import {
   EXPO_PUSH_URL,
   type ExpoPushTicket,
@@ -9,7 +10,13 @@ import {
   isValidExpoPushToken,
 } from "./expo.js";
 import type { SurfaceChannel, SurfaceSendResult } from "./types.js";
-import { parseWebPushTarget, type WebPushSenderConfig, webPushFailure } from "./web-push.js";
+import {
+  parseWebPushTarget,
+  type WebPushSenderConfig,
+  webPushFailure,
+  webPushRequestOptions,
+  withDeadline,
+} from "./web-push.js";
 
 /**
  * A user-visible notification (title + body on the lock screen). The silent
@@ -85,7 +92,9 @@ export function buildWebVisiblePayload(
 
 export function createExpoVisiblePushSender(
   fetchImpl: typeof fetch = (input, init) => fetch(input, init),
+  options: { timeoutMs?: number } = {},
 ): VisiblePushSender {
+  const timeoutMs = options.timeoutMs ?? PUSH_REQUEST_TIMEOUT_MS;
   return {
     channel: "expo",
     async sendMany(items) {
@@ -108,6 +117,9 @@ export function createExpoVisiblePushSender(
             method: "POST",
             headers: { Accept: "application/json", "Content-Type": "application/json" },
             body: JSON.stringify(messages),
+            // Circle pushes run inline in the user's request: a stalled Expo
+            // call must not hold the response (or a cron tick) for minutes.
+            signal: AbortSignal.timeout(timeoutMs),
           });
           const httpFailure = expoHttpFailure(response);
           if (httpFailure) {
@@ -116,16 +128,7 @@ export function createExpoVisiblePushSender(
             const parsed = (await response.json()) as { data?: ExpoPushTicket[] };
             const tickets = Array.isArray(parsed.data) ? parsed.data : [];
             // Tickets come back in request order; a missing ticket is a failure.
-            chunkResults = chunk.map((_, i) =>
-              i < tickets.length
-                ? expoTicketResult(tickets[i])
-                : {
-                    ok: false,
-                    reason: "Missing Expo Push ticket",
-                    retryable: true,
-                    invalidateToken: false,
-                  },
-            );
+            chunkResults = chunk.map((_, i) => expoTicketResult(tickets[i]));
           }
         } catch (error) {
           const failure = expoNetworkFailure(error);
@@ -169,11 +172,15 @@ async function sendOneWeb(
   const parsed = parseWebPushTarget(item.target);
   if (!parsed.ok) return parsed;
   const ttl = Math.min(config.ttlSeconds ?? 86_400, item.notification.ttlSeconds);
+  const timeoutMs = config.timeoutMs ?? PUSH_REQUEST_TIMEOUT_MS;
   try {
-    await sendNotification(
-      { endpoint: parsed.subscription.endpoint, keys: parsed.subscription.keys },
-      buildWebVisiblePayload(item.notification),
-      { TTL: ttl, urgency: "normal" },
+    await withDeadline(
+      sendNotification(
+        { endpoint: parsed.subscription.endpoint, keys: parsed.subscription.keys },
+        buildWebVisiblePayload(item.notification),
+        webPushRequestOptions(ttl, "normal", timeoutMs),
+      ),
+      timeoutMs,
     );
     return { ok: true };
   } catch (error) {

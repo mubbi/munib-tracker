@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { MAX_DELIVERY_ATTEMPTS, RETRY_BASE_DELAY_MS, retryDelayMs } from "./constants.js";
 import {
   cleanupExpiredLiveActivities,
   type DeliverLiveActivityJobInput,
@@ -86,7 +87,12 @@ function makeStore(seed?: {
     async recoverExpiredLeases() {},
     async listDuePendingJobIds(limit, now = new Date()) {
       return [...jobs.values()]
-        .filter((row) => row.status === "pending" && row.executeAt <= now)
+        .filter(
+          (row) =>
+            row.status === "pending" &&
+            row.executeAt <= now &&
+            (row.nextAttemptAt == null || row.nextAttemptAt <= now),
+        )
         .sort((a, b) => a.executeAt.getTime() - b.executeAt.getTime())
         .slice(0, limit)
         .map((row) => row.id);
@@ -216,13 +222,11 @@ describe("deliverLiveActivityJob", () => {
     expect(token()?.lastPushAt).toEqual(now);
   });
 
-  it("throws NOT_FOUND for an unknown job", async () => {
-    const { deliver } = setup();
+  it("treats an unknown (deleted) job as a no-op so QStash stops retrying", async () => {
+    const { sendUpdate, deliver } = setup();
 
-    await expect(deliver({ jobId: "missing" })).rejects.toMatchObject({
-      code: "NOT_FOUND",
-      retryable: false,
-    });
+    await expect(deliver({ jobId: "missing" })).resolves.toBe("skipped");
+    expect(sendUpdate).not.toHaveBeenCalled();
   });
 
   it.each(["delivered", "cancelled", "failed"] as const)(
@@ -230,7 +234,7 @@ describe("deliverLiveActivityJob", () => {
     async (status) => {
       const { sendUpdate, deliver } = setup({ job: { status } });
 
-      await expect(deliver()).resolves.toBeUndefined();
+      await expect(deliver()).resolves.toBe("skipped");
       expect(sendUpdate).not.toHaveBeenCalled();
     },
   );
@@ -263,7 +267,7 @@ describe("deliverLiveActivityJob", () => {
       return false;
     };
 
-    await expect(deliver()).resolves.toBeUndefined();
+    await expect(deliver()).resolves.toBe("skipped");
     expect(sendUpdate).not.toHaveBeenCalled();
   });
 
@@ -384,6 +388,72 @@ describe("deliverLiveActivityJob", () => {
   });
 });
 
+describe("deliverLiveActivityJob retries (JOB-4)", () => {
+  const transient = failure(503, "ServiceUnavailable", { retryable: true });
+
+  it("backs off exponentially instead of keeping the same due time", async () => {
+    const now = new Date();
+    const { deliver, job } = setup({ result: transient });
+
+    await expect(deliver({ now })).rejects.toMatchObject({ code: "TRANSIENT_APNS" });
+    expect(job()).toMatchObject({ status: "pending", attempts: 1 });
+    expect(job()?.nextAttemptAt?.getTime()).toBe(now.getTime() + RETRY_BASE_DELAY_MS);
+
+    await expect(deliver({ now })).rejects.toMatchObject({ code: "TRANSIENT_APNS" });
+    expect(job()?.nextAttemptAt?.getTime()).toBe(now.getTime() + retryDelayMs(2));
+    expect(retryDelayMs(2)).toBe(2 * RETRY_BASE_DELAY_MS);
+  });
+
+  it("goes terminal failed after the last attempt and resolves (QStash stops)", async () => {
+    const { sendUpdate, deliver, job } = setup({
+      result: transient,
+      job: { attempts: MAX_DELIVERY_ATTEMPTS - 1 },
+    });
+
+    await expect(deliver()).resolves.toBe("failed");
+
+    expect(sendUpdate).toHaveBeenCalledOnce();
+    expect(job()).toMatchObject({ status: "failed", attempts: MAX_DELIVERY_ATTEMPTS });
+    expect(job()?.nextAttemptAt).toBeNull();
+    expect(job()?.lastError).toContain("gave up after");
+  });
+
+  it("goes terminal failed when APNs keeps throwing", async () => {
+    const { sendUpdate, deliver, job } = setup({ job: { attempts: MAX_DELIVERY_ATTEMPTS - 1 } });
+    sendUpdate.mockRejectedValue(new Error("APNs request timed out"));
+
+    await expect(deliver()).resolves.toBe("failed");
+    expect(job()).toMatchObject({ status: "failed" });
+  });
+
+  it("invalidates the token instead of retrying when it cannot be decrypted", async () => {
+    const { store, sendUpdate, addJob, cancelScheduledMessages, deliver, job, token } = setup({
+      token: { tokenCiphertext: "v1.not.valid.ciphertext" },
+    });
+    addJob({ id: "job-2", executeAt: minutesFromNow(30), qstashMessageId: "msg-2" });
+
+    await expect(deliver()).resolves.toBe("invalidated");
+
+    expect(sendUpdate).not.toHaveBeenCalled();
+    expect(job()?.status).toBe("failed");
+    expect(token()?.status).toBe("invalid");
+    expect(store.jobs.get("job-2")?.status).toBe("cancelled");
+    expect(cancelScheduledMessages).toHaveBeenCalledWith(["msg-2"]);
+  });
+
+  it("does not let a backed-off job be listed before its next attempt", async () => {
+    const now = new Date();
+    const { store, deliver } = setup({ result: transient });
+
+    await expect(deliver({ now })).rejects.toBeDefined();
+
+    expect(await store.listDuePendingJobIds(10, now)).toEqual([]);
+    expect(
+      await store.listDuePendingJobIds(10, new Date(now.getTime() + RETRY_BASE_DELAY_MS)),
+    ).toEqual(["job-1"]);
+  });
+});
+
 describe("dispatchDueLiveActivityJobs", () => {
   it("processes due pending jobs in a batch", async () => {
     const { dispatch, job } = setup();
@@ -398,6 +468,35 @@ describe("dispatchDueLiveActivityJobs", () => {
 
     await expect(dispatch()).resolves.toMatchObject({ processed: 1 });
     expect(sendUpdate).not.toHaveBeenCalled();
+  });
+
+  it("reports swallowed job errors with the job id and still cleans up", async () => {
+    const { store, sendUpdate, dispatch } = setup();
+    sendUpdate.mockRejectedValue(new Error("APNs request timed out"));
+    store.expireActiveTokens = vi.fn(async () => []);
+    const onError = vi.fn();
+
+    await expect(dispatch({ onError })).resolves.toMatchObject({
+      processed: 1,
+      outcomes: { retrying: 1, delivered: 0 },
+    });
+    expect(onError).toHaveBeenCalledWith(expect.any(Error), { jobId: "job-1" });
+    expect(store.expireActiveTokens).toHaveBeenCalledOnce();
+  });
+
+  it("stops claiming new jobs once the time budget is spent", async () => {
+    const { addJob, dispatch, store, job } = setup();
+    // Older sibling first in the due order (it is superseded by job-1).
+    addJob({ id: "job-2", executeAt: minutesFromNow(-2) });
+    store.expireActiveTokens = vi.fn(async () => []);
+
+    await expect(dispatch({ timeBudgetMs: 0 })).resolves.toMatchObject({
+      processed: 1,
+      deferred: 1,
+      outcomes: { cancelled: 1 },
+    });
+    expect(job()?.status).toBe("pending");
+    expect(store.expireActiveTokens).toHaveBeenCalledOnce();
   });
 });
 

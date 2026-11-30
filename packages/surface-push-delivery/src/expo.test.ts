@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createExpoPushSender, isValidExpoPushToken } from "./expo.js";
+import {
+  createExpoPushSender,
+  EXPO_RECEIPTS_PER_REQUEST,
+  EXPO_RECEIPTS_URL,
+  fetchExpoPushReceipts,
+  isDeviceNotRegisteredReceipt,
+  isValidExpoPushToken,
+} from "./expo.js";
 
 const TOKEN = "ExponentPushToken[abc_123]";
 
@@ -99,13 +106,27 @@ describe("Expo surface push", () => {
     });
   });
 
-  it.each([
-    ["an array ticket", { data: [{ status: "ok" }] }],
-    ["no ticket", {}],
-  ])("succeeds with %s", async (_label, body) => {
-    const { send } = setup(jsonResponse(body));
+  it("succeeds with an array ticket", async () => {
+    const { send } = setup(jsonResponse({ data: [{ status: "ok" }] }));
 
     await expect(send()).resolves.toEqual({ ok: true });
+  });
+
+  it("returns the ticket id for the later receipt check", async () => {
+    const { send } = setup(jsonResponse({ data: { status: "ok", id: "ticket-1" } }));
+
+    await expect(send()).resolves.toEqual({ ok: true, ticketId: "ticket-1" });
+  });
+
+  it("treats a missing ticket as a retryable failure, not a success (JOB-6)", async () => {
+    const { send } = setup(jsonResponse({}));
+
+    await expect(send()).resolves.toEqual({
+      ok: false,
+      reason: "Missing Expo Push ticket",
+      retryable: true,
+      invalidateToken: false,
+    });
   });
 
   it.each([
@@ -152,5 +173,93 @@ describe("Expo surface push", () => {
       retryable: true,
       invalidateToken: false,
     });
+  });
+});
+
+/** A fetch double that never answers until its AbortSignal fires. */
+function hangingFetch() {
+  return vi.fn(
+    (_url: unknown, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      }),
+  );
+}
+
+describe("Expo request timeouts (JOB-3)", () => {
+  it("aborts a hung send at the deadline and reports a retryable failure", async () => {
+    const fetchImpl = hangingFetch();
+    const sender = createExpoPushSender({
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      timeoutMs: 5,
+    });
+
+    await expect(sender.send(TOKEN, "{}")).resolves.toEqual({
+      ok: false,
+      reason: "Expo Push request timed out",
+      retryable: true,
+      invalidateToken: false,
+    });
+    expect(fetchImpl.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("passes a deadline signal on the default sender", async () => {
+    const { fetchMock, send } = setup();
+
+    await send();
+
+    expect(fetchMock.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
+  });
+});
+
+describe("fetchExpoPushReceipts (JOB-6)", () => {
+  it("returns the receipts Expo has, keyed by ticket id", async () => {
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse({
+        data: {
+          a: { status: "ok" },
+          b: { status: "error", details: { error: "DeviceNotRegistered" } },
+        },
+      }),
+    );
+
+    const receipts = await fetchExpoPushReceipts(["a", "b", "pending"], {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    expect([...receipts.keys()]).toEqual(["a", "b"]);
+    expect(isDeviceNotRegisteredReceipt(receipts.get("b"))).toBe(true);
+    expect(isDeviceNotRegisteredReceipt(receipts.get("a"))).toBe(false);
+    expect(isDeviceNotRegisteredReceipt(undefined)).toBe(false);
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(EXPO_RECEIPTS_URL);
+    expect(JSON.parse(String(init.body))).toEqual({ ids: ["a", "b", "pending"] });
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("chunks requests at the Expo id limit", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ data: {} }));
+    const ids = Array.from({ length: EXPO_RECEIPTS_PER_REQUEST + 1 }, (_, i) => `t${i}`);
+
+    await fetchExpoPushReceipts(ids, { fetchImpl: fetchImpl as unknown as typeof fetch });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("throws on an HTTP failure so the tickets are retried next tick", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({}, 503));
+
+    await expect(
+      fetchExpoPushReceipts(["a"], { fetchImpl: fetchImpl as unknown as typeof fetch }),
+    ).rejects.toThrow("Expo receipts request failed (503)");
+  });
+
+  it("times out a hung receipts request", async () => {
+    await expect(
+      fetchExpoPushReceipts(["a"], {
+        fetchImpl: hangingFetch() as unknown as typeof fetch,
+        timeoutMs: 5,
+      }),
+    ).rejects.toMatchObject({ name: "TimeoutError" });
   });
 });
