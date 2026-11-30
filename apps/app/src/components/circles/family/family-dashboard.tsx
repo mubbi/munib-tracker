@@ -1,12 +1,13 @@
 import type { CircleRole, FardPrayer } from "@munib-tracker/shared/circles";
-import { getLocalDateString } from "@munib-tracker/shared/utils";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-
 import { ChildCard } from "@/components/circles/child-card";
 import { FardDots } from "@/components/circles/fard-dots";
+import { ManageCircleEntry } from "@/components/circles/manage/manage-circle-entry";
+import { CircleDetailError } from "@/components/circles/membership-states";
+import { OwnershipOfferCard } from "@/components/circles/ownership/ownership-offer-card";
 import { CircleLoading, CircleRetryCard } from "@/components/circles/query-state";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ThemedText } from "@/components/themed-text";
@@ -16,6 +17,7 @@ import { NavRow } from "@/components/ui/nav-row";
 import { SectionHeader } from "@/components/ui/section-header";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { Spacing } from "@/constants/theme";
+import { useToday } from "@/hooks/use-today";
 import {
   type CircleMember,
   deleteCircle,
@@ -37,6 +39,7 @@ import {
   useCircleSignals,
   useFardStatusLog,
 } from "@/lib/circles/hooks";
+import { pendingTransferRefusal } from "@/lib/circles/ownership";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { requestFailureMessage } from "@/lib/request-error";
@@ -51,7 +54,7 @@ type MemberDays = Map<string, Map<string, MemberDay>>;
 export function FamilyDashboard({ circleId }: { circleId: string }) {
   const { t } = useTranslation();
   const tv = isTV();
-  const today = getLocalDateString();
+  const today = useToday();
   const window = signalWindow(today, 7);
   const detail = useCircle(circleId);
   const role = detail.data?.myRole;
@@ -62,7 +65,12 @@ export function FamilyDashboard({ circleId }: { circleId: string }) {
   if (detail.isLoading) return <CircleLoading />;
   if (detail.isError || !detail.data) {
     return (
-      <CircleRetryCard error={detail.error ?? undefined} onRetry={() => void detail.refetch()} />
+      <CircleDetailError
+        circleId={circleId}
+        error={detail.error ?? undefined}
+        hadData={detail.data != null}
+        onRetry={() => void detail.refetch()}
+      />
     );
   }
 
@@ -72,6 +80,8 @@ export function FamilyDashboard({ circleId }: { circleId: string }) {
 
   return (
     <View style={styles.stack}>
+      {/* Only the owner and the offered member get a pending offer in the detail. */}
+      {detail.data.pendingOwnershipTransfer ? <OwnershipOfferCard circle={detail.data} /> : null}
       {/* Failed signals would read as "nothing logged" dots — say so instead. */}
       {signals.isError && !signals.data ? (
         <CircleRetryCard error={signals.error} onRetry={() => void signals.refetch()} />
@@ -93,6 +103,8 @@ export function FamilyDashboard({ circleId }: { circleId: string }) {
       ) : null}
 
       {me && me.role === "member" ? <ShareMineCard circleId={circleId} me={me} /> : null}
+
+      {role ? <ManageCircleEntry circleId={circleId} type="family" myRole={role} /> : null}
 
       {!tv && role ? <LeaveFamilyButton circleId={circleId} role={role} /> : null}
     </View>
@@ -245,6 +257,8 @@ function LeaveFamilyButton({ circleId, role }: { circleId: string; role: CircleR
         message={owner ? t("family.deleteConfirmBody") : t("family.leaveConfirmBody")}
         confirmLabel={owner ? t("family.delete") : t("family.leave")}
         destructive
+        // A refusal (e.g. a pending ownership offer) says why, inside the dialog.
+        errorMessage={pendingTransferRefusal(t, owner ? remove.error : leave.error)}
         onConfirm={onConfirm}
         onClose={() => setConfirm(false)}
       />

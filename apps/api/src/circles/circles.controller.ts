@@ -26,6 +26,7 @@ import {
   CircleListDto,
   CreateCircleDto,
   CreateInviteDto,
+  CreateOwnershipTransferDto,
   InviteCreatedDto,
   InviteListDto,
   InvitePreviewDto,
@@ -159,6 +160,56 @@ export class CirclesController {
     @Param("memberId", ParseUUIDPipe) memberId: string,
   ): Promise<void> {
     await this.circles.removeMember(actor, circleId, memberId);
+  }
+
+  @Post(":circleId/ownership-transfer")
+  @ApiOperation({
+    summary:
+      "Offer ownership to an adult member (owner; replaces a pending offer; expires after 7 days)",
+  })
+  @ApiCreatedResponse({ type: CircleDetailDto })
+  offerOwnership(
+    @CurrentCircleActor() actor: CircleActor,
+    @Param("circleId", ParseUUIDPipe) circleId: string,
+    @Body() dto: CreateOwnershipTransferDto,
+  ): Promise<CircleDetailDto> {
+    return this.circles.offerOwnership(actor, circleId, dto);
+  }
+
+  @Delete(":circleId/ownership-transfer")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Cancel the pending ownership offer (owner)" })
+  @ApiNoContentResponse()
+  async cancelOwnershipTransfer(
+    @CurrentCircleActor() actor: CircleActor,
+    @Param("circleId", ParseUUIDPipe) circleId: string,
+  ): Promise<void> {
+    await this.circles.cancelOwnershipTransfer(actor, circleId);
+  }
+
+  @Post(":circleId/ownership-transfer/accept")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      "Accept the ownership offer (offered member only); the previous owner keeps the highest non-owner role",
+  })
+  @ApiOkResponse({ type: CircleDetailDto })
+  acceptOwnershipTransfer(
+    @CurrentCircleActor() actor: CircleActor,
+    @Param("circleId", ParseUUIDPipe) circleId: string,
+  ): Promise<CircleDetailDto> {
+    return this.circles.acceptOwnershipTransfer(actor, circleId);
+  }
+
+  @Post(":circleId/ownership-transfer/decline")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Decline the ownership offer (offered member only)" })
+  @ApiNoContentResponse()
+  async declineOwnershipTransfer(
+    @CurrentCircleActor() actor: CircleActor,
+    @Param("circleId", ParseUUIDPipe) circleId: string,
+  ): Promise<void> {
+    await this.circles.declineOwnershipTransfer(actor, circleId);
   }
 
   @Post(":circleId/invites")

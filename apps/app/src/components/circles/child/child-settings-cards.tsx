@@ -2,7 +2,6 @@ import { CIRCLE_LIMITS, KIDS_MODE_MAX_AGE } from "@munib-tracker/shared/circles"
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-
 import { TextField } from "@/components/self-review/text-field";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
@@ -11,6 +10,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { Stepper } from "@/components/ui/stepper";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { Spacing } from "@/constants/theme";
+import { useToday } from "@/hooks/use-today";
 import type { ChildProfile, UpdateChildInput } from "@/lib/circles/api";
 
 /** Default target when a child has no reward yet. */
@@ -78,7 +78,7 @@ export function ChildProfileCard({ child, onSave }: { child: ChildProfile; onSav
   const { t } = useTranslation();
   const [nickname, setNickname] = useState(child.nickname);
   const [birthYear, setBirthYear] = useState(child.birthYear);
-  const thisYear = new Date().getUTCFullYear();
+  const thisYear = Number(useToday().slice(0, 4));
   // A profile already past the kids range keeps its stored year as the floor instead of jumping.
   const minBirthYear = Math.min(child.birthYear, thisYear - KIDS_MODE_MAX_AGE);
 

@@ -169,11 +169,6 @@ export function signalWindow(today: string, count = 7): { from: string; to: stri
 // Stars, stickers, reward, weekly digest
 // ---------------------------------------------------------------------------
 
-/** One star per prayer logged that day. */
-export function starsForDay(day: MemberDay | undefined): number {
-  return prayedCount(day?.fard);
-}
-
 /** A sticker is earned on a day with all five logged. */
 export function earnedSticker(day: MemberDay | undefined): boolean {
   return prayedCount(day?.fard) === FARD_PRAYERS.length;

@@ -20,6 +20,7 @@ import {
   InAppNotificationEntity,
   UserEntity,
 } from "../database/entities";
+import { isUniqueViolation } from "../database/unique-violation";
 import { CirclePushService } from "./circle-push.service";
 
 /** A tick runs the weekly pass at most this often per process. */
@@ -197,9 +198,15 @@ export class FamilyDigestService {
         quiet += 1;
         continue;
       }
-      const fresh = await this.writeInboxRows(circleId, parents, counts, week);
+      const { fresh, error } = await this.writeInboxRows(circleId, parents, counts, week);
       delivered += fresh.length;
+      // Push right after this circle's inserts (not after the whole pass), so
+      // a mid-run kill can lose at most one circle's pushes: the rows are the
+      // dedupe, and a parent whose row exists is never pushed again.
       if (fresh.length) await this.push.deliverFamilyDigest(circleId, counts, fresh);
+      // An unexpected insert error stops the pass (logged by `maybeRun`) only
+      // after the rows already written were pushed.
+      if (error) throw error;
     }
     return { delivered, quiet };
   }
@@ -207,14 +214,16 @@ export class FamilyDigestService {
   /**
    * One row per parent; the unique `(userId, dedupeKey)` index makes a
    * concurrent run's insert fail, and only parents whose row this run wrote
-   * are pushed.
+   * are pushed. Only that duplicate is expected: any other insert error stops
+   * the loop and is returned (with the rows written so far) for the caller to
+   * push and then raise.
    */
   private async writeInboxRows(
     circleId: string,
     parents: string[],
     counts: FamilyDigestCounts,
     week: FamilyDigestWeek,
-  ): Promise<string[]> {
+  ): Promise<{ fresh: string[]; error: unknown }> {
     const repo = this.dataSource.getRepository(InAppNotificationEntity);
     const href = familyDigestHref(circleId);
     const copy = familyDigestPushCopy("en", counts);
@@ -237,10 +246,15 @@ export class FamilyDigestService {
           dedupeKey: familyDigestDedupeKey(circleId, week.weekKey),
         });
         fresh.push(userId);
-      } catch {
-        // Already written by a concurrent run (unique dedupe index).
+      } catch (error) {
+        // Already written by a concurrent run (unique dedupe index): expected.
+        if (isUniqueViolation(error)) continue;
+        this.logger.warn(
+          `family digest inbox insert failed: ${error instanceof Error ? error.name : "error"}`,
+        );
+        return { fresh, error };
       }
     }
-    return fresh;
+    return { fresh, error: null };
   }
 }

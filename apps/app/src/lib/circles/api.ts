@@ -23,6 +23,7 @@ import {
   type CreateNearbySessionDto,
   type GraduateChildDto,
   type JoinCircleDto,
+  type PendingOwnershipTransferDto,
   type UpdateChildProfileDto,
   type UpdateCircleDto,
   type UpdateKhatmDto,
@@ -53,11 +54,16 @@ import { apiAuthOptions } from "@/api/auth-options";
 // Response / request shapes (mirror the DTOs)
 // ---------------------------------------------------------------------------
 
+/**
+ * A child member in circle detail. Only the child's parents (and the child's
+ * own session) get the details; other adult members get `nickname` and
+ * `avatar: null` only (API-SEC-16) — never assume the rest is present.
+ */
 export type ChildSummary = {
   nickname: string;
-  birthYear: number;
+  birthYear?: number;
   avatar: string | null;
-  ageBand: ChildAgeBand;
+  ageBand?: ChildAgeBand;
   /** D34: waiting for a co-parent's re-confirmed consent. */
   consentPending?: boolean;
 };
@@ -85,7 +91,17 @@ export type CircleSummary = {
   createdAt: string;
 };
 
-export type CircleDetail = CircleSummary & { members: CircleMember[] };
+/**
+ * A pending ownership offer (one per circle, 7 days). Sent only to the owner
+ * who made it and to the member it is offered to; `toMemberId` is the target's
+ * per-circle member id.
+ */
+export type PendingOwnershipTransfer = PendingOwnershipTransferDto;
+
+export type CircleDetail = CircleSummary & {
+  members: CircleMember[];
+  pendingOwnershipTransfer?: PendingOwnershipTransfer | null;
+};
 
 export type CreateCircleInput = {
   type: CircleType;
@@ -275,6 +291,21 @@ export function circleErrorCode(error: unknown): string | null {
   return null;
 }
 
+/**
+ * 404 body `code` on every circle URL for a former member (removed, or left on
+ * another device). Someone who never was a member — or a former member after
+ * the 30-day retention purge — gets a plain 404 instead.
+ */
+export const NOT_A_MEMBER_CODE = "NOT_A_MEMBER";
+
+/** 409 body `code`: the owner can't leave while an ownership offer is pending. */
+export const OWNERSHIP_TRANSFER_PENDING_CODE = "OWNERSHIP_TRANSFER_PENDING";
+
+/** The caller is no longer a member of this circle (`code: "NOT_A_MEMBER"`). */
+export function isNotCircleMemberError(error: unknown): boolean {
+  return circleErrorCode(error) === NOT_A_MEMBER_CODE;
+}
+
 // ---------------------------------------------------------------------------
 // Circles & membership
 // ---------------------------------------------------------------------------
@@ -343,6 +374,39 @@ export async function removeMember(
   memberId: string,
 ): Promise<void> {
   await gen.circlesControllerRemoveMember(circleId, memberId, auth(token));
+}
+
+// ---------------------------------------------------------------------------
+// Ownership transfer (owner offers, target accepts / declines; 7-day expiry)
+// The screens re-read the circle afterwards (`useCircleMutation` invalidates),
+// so the returned detail isn't used here.
+// ---------------------------------------------------------------------------
+
+/** Owner: offer ownership to an active adult member (replaces a pending offer). */
+export async function offerOwnershipTransfer(
+  token: CircleToken,
+  circleId: string,
+  memberId: string,
+): Promise<void> {
+  await gen.circlesControllerOfferOwnership(circleId, { memberId }, auth(token));
+}
+
+/** Owner: withdraw the pending offer. */
+export async function cancelOwnershipTransfer(token: CircleToken, circleId: string): Promise<void> {
+  await gen.circlesControllerCancelOwnershipTransfer(circleId, auth(token));
+}
+
+/** Target: accept (they become the owner) or decline the pending offer. */
+export async function respondToOwnershipTransfer(
+  token: CircleToken,
+  circleId: string,
+  response: "accept" | "decline",
+): Promise<void> {
+  if (response === "accept") {
+    await gen.circlesControllerAcceptOwnershipTransfer(circleId, auth(token));
+  } else {
+    await gen.circlesControllerDeclineOwnershipTransfer(circleId, auth(token));
+  }
 }
 
 // ---------------------------------------------------------------------------

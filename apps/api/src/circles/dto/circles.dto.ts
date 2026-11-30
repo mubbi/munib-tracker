@@ -145,24 +145,36 @@ export class UpdateMemberRoleDto {
   role!: CircleRole;
 }
 
+/**
+ * A child member as seen in circle detail. API-SEC-16: only the child's parents
+ * (owner / parent role) and the child's own session get the details; other
+ * adult members get `nickname` (and `avatar: null`) only — the other fields
+ * are omitted.
+ */
 export class ChildSummaryDto {
   @ApiProperty()
   nickname!: string;
 
-  @ApiProperty()
-  birthYear!: number;
+  @ApiPropertyOptional({ description: "Parents and the child's own session only" })
+  birthYear?: number;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({
+    nullable: true,
+    description: "Parents and the child's own session only (null for other members)",
+  })
   avatar!: string | null;
 
-  @ApiProperty({ enum: ["learning", "gentle", "graduate"] })
-  ageBand!: "learning" | "gentle" | "graduate";
-
-  @ApiProperty({
-    description:
-      "D34: transferred from a parent who deleted their account — a parent must re-confirm consent (POST …/children/:childId/consent); the parent view is hidden until then",
+  @ApiPropertyOptional({
+    enum: ["learning", "gentle", "graduate"],
+    description: "Parents and the child's own session only",
   })
-  consentPending!: boolean;
+  ageBand?: "learning" | "gentle" | "graduate";
+
+  @ApiPropertyOptional({
+    description:
+      "D34: transferred from a parent who deleted their account — a parent must re-confirm consent (POST …/children/:childId/consent); the parent view is hidden until then. Parents and the child's own session only",
+  })
+  consentPending?: boolean;
 }
 
 export class CircleMemberDto {
@@ -224,9 +236,40 @@ export class CircleSummaryDto {
   createdAt!: string;
 }
 
+/** A pending ownership offer, shown to the owner and the offered member only. */
+export class PendingOwnershipTransferDto {
+  @ApiProperty({
+    format: "uuid",
+    description: "Opaque per-circle member id of the member offered ownership",
+  })
+  toMemberId!: string;
+
+  @ApiProperty({ type: String, format: "date-time" })
+  createdAt!: string;
+
+  @ApiProperty({ type: String, format: "date-time" })
+  expiresAt!: string;
+}
+
 export class CircleDetailDto extends CircleSummaryDto {
   @ApiProperty({ type: [CircleMemberDto] })
   members!: CircleMemberDto[];
+
+  @ApiPropertyOptional({
+    type: PendingOwnershipTransferDto,
+    description:
+      "Present only for the owner and the member offered ownership, while an unexpired offer is pending",
+  })
+  pendingOwnershipTransfer?: PendingOwnershipTransferDto;
+}
+
+export class CreateOwnershipTransferDto {
+  @ApiProperty({
+    format: "uuid",
+    description: "Opaque per-circle member id (`CircleMemberDto.memberId`) of an adult member",
+  })
+  @IsUUID()
+  memberId!: string;
 }
 
 export class CircleListDto {

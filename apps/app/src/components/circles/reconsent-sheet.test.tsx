@@ -3,6 +3,7 @@ import { act, fireEvent, screen } from "@testing-library/react-native";
 import i18n from "@/i18n";
 import { makeChildProfile } from "@/test-support/circles";
 import { resetAuthMock, setMockAuth } from "@/test-support/mocks/auth-provider";
+import { mockToast, resetToastMock } from "@/test-support/mocks/toast-provider";
 import { createQueryWrapper } from "@/test-support/nearby";
 import { renderWithTheme } from "@/test-support/render";
 
@@ -35,19 +36,18 @@ beforeEach(() => {
     isAuthenticated: true,
     isGuest: false,
   });
+  resetToastMock();
   jest.mocked(api.deleteChild).mockClear();
+  jest.mocked(api.confirmChildConsent).mockReset();
+  jest.mocked(api.confirmChildConsent).mockImplementation(async () => undefined);
 });
 
-async function renderSheet() {
+async function renderSheet(pending = [makeChildProfile({ consentPending: true })]) {
   const onDone = jest.fn();
   const { QueryWrapper } = createQueryWrapper();
   await renderWithTheme(
     <QueryWrapper>
-      <ReconsentSheet
-        circleId="c-1"
-        pending={[makeChildProfile({ consentPending: true })]}
-        onDone={onDone}
-      />
+      <ReconsentSheet circleId="c-1" pending={pending} onDone={onDone} />
     </QueryWrapper>,
   );
   return { onDone };
@@ -79,5 +79,70 @@ describe("ReconsentSheet (D34)", () => {
     });
     expect(screen.queryByText(t("family.reconsent.deleteConfirm"))).toBeNull();
     expect(api.deleteChild).not.toHaveBeenCalled();
+  });
+});
+
+describe("ReconsentSheet confirming consent", () => {
+  const DAY = 86_400_000;
+
+  it("names every profile and shows the nearest deletion deadline", async () => {
+    const now = Date.now();
+    await renderSheet([
+      makeChildProfile({
+        id: "child-1",
+        nickname: "Ali",
+        consentPending: true,
+        consentPendingUntil: new Date(now + 10 * DAY).toISOString(),
+      }),
+      makeChildProfile({
+        id: "child-2",
+        nickname: "Sara",
+        consentPending: true,
+        consentPendingUntil: new Date(now + 3.5 * DAY).toISOString(),
+      }),
+      makeChildProfile({ id: "child-3", nickname: "Musa", consentPending: true }),
+    ]);
+    expect(screen.getByText(/have moved to you: Ali, Sara, Musa./)).toBeTruthy();
+    expect(screen.getByText(t("family.reconsent.deadline", { count: 4 }))).toBeTruthy();
+  });
+
+  it("hides the deadline when no profile has one", async () => {
+    await renderSheet();
+    expect(screen.queryByText(/they will be deleted in/)).toBeNull();
+  });
+
+  it("only confirms once the consent switch is on, then confirms every profile", async () => {
+    const { onDone } = await renderSheet([
+      makeChildProfile({ id: "child-1", consentPending: true }),
+      makeChildProfile({ id: "child-2", consentPending: true }),
+    ]);
+    await act(async () => {
+      fireEvent.press(screen.getByText(t("family.reconsent.confirm")));
+    });
+    expect(api.confirmChildConsent).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.press(screen.getByText(t("family.consent.confirm")));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByText(t("family.reconsent.confirm")));
+    });
+    expect(api.confirmChildConsent).toHaveBeenCalledWith("tok", "c-1", "child-1", "2026-11");
+    expect(api.confirmChildConsent).toHaveBeenCalledWith("tok", "c-1", "child-2", "2026-11");
+    expect(mockToast.success).toHaveBeenCalledWith(t("family.reconsent.confirmed"));
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the sheet open with a failure toast when confirming fails", async () => {
+    jest.mocked(api.confirmChildConsent).mockRejectedValueOnce(new Error("boom"));
+    const { onDone } = await renderSheet();
+    await act(async () => {
+      fireEvent.press(screen.getByText(t("family.consent.confirm")));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByText(t("family.reconsent.confirm")));
+    });
+    expect(mockToast.error).toHaveBeenCalledWith(t("uiFeedback.actionFailed"));
+    expect(onDone).not.toHaveBeenCalled();
   });
 });

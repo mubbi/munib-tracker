@@ -471,6 +471,62 @@ export class CircleNearbyRequestEntity {
   decidedAt?: Date | null;
 }
 
+export type CircleOwnershipTransferStatus =
+  | "pending"
+  | "accepted"
+  | "declined"
+  | "cancelled"
+  | "expired"
+  | "voided";
+
+/**
+ * Ownership transfer offers (2026-11-30). One row per offer, kept after it is
+ * answered as the durable record of who offered and who accepted when — for a
+ * family circle, accepting is the new owner's consent step for parent-level
+ * access to the children's data. At most one `pending` offer per circle
+ * (partial unique index). Ids are internal (`users.id`), never returned.
+ */
+@Entity("circle_ownership_transfers")
+@Index("circle_ownership_transfers_pending_unique", ["circleId"], {
+  unique: true,
+  where: `"status" = 'pending'`,
+})
+@Index("circle_ownership_transfers_circle_idx", ["circleId", "createdAt"])
+@Index("circle_ownership_transfers_to_idx", ["toMemberId"])
+@Index("circle_ownership_transfers_from_idx", ["fromMemberId"])
+export class CircleOwnershipTransferEntity {
+  @PrimaryColumn("uuid")
+  id!: string;
+
+  @Column("uuid")
+  circleId!: string;
+
+  @ManyToOne(() => CircleEntity, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "circleId" })
+  circle?: CircleEntity;
+
+  /** The owner who made the offer (`users.id`). */
+  @Column("uuid")
+  fromMemberId!: string;
+
+  /** The adult member offered ownership (`users.id`). */
+  @Column("uuid")
+  toMemberId!: string;
+
+  @Column({ type: "varchar", length: 16, default: "pending" })
+  status!: CircleOwnershipTransferStatus;
+
+  @CreateDateColumn({ type: TIMESTAMP_TYPE })
+  createdAt!: Date;
+
+  @Column({ type: TIMESTAMP_TYPE })
+  expiresAt!: Date;
+
+  /** When the offer left `pending` (accepted / declined / cancelled / expired / voided). */
+  @Column({ type: TIMESTAMP_TYPE, nullable: true })
+  respondedAt?: Date | null;
+}
+
 export const CIRCLE_ENTITIES = [
   CircleEntity,
   CircleMemberEntity,
@@ -482,4 +538,5 @@ export const CIRCLE_ENTITIES = [
   CircleNudgeEntity,
   CircleNearbySessionEntity,
   CircleNearbyRequestEntity,
+  CircleOwnershipTransferEntity,
 ];

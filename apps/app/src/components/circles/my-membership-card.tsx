@@ -13,6 +13,7 @@ import { SwitchRow } from "@/components/ui/switch-row";
 import { Spacing } from "@/constants/theme";
 import { type CircleMember, leaveCircle, updateMyMembership } from "@/lib/circles/api";
 import { useCircleAction, useCircleMutation } from "@/lib/circles/hooks";
+import { pendingTransferRefusal } from "@/lib/circles/ownership";
 import { useToast } from "@/providers/toast-provider";
 
 /**
@@ -112,7 +113,8 @@ export function MyMembershipCard({
         confirmLabel={t("circleMembership.leave")}
         cancelLabel={t("common.cancel")}
         destructive
-        errorMessage={t("circleMembership.error")}
+        // An owner with a pending ownership offer is told why leaving was refused.
+        errorMessage={pendingTransferRefusal(t, leave.error) ?? t("circleMembership.error")}
         onConfirm={doLeave}
         onClose={() => setConfirmLeave(false)}
       />

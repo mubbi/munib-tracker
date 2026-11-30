@@ -223,6 +223,59 @@ describe("FamilyDigestService (D40)", () => {
     expect(await digestRows(guest)).toHaveLength(0);
     expect(sentTo()).toHaveLength(1); // the owner's token; the guest's is never used
   });
+  describe("inbox insert errors (JOB-9)", () => {
+    async function dueFamily() {
+      const ali = await addChild("Ali");
+      await signal(ali, "2026-11-23", ALL);
+      await addToken(owner);
+      await addToken(coParent);
+      const repo = bed.dataSource.getRepository(InAppNotificationEntity);
+      return { repo, original: repo.insert.bind(repo) };
+    }
+
+    it("treats only a duplicate row as already sent (no push for it)", async () => {
+      const { repo, original } = await dueFamily();
+      // A concurrent run writes the first parent's row between the "already
+      // sent" read and this run's insert.
+      vi.spyOn(repo, "insert").mockImplementationOnce(async (row) => {
+        await original(row);
+        return original(row);
+      });
+      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+      await expect(bed.familyDigest.run(DUE)).resolves.toMatchObject({ delivered: 1 });
+
+      expect(sentTo()).toHaveLength(1);
+      expect(await digestRows()).toHaveLength(2);
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+    });
+
+    it("pushes rows already written, then surfaces an unexpected insert error", async () => {
+      const { repo, original } = await dueFamily();
+      vi.spyOn(repo, "insert")
+        .mockImplementationOnce(original)
+        .mockRejectedValueOnce(new TypeError("connection reset"));
+      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+      await expect(bed.familyDigest.run(DUE)).rejects.toBeInstanceOf(TypeError);
+
+      // The parent whose row was written still got the push; the other one is
+      // owed and is picked up by the next tick (no row was written for them).
+      expect(sentTo()).toHaveLength(1);
+      expect(await digestRows()).toHaveLength(1);
+      expect(warn.mock.calls.map(([line]) => line)).toEqual([
+        "family digest inbox insert failed: TypeError",
+      ]);
+      warn.mockRestore();
+
+      vi.mocked(repo.insert).mockRestore();
+      await expect(bed.familyDigest.run(DUE)).resolves.toMatchObject({ delivered: 1 });
+      expect(sentTo()).toHaveLength(2);
+      expect(await digestRows()).toHaveLength(2);
+    });
+  });
+
   describe("maybeRun (cron tick)", () => {
     it("runs once per 15 minutes per process, and never twice at the same time", async () => {
       const run = vi.spyOn(bed.familyDigest, "run");

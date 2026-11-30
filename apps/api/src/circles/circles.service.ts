@@ -25,18 +25,23 @@ import {
   CircleEntity,
   CircleInviteEntity,
   CircleMemberEntity,
+  CircleOwnershipTransferEntity,
 } from "../database/entities";
+import { isUniqueViolation } from "../database/unique-violation";
 import {
   CircleAccessService,
   requireLinkedAccount,
   requireUserActor,
 } from "./circle-access.service";
 import { actorMemberId, type CircleActor } from "./circle-auth";
+import { CircleEventsService } from "./circle-events.service";
 import {
   dissolveCircle,
   handOverOrDissolve,
+  lockCircleRow,
   releaseMemberParts,
   transferChildrenConsentedBy,
+  voidPendingOwnershipTransfers,
 } from "./circle-lifecycle";
 import {
   canInviteRole,
@@ -52,11 +57,13 @@ import type {
   CircleSummaryDto,
   CreateCircleDto,
   CreateInviteDto,
+  CreateOwnershipTransferDto,
   InviteCreatedDto,
   InviteDto,
   InviteListDto,
   InvitePreviewDto,
   JoinCircleDto,
+  PendingOwnershipTransferDto,
   UpdateCircleDto,
   UpdateMemberRoleDto,
   UpdateMyMembershipDto,
@@ -67,6 +74,41 @@ const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
 /** Join / preview attempts per user per hour (codes are 50-bit, but don't let anyone enumerate). */
 const JOIN_ATTEMPTS_PER_HOUR = 30;
+
+/** An ownership offer lapses after this long (applied lazily on read / answer). */
+export const OWNERSHIP_TRANSFER_TTL_MS = 7 * DAY_MS;
+/** Ownership offers a user may create per rolling day (each one notifies the target). */
+export const OWNERSHIP_TRANSFERS_PER_DAY = 10;
+/**
+ * The role the previous owner keeps after a transfer: the highest non-owner
+ * role of the circle type (a family owner stays a parent, keeping the consent
+ * they gave for their children).
+ */
+export const FORMER_OWNER_ROLE: Record<CircleType, CircleRole> = {
+  family: "parent",
+  khatm_group: "admin",
+  partner: "member",
+};
+
+type CodedStatus = 400 | 403 | 404 | 409 | 410;
+const STATUS_ERROR: Record<CodedStatus, string> = {
+  400: "Bad Request",
+  403: "Forbidden",
+  404: "Not Found",
+  409: "Conflict",
+  410: "Gone",
+};
+
+/** The API's coded-error shape: Nest's default body plus a stable `code`. */
+function codedError(status: CodedStatus, message: string, code: string): HttpException {
+  return new HttpException(
+    { statusCode: status, message, error: STATUS_ERROR[status], code },
+    status,
+  );
+}
+
+const noPendingTransfer = () =>
+  codedError(404, "No pending ownership transfer", "NO_PENDING_TRANSFER");
 
 const MAX_MEMBERS: Record<CircleType, number> = {
   family: 2 * CIRCLE_LIMITS.familyMaxChildren,
@@ -80,6 +122,7 @@ export class CirclesService {
     private readonly dataSource: DataSource,
     private readonly access: CircleAccessService,
     private readonly khatms: GroupKhatmService,
+    private readonly events: CircleEventsService,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -165,9 +208,40 @@ export class CirclesService {
       actor.kind === "child"
         ? members.filter((m) => m.memberKind === "user" || m.memberId === me)
         : members;
+    // API-SEC-16: child details (birth year, age band, avatar, consent state)
+    // go to the child's parents only — the same rule that lets a member edit
+    // child profiles (`isParentRole`: owner / parent of the family). Other
+    // adults see that a child exists and its nickname. A child session still
+    // sees its own full profile (siblings are filtered out above).
+    const parentView = actor.kind === "user" && isParentRole(member.role);
+    const pendingOwnershipTransfer =
+      actor.kind === "user"
+        ? await this.pendingTransferFor(circle.id, member.role === "owner", actor.userId)
+        : undefined;
     return {
       ...toSummary(circle, member.role, actor, members.length),
-      members: visible.map((m) => toMemberDto(circle.id, m, me, childById.get(m.memberId))),
+      members: visible.map((m) =>
+        toMemberDto(circle.id, m, me, childById.get(m.memberId), parentView || m.memberId === me),
+      ),
+      ...(pendingOwnershipTransfer ? { pendingOwnershipTransfer } : {}),
+    };
+  }
+
+  /** The unexpired pending offer, for the owner and the offered member only. */
+  private async pendingTransferFor(
+    circleId: string,
+    isOwner: boolean,
+    userId: string,
+  ): Promise<PendingOwnershipTransferDto | undefined> {
+    const pending = await this.dataSource
+      .getRepository(CircleOwnershipTransferEntity)
+      .findOne({ where: { circleId, status: "pending" } });
+    if (!pending || pending.expiresAt.getTime() <= Date.now()) return undefined;
+    if (!isOwner && pending.toMemberId !== userId) return undefined;
+    return {
+      toMemberId: publicMemberId(circleId, pending.toMemberId),
+      createdAt: pending.createdAt.toISOString(),
+      expiresAt: pending.expiresAt.toISOString(),
     };
   }
 
@@ -231,15 +305,47 @@ export class CirclesService {
    * the circle over (or it dissolves). Signals are purged 30 days later.
    */
   async leave(actor: CircleActor, circleId: string): Promise<void> {
-    const { circle, member } = await this.access.requireMembership(
+    const { circle: before } = await this.access.requireMembership(
       requireUserActor(actor),
       circleId,
     );
-    await this.dataSource.transaction(async (manager) => {
+    const newOwnerId = await this.dataSource.transaction(async (manager) => {
       const now = new Date();
+      await lockCircleRow(manager, circleId);
+      // Re-read under the lock: an ownership transfer (or hand-over) may have
+      // committed since the membership check, and acting on the stale owner
+      // would hand the circle to a second owner.
+      const circle = await manager.findOne(CircleEntity, {
+        where: { id: circleId, deletedAt: IsNull() },
+      });
+      const member = await manager.findOne(CircleMemberEntity, {
+        where: { circleId, memberId: requireUserActor(actor).userId, leftAt: IsNull() },
+      });
+      if (!circle || !member) return null;
+      // The owner can't walk away from an open offer: exactly one owner at all
+      // times means the offer must be cancelled (or answered) first.
+      const pending = await manager.findOne(CircleOwnershipTransferEntity, {
+        where: { circleId, status: "pending" },
+      });
+      if (pending && pending.fromMemberId === member.memberId) {
+        if (pending.expiresAt.getTime() > now.getTime()) {
+          throw codedError(
+            409,
+            "Cancel the pending ownership transfer before leaving",
+            "OWNERSHIP_TRANSFER_PENDING",
+          );
+        }
+        await manager.update(
+          CircleOwnershipTransferEntity,
+          { id: pending.id, status: "pending" },
+          { status: "expired", respondedAt: now },
+        );
+      }
+      // The offered member leaving voids the offer.
+      await voidPendingOwnershipTransfers(manager, { circleId, memberId: member.memberId }, now);
       await releaseMemberParts(manager, member.memberId, now, circleId);
       const outcome = await handOverOrDissolve(manager, circle, member.memberId, now);
-      if (outcome === "dissolved") return;
+      if (outcome === "dissolved") return null;
       // D34: children this parent consented to pass to a remaining parent
       // (consent pending) or are deleted when none is left.
       if (circle.type === "family") {
@@ -250,7 +356,23 @@ export class CirclesService {
         { circleId, memberId: member.memberId },
         { leftAt: now, role: member.role === "owner" ? "member" : member.role },
       );
+      if (outcome !== "transferred") return null;
+      const after = await manager.findOne(CircleEntity, { where: { id: circleId } });
+      return after?.ownerId ?? null;
     });
+    // The successor learns they now own the circle (the leaver gets nothing).
+    if (newOwnerId) {
+      await this.events.emitMembership(
+        {
+          type: "circle_ownership_changed",
+          circleId,
+          circleType: before.type,
+          circleName: before.name,
+          dedupeKey: `circle:ownership-changed:${circleId}:leave:${Date.now()}`,
+        },
+        [newOwnerId],
+      );
+    }
   }
 
   async removeMember(actor: CircleActor, circleId: string, publicId: string): Promise<void> {
@@ -273,14 +395,48 @@ export class CirclesService {
     ) {
       throw new ForbiddenException("Only the owner can remove a parent");
     }
+    // Partner circles are flat (every partner manages invites), but removing
+    // someone else is the owner's call alone.
+    if (context.circle.type === "partner" && context.member.role !== "owner") {
+      throw new ForbiddenException("Only the owner can remove a member");
+    }
+    // Group khatm: an admin may remove ordinary members, never another admin
+    // (mirrors the family parent rule).
+    if (
+      context.circle.type === "khatm_group" &&
+      target.role === "admin" &&
+      context.member.role !== "owner"
+    ) {
+      throw new ForbiddenException("Only the owner can remove an admin");
+    }
+    const now = new Date();
     await this.dataSource.transaction(async (manager) => {
-      const now = new Date();
+      await lockCircleRow(manager, circleId);
+      // Re-check under the lock: the target may have accepted ownership since
+      // the checks above (exactly one owner at all times).
+      const fresh = await manager.findOne(CircleMemberEntity, {
+        where: { circleId, memberId, leftAt: IsNull() },
+      });
+      if (!fresh) throw new NotFoundException("Member not found");
+      if (fresh.role === "owner") throw new ForbiddenException("The owner can't be removed");
+      // A removed member can no longer accept an ownership offer.
+      await voidPendingOwnershipTransfers(manager, { circleId, memberId }, now);
       await releaseMemberParts(manager, memberId, now, circleId);
       if (context.circle.type === "family") {
         await transferChildrenConsentedBy(manager, circleId, memberId, now);
       }
       await manager.update(CircleMemberEntity, { circleId, memberId }, { leftAt: now });
     });
+    await this.events.emitMembership(
+      {
+        type: "circle_removed",
+        circleId,
+        circleType: context.circle.type,
+        circleName: context.circle.name,
+        dedupeKey: `circle:removed:${circleId}:${now.getTime()}`,
+      },
+      [memberId],
+    );
   }
 
   async updateMemberRole(
@@ -308,13 +464,282 @@ export class CirclesService {
       throw new BadRequestException("Role not available in this circle");
     }
     await this.dataSource.transaction(async (manager) => {
+      await lockCircleRow(manager, circleId);
+      // Re-check under the lock: ownership may have changed hands since the
+      // checks above, and the owner's role must never be overwritten.
+      const [actorNow, targetNow] = await Promise.all([
+        manager.findOne(CircleMemberEntity, {
+          where: { circleId, memberId: member.memberId, leftAt: IsNull() },
+        }),
+        manager.findOne(CircleMemberEntity, { where: { circleId, memberId, leftAt: IsNull() } }),
+      ]);
+      if (actorNow?.role !== "owner") {
+        throw new ForbiddenException("Only the owner can change roles");
+      }
+      if (!targetNow || targetNow.role === "owner") {
+        throw new BadRequestException("Role can't be changed for this member");
+      }
       await manager.update(CircleMemberEntity, { circleId, memberId }, { role: dto.role });
       // D34: a demoted parent no longer holds consent for the children.
       if (circle.type === "family" && isParentRole(target.role) && !isParentRole(dto.role)) {
         await transferChildrenConsentedBy(manager, circleId, memberId, new Date());
       }
     });
+    if (target.role !== dto.role) {
+      await this.events.emitMembership(
+        {
+          type: "circle_role_changed",
+          circleId,
+          circleType: circle.type,
+          circleName: circle.name,
+          role: dto.role,
+          dedupeKey: `circle:role:${circleId}:${dto.role}:${Date.now()}`,
+        },
+        [memberId],
+      );
+    }
     return this.detail(actor, circleId);
+  }
+
+  // -------------------------------------------------------------------------
+  // Ownership transfer
+  // -------------------------------------------------------------------------
+
+  /**
+   * Owner offers ownership to an active adult member. Replaces any pending
+   * offer; lapses after {@link OWNERSHIP_TRANSFER_TTL_MS}. The row is kept as
+   * the record of the offer (who / when).
+   */
+  async offerOwnership(
+    actor: CircleActor,
+    circleId: string,
+    dto: CreateOwnershipTransferDto,
+  ): Promise<CircleDetailDto> {
+    const user = requireUserActor(actor);
+    const { circle, member } = await this.access.requireMembership(user, circleId);
+    if (member.role !== "owner") {
+      throw codedError(403, "Only the owner can transfer ownership", "NOT_CIRCLE_OWNER");
+    }
+    const target = await this.access.findActiveMemberByPublicId(circleId, dto.memberId);
+    if (target.memberKind !== "user" || target.memberId === user.userId) {
+      throw codedError(
+        400,
+        "Ownership can only go to another adult member",
+        "INVALID_TRANSFER_TARGET",
+      );
+    }
+    await assertWithinRateLimit(
+      {
+        key: `circles:ownership-transfer:${user.userId}`,
+        limit: OWNERSHIP_TRANSFERS_PER_DAY,
+        windowMs: DAY_MS,
+      },
+      "Too many ownership transfers",
+    );
+    const now = new Date();
+    const transferId = randomUUID();
+    await this.dataSource.transaction(async (manager) => {
+      await lockCircleRow(manager, circleId);
+      const current = await manager.findOne(CircleEntity, { where: { id: circleId } });
+      if (current?.ownerId !== user.userId) {
+        throw codedError(403, "Only the owner can transfer ownership", "NOT_CIRCLE_OWNER");
+      }
+      const previous = await manager.findOne(CircleOwnershipTransferEntity, {
+        where: { circleId, status: "pending" },
+      });
+      if (previous) {
+        await manager.update(
+          CircleOwnershipTransferEntity,
+          { id: previous.id, status: "pending" },
+          {
+            status: previous.expiresAt.getTime() <= now.getTime() ? "expired" : "cancelled",
+            respondedAt: now,
+          },
+        );
+      }
+      await manager.insert(CircleOwnershipTransferEntity, {
+        id: transferId,
+        circleId,
+        fromMemberId: user.userId,
+        toMemberId: target.memberId,
+        status: "pending",
+        createdAt: now,
+        expiresAt: new Date(now.getTime() + OWNERSHIP_TRANSFER_TTL_MS),
+      });
+    });
+    await this.events.emitMembership(
+      {
+        type: "circle_ownership_offer",
+        circleId,
+        circleType: circle.type,
+        circleName: circle.name,
+        dedupeKey: `circle:ownership-offer:${transferId}`,
+      },
+      [target.memberId],
+    );
+    return this.detail(actor, circleId);
+  }
+
+  /** Owner withdraws the pending offer. */
+  async cancelOwnershipTransfer(actor: CircleActor, circleId: string): Promise<void> {
+    const user = requireUserActor(actor);
+    const { member } = await this.access.requireMembership(user, circleId);
+    if (member.role !== "owner") {
+      throw codedError(403, "Only the owner can transfer ownership", "NOT_CIRCLE_OWNER");
+    }
+    const cancelled = await this.dataSource.transaction(async (manager) => {
+      await lockCircleRow(manager, circleId);
+      const result = await manager.update(
+        CircleOwnershipTransferEntity,
+        { circleId, status: "pending" },
+        { status: "cancelled", respondedAt: new Date() },
+      );
+      return result.affected ?? 0;
+    });
+    if (!cancelled) throw noPendingTransfer();
+  }
+
+  /**
+   * The offered member accepts: in one transaction (circle row locked, the
+   * offer claimed with a conditional UPDATE) they become owner and the previous
+   * owner keeps {@link FORMER_OWNER_ROLE}. For a family this acceptance is the
+   * new owner's consent step for parent-level access to the children's data;
+   * the accepted row records who and when.
+   */
+  async acceptOwnershipTransfer(actor: CircleActor, circleId: string): Promise<CircleDetailDto> {
+    const user = requireUserActor(actor);
+    const { circle } = await this.access.requireMembership(user, circleId);
+    const now = new Date();
+    const outcome = await this.dataSource.transaction(async (manager) => {
+      await lockCircleRow(manager, circleId);
+      const transfer = await this.answerablePending(manager, circleId, user.userId, now);
+      if (typeof transfer === "string") return { kind: transfer } as const;
+      const claimed = await manager.update(
+        CircleOwnershipTransferEntity,
+        { id: transfer.id, status: "pending" },
+        { status: "accepted", respondedAt: now },
+      );
+      if ((claimed.affected ?? 0) !== 1) return { kind: "lost" } as const;
+
+      const current = await manager.findOne(CircleEntity, {
+        where: { id: circleId, deletedAt: IsNull() },
+      });
+      const oldOwner = await manager.findOne(CircleMemberEntity, {
+        where: { circleId, memberId: transfer.fromMemberId, leftAt: IsNull() },
+      });
+      const newOwner = await manager.findOne(CircleMemberEntity, {
+        where: { circleId, memberId: user.userId, memberKind: "user", leftAt: IsNull() },
+      });
+      if (
+        !current ||
+        current.ownerId !== transfer.fromMemberId ||
+        oldOwner?.role !== "owner" ||
+        !newOwner
+      ) {
+        await manager.update(
+          CircleOwnershipTransferEntity,
+          { id: transfer.id },
+          { status: "voided", respondedAt: now },
+        );
+        return { kind: "voided" } as const;
+      }
+      await manager.update(
+        CircleMemberEntity,
+        { circleId, memberId: transfer.fromMemberId },
+        { role: FORMER_OWNER_ROLE[current.type] },
+      );
+      await manager.update(
+        CircleMemberEntity,
+        { circleId, memberId: user.userId },
+        { role: "owner" },
+      );
+      await manager.update(CircleEntity, { id: circleId }, { ownerId: user.userId });
+      return { kind: "accepted", transfer } as const;
+    });
+    switch (outcome.kind) {
+      case "none":
+        throw noPendingTransfer();
+      case "not_target":
+        throw codedError(
+          403,
+          "Only the member offered ownership can answer",
+          "NOT_TRANSFER_TARGET",
+        );
+      case "expired":
+        throw codedError(410, "Ownership transfer expired", "TRANSFER_EXPIRED");
+      case "lost":
+      case "voided":
+        throw codedError(409, "Ownership transfer is no longer pending", "TRANSFER_NOT_PENDING");
+    }
+    await this.events.emitMembership(
+      {
+        type: "circle_ownership_changed",
+        circleId,
+        circleType: circle.type,
+        circleName: circle.name,
+        dedupeKey: `circle:ownership-changed:${outcome.transfer.id}`,
+      },
+      [outcome.transfer.fromMemberId, user.userId],
+    );
+    return this.detail(actor, circleId);
+  }
+
+  /** The offered member declines; the owner stays owner. */
+  async declineOwnershipTransfer(actor: CircleActor, circleId: string): Promise<void> {
+    const user = requireUserActor(actor);
+    await this.access.requireMembership(user, circleId);
+    const now = new Date();
+    const outcome = await this.dataSource.transaction(async (manager) => {
+      await lockCircleRow(manager, circleId);
+      const transfer = await this.answerablePending(manager, circleId, user.userId, now);
+      if (typeof transfer === "string") return transfer;
+      const claimed = await manager.update(
+        CircleOwnershipTransferEntity,
+        { id: transfer.id, status: "pending" },
+        { status: "declined", respondedAt: now },
+      );
+      return (claimed.affected ?? 0) === 1 ? "declined" : "lost";
+    });
+    switch (outcome) {
+      case "none":
+        throw noPendingTransfer();
+      case "not_target":
+        throw codedError(
+          403,
+          "Only the member offered ownership can answer",
+          "NOT_TRANSFER_TARGET",
+        );
+      case "expired":
+        throw codedError(410, "Ownership transfer expired", "TRANSFER_EXPIRED");
+      case "lost":
+        throw codedError(409, "Ownership transfer is no longer pending", "TRANSFER_NOT_PENDING");
+    }
+  }
+
+  /**
+   * The pending offer the caller may answer, or why not. An offer past its
+   * expiry is marked `expired` here (lazy expiry — there is no cron).
+   */
+  private async answerablePending(
+    manager: EntityManager,
+    circleId: string,
+    userId: string,
+    now: Date,
+  ): Promise<CircleOwnershipTransferEntity | "none" | "not_target" | "expired"> {
+    const transfer = await manager.findOne(CircleOwnershipTransferEntity, {
+      where: { circleId, status: "pending" },
+    });
+    if (!transfer) return "none";
+    if (transfer.toMemberId !== userId) return "not_target";
+    if (transfer.expiresAt.getTime() <= now.getTime()) {
+      await manager.update(
+        CircleOwnershipTransferEntity,
+        { id: transfer.id, status: "pending" },
+        { status: "expired", respondedAt: now },
+      );
+      return "expired";
+    }
+    return transfer;
   }
 
   // -------------------------------------------------------------------------
@@ -448,10 +873,18 @@ export class CirclesService {
 
   /**
    * The one membership-creation path shared by invite joins and approved nearby
-   * requests (NF-3.25): linked-account rule, member / circle caps, then — inside
-   * one transaction — the caller's `claim` (a conditional UPDATE that consumes
-   * the invite use or the request) and the member row. Returns `false` when the
-   * user is already an active member (nothing is claimed).
+   * requests (NF-3.25): linked-account rule, then — inside one transaction —
+   * the member / circle caps, the caller's `claim` (a conditional UPDATE that
+   * consumes the invite use or the request) and the member row. Returns
+   * `false` when the user is already an active member (nothing is claimed).
+   *
+   * DB-7: on Postgres the circle row and then the joining user's row are
+   * locked (`SELECT … FOR UPDATE`, always in that order) before counting, so
+   * concurrent joins through different invites / nearby approvals serialize
+   * and can never push a circle past `MAX_MEMBERS` or a user past the circle
+   * limit. A racing double-join by the same user sees the committed member row
+   * after the lock (or, without one, hits the primary key) and is reported as
+   * already a member instead of a 500.
    */
   async admitMember(
     circle: CircleEntity,
@@ -462,39 +895,69 @@ export class CirclesService {
   ): Promise<boolean> {
     if (circle.type !== "khatm_group") requireLinkedAccount(user);
 
-    const members = this.dataSource.getRepository(CircleMemberEntity);
-    const existing = await members.findOne({
-      where: { circleId: circle.id, memberId: user.userId },
-    });
-    if (existing && !existing.leftAt) return false;
+    let admitted: boolean;
+    try {
+      admitted = await this.dataSource.transaction(async (manager) => {
+        await this.lockForAdmission(manager, circle.id, user.userId);
+        const members = manager.getRepository(CircleMemberEntity);
+        const existing = await members.findOne({
+          where: { circleId: circle.id, memberId: user.userId },
+        });
+        if (existing && !existing.leftAt) return false;
 
-    const activeCount = (await this.memberCounts([circle.id])).get(circle.id) ?? 0;
-    if (activeCount >= MAX_MEMBERS[circle.type]) {
-      throw new ConflictException("This circle is full");
-    }
-    const myCircles = await members.count({ where: { memberId: user.userId, leftAt: IsNull() } });
-    if (myCircles >= CIRCLE_LIMITS.maxActiveCirclesPerUser) {
-      throw new ConflictException("Too many circles");
-    }
+        const activeCount = await members.count({
+          where: { circleId: circle.id, leftAt: IsNull() },
+        });
+        if (activeCount >= MAX_MEMBERS[circle.type]) {
+          throw new ConflictException("This circle is full");
+        }
+        const myCircles = await members.count({
+          where: { memberId: user.userId, leftAt: IsNull() },
+        });
+        if (myCircles >= CIRCLE_LIMITS.maxActiveCirclesPerUser) {
+          throw new ConflictException("Too many circles");
+        }
 
-    await this.dataSource.transaction(async (manager) => {
-      await claim(manager);
-      await manager.save(
-        manager.create(CircleMemberEntity, {
-          circleId: circle.id,
-          memberId: user.userId,
-          memberKind: "user",
-          role,
-          displayName: displayName ?? existing?.displayName ?? null,
-          shareScope: {},
-          joinedAt: new Date(),
-          leftAt: null,
-        }),
-      );
-    });
+        await claim(manager);
+        await manager.save(
+          manager.create(CircleMemberEntity, {
+            circleId: circle.id,
+            memberId: user.userId,
+            memberKind: "user",
+            role,
+            displayName: displayName ?? existing?.displayName ?? null,
+            shareScope: {},
+            joinedAt: new Date(),
+            leftAt: null,
+          }),
+        );
+        return true;
+      });
+    } catch (error) {
+      // Same user joining twice at once without a row lock (the transaction,
+      // including the claim, rolled back): already a member, not a 500.
+      if (isUniqueViolation(error)) return false;
+      throw error;
+    }
+    if (!admitted) return false;
     // NF-3.18: a round-robin khatm deals its not-started parts to the newcomer too.
     if (circle.type === "khatm_group") await this.khatms.onMemberJoined(circle.id);
     return true;
+  }
+
+  /**
+   * Serialize admissions per circle and per user (DB-7). Postgres only:
+   * SQLite (tests) has no row locks and already runs one write transaction at
+   * a time.
+   */
+  private async lockForAdmission(
+    manager: EntityManager,
+    circleId: string,
+    userId: string,
+  ): Promise<void> {
+    if (manager.connection.options.type !== "postgres") return;
+    await manager.query(`SELECT "id" FROM "circles" WHERE "id" = $1 FOR UPDATE`, [circleId]);
+    await manager.query(`SELECT "id" FROM "users" WHERE "id" = $1 FOR UPDATE`, [userId]);
   }
 
   /** Active member count of one circle (NF-3.25 nearby preview). */
@@ -574,6 +1037,7 @@ function toMemberDto(
   member: CircleMemberEntity,
   me: string,
   child: ChildProfileEntity | undefined,
+  childDetails: boolean,
 ): CircleMemberDto {
   return {
     // L11: never the global users.id — an opaque per-circle id.
@@ -586,13 +1050,18 @@ function toMemberDto(
     paused: member.shareScope?.paused === true,
     shareFardStatus: member.shareScope?.shareFardStatus === true,
     child: child
-      ? {
-          nickname: child.nickname,
-          birthYear: child.birthYear,
-          avatar: child.avatar ?? null,
-          ageBand: childAgeBand(child.birthYear),
-          consentPending: child.consentTransferredAt != null,
-        }
+      ? childDetails
+        ? {
+            nickname: child.nickname,
+            birthYear: child.birthYear,
+            avatar: child.avatar ?? null,
+            ageBand: childAgeBand(child.birthYear),
+            consentPending: child.consentTransferredAt != null,
+          }
+        : // Non-parent adults: existence + nickname only. Restricted fields are
+          // omitted (avatar nulled, its type is already nullable) so shipped
+          // builds that only read `nickname` keep working.
+          { nickname: child.nickname, avatar: null }
       : null,
   };
 }

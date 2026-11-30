@@ -1,15 +1,14 @@
 import type { FardPrayer, FardStatusValue } from "@munib-tracker/shared/circles";
-import { getLocalDateString } from "@munib-tracker/shared/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-
 import { FardDots } from "@/components/circles/fard-dots";
 import { ThemedText } from "@/components/themed-text";
 import { Card } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Spacing } from "@/constants/theme";
+import { useToday } from "@/hooks/use-today";
 import { type ChildProfile, type CircleSignal, listChildSignals } from "@/lib/circles/api";
 import { setChildDayStatus, useChildSession } from "@/lib/circles/child-session";
 import {
@@ -80,7 +79,7 @@ function PrayPanel({
 export function DevicePrayTab({ child }: { child: ChildProfile }) {
   const { t } = useTranslation();
   const session = useChildSession();
-  const today = getLocalDateString();
+  const today = useToday();
   const window = signalWindow(today, KIDS_SIGNAL_DAYS);
   const token = session.token as string;
   const signals = useQuery({
@@ -125,7 +124,7 @@ export function DevicePrayTab({ child }: { child: ChildProfile }) {
 export function ParentPrayTab({ child, circleId }: { child: ChildProfile; circleId: string }) {
   const { t } = useTranslation();
   const toast = useToast();
-  const today = getLocalDateString();
+  const today = useToday();
   const window = signalWindow(today, KIDS_SIGNAL_DAYS);
   const signals = useCircleSignals(circleId, window.from, window.to);
   const log = useFardStatusLog(circleId, window.from, window.to);

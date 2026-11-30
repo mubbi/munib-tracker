@@ -4,11 +4,28 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from "@nestjs/common";
-import { DataSource, IsNull } from "typeorm";
+import { DataSource, IsNull, Not } from "typeorm";
 import { CircleEntity, CircleMemberEntity } from "../database/entities";
 import { actorMemberId, type CircleActor } from "./circle-auth";
 import { isManager } from "./circle-policy";
 import { publicMemberId } from "./circle-tokens";
+
+/** Stable code for "you were in this circle but no longer are" (left or removed). */
+export const NOT_A_MEMBER_CODE = "NOT_A_MEMBER";
+
+/**
+ * 404 with the default Nest error shape plus `code` (the API's coded-error
+ * convention, e.g. `GUEST_NOT_ALLOWED`): old clients keep reading the status /
+ * message, new ones map `code`.
+ */
+export function notAMember(): NotFoundException {
+  return new NotFoundException({
+    statusCode: 404,
+    message: "Circle not found",
+    error: "Not Found",
+    code: NOT_A_MEMBER_CODE,
+  });
+}
 
 export type MembershipContext = {
   actor: CircleActor;
@@ -17,8 +34,9 @@ export type MembershipContext = {
 };
 
 /**
- * Membership gate used by every circles endpoint. Non-members (and departed
- * members) get 404 so circle ids can't be probed.
+ * Membership gate used by every circles endpoint. Non-members get 404 so
+ * circle ids can't be probed; departed members get the same 404 with
+ * `code: "NOT_A_MEMBER"` (until their membership row is purged, 30 days).
  */
 @Injectable()
 export class CircleAccessService {
@@ -36,7 +54,19 @@ export class CircleAccessService {
           where: { circleId, memberId: actorMemberId(actor), leftAt: IsNull() },
         })
       : null;
-    if (!circle || !member) throw new NotFoundException("Circle not found");
+    if (!circle) throw new NotFoundException("Circle not found");
+    if (!member) {
+      // A former member (left or removed) gets the same 404 old builds handle,
+      // plus a stable code so the app can show "you're no longer in this
+      // circle" instead of a generic error. Never-members learn nothing new.
+      const former =
+        actor.kind === "user" &&
+        (await this.dataSource.getRepository(CircleMemberEntity).count({
+          where: { circleId, memberId: actor.userId, leftAt: Not(IsNull()) },
+        })) > 0;
+      if (former) throw notAMember();
+      throw new NotFoundException("Circle not found");
+    }
     return { actor, circle, member };
   }
 

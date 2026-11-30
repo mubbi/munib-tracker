@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
   index,
@@ -10,7 +11,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import { timestampNowOptional } from "./columnHelpers";
+import { timestampNow, timestampNowOptional } from "./columnHelpers";
 import { usersTable } from "./users";
 
 /**
@@ -264,7 +265,40 @@ export const circleNearbyRequestsTable = pgTable(
   ],
 );
 
+/**
+ * Ownership transfer offers (API migration `1720000023000-CircleOwnershipTransfers`).
+ * One row per offer, kept after it is answered; at most one `pending` offer per
+ * circle (partial unique index). Member ids are internal `users.id` values.
+ */
+export const circleOwnershipTransfersTable = pgTable(
+  "circle_ownership_transfers",
+  {
+    id: uuid("id").primaryKey(),
+    circleId: uuid("circleId")
+      .notNull()
+      .references(() => circlesTable.id, { onDelete: "cascade" }),
+    /** The owner who made the offer. */
+    fromMemberId: uuid("fromMemberId").notNull(),
+    /** The adult member offered ownership. */
+    toMemberId: uuid("toMemberId").notNull(),
+    /** 'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired' | 'voided' */
+    status: varchar("status", { length: 16 }).notNull().default("pending"),
+    createdAt: timestampNow("createdAt"),
+    expiresAt: timestamp("expiresAt", { mode: "date" }).notNull(),
+    respondedAt: timestamp("respondedAt", { mode: "date" }),
+  },
+  (table) => [
+    uniqueIndex("circle_ownership_transfers_pending_unique")
+      .on(table.circleId)
+      .where(sql`${table.status} = 'pending'`),
+    index("circle_ownership_transfers_circle_idx").on(table.circleId, table.createdAt),
+    index("circle_ownership_transfers_to_idx").on(table.toMemberId),
+    index("circle_ownership_transfers_from_idx").on(table.fromMemberId),
+  ],
+);
+
 export type Circle = typeof circlesTable.$inferSelect;
 export type CircleMember = typeof circleMembersTable.$inferSelect;
 export type ChildProfile = typeof childProfilesTable.$inferSelect;
 export type GroupKhatm = typeof groupKhatmsTable.$inferSelect;
+export type CircleOwnershipTransfer = typeof circleOwnershipTransfersTable.$inferSelect;
