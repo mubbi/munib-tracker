@@ -8,6 +8,7 @@ import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
 import { Button } from "@/components/ui/button";
 import { Stagger } from "@/components/ui/stagger";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { ensureLastDayContent, getLastDayQuiz, isLastDayContentReady } from "@/lib/last-day";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -15,15 +16,16 @@ import { routeMetadata } from "@/lib/seo/route-metadata";
 
 export default function LastDayQuizScreen() {
   const router = useRouter();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const {
     version: contentVersion,
     ready: contentReady,
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureLastDayContent, isLastDayContentReady);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize / content ready
-  const questions = useMemo(() => getLastDayQuiz(), [i18n.language, contentVersion]);
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const questions = useMemo(() => read(getLastDayQuiz), [read]);
 
   return (
     <ScreenLayout

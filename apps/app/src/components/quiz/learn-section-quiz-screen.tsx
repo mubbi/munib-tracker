@@ -8,6 +8,7 @@ import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Stagger } from "@/components/ui/stagger";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useMadhhab } from "@/hooks/use-madhhab";
 import {
@@ -41,10 +42,14 @@ export function LearnSectionQuizScreen({ sectionId }: LearnSectionQuizScreenProp
 
   // School-dependent questions follow "My madhhab" (NF-3.0a).
   const { schoolFor } = useMadhhab();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: locale + content version
+  // Re-read per locale / overlay pack / once the section's content lands.
+  const read = useContentRead(version);
   const questions = useMemo(
-    () => toQuizPlayerQuestions(getQuestionsForSection(sectionId, (key) => t(key), schoolFor)),
-    [sectionId, i18n.language, version, t, schoolFor],
+    () =>
+      read(() =>
+        toQuizPlayerQuestions(getQuestionsForSection(sectionId, (key) => t(key), schoolFor)),
+      ),
+    [read, sectionId, t, schoolFor],
   );
 
   if (!def) {

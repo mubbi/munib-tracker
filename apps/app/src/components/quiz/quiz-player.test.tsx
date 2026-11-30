@@ -2,12 +2,15 @@ import { act, fireEvent, screen } from "@testing-library/react-native";
 import { Text } from "react-native";
 
 import { QuizPlayer, type QuizPlayerQuestion } from "@/components/quiz/quiz-player";
+import { TvLayout } from "@/constants/tv-layout";
 import { captureAnimationFrames } from "@/test-support/animation-frames";
 import { installBrowser } from "@/test-support/browser";
+import { ancestorProps } from "@/test-support/fiber";
 import { resetMockWindowSize, setMockWindowSize } from "@/test-support/mocks/use-window-dimensions";
 import { setPlatform, usePlatform } from "@/test-support/platform";
 import { queryHostsByRole } from "@/test-support/queries";
 import { renderWithTheme } from "@/test-support/render";
+import { flattenStyle } from "@/test-support/style";
 
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
 jest.mock(
@@ -373,6 +376,19 @@ describe("QuizPlayer", () => {
       expect(listeners).toHaveLength(0);
     });
 
+    it("ignores digits once the question is answered", async () => {
+      await renderQuiz();
+      await key("1");
+      expect(await key("2")).not.toHaveBeenCalled();
+      expect(screen.getByText("1 answered")).toBeTruthy();
+    });
+
+    it("ignores keys that are neither digits nor Enter", async () => {
+      await renderQuiz();
+      expect(await key("a")).not.toHaveBeenCalled();
+      expect(screen.getByText("0 answered")).toBeTruthy();
+    });
+
     it("does not listen on TV", async () => {
       const restore = setPlatform({ isTV: true });
       try {
@@ -381,6 +397,86 @@ describe("QuizPlayer", () => {
       } finally {
         restore();
       }
+    });
+  });
+});
+
+describe("QuizPlayer edge cases", () => {
+  beforeEach(() => captureAnimationFrames());
+  afterEach(() => resetMockWindowSize());
+
+  const reviewRowStyle = (name: string) =>
+    flattenStyle(screen.getByRole("button", { name }).props.style);
+
+  it("marks questions added after the results as skipped in the review", async () => {
+    const first = [buildQuestion({ id: "q1" })];
+    const view = await renderQuiz({ questions: first });
+    await completeQuiz(first, [0]);
+
+    await view.rerender(<QuizPlayer questions={questionsWithIds("q1", "q2")} />);
+
+    expect(
+      screen.getByRole("button", { name: "Question 2 of 2. Skipped. Prompt q2" }),
+    ).toBeTruthy();
+    expect(screen.getByText("1 of 2 scored questions correct")).toBeTruthy();
+  });
+
+  /** The `Button`'s own `onPress` — reached past `disabled`, as a stray activation would. */
+  const buttonOnPress = (label: string) =>
+    ancestorProps<{ onPress: () => void }>(
+      screen.getByRole("button", { name: label }),
+      (props) => props.label === label && typeof props.onPress === "function",
+    ).onPress;
+
+  it("stays on the first question when the disabled Previous still fires", async () => {
+    await renderQuiz();
+    const onPress = buttonOnPress("Previous");
+    await act(async () => onPress());
+    expect(screen.getByText("Question 1 of 2")).toBeTruthy();
+  });
+
+  it("stays put when the locked Next still fires before an answer", async () => {
+    await renderQuiz();
+    const onPress = buttonOnPress("Next");
+    await act(async () => onPress());
+    expect(screen.getByText("Question 1 of 2")).toBeTruthy();
+    expect(screen.getByText("0 answered")).toBeTruthy();
+  });
+
+  it("stretches review rows across two columns on wide screens", async () => {
+    setMockWindowSize(1280);
+    const questions = questionsWithIds("q1", "q2");
+    await renderQuiz({ questions });
+    await completeQuiz(questions, [0, 0]);
+    expect(reviewRowStyle("Question 1 of 2. Correct. Prompt q1").flexGrow).toBe(1);
+  });
+
+  it("keeps phone review rows at their natural width", async () => {
+    setMockWindowSize(390);
+    const questions = questionsWithIds("q1", "q2");
+    await renderQuiz({ questions });
+    await completeQuiz(questions, [0, 0]);
+    expect(reviewRowStyle("Question 1 of 2. Correct. Prompt q1").flexGrow).toBeUndefined();
+  });
+
+  describe("on TV", () => {
+    usePlatform({ isTV: true });
+
+    it("keeps the first pick when another option is pressed (options stay focusable)", async () => {
+      await renderQuiz();
+      await press("1. q1 A");
+      await press("2. q1 B");
+      expect(screen.getByText("1 answered")).toBeTruthy();
+      expect(screen.queryByText("Not quite — here's why")).toBeNull();
+    });
+
+    it("gives review rows a TV-sized focus target", async () => {
+      const questions = [buildQuestion({ id: "q1" })];
+      await renderQuiz({ questions });
+      await completeQuiz(questions, [0]);
+      expect(reviewRowStyle("Question 1 of 1. Correct. Prompt q1").minHeight).toBe(
+        TvLayout.minFocusTarget,
+      );
     });
   });
 });

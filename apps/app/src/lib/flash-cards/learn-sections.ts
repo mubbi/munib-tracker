@@ -9,38 +9,70 @@ import {
 } from "@/lib/aqeedah";
 import {
   ensureBattlesContent,
+  getBattlesFigures,
   getBattlesGlossary,
+  getBattlesLessonCards,
+  getBattlesTimeline,
   getBattlesTopics,
   isBattlesContentReady,
 } from "@/lib/battles";
 import { ensureEidGuideContent, getEidGuideTopics } from "@/lib/eid-guide";
 import { ensureFidyahGuideContent, getFidyahGuideTopics } from "@/lib/fidyah-guide";
+import { ensureFridayGuideContent, getFridayGuideTopics } from "@/lib/friday-guide";
 import {
   ensureHajjGuideContent,
   getHajjGuideTopics,
   isHajjGuideContentReady,
 } from "@/lib/hajj-guide";
+import { ensureIslamicFinanceContent, getIslamicFinanceTopics } from "@/lib/islamic-finance";
 import {
   ensureIslamicHistoryContent,
   getIslamicHistoryEvents,
   isIslamicHistoryContentReady,
 } from "@/lib/islamic-history";
-import { ensureJahannamContent, getJahannamTopics, isJahannamContentReady } from "@/lib/jahannam";
+import {
+  ensureJahannamContent,
+  getJahannamNames,
+  getJahannamTopics,
+  isJahannamContentReady,
+} from "@/lib/jahannam";
 import { ensureJanazahGuideContent, getJanazahGuideTopics } from "@/lib/janazah-guide";
-import { ensureJannahContent, getJannahTopics, isJannahContentReady } from "@/lib/jannah";
+import {
+  ensureJannahContent,
+  getJannahGates,
+  getJannahPromised,
+  getJannahTopics,
+  isJannahContentReady,
+} from "@/lib/jannah";
 import {
   ensureLastDayContent,
   getLastDayQuiz,
+  getLastDayTimeline,
   getLastDayTopics,
   isLastDayContentReady,
 } from "@/lib/last-day";
 import { ensureLaylatAlQadrContent, getLaylatAlQadrTopics } from "@/lib/laylat-al-qadr";
-import { ensureLearnDuaContent, getLearnDuaTopics, isLearnDuaContentReady } from "@/lib/learn-dua";
+import {
+  ensureLearnDuaContent,
+  getLearnDuaOccasions,
+  getLearnDuaTopics,
+  isLearnDuaContentReady,
+} from "@/lib/learn-dua";
 import { ensureNewMuslimContent, getNewMuslimTopics } from "@/lib/new-muslim";
-import { ensureProphetsContent, getProphetsTopics, isProphetsContentReady } from "@/lib/prophets";
+import {
+  ensureProphetsContent,
+  getProphetsTimeline,
+  getProphetsTopics,
+  isProphetsContentReady,
+} from "@/lib/prophets";
 import {
   ensureQuranGuideContent,
+  getQuranGuideLetters,
   getQuranGuideQuiz,
+  getQuranGuideStories,
+  getQuranGuideTajweedLessons,
+  getQuranGuideThemes,
+  getQuranGuideTimeline,
   getQuranGuideTopics,
   getQuranGuideVocabulary,
   isQuranGuideContentReady,
@@ -49,6 +81,7 @@ import { ensureRuqyahContent, getRuqyahTopics } from "@/lib/ruqyah";
 import { ensureSahabaContent, getSahabaProfiles, isSahabaContentReady } from "@/lib/sahaba";
 import {
   ensureSalahGuideContent,
+  getSalahGuidePhrases,
   getSalahGuideQuiz,
   getSalahGuideTopics,
   isSalahGuideContentReady,
@@ -64,20 +97,33 @@ import {
 } from "./from-existing-quizzes";
 import { mcqsFromGlossary } from "./from-glossary";
 import { mcqsFromHajj, mcqsFromTravelRakats } from "./from-hajj-travel";
+import {
+  mcqsFromBattlesFigures,
+  mcqsFromBattlesLessons,
+  mcqsFromDuaOccasions,
+  mcqsFromJahannamNames,
+  mcqsFromJannahGates,
+  mcqsFromJannahPromised,
+  mcqsFromQuranLetters,
+  mcqsFromQuranStories,
+  mcqsFromSahabaDetails,
+  mcqsFromSalahPhrases,
+} from "./from-learn-extras";
 import { mcqsFromNamedSummaries, mcqsFromProfiles } from "./from-named-summaries";
+import { mcqsFromDatedEvents, mcqsFromEventLocations } from "./from-pairs";
 import { mcqsFromTopics } from "./from-topics";
-import type { StudyMcq, StudySourceId } from "./types";
+import type { GLOBAL_STUDY_SOURCES, StudyMcq, StudySourceId } from "./types";
 
-export type LearnQuizSectionId = Exclude<StudySourceId, "names" | "hadith" | "quran" | "duas">;
+export type LearnQuizSectionId = Exclude<StudySourceId, (typeof GLOBAL_STUDY_SOURCES)[number]>;
 
 export type LearnSectionDef = {
   id: LearnQuizSectionId;
   route: Href;
   /**
-   * Dedicated scored-quiz route. Omit for flash-bank-only hubs (janazah/fidyah —
-   * same pattern as friday/finance: contribute to the global deck, no `/quiz` screen).
+   * Scored-quiz route (`<hub>/quiz`). Every Learn hub has one; the global corpora
+   * (names, hadith, Qur'an meta, duas, adhkar, duroods, zakat) feed only the deck.
    */
-  quizPath?: Href;
+  quizPath: Href;
   /** Primary i18n namespace for quiz chrome (eyebrow falls back to common). */
   i18nNamespace: string;
   ensure: () => Promise<unknown>;
@@ -93,12 +139,9 @@ function noopEnsure(): Promise<void> {
   return Promise.resolve();
 }
 
-function mcqsFromLastDayAuthored(): StudyMcq[] {
-  return mcqsFromLastDayQuiz(getLastDayQuiz());
-}
-
-function mcqsFromQuranAuthored(): StudyMcq[] {
-  return mcqsFromQuranGuideQuiz(getQuranGuideQuiz());
+/** Authored questions lead when there are enough of them; generated cards follow. */
+function withAuthored(authored: StudyMcq[], generated: StudyMcq[]): StudyMcq[] {
+  return authored.length >= 4 ? [...authored, ...generated] : generated;
 }
 
 export const LEARN_QUIZ_SECTIONS: LearnSectionDef[] = [
@@ -109,15 +152,11 @@ export const LEARN_QUIZ_SECTIONS: LearnSectionDef[] = [
     i18nNamespace: "salahGuide",
     ensure: ensureSalahGuideContent,
     isReady: isSalahGuideContentReady,
-    collect: () => {
-      const authored = mcqsFromSalahGuideQuiz(getSalahGuideQuiz());
-      const topics = mcqsFromTopics(
-        "salahGuide",
-        getSalahGuideTopics(),
-        "flashCards.category.salahGuide",
-      );
-      return authored.length >= 4 ? [...authored, ...topics] : topics;
-    },
+    collect: () =>
+      withAuthored(mcqsFromSalahGuideQuiz(getSalahGuideQuiz()), [
+        ...mcqsFromTopics("salahGuide", getSalahGuideTopics(), "flashCards.category.salahGuide"),
+        ...mcqsFromSalahPhrases(getSalahGuidePhrases()),
+      ]),
   },
   {
     id: "jannah",
@@ -126,7 +165,11 @@ export const LEARN_QUIZ_SECTIONS: LearnSectionDef[] = [
     i18nNamespace: "jannah",
     ensure: ensureJannahContent,
     isReady: isJannahContentReady,
-    collect: () => mcqsFromTopics("jannah", getJannahTopics(), "flashCards.category.jannah"),
+    collect: () => [
+      ...mcqsFromTopics("jannah", getJannahTopics(), "flashCards.category.jannah"),
+      ...mcqsFromJannahGates(getJannahGates()),
+      ...mcqsFromJannahPromised(getJannahPromised()),
+    ],
   },
   {
     id: "lastDay",
@@ -135,11 +178,11 @@ export const LEARN_QUIZ_SECTIONS: LearnSectionDef[] = [
     i18nNamespace: "lastDay",
     ensure: ensureLastDayContent,
     isReady: isLastDayContentReady,
-    collect: () => {
-      const authored = mcqsFromLastDayAuthored();
-      const topics = mcqsFromTopics("lastDay", getLastDayTopics(), "flashCards.category.lastDay");
-      return authored.length >= 4 ? [...authored, ...topics] : topics;
-    },
+    collect: () =>
+      withAuthored(mcqsFromLastDayQuiz(getLastDayQuiz()), [
+        ...mcqsFromTopics("lastDay", getLastDayTopics(), "flashCards.category.lastDay"),
+        ...mcqsFromNamedSummaries("lastDay", getLastDayTimeline(), "flashCards.category.lastDay"),
+      ]),
   },
   {
     id: "jahannam",
@@ -148,7 +191,10 @@ export const LEARN_QUIZ_SECTIONS: LearnSectionDef[] = [
     i18nNamespace: "jahannam",
     ensure: ensureJahannamContent,
     isReady: isJahannamContentReady,
-    collect: () => mcqsFromTopics("jahannam", getJahannamTopics(), "flashCards.category.jahannam"),
+    collect: () => [
+      ...mcqsFromTopics("jahannam", getJahannamTopics(), "flashCards.category.jahannam"),
+      ...mcqsFromJahannamNames(getJahannamNames()),
+    ],
   },
   {
     id: "battles",
@@ -168,6 +214,10 @@ export const LEARN_QUIZ_SECTIONS: LearnSectionDef[] = [
         })),
         "flashCards.category.battles",
       ),
+      ...mcqsFromDatedEvents("battles", getBattlesTimeline(), "flashCards.category.battles"),
+      ...mcqsFromEventLocations("battles", getBattlesTimeline(), "flashCards.category.battles"),
+      ...mcqsFromBattlesFigures(getBattlesFigures()),
+      ...mcqsFromBattlesLessons(getBattlesLessonCards()),
     ],
   },
   {
@@ -177,24 +227,48 @@ export const LEARN_QUIZ_SECTIONS: LearnSectionDef[] = [
     i18nNamespace: "learnQuran",
     ensure: ensureQuranGuideContent,
     isReady: isQuranGuideContentReady,
-    collect: () => {
-      const authored = mcqsFromQuranAuthored();
-      const topics = mcqsFromTopics(
-        "learnQuran",
-        getQuranGuideTopics().filter((t) => !t.comingSoon),
-        "flashCards.category.learnQuran",
-      );
-      const vocab = mcqsFromGlossary(
-        "learnQuran",
-        getQuranGuideVocabulary().map((v) => ({
-          id: v.id,
-          term: v.transliteration || v.arabic,
-          definition: v.meaning,
-        })),
-        "flashCards.category.learnQuran",
-      );
-      return authored.length >= 4 ? [...authored, ...topics, ...vocab] : [...topics, ...vocab];
-    },
+    collect: () =>
+      withAuthored(mcqsFromQuranGuideQuiz(getQuranGuideQuiz()), [
+        ...mcqsFromTopics(
+          "learnQuran",
+          getQuranGuideTopics().filter((t) => !t.comingSoon),
+          "flashCards.category.learnQuran",
+        ),
+        ...mcqsFromGlossary(
+          "learnQuran",
+          getQuranGuideVocabulary().map((v) => ({
+            id: v.id,
+            term: v.transliteration || v.arabic,
+            definition: v.meaning,
+          })),
+          "flashCards.category.learnQuran",
+        ),
+        ...mcqsFromTopics(
+          "learnQuran",
+          getQuranGuideThemes().map((theme) => ({ ...theme, id: `theme-${theme.id}` })),
+          "flashCards.category.learnQuran",
+        ),
+        ...mcqsFromTopics(
+          "learnQuran",
+          getQuranGuideTajweedLessons().map((lesson) => ({
+            ...lesson,
+            id: `tajweed-${lesson.id}`,
+          })),
+          "flashCards.category.learnQuran",
+        ),
+        ...mcqsFromNamedSummaries(
+          "learnQuran",
+          getQuranGuideTimeline(),
+          "flashCards.category.learnQuran",
+        ),
+        ...mcqsFromDatedEvents(
+          "learnQuran",
+          getQuranGuideTimeline(),
+          "flashCards.category.learnQuran",
+        ),
+        ...mcqsFromQuranStories(getQuranGuideStories()),
+        ...mcqsFromQuranLetters(getQuranGuideLetters()),
+      ]),
   },
   {
     id: "taharah",
@@ -230,7 +304,10 @@ export const LEARN_QUIZ_SECTIONS: LearnSectionDef[] = [
     i18nNamespace: "prophets",
     ensure: ensureProphetsContent,
     isReady: isProphetsContentReady,
-    collect: () => mcqsFromTopics("prophets", getProphetsTopics(), "flashCards.category.prophets"),
+    collect: () => [
+      ...mcqsFromTopics("prophets", getProphetsTopics(), "flashCards.category.prophets"),
+      ...mcqsFromNamedSummaries("prophets", getProphetsTimeline(), "flashCards.category.prophets"),
+    ],
   },
   {
     id: "aqeedah",
@@ -259,7 +336,10 @@ export const LEARN_QUIZ_SECTIONS: LearnSectionDef[] = [
     i18nNamespace: "learnDua",
     ensure: ensureLearnDuaContent,
     isReady: isLearnDuaContentReady,
-    collect: () => mcqsFromTopics("learnDua", getLearnDuaTopics(), "flashCards.category.learnDua"),
+    collect: () => [
+      ...mcqsFromTopics("learnDua", getLearnDuaTopics(), "flashCards.category.learnDua"),
+      ...mcqsFromDuaOccasions(getLearnDuaOccasions()),
+    ],
   },
   {
     id: "travel",
@@ -286,12 +366,15 @@ export const LEARN_QUIZ_SECTIONS: LearnSectionDef[] = [
     i18nNamespace: "seerah",
     ensure: ensureSeerahContent,
     isReady: isSeerahContentReady,
-    collect: () =>
-      mcqsFromNamedSummaries(
+    collect: () => [
+      ...mcqsFromNamedSummaries(
         "seerah",
         getSeerahEvents().map((e) => ({ id: e.id, title: e.title, body: e.body })),
         "flashCards.category.seerah",
       ),
+      ...mcqsFromDatedEvents("seerah", getSeerahEvents(), "flashCards.category.seerah"),
+      ...mcqsFromEventLocations("seerah", getSeerahEvents(), "flashCards.category.seerah"),
+    ],
   },
   {
     id: "events",
@@ -309,12 +392,14 @@ export const LEARN_QUIZ_SECTIONS: LearnSectionDef[] = [
     i18nNamespace: "sahaba",
     ensure: ensureSahabaContent,
     isReady: isSahabaContentReady,
-    collect: () =>
-      mcqsFromProfiles(
+    collect: () => [
+      ...mcqsFromProfiles(
         "sahaba",
         getSahabaProfiles().map((p) => ({ id: p.id, name: p.name, summary: p.summary })),
         "flashCards.category.sahaba",
       ),
+      ...mcqsFromSahabaDetails(getSahabaProfiles()),
+    ],
   },
   {
     id: "history",
@@ -323,12 +408,19 @@ export const LEARN_QUIZ_SECTIONS: LearnSectionDef[] = [
     i18nNamespace: "history",
     ensure: ensureIslamicHistoryContent,
     isReady: isIslamicHistoryContentReady,
-    collect: () =>
-      mcqsFromNamedSummaries(
+    collect: () => [
+      ...mcqsFromNamedSummaries(
         "history",
         getIslamicHistoryEvents().map((e) => ({ id: e.id, title: e.title, body: e.body })),
         "flashCards.category.history",
       ),
+      ...mcqsFromDatedEvents("history", getIslamicHistoryEvents(), "flashCards.category.history"),
+      ...mcqsFromEventLocations(
+        "history",
+        getIslamicHistoryEvents(),
+        "flashCards.category.history",
+      ),
+    ],
   },
   {
     id: "laylatAlQadr",
@@ -381,6 +473,7 @@ export const LEARN_QUIZ_SECTIONS: LearnSectionDef[] = [
   {
     id: "janazah",
     route: "/janazah" as Href,
+    quizPath: "/janazah/quiz" as Href,
     i18nNamespace: "janazah",
     ensure: ensureJanazahGuideContent,
     isReady: alwaysReady,
@@ -390,10 +483,30 @@ export const LEARN_QUIZ_SECTIONS: LearnSectionDef[] = [
   {
     id: "fidyah",
     route: "/fidyah" as Href,
+    quizPath: "/fidyah/quiz" as Href,
     i18nNamespace: "fidyah",
     ensure: ensureFidyahGuideContent,
     isReady: alwaysReady,
     collect: () => mcqsFromTopics("fidyah", getFidyahGuideTopics(), "flashCards.category.fidyah"),
+  },
+  {
+    id: "friday",
+    route: "/friday" as Href,
+    quizPath: "/friday/quiz" as Href,
+    i18nNamespace: "friday",
+    ensure: ensureFridayGuideContent,
+    isReady: alwaysReady,
+    collect: () => mcqsFromTopics("friday", getFridayGuideTopics(), "flashCards.category.friday"),
+  },
+  {
+    id: "finance",
+    route: "/finance" as Href,
+    quizPath: "/finance/quiz" as Href,
+    i18nNamespace: "finance",
+    ensure: ensureIslamicFinanceContent,
+    isReady: alwaysReady,
+    collect: () =>
+      mcqsFromTopics("finance", getIslamicFinanceTopics(), "flashCards.category.finance"),
   },
 ];
 

@@ -252,7 +252,8 @@ export function QuizPlayer({
               </ThemedText>
               <LearnGrid maxColumns={2} gap={Spacing.two}>
                 {questions.map((question, questionIndex) => {
-                  const answer = answers[questionIndex];
+                  // No entry for this question = it was never answered.
+                  const answer = answers[questionIndex] ?? null;
                   const scoredQ = isScoredQuestion(question);
                   const correct = isCorrectAnswer(question, answer);
                   const status: "correct" | "incorrect" | "reflection" | "skipped" = !scoredQ

@@ -144,7 +144,7 @@ describe("mcqsFromHadith", () => {
     );
     const cards = mcqsFromHadith(items as never);
     expect(cards).toHaveLength(4);
-    expect(cards[0].options).toContain('Deeds number 1 are judged by their intentions always."');
+    expect(cards[0].options).toContain("Deeds number 1 are judged by their intentions always.");
   });
 
   it("keeps short narrations without a preamble whole", () => {
