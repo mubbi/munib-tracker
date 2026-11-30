@@ -81,8 +81,8 @@ export default async function UserDetailPage({ params, searchParams }: UserDetai
             { term: "Display name", description: detail.user.displayName ?? "—" },
             { term: "Provider", description: detail.user.provider ?? "—" },
             {
-              // New guests store only sha256(deviceId); legacy rows keep the plaintext.
-              term: detail.user.deviceId ? "Device ID" : "Device ID (hash)",
+              // Only sha256(deviceId) is shown; the legacy plaintext column is never read.
+              term: "Device ID (hash)",
               description: (
                 <span className="font-mono text-xs">{displayDeviceId(detail.user)}</span>
               ),
@@ -153,7 +153,7 @@ export default async function UserDetailPage({ params, searchParams }: UserDetai
             { key: "locale", header: "Locale", render: (t) => t.locale ?? "—" },
             {
               key: "device",
-              // push_tokens.deviceId holds sha256(device id); legacy rows may be plaintext.
+              // push_tokens.deviceId holds sha256(device id).
               header: "Device (hash)",
               render: (t) => (
                 <span className="font-mono text-xs">{displayStoredDeviceId(t.deviceId)}</span>

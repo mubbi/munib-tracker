@@ -93,36 +93,33 @@ export async function getUserDetail(userId: string) {
   return { user, sessions, pushTokens, notifications };
 }
 
-/**
- * Exact device-id match on `users`: the hash column (new guests store only
- * `sha256(deviceId)`), the legacy plaintext column, or a pasted hash.
- */
-export function deviceIdMatch(term: string): SQL {
-  const conditions: SQL[] = [
-    eq(usersTable.deviceIdHash, hashDeviceId(term)),
-    eq(usersTable.deviceId, term),
-  ];
-  if (isDeviceIdHash(term)) conditions.push(eq(usersTable.deviceIdHash, term.toLowerCase()));
-  return or(...conditions) as SQL;
-}
-
-/**
- * Exact device-id match on `push_tokens.deviceId`, which now stores the same
- * SHA-256 hex (API migration `PushJobReliability1720000017000`); rows not
- * re-registered since may still hold the plaintext.
- */
-export function pushTokenDeviceIdMatch(term: string): SQL {
+/** SHA-256 of the typed device id, plus the text itself when it is a pasted hash. */
+function deviceIdHashesFor(term: string): string[] {
   const hashes = [hashDeviceId(term)];
   if (isDeviceIdHash(term)) hashes.push(term.trim().toLowerCase());
-  return or(
-    ...hashes.map((h) => eq(pushTokensTable.deviceId, h)),
-    eq(pushTokensTable.deviceId, term),
-  ) as SQL;
+  return hashes;
 }
 
 /**
- * OR-ed text predicates for the Users search box. Substring matches run on the
- * text columns (LIKE metacharacters escaped); the uuid `id` column is only
+ * Exact device-id match on `users.deviceIdHash` (every row has it; the legacy
+ * plaintext `users.deviceId` is being cleared by the API and is never read here).
+ */
+export function deviceIdMatch(term: string): SQL {
+  return inArray(usersTable.deviceIdHash, deviceIdHashesFor(term));
+}
+
+/**
+ * Exact device-id match on `push_tokens.deviceId`, which stores the same
+ * SHA-256 hex (API migration `PushJobReliability1720000017000`).
+ */
+export function pushTokenDeviceIdMatch(term: string): SQL {
+  return inArray(pushTokensTable.deviceId, deviceIdHashesFor(term));
+}
+
+/**
+ * OR-ed text predicates for the Users search box. Substring matches run on
+ * email and display name (LIKE metacharacters escaped); device ids match exactly
+ * by hash via `deviceUserIds` (from `findUserIdsByDeviceId`); the uuid `id` column is only
  * compared when the query is itself a UUID, so an email or name never reaches
  * Postgres as a uuid bind parameter.
  */
@@ -136,7 +133,6 @@ export function userTextSearchCondition(
   const conditions: SQL[] = [
     ilike(usersTable.email, pattern),
     ilike(usersTable.displayName, pattern),
-    ilike(usersTable.deviceId, pattern),
   ];
   if (isUuid(term)) conditions.push(eq(usersTable.id, term.toLowerCase()));
   const ids = deviceUserIds.filter(isUuid);
@@ -168,7 +164,6 @@ export async function searchUsersExtended(
         displayName: usersTable.displayName,
         accountType: usersTable.accountType,
         provider: usersTable.provider,
-        deviceId: usersTable.deviceId,
         deviceIdHash: usersTable.deviceIdHash,
         createdAt: usersTable.createdAt,
       })
@@ -189,7 +184,6 @@ export async function searchUsersExtended(
       displayName: usersTable.displayName,
       accountType: usersTable.accountType,
       provider: usersTable.provider,
-      deviceId: usersTable.deviceId,
       deviceIdHash: usersTable.deviceIdHash,
       createdAt: usersTable.createdAt,
     })

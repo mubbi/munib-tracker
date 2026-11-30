@@ -1,3 +1,4 @@
+import "server-only";
 import { getAdminCronHttpBucket } from "@/lib/admin-cron-buckets";
 import { recordCronRun } from "@/lib/cron/recordCronRun";
 import { getAdminEnv } from "@/lib/env";

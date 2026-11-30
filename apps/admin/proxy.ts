@@ -11,6 +11,10 @@ export function proxy(request: NextRequest) {
   if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     return NextResponse.next();
   }
+  // RFC 9116 disclosure file: must be reachable without a session.
+  if (pathname === "/.well-known/security.txt") {
+    return NextResponse.next();
+  }
   if (pathname.startsWith("/_next") || pathname.startsWith("/favicon")) {
     return NextResponse.next();
   }

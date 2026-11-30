@@ -1,3 +1,4 @@
+import "server-only";
 import type { ScheduledWallClock } from "@munib-tracker/shared/admin-broadcasts";
 
 /**

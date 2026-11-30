@@ -1,3 +1,4 @@
+import "server-only";
 import type { AdminBroadcastPlatform } from "@munib-tracker/shared/admin-broadcasts";
 import {
   ADMIN_BROADCAST_ACTIVITY_DAY_PRESETS,

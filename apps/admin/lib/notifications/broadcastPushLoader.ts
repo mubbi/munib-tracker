@@ -1,3 +1,4 @@
+import "server-only";
 import { pushTokensTable } from "@munib-tracker/db/schema";
 import { inArray, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";

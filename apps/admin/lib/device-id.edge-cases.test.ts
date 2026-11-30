@@ -24,4 +24,14 @@ describe("device id edge cases", () => {
     expect(displayStoredDeviceId("")).toBe("—");
     expect(displayStoredDeviceId(undefined)).toBe("—");
   });
+
+  it("falls back to a dash if the canonical form comes out empty (defensive guard)", () => {
+    // Unreachable for a real string (a 64-hex value never lower-cases to "");
+    // a string-like driver value that does still never renders a blank cell.
+    const stringLike = {
+      trim: () => hashDeviceId("abc"),
+      toLowerCase: () => "",
+    } as unknown as string;
+    expect(displayStoredDeviceId(stringLike)).toBe("—");
+  });
 });

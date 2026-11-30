@@ -1,3 +1,4 @@
+import "server-only";
 import { adminBroadcastsTable } from "@munib-tracker/db/schema";
 import { BROADCAST_CRON_LIMIT } from "@munib-tracker/shared";
 import { asc, sql } from "drizzle-orm";

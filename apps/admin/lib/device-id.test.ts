@@ -17,22 +17,19 @@ describe("device id hashing (matches the API's users.deviceIdHash)", () => {
     expect(isDeviceIdHash("device-123")).toBe(false);
   });
 
-  it("shows the legacy plaintext, else a truncated hash", () => {
+  it("shows only the truncated hash for a user", () => {
     const hash = hashDeviceId("abc");
-    expect(displayDeviceId({ deviceId: "legacy-id", deviceIdHash: hash })).toBe("legacy-id");
-    expect(displayDeviceId({ deviceId: null, deviceIdHash: hash })).toBe(
-      `sha256:${hash.slice(0, 12)}…`,
-    );
-    expect(displayDeviceId({ deviceId: null, deviceIdHash: null })).toBe("—");
+    expect(displayDeviceId({ deviceIdHash: hash })).toBe(`sha256:${hash.slice(0, 12)}…`);
+    expect(displayDeviceId({ deviceIdHash: null })).toBe("—");
     expect(shortDeviceIdHash(undefined)).toBeNull();
   });
 });
 
 describe("displayStoredDeviceId", () => {
-  it("truncates stored hashes and passes legacy plaintext through", () => {
+  it("truncates stored hashes and never shows a plaintext device id", () => {
     const hash = hashDeviceId("abc");
     expect(displayStoredDeviceId(hash)).toBe(`sha256:${hash.slice(0, 12)}…`);
-    expect(displayStoredDeviceId("legacy-device")).toBe("legacy-device");
+    expect(displayStoredDeviceId("legacy-device")).toBe("—");
     expect(displayStoredDeviceId(null)).toBe("—");
   });
 });

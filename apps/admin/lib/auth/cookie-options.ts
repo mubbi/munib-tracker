@@ -1,3 +1,4 @@
+import "server-only";
 import type { NextResponse } from "next/server";
 import { getAdminEnv } from "../env";
 import { isSecureAuthCookieOrigin } from "./constants";

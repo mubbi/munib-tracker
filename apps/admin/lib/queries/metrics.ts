@@ -10,7 +10,7 @@ import {
   usersTable,
 } from "@munib-tracker/db/schema";
 import { and, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
-import { getDb } from "../db";
+import { type AdminExecutor, getDb } from "../db";
 import type { ClientPlatform } from "../filter-options";
 import { dateRangeOn, whereAll } from "../query-conditions";
 
@@ -34,6 +34,28 @@ function daysAgo(days: number): Date {
 }
 
 /**
+ * User totals for the dashboard in one scan: the all-time total (never
+ * period-filtered) plus the period's sign-ups; the account mix and the 7d / 30d
+ * sign-up windows stay restricted to the selected period as before.
+ */
+export function buildUserTotalsQuery(db: AdminExecutor, range: MetricsDateRange) {
+  const since7d = daysAgo(7);
+  const since30d = daysAgo(30);
+  // Period condition for the FILTER clauses; `true` without a period.
+  const inRange = dateRangeOn(usersTable.createdAt, range.from, range.to) ?? sql`true`;
+  return db
+    .select({
+      total: sql<number>`count(*)`,
+      inPeriod: sql<number>`count(*) filter (where ${inRange})`,
+      guests: sql<number>`count(*) filter (where ${usersTable.accountType} = 'guest' and ${inRange})`,
+      linked: sql<number>`count(*) filter (where ${usersTable.accountType} = 'user' and ${inRange})`,
+      signups7d: sql<number>`count(*) filter (where ${usersTable.createdAt} >= ${since7d} and ${inRange})`,
+      signups30d: sql<number>`count(*) filter (where ${usersTable.createdAt} >= ${since30d} and ${inRange})`,
+    })
+    .from(usersTable);
+}
+
+/**
  * Munib executive dashboard KPIs — chart-friendly shape for the dashboard page.
  */
 export async function getDashboardMetrics(range: DashboardMetricsFilters = {}) {
@@ -41,6 +63,8 @@ export async function getDashboardMetrics(range: DashboardMetricsFilters = {}) {
   const since7d = daysAgo(7);
   const since30d = daysAgo(30);
   const platform = range.platform;
+
+  const hasRange = Boolean(range.from || range.to);
 
   const [
     userAgg,
@@ -53,16 +77,7 @@ export async function getDashboardMetrics(range: DashboardMetricsFilters = {}) {
     signupsByProvider,
     sessionActivity,
   ] = await Promise.all([
-    db
-      .select({
-        total: sql<number>`count(*)`,
-        guests: sql<number>`count(*) filter (where ${usersTable.accountType} = 'guest')`,
-        linked: sql<number>`count(*) filter (where ${usersTable.accountType} = 'user')`,
-        signups7d: sql<number>`count(*) filter (where ${usersTable.createdAt} >= ${since7d})`,
-        signups30d: sql<number>`count(*) filter (where ${usersTable.createdAt} >= ${since30d})`,
-      })
-      .from(usersTable)
-      .where(dateRangeOn(usersTable.createdAt, range.from, range.to)),
+    buildUserTotalsQuery(db, range),
     db
       .select({ count: count() })
       .from(contentReportsTable)
@@ -121,24 +136,18 @@ export async function getDashboardMetrics(range: DashboardMetricsFilters = {}) {
   const [versions] = versionRows;
   const [sessions] = sessionActivity;
 
-  let periodSignups: number | undefined;
+  const periodSignups = hasRange ? Number(users?.inPeriod ?? 0) : undefined;
   let periodActiveUsers: number | undefined;
-  if (range.from || range.to) {
-    const [signupRow, activeRow] = await Promise.all([
-      db
-        .select({ count: count() })
-        .from(usersTable)
-        .where(dateRangeOn(usersTable.createdAt, range.from, range.to)),
-      db
-        .select({ count: sql<number>`count(distinct ${authSessionsTable.userId})` })
-        .from(authSessionsTable)
-        .where(dateRangeOn(authSessionsTable.createdAt, range.from, range.to)),
-    ]);
-    periodSignups = signupRow[0]?.count ?? 0;
-    periodActiveUsers = Number(activeRow[0]?.count ?? 0);
+  if (hasRange) {
+    const [activeRow] = await db
+      .select({ count: sql<number>`count(distinct ${authSessionsTable.userId})` })
+      .from(authSessionsTable)
+      .where(dateRangeOn(authSessionsTable.createdAt, range.from, range.to));
+    periodActiveUsers = Number(activeRow?.count ?? 0);
   }
 
   return {
+    /** All time — not affected by the period filter. */
     totalUsers: Number(users?.total ?? 0),
     guestUsers: Number(users?.guests ?? 0),
     linkedUsers: Number(users?.linked ?? 0),

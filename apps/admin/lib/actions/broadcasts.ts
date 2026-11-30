@@ -1,23 +1,13 @@
 "use server";
 
+import { type AdminBroadcastFilters, adminBroadcastsTable } from "@munib-tracker/db/schema";
 import {
-  ADMIN_BROADCAST_CATEGORIES,
-  type AdminBroadcastFilters,
-  adminBroadcastsTable,
-} from "@munib-tracker/db/schema";
-import {
-  ADMIN_BROADCAST_BODY_MAX,
-  ADMIN_BROADCAST_INTERNAL_SCREENS,
-  ADMIN_BROADCAST_LINK_TYPES,
-  ADMIN_BROADCAST_PLATFORMS,
-  ADMIN_BROADCAST_SCHEDULE_MODES,
-  ADMIN_BROADCAST_SUBTITLE_MAX,
-  ADMIN_BROADCAST_TITLE_MAX,
-} from "@munib-tracker/shared/admin-broadcasts";
-import { APP_LOCALE_CODES } from "@munib-tracker/shared/i18n";
+  adminBroadcastFiltersSchema,
+  type CreateAdminBroadcastInput,
+  createAdminBroadcastSchema,
+} from "@munib-tracker/shared/admin-broadcast-schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import {
   type ActionResult,
   AdminActionValidationError,
@@ -45,41 +35,11 @@ import {
 } from "@/lib/notifications/broadcastRouteData";
 import { checkTypedConfirmation } from "@/lib/notifications/broadcastSafeguards";
 
-const filtersSchema = z.object({
-  locales: z
-    .array(z.string().trim().min(2).max(10))
-    .optional()
-    .refine(
-      (values) =>
-        !values || values.every((v) => (APP_LOCALE_CODES as readonly string[]).includes(v)),
-      "Invalid locale code",
-    ),
-  activeWithinDays: z.number().int().min(1).max(365).optional(),
-  inactiveForDays: z.number().int().min(1).max(365).optional(),
-  platforms: z.array(z.enum(ADMIN_BROADCAST_PLATFORMS)).optional(),
-});
+// Input schemas are shared contracts (`@munib-tracker/shared/admin-broadcast-schema`).
+const filtersSchema = adminBroadcastFiltersSchema;
+const createBroadcastSchema = createAdminBroadcastSchema;
 
-const createBroadcastSchema = z.object({
-  /** Client-generated per wizard session; makes a repeated submit idempotent. */
-  requestId: z.uuid("Missing send request id — reload the page"),
-  title: z.string().trim().min(1, "Title is required").max(ADMIN_BROADCAST_TITLE_MAX),
-  body: z.string().trim().min(1, "Body is required").max(ADMIN_BROADCAST_BODY_MAX),
-  subtitle: z.string().trim().max(ADMIN_BROADCAST_SUBTITLE_MAX).optional(),
-  category: z.enum(ADMIN_BROADCAST_CATEGORIES),
-  sendInApp: z.boolean(),
-  sendPush: z.boolean(),
-  scheduleMode: z.enum(ADMIN_BROADCAST_SCHEDULE_MODES),
-  scheduleDate: z.string().optional(),
-  scheduleTime: z.string().optional(),
-  linkType: z.enum(ADMIN_BROADCAST_LINK_TYPES),
-  internalScreen: z.enum(ADMIN_BROADCAST_INTERNAL_SCREENS).optional(),
-  externalUrl: z.string().trim().optional(),
-  filters: filtersSchema.optional(),
-  /** Audience size the sender typed (required above the large-broadcast threshold). */
-  confirmedAudience: z.number().int().nonnegative().optional(),
-});
-
-export type CreateBroadcastInput = z.infer<typeof createBroadcastSchema>;
+export type CreateBroadcastInput = CreateAdminBroadcastInput;
 
 /** Shared validators throw plain `Error`s with admin-facing text — surface them as validation. */
 function asValidation<T>(run: () => T): T {

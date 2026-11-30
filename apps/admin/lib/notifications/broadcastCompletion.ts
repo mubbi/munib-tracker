@@ -1,3 +1,4 @@
+import "server-only";
 import { type AdminBroadcast, adminBroadcastsTable } from "@munib-tracker/db/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { type AdminExecutor, getDb } from "@/lib/db";

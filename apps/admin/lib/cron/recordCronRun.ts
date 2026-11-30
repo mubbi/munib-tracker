@@ -1,3 +1,4 @@
+import "server-only";
 import { cronRunsTable } from "@munib-tracker/db";
 import { getDb } from "@/lib/db";
 

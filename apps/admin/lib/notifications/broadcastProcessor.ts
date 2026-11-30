@@ -1,3 +1,4 @@
+import "server-only";
 import type { AdminBroadcast } from "@munib-tracker/db/schema";
 import { BROADCAST_USER_BATCH_SIZE, isBroadcastScheduleReady } from "@munib-tracker/shared";
 import { listAudienceUserIds } from "./broadcastAudience";

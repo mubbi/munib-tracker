@@ -1,3 +1,4 @@
+import "server-only";
 import { type AdminBroadcast, inAppNotificationsTable } from "@munib-tracker/db/schema";
 import { IN_APP_NOTIFICATION_MAX_ITEMS } from "@munib-tracker/shared/admin-broadcasts";
 import { sql } from "drizzle-orm";

@@ -33,20 +33,21 @@ describe("Users search", () => {
     expect(sql).not.toContain('"users"."id" =');
     expect(sql).not.toContain('"users"."id" in');
     expect(sql).toContain('"users"."email" ilike');
-    expect(params).toEqual(["%alice@example.com%", "%alice@example.com%", "%alice@example.com%"]);
+    // Email and display name only — the plaintext device id column is never searched.
+    expect(params).toEqual(["%alice@example.com%", "%alice@example.com%"]);
   });
 
   it("adds the id predicate only for a real UUID", () => {
     const { sql, params } = render(userTextSearchCondition(UUID.toUpperCase()));
-    expect(sql).toContain('"users"."id" = $4');
-    expect(params[3]).toBe(UUID);
+    expect(sql).toContain('"users"."id" = $3');
+    expect(params[2]).toBe(UUID);
   });
 
   it("drops non-UUID device matches and escapes LIKE wildcards", () => {
     const { sql, params } = render(userTextSearchCondition("50%_off\\", ["not-a-uuid", UUID]));
-    expect(sql).toContain('"users"."id" in ($4)');
+    expect(sql).toContain('"users"."id" in ($3)');
     expect(params[0]).toBe("%50\\%\\_off\\\\%");
-    expect(params[3]).toBe(UUID);
+    expect(params[2]).toBe(UUID);
   });
 
   it("caps very long search text", () => {
@@ -60,16 +61,22 @@ describe("Users search", () => {
 });
 
 describe("Device-id lookup", () => {
-  it("matches the hash column (new guests) and the legacy plaintext column", () => {
+  it("matches users.deviceIdHash only — never the legacy plaintext column", () => {
     const { sql, params } = dialect.sqlToQuery(deviceIdMatch("device-abc-123"));
-    expect(sql).toBe('("users"."deviceIdHash" = $1 or "users"."deviceId" = $2)');
-    expect(params).toEqual([hashDeviceId("device-abc-123"), "device-abc-123"]);
+    expect(sql).toBe('"users"."deviceIdHash" in ($1)');
+    expect(params).toEqual([hashDeviceId("device-abc-123")]);
   });
 
-  it("matches hashed push_tokens.deviceId, with the legacy plaintext fallback", () => {
+  it("matches hashed push_tokens.deviceId only", () => {
     const { sql, params } = dialect.sqlToQuery(pushTokenDeviceIdMatch(" device-abc-123 "));
-    expect(sql).toBe('("push_tokens"."deviceId" = $1 or "push_tokens"."deviceId" = $2)');
-    expect(params).toEqual([hashDeviceId("device-abc-123"), " device-abc-123 "]);
+    expect(sql).toBe('"push_tokens"."deviceId" in ($1)');
+    expect(params).toEqual([hashDeviceId("device-abc-123")]);
+  });
+
+  it("never searches the plaintext device id in the Users search box", () => {
+    expect(render(userTextSearchCondition("device-abc-123")).sql).not.toContain(
+      '"users"."deviceId"',
+    );
   });
 
   it("also accepts a pasted hash", () => {
