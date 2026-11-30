@@ -21,7 +21,7 @@ import {
   UserMediaEntity,
 } from "../database/entities";
 import { buildTombstoneEmail, isTombstoneValue } from "./account-tombstone";
-import { AuthService, hashRefreshToken } from "./auth.service";
+import { AuthService, hashRefreshToken, REFRESH_REUSE_GRACE_MS } from "./auth.service";
 import {
   isAuthDeleteAccountRateLimited,
   isAuthGuestCreateRateLimited,
@@ -97,6 +97,7 @@ describe("AuthService", () => {
   afterEach(() => {
     resetAuthRateLimits();
     resetTvPairingMemory();
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
     vi.useRealTimers();
   });
@@ -190,10 +191,16 @@ describe("AuthService", () => {
   });
 
   describe("TV pairing", () => {
+    /** A pairing as current TV builds start it: with a TV-only poll secret. */
+    const startPairing = async (service: AuthService) => {
+      const created = await service.createTvPairing("unknown", { pollSecret: true });
+      return { ...created, pollSecret: created.pollSecret as string };
+    };
+
     it("creates a pending pairing with a claim URL", async () => {
       const { service } = await setup();
       vi.mocked(generateTvPairingCode).mockReturnValueOnce("FRESH234");
-      const created = await service.createTvPairing();
+      const created = await startPairing(service);
       expect(created).toMatchObject({
         code: "FRESH234",
         displayCode: "FRES-H234",
@@ -209,29 +216,31 @@ describe("AuthService", () => {
       vi.mocked(generateTvPairingCode)
         .mockReturnValueOnce("TAKEN234")
         .mockReturnValueOnce("FRESH234");
-      await expect(service.createTvPairing()).resolves.toMatchObject({ code: "FRESH234" });
+      await expect(startPairing(service)).resolves.toMatchObject({ code: "FRESH234" });
     });
 
     it.each([["--"], ["NOPE2345"]])("reports %j as expired", async (code) => {
       const { service } = await setup();
-      await expect(service.pollTvPairing(code)).resolves.toEqual({ status: "expired" });
+      await expect(service.pollTvPairing(code, "unknown", "secret")).resolves.toEqual({
+        status: "expired",
+      });
     });
 
     it("reports pending while unclaimed", async () => {
       const { service } = await setup();
-      const { code } = await service.createTvPairing();
-      await expect(service.pollTvPairing(code.toLowerCase())).resolves.toEqual({
-        status: "pending",
-      });
+      const { code, pollSecret } = await startPairing(service);
+      await expect(
+        service.pollTvPairing(code.toLowerCase(), "unknown", pollSecret),
+      ).resolves.toEqual({ status: "pending" });
     });
 
     it("hands the TV a fresh session for the claiming user", async () => {
       const { service, signIn } = await setup();
       const phone = await signIn();
-      const { code, displayCode } = await service.createTvPairing();
+      const { code, displayCode, pollSecret } = await startPairing(service);
       await service.claimTvPairing(phone.accessToken, displayCode);
 
-      const ready = await service.pollTvPairing(code);
+      const ready = await service.pollTvPairing(code, "unknown", pollSecret);
 
       expect(ready.status).toBe("ready");
       expect(ready.session?.userId).toBe(phone.userId);
@@ -241,16 +250,18 @@ describe("AuthService", () => {
     it("consumes a ready session on the first poll", async () => {
       const { service, signIn } = await setup();
       const phone = await signIn();
-      const { code } = await service.createTvPairing();
+      const { code, pollSecret } = await startPairing(service);
       await service.claimTvPairing(phone.accessToken, code);
-      await service.pollTvPairing(code);
-      await expect(service.pollTvPairing(code)).resolves.toEqual({ status: "expired" });
+      await service.pollTvPairing(code, "unknown", pollSecret);
+      await expect(service.pollTvPairing(code, "unknown", pollSecret)).resolves.toEqual({
+        status: "expired",
+      });
     });
 
     it("rejects claiming an already-claimed code", async () => {
       const { service, signIn } = await setup();
       const phone = await signIn();
-      const { code } = await service.createTvPairing();
+      const { code } = await startPairing(service);
       await service.claimTvPairing(phone.accessToken, code);
       await expect(service.claimTvPairing(phone.accessToken, code)).rejects.toThrow(
         "Pairing code already claimed",
@@ -448,8 +459,10 @@ describe("AuthService", () => {
       const [row] = await repo(AuthSessionEntity).find();
       expect(row?.refreshToken).toBe(hashRefreshToken(session.refreshToken));
       expect(row?.refreshToken).not.toBe(session.refreshToken);
-      // 256-bit base64url secret.
-      expect(session.refreshToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      // `<session id>.<256-bit base64url secret>.<HMAC>` - still opaque to clients.
+      expect(session.refreshToken).toMatch(
+        new RegExp(`^${row?.id}\\.[A-Za-z0-9_-]{43}\\.[A-Za-z0-9_-]{43}$`),
+      );
     });
 
     it("refuses a leaked stored hash presented as the token", async () => {
@@ -472,6 +485,11 @@ describe("AuthService", () => {
       expect(refreshed.userId).toBe(session.userId);
       const [row] = await sessions.find();
       expect(row?.refreshToken).toBe(hashRefreshToken(refreshed.refreshToken));
+      // The rotated-out legacy token is remembered only as a hash.
+      expect(row?.previousRefreshToken).toBe(hashRefreshToken(legacy));
+      // Once the retry grace window has passed it is dead (and counts as reuse).
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(Date.now() + REFRESH_REUSE_GRACE_MS + 1000);
       await expect(service.refreshSession(legacy)).rejects.toThrow(
         "Invalid or expired refresh token",
       );
@@ -508,6 +526,9 @@ describe("AuthService", () => {
       const { service, guest } = await setup();
       const session = await guest();
       await service.refreshSession(session.refreshToken);
+      // Past the short retry grace window the rotated-out token is rejected.
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(Date.now() + REFRESH_REUSE_GRACE_MS + 1000);
       await expect(service.refreshSession(session.refreshToken)).rejects.toThrow(
         "Invalid or expired refresh token",
       );

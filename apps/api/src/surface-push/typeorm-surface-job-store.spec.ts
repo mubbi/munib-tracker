@@ -223,6 +223,93 @@ describe("TypeOrmSurfaceJobStore", () => {
       const { store, earlier } = await seedMixedJobs();
       await expect(store.listDuePendingJobIds(1, new Date())).resolves.toEqual([earlier.id]);
     });
+
+    it("skips jobs still backing off and sinks retried jobs behind fresh ones (JOB-4)", async () => {
+      const { store, seedRegistration, seedJob } = await setup();
+      const reg = await seedRegistration();
+      const now = new Date();
+      // Oldest executeAt, but it keeps failing: due again only in 5 minutes.
+      await seedJob(reg.id, {
+        executeAt: new Date(now.getTime() - 60 * MINUTE),
+        nextAttemptAt: new Date(now.getTime() + 5 * MINUTE),
+      });
+      const retriedEarlier = await seedJob(reg.id, {
+        executeAt: new Date(now.getTime() - 50 * MINUTE),
+        nextAttemptAt: new Date(now.getTime() - 30_000),
+      });
+      const fresh = await seedJob(reg.id, { executeAt: new Date(now.getTime() - 10 * MINUTE) });
+
+      await expect(store.listDuePendingJobIds(10, now)).resolves.toEqual([
+        fresh.id,
+        retriedEarlier.id,
+      ]);
+    });
+  });
+
+  describe("Expo receipt support (JOB-6)", () => {
+    it("lists only delivered Expo jobs with an unchecked ticket old enough", async () => {
+      const { store, seedRegistration, seedJob } = await setup();
+      const reg = await seedRegistration();
+      const now = Date.now();
+      const due = await seedJob(reg.id, {
+        status: "delivered",
+        deliveredAt: new Date(now - 20 * MINUTE),
+        expoTicketId: "ticket-due",
+      });
+      await seedJob(reg.id, {
+        status: "delivered",
+        deliveredAt: new Date(now - MINUTE),
+        expoTicketId: "ticket-young",
+      });
+      await seedJob(reg.id, { status: "delivered", deliveredAt: new Date(now - 20 * MINUTE) });
+      await seedJob(reg.id, { status: "pending", expoTicketId: "ticket-pending" });
+
+      await expect(
+        store.listUncheckedExpoTickets(new Date(now - 15 * MINUTE), 10),
+      ).resolves.toEqual([
+        {
+          jobId: due.id,
+          registrationId: reg.id,
+          ticketId: "ticket-due",
+          deliveredAt: expect.any(Date),
+        },
+      ]);
+
+      await store.markExpoTicketsChecked([due.id]);
+      await expect(store.listUncheckedExpoTickets(new Date(now), 10)).resolves.toEqual([
+        expect.objectContaining({ ticketId: "ticket-young" }),
+      ]);
+    });
+
+    it("invalidates only an active registration", async () => {
+      const { store, registrations, seedRegistration } = await setup();
+      const active = await seedRegistration();
+      const ended = await seedRegistration({ status: "ended" });
+
+      await store.invalidateRegistration(active.id);
+      await store.invalidateRegistration(ended.id);
+
+      expect((await registrations.findOneByOrFail({ id: active.id })).status).toBe("invalid");
+      expect((await registrations.findOneByOrFail({ id: ended.id })).status).toBe("ended");
+    });
+
+    it("persists backoff and ticket fields through saveJob", async () => {
+      const { store, jobs, seedRegistration, seedJob } = await setup();
+      const job = await seedJob((await seedRegistration()).id);
+      const record = await store.getJobWithRegistration(job.id);
+      if (!record) throw new Error("missing");
+      const nextAttemptAt = new Date(Date.now() + MINUTE);
+
+      await store.saveJob({ ...record, nextAttemptAt, expoTicketId: "t-1" });
+
+      const stored = await jobs.findOneByOrFail({ id: job.id });
+      expect(stored.nextAttemptAt?.getTime()).toBe(nextAttemptAt.getTime());
+      expect(stored.expoTicketId).toBe("t-1");
+      await expect(store.getJobWithRegistration(job.id)).resolves.toMatchObject({
+        nextAttemptAt,
+        expoTicketId: "t-1",
+      });
+    });
   });
 
   describe("hasNewerDueJob", () => {

@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import type { EnvironmentVariables } from "../config/env.schema";
 import { NodeEnvironment } from "../config/env.schema";
 import { buildConfig } from "../test-support/oauth";
-import { assertOAuthReturnUrlAllowed, assertRedirectUriAllowed } from "./oauth-redirect-allowlist";
+import {
+  assertOAuthReturnUrlAllowed,
+  assertRedirectUriAllowed,
+  FIRST_PARTY_APP_REDIRECT_URI,
+} from "./oauth-redirect-allowlist";
 
 type Env = Partial<EnvironmentVariables>;
 
@@ -18,7 +22,8 @@ describe("assertRedirectUriAllowed", () => {
       "production without an allowlist",
       PROD,
       "https://example.com/callback",
-      "OAUTH_REDIRECT_URI_ALLOWLIST",
+      // Generic: the env var name is logged server-side, not returned.
+      "Sign-in is not available right now",
     ],
     [
       "a URI not on the allowlist",
@@ -41,6 +46,36 @@ describe("assertRedirectUriAllowed", () => {
     ],
   ])("allows %s", (_label, env, uri) => {
     expect(() => assertRedirectUriAllowed(buildConfig(env), uri)).not.toThrow();
+  });
+});
+
+describe("assertRedirectUriAllowed on the generic OAuth routes", () => {
+  const prodAllowlist: Env = { ...PROD, OAUTH_REDIRECT_URI_ALLOWLIST: APP_ALLOWLIST };
+
+  it("accepts the shipped native app redirect only when the route opts in", () => {
+    const config = buildConfig(prodAllowlist);
+    expect(() =>
+      assertRedirectUriAllowed(config, FIRST_PARTY_APP_REDIRECT_URI, { allowAppScheme: true }),
+    ).not.toThrow();
+    expect(() => assertRedirectUriAllowed(config, FIRST_PARTY_APP_REDIRECT_URI)).toThrow(
+      "Invalid redirect URI",
+    );
+  });
+
+  it.each([
+    ["another custom scheme", "evil-app:/oauth2redirect"],
+    ["a look-alike path", "munib-tracker:/oauth2redirect/extra"],
+    ["a web origin", "https://evil.example/callback"],
+  ])("still rejects %s with the opt-in", (_label, uri) => {
+    expect(() =>
+      assertRedirectUriAllowed(buildConfig(prodAllowlist), uri, { allowAppScheme: true }),
+    ).toThrow("Invalid redirect URI");
+  });
+
+  it("does not name the env var in the production-misconfiguration response", () => {
+    const assert = () => assertRedirectUriAllowed(buildConfig(PROD), "https://example.com/cb");
+    expect(assert).toThrow(BadRequestException);
+    expect(assert).not.toThrow(/OAUTH_REDIRECT_URI_ALLOWLIST/);
   });
 });
 

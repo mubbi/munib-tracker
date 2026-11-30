@@ -107,7 +107,11 @@ export class EnvironmentVariables {
   @IsString()
   JWT_SECRET = DEV_JWT_SECRET;
 
-  /** Access-token lifetime (any `jsonwebtoken` duration string, e.g. `15m`, `1h`, `7d`). */
+  /**
+   * Access-token lifetime: `<n>s|m|h|d` (e.g. `15m`, `1h`).
+   * `TokenService` caps it at 24h; production logs a boot warning above 1h and
+   * for values it cannot parse (see `production-warnings.ts`).
+   */
   @IsString()
   @IsOptional()
   JWT_ACCESS_TTL = "15m";
@@ -125,6 +129,16 @@ export class EnvironmentVariables {
   @IsString()
   @IsOptional()
   CORS_ORIGINS?: string;
+
+  /**
+   * Escape hatch, default off: re-enables the legacy code-only TV pairing
+   * (`POST /auth/tv/pairing` without `pollSecret: true`, collected through
+   * `GET /auth/tv/pairing/:code`), where the code shown on the TV is also the
+   * credential that collects the session (API-SEC-1). Only `true` turns it on.
+   */
+  @Transform(({ value }) => value === true || value === "true")
+  @IsBoolean()
+  AUTH_TV_LEGACY_PAIRING = false;
 
   /**
    * Allowed Google OAuth client IDs (comma/space separated) for access-token /

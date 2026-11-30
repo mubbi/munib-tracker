@@ -1,4 +1,4 @@
-import { UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, UnauthorizedException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 import { buildRequest, TEST_ACCESS_TOKEN, TEST_BEARER } from "../test-support/http";
 import {
@@ -74,6 +74,30 @@ describe("LiveActivitiesController", () => {
     await expect(
       controller.deliver(undefined, buildQStashRequest({ jobId: "j1" }), { jobId: "j1" }),
     ).rejects.toThrow("Invalid QStash signature");
+    expect(service.deliver).not.toHaveBeenCalled();
+  });
+
+  it("checks the QStash signature before looking at the body", async () => {
+    const { controller, service, qstash } = setup();
+    qstash.verify.mockResolvedValue(false);
+
+    await expect(
+      controller.deliver(undefined, buildQStashRequest({ nope: 1 }), { nope: 1 }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(service.deliver).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a missing jobId", {}],
+    ["a non-string jobId", { jobId: 42 }],
+    ["a blank jobId", { jobId: "  " }],
+    ["a non-object body", "j1"],
+  ])("rejects a signed body with %s", async (_label, body) => {
+    const { controller, service } = setup();
+
+    await expect(controller.deliver("sig", buildQStashRequest(body), body)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
     expect(service.deliver).not.toHaveBeenCalled();
   });
 

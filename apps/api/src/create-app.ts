@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { APP_NAME, APP_TAGLINE } from "@munib-tracker/shared/constants/branding";
-import { type INestApplication, RequestMethod, ValidationPipe } from "@nestjs/common";
+import { type INestApplication, Logger, RequestMethod, ValidationPipe } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import { ExpressAdapter, type NestExpressApplication } from "@nestjs/platform-express";
@@ -15,9 +15,11 @@ import { DataSource } from "typeorm";
 import { AppModule } from "./app.module";
 import { AppOpenApiModule } from "./app.openapi.module";
 import { trustProxyHops } from "./common/client-ip";
+import { cookieCsrfProtection } from "./common/cookie-csrf.middleware";
 import { SafeExceptionFilter } from "./common/safe-exception.filter";
 import { type EnvironmentVariables, NodeEnvironment } from "./config/env.schema";
 import { parseCorsOrigins } from "./config/env.validation";
+import { collectProductionWarnings } from "./config/production-warnings";
 import { assertPostgresUtf8Encoding } from "./database/postgres-connection";
 import { APP_VERSION_CORS_EXPOSED_HEADERS } from "./version/lib/app-version-response-headers";
 
@@ -81,6 +83,20 @@ export async function createApp(
   const corsOrigins = parseCorsOrigins(configService.get("CORS_ORIGINS", { infer: true }));
   const enableSwagger = shouldEnableSwaggerUi(configService, options);
 
+  // Unsafe-but-bootable production configuration (no Redis, short cron
+  // secrets, long-lived access tokens). Loud, but never a boot failure.
+  const bootLogger = new Logger("Bootstrap");
+  for (const warning of collectProductionWarnings({
+    NODE_ENV: configService.get("NODE_ENV", { infer: true }),
+    REDIS_URL: configService.get("REDIS_URL", { infer: true }),
+    JWT_ACCESS_TTL: configService.get("JWT_ACCESS_TTL", { infer: true }),
+    LIVE_ACTIVITY_CRON_SECRET: configService.get("LIVE_ACTIVITY_CRON_SECRET", { infer: true }),
+    SURFACE_PUSH_CRON_SECRET: configService.get("SURFACE_PUSH_CRON_SECRET", { infer: true }),
+    AUTH_TV_LEGACY_PAIRING: configService.get("AUTH_TV_LEGACY_PAIRING", { infer: true }),
+  })) {
+    bootLogger.warn(`[SECURITY] ${warning}`);
+  }
+
   if (process.env.EXPORT_OPENAPI !== "true") {
     try {
       const dataSource = app.get(DataSource);
@@ -115,6 +131,10 @@ export async function createApp(
     }),
   );
   app.use(cookieParser());
+  // CSRF: an unsafe request authenticated by a session cookie must come from the
+  // API itself or a CORS-allowlisted origin (SameSite=Lax alone still lets any
+  // same-site subdomain submit forms). Bearer-token requests are unaffected.
+  app.use(cookieCsrfProtection({ allowedOrigins: corsOrigins }));
   // Sync pushes whole blobs in one request. A full hafiz's Qur'an practice
   // memorization map (up to 6,236 compact records, ~470 KB) plus other changed
   // entities would exceed Express's 100 KB default. Scoped to the sync routes:

@@ -175,6 +175,39 @@ describe("TypeOrmLiveActivityJobStore", () => {
     });
   });
 
+  describe("listDuePendingJobIds backoff (JOB-4)", () => {
+    it("skips jobs still backing off and sinks retried jobs behind fresh ones", async () => {
+      const { store, seedToken, seedJob } = await setup();
+      const token = await seedToken();
+      const now = new Date();
+      await seedJob(token.id, {
+        executeAt: new Date(now.getTime() - 60 * MINUTE),
+        nextAttemptAt: new Date(now.getTime() + 5 * MINUTE),
+      });
+      const retried = await seedJob(token.id, {
+        executeAt: new Date(now.getTime() - 50 * MINUTE),
+        nextAttemptAt: new Date(now.getTime() - 30_000),
+      });
+      const fresh = await seedJob(token.id, { executeAt: new Date(now.getTime() - 10 * MINUTE) });
+
+      await expect(store.listDuePendingJobIds(10, now)).resolves.toEqual([fresh.id, retried.id]);
+    });
+
+    it("persists nextAttemptAt through saveJob", async () => {
+      const { store, jobs, seedToken, seedJob } = await setup();
+      const job = await seedJob((await seedToken()).id);
+      const record = await store.getJobWithToken(job.id);
+      if (!record) throw new Error("missing");
+      const nextAttemptAt = new Date(Date.now() + MINUTE);
+
+      await store.saveJob({ ...record, nextAttemptAt });
+
+      expect((await jobs.findOneByOrFail({ id: job.id })).nextAttemptAt?.getTime()).toBe(
+        nextAttemptAt.getTime(),
+      );
+    });
+  });
+
   describe("listDuePendingJobIds", () => {
     async function seedMixedJobs() {
       const ctx = await setup();

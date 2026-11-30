@@ -23,7 +23,11 @@ import {
   UserMediaEntity,
 } from "./entities";
 import { createInMemorySqliteOptions } from "./in-memory-sqlite.options";
-import { resolvePostgresConnection, toTypeOrmPostgresOptions } from "./postgres-connection";
+import {
+  resolvePostgresConnection,
+  resolvePostgresRuntimePoolOptions,
+  toTypeOrmPostgresOptions,
+} from "./postgres-connection";
 
 @Module({
   imports: [
@@ -71,11 +75,12 @@ import { resolvePostgresConnection, toTypeOrmPostgresOptions } from "./postgres-
           ],
           synchronize: false,
           autoLoadEntities: true,
-          // Fail fast on unreachable Postgres (default TCP wait can hit Vercel 300s).
-          // `options` forces UTF-8 client encoding (see toTypeOrmPostgresOptions).
+          // DB-2: serverless pool size, idle release, fail-fast connect and a
+          // statement timeout (env-tunable; see resolvePostgresRuntimePoolOptions).
+          // `options` keeps the UTF-8 client encoding of toTypeOrmPostgresOptions.
           extra: {
             ...pgOptions.extra,
-            connectionTimeoutMillis: 15_000,
+            ...resolvePostgresRuntimePoolOptions(process.env),
           },
         };
       },

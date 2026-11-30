@@ -1,4 +1,5 @@
 import {
+  createHash,
   createHmac,
   createPrivateKey,
   createPublicKey,
@@ -6,11 +7,18 @@ import {
   verify as cryptoVerify,
   type JsonWebKey,
 } from "node:crypto";
-import { BadRequestException, Injectable, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, Injectable, Logger, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { safeEqual } from "../common/cron-secret";
 import type { EnvironmentVariables } from "../config/env.schema";
 import type { AuthProvider, OAuthCallbackDto } from "./dto/auth.dto";
-import { GoogleAccessTokenAudienceError, verifyGoogleAccessToken } from "./google-access-token";
+import {
+  GOOGLE_NOT_CONFIGURED_MESSAGE,
+  GOOGLE_TOKEN_REJECTED_MESSAGE,
+  GoogleAccessTokenAudienceError,
+  GoogleAccessTokenConfigError,
+  verifyGoogleAccessToken,
+} from "./google-access-token";
 
 /** Normalised identity returned by every provider exchange. */
 export interface OAuthProfile {
@@ -35,8 +43,51 @@ const GOOGLE_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs";
 /** Cache provider JWKS briefly so we don't refetch on every sign-in. */
 const JWKS_TTL_MS = 60 * 60 * 1000;
 
+/** Longest provider error text kept in the server log. */
+const MAX_LOGGED_DETAIL = 200;
+
+/** Hex SHA-256 of a raw OIDC nonce - the form the app hands to the provider. */
+export function hashOidcNonce(nonce: string): string {
+  return createHash("sha256").update(nonce, "utf8").digest("hex");
+}
+
+/**
+ * OIDC nonce check (replay binding). The client sends the provider
+ * `sha256(rawNonce)` and sends us `rawNonce`; a captured id_token is useless
+ * without the raw value, which never appears in the token.
+ *
+ * - `requireWhenClaimed`: a token that carries a nonce is only accepted together
+ *   with the matching raw nonce (Apple: released builds never requested one, so
+ *   their tokens carry no claim and stay valid).
+ * - `allowRaw`: also accept a claim equal to the supplied value (providers that
+ *   echo the nonce as sent).
+ */
+function assertIdTokenNonce(
+  provider: string,
+  claimed: unknown,
+  supplied: string | undefined,
+  options: { requireWhenClaimed: boolean; allowRaw: boolean },
+): void {
+  const expected = supplied?.trim() || undefined;
+  const claim = typeof claimed === "string" && claimed ? claimed : undefined;
+  if (!expected) {
+    if (claim && options.requireWhenClaimed) {
+      throw new UnauthorizedException(`${provider} id_token nonce mismatch`);
+    }
+    return;
+  }
+  if (
+    claim &&
+    (safeEqual(claim, hashOidcNonce(expected)) || (options.allowRaw && safeEqual(claim, expected)))
+  ) {
+    return;
+  }
+  throw new UnauthorizedException(`${provider} id_token nonce mismatch`);
+}
+
 @Injectable()
 export class OAuthProviderService {
+  private readonly logger = new Logger(OAuthProviderService.name);
   private appleJwksCache: { keys: JsonWebKey[]; fetchedAt: number } | null = null;
   private googleJwksCache: { keys: JsonWebKey[]; fetchedAt: number } | null = null;
 
@@ -142,7 +193,7 @@ export class OAuthProviderService {
   private async exchangeGoogle(dto: OAuthCallbackDto): Promise<OAuthProfile> {
     // Native flows may hand us an id_token directly — verify RS256 signature and claims.
     if (dto.idToken?.trim()) {
-      return this.verifyGoogleIdToken(dto.idToken);
+      return this.verifyGoogleIdToken(dto.idToken, dto.nonce);
     }
 
     // Native Google: on-device PKCE exchange yields an access token verified via tokeninfo.
@@ -151,8 +202,14 @@ export class OAuthProviderService {
       try {
         info = await verifyGoogleAccessToken(this.configService, dto.accessToken);
       } catch (error) {
+        // Operator detail (env var names, foreign client ids) stays in the log.
         if (error instanceof GoogleAccessTokenAudienceError) {
-          throw new UnauthorizedException(error.message);
+          this.logger.warn(error.message);
+          throw new UnauthorizedException(GOOGLE_TOKEN_REJECTED_MESSAGE);
+        }
+        if (error instanceof GoogleAccessTokenConfigError) {
+          this.logger.error(error.message);
+          throw new BadRequestException(GOOGLE_NOT_CONFIGURED_MESSAGE);
         }
         throw error;
       }
@@ -227,7 +284,7 @@ export class OAuthProviderService {
    * Cryptographically verifies a Google identity token: RSA (RS256) signature
    * against Google's JWKS, plus issuer, audience, and expiry claims.
    */
-  private async verifyGoogleIdToken(idToken: string): Promise<OAuthProfile> {
+  private async verifyGoogleIdToken(idToken: string, nonce?: string): Promise<OAuthProfile> {
     const audiences = this.googleAudiences();
     const parts = idToken.split(".");
     if (parts.length !== 3) {
@@ -280,6 +337,13 @@ export class OAuthProviderService {
     if (!claims.sub) {
       throw new UnauthorizedException("Google identity token is missing a subject");
     }
+    // Verified when the client supplies one. Not forced on tokens that merely
+    // carry a nonce: no first-party flow sends Google id_tokens today, and an
+    // older build that did would not know to forward the nonce.
+    assertIdTokenNonce("Google", claims.nonce, nonce, {
+      requireWhenClaimed: false,
+      allowRaw: true,
+    });
 
     return {
       providerAccountId: claims.sub,
@@ -300,7 +364,7 @@ export class OAuthProviderService {
   private async exchangeApple(dto: OAuthCallbackDto): Promise<OAuthProfile> {
     const idToken = dto.idToken?.trim();
     if (idToken) {
-      return this.verifyAppleIdToken(idToken);
+      return this.verifyAppleIdToken(idToken, dto.nonce);
     }
 
     const code = dto.code?.trim();
@@ -317,9 +381,10 @@ export class OAuthProviderService {
     });
     if (!tokens.id_token) {
       const detail = tokens.error_description || tokens.error || "no id_token returned";
-      throw new UnauthorizedException(`Apple code exchange failed: ${detail}`);
+      this.logger.warn(`Apple code exchange failed: ${detail.slice(0, MAX_LOGGED_DETAIL)}`);
+      throw new UnauthorizedException("Apple sign-in failed");
     }
-    return this.verifyAppleIdToken(tokens.id_token);
+    return this.verifyAppleIdToken(tokens.id_token, dto.nonce);
   }
 
   /** Comma/space separated allowed audiences (iOS bundle id + web Services ID). */
@@ -395,7 +460,7 @@ export class OAuthProviderService {
    * Cryptographically verifies an Apple identity token: RSA (RS256) signature
    * against Apple's JWKS, plus issuer, audience, and expiry claims.
    */
-  private async verifyAppleIdToken(idToken: string): Promise<OAuthProfile> {
+  private async verifyAppleIdToken(idToken: string, nonce?: string): Promise<OAuthProfile> {
     const audiences = this.appleAudiences();
     const parts = idToken.split(".");
     if (parts.length !== 3) {
@@ -449,6 +514,7 @@ export class OAuthProviderService {
     if (!claims.sub) {
       throw new UnauthorizedException("Apple identity token is missing a subject");
     }
+    assertIdTokenNonce("Apple", claims.nonce, nonce, { requireWhenClaimed: true, allowRaw: false });
 
     return {
       providerAccountId: claims.sub,
@@ -481,9 +547,24 @@ export class OAuthProviderService {
       const detail =
         (body && (body.error_description || asMessage(body.error))) ??
         `provider responded with ${response.status}`;
-      throw new UnauthorizedException(`OAuth exchange failed: ${detail}`);
+      // Provider text goes to the server log only (host, never the full URL:
+      // Facebook's token URL carries the app secret and the code).
+      this.logger.warn(
+        `OAuth exchange failed (${providerHost(response.url)}, HTTP ${response.status}): ${String(
+          detail,
+        ).slice(0, MAX_LOGGED_DETAIL)}`,
+      );
+      throw new UnauthorizedException("OAuth exchange failed");
     }
     return body;
+  }
+}
+
+function providerHost(url: string | undefined): string {
+  try {
+    return url ? new URL(url).host : "unknown host";
+  } catch {
+    return "unknown host";
   }
 }
 
@@ -521,6 +602,7 @@ interface GoogleIdTokenClaims {
   email?: string;
   email_verified?: boolean | string;
   name?: string;
+  nonce?: unknown;
 }
 interface GoogleUserInfo {
   sub: string;
@@ -549,4 +631,5 @@ interface AppleIdTokenClaims {
   sub: string;
   exp?: number;
   email?: string;
+  nonce?: unknown;
 }

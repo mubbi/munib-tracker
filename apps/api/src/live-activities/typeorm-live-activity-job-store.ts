@@ -52,6 +52,7 @@ export class TypeOrmLiveActivityJobStore implements LiveActivityJobStore {
         staleAt: job.staleAt,
         contentStateJson: job.contentStateJson,
         qstashMessageId: job.qstashMessageId,
+        nextAttemptAt: job.nextAttemptAt ?? null,
       },
     );
   }
@@ -90,14 +91,22 @@ export class TypeOrmLiveActivityJobStore implements LiveActivityJobStore {
     );
   }
 
+  /**
+   * Due pending jobs, skipping those still backing off. Ordered by the time
+   * each is actually due again, so a job that keeps failing sinks behind newer
+   * work instead of pinning the head of the queue (JOB-4).
+   */
   async listDuePendingJobIds(limit: number, now = new Date()): Promise<string[]> {
-    const due = await this.jobRepository.find({
-      where: { status: "pending", executeAt: LessThanOrEqual(now) },
-      order: { executeAt: "ASC" },
-      take: limit,
-      select: { id: true },
-    });
-    return due.map((job) => job.id);
+    const rows = await this.jobRepository
+      .createQueryBuilder("job")
+      .select("job.id", "id")
+      .where("job.status = :status", { status: "pending" })
+      .andWhere("job.executeAt <= :now", { now })
+      .andWhere("(job.nextAttemptAt IS NULL OR job.nextAttemptAt <= :now)", { now })
+      .orderBy('COALESCE("job"."nextAttemptAt", "job"."executeAt")', "ASC")
+      .limit(limit)
+      .getRawMany<{ id: string }>();
+    return rows.map((row) => row.id);
   }
 
   async hasNewerDueJob(
@@ -150,6 +159,7 @@ export class TypeOrmLiveActivityJobStore implements LiveActivityJobStore {
       lastError: job.lastError ?? null,
       deliveredAt: job.deliveredAt ?? null,
       qstashMessageId: job.qstashMessageId ?? null,
+      nextAttemptAt: job.nextAttemptAt ?? null,
       activityToken: {
         id: job.activityToken.id,
         tokenCiphertext: job.activityToken.tokenCiphertext,

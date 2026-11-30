@@ -147,6 +147,74 @@ describe("user-media (e2e)", () => {
     expect(response.body.code).toBe("GUEST_NOT_ALLOWED");
   });
 
+  it("authenticates before reading the multipart body", async () => {
+    // Over the per-file limit: if the body were parsed first this would be a
+    // 413 from Multer. An anonymous caller must get 401 without it being read.
+    const tooBig = Buffer.concat([PNG, Buffer.alloc(1024 * 1024 + 1)]);
+    await http()
+      .post("/api/v1/user-media")
+      .attach("files", tooBig, { filename: "big.png", contentType: "image/png" })
+      .expect(401);
+    await http()
+      .post("/api/v1/user-media")
+      .set("Authorization", "Bearer not-a-real-token")
+      .attach("files", tooBig, { filename: "big.png", contentType: "image/png" })
+      .expect(401);
+    await http()
+      .post("/api/v1/content-reports")
+      .field("payload", "x".repeat(300 * 1024))
+      .expect(401);
+  });
+
+  it("bounds multipart fields, field size and file count", async () => {
+    // More files than allowed.
+    let tooManyFiles = http().post("/api/v1/user-media").set(bearer);
+    for (let i = 0; i < 6; i += 1) {
+      tooManyFiles = tooManyFiles.attach("files", PNG, {
+        filename: `p${i}.png`,
+        contentType: "image/png",
+      });
+    }
+    const filesResponse = await tooManyFiles;
+    expect(filesResponse.status).toBeGreaterThanOrEqual(400);
+    expect(filesResponse.status).toBeLessThan(500);
+
+    // More text fields than allowed.
+    let tooManyFields = http().post("/api/v1/user-media").set(bearer);
+    for (let i = 0; i < 9; i += 1) tooManyFields = tooManyFields.field(`f${i}`, "v");
+    const fieldsResponse = await tooManyFields.attach("files", PNG, {
+      filename: "p.png",
+      contentType: "image/png",
+    });
+    expect(fieldsResponse.status).toBeGreaterThanOrEqual(400);
+    expect(fieldsResponse.status).toBeLessThan(500);
+
+    // An oversized text field.
+    const bigField = await http()
+      .post("/api/v1/user-media")
+      .set(bearer)
+      .field("note", "x".repeat(64 * 1024))
+      .attach("files", PNG, { filename: "p.png", contentType: "image/png" });
+    expect(bigField.status).toBeGreaterThanOrEqual(400);
+    expect(bigField.status).toBeLessThan(500);
+
+    // A report payload far beyond what the DTO could ever accept.
+    const bigPayload = await http()
+      .post("/api/v1/content-reports")
+      .set(bearer)
+      .field("payload", "x".repeat(300 * 1024));
+    expect(bigPayload.status).toBeGreaterThanOrEqual(400);
+    expect(bigPayload.status).toBeLessThan(500);
+
+    // A normal upload with a couple of small extra fields still works.
+    await http()
+      .post("/api/v1/user-media")
+      .set(bearer)
+      .field("source", "adhkar-builder")
+      .attach("files", PNG, { filename: "ok.png", contentType: "image/png" })
+      .expect(201);
+  });
+
   it("rejects unsupported bytes and oversized files with 4xx (never 500)", async () => {
     await http()
       .post("/api/v1/user-media")

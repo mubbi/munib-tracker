@@ -5,13 +5,14 @@ import {
   verify as cryptoVerify,
   generateKeyPairSync,
 } from "node:crypto";
+import { Logger } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EnvironmentVariables } from "../config/env.schema";
 import { NodeEnvironment } from "../config/env.schema";
-import { jsonResponse } from "../test-support/fetch";
+import { jsonResponse, stubFetch } from "../test-support/fetch";
 import { buildConfig, stubFetchRoutes } from "../test-support/oauth";
 import { AuthProvider, type OAuthCallbackDto } from "./dto/auth.dto";
-import { OAuthProviderService } from "./oauth-provider.service";
+import { hashOidcNonce, OAuthProviderService } from "./oauth-provider.service";
 
 const APPLE_ISSUER = "https://appleid.apple.com";
 const APPLE_AUD = "app.id";
@@ -295,16 +296,31 @@ describe("OAuthProviderService", () => {
       stubFetchRoutes({ tokeninfo: { sub: "g-1", aud: "other" } });
       await expect(
         setup(GOOGLE_ENV).exchange(AuthProvider.Google, { accessToken: "tok" }),
-      ).rejects.toMatchObject({ status: 401, message: expect.stringContaining("audience") });
+      ).rejects.toMatchObject({ status: 401, message: "Invalid Google token" });
     });
 
-    it("rethrows configuration errors", async () => {
+    it("never echoes the foreign client id or env var names to the caller", async () => {
+      stubFetchRoutes({ tokeninfo: { sub: "g-1", aud: "attacker-client-id" } });
+      const error = await setup(GOOGLE_ENV)
+        .exchange(AuthProvider.Google, { accessToken: "tok" })
+        .catch((e: Error) => e);
+      expect((error as Error).message).not.toMatch(/attacker-client-id|GOOGLE_OAUTH/);
+    });
+
+    it("answers a missing production client-id config with a generic 400", async () => {
       stubFetchRoutes({ tokeninfo: { sub: "g-1", aud: GOOGLE_AUD } });
+      const logged = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
       await expect(
         setup({ NODE_ENV: NodeEnvironment.Production }).exchange(AuthProvider.Google, {
           accessToken: "tok",
         }),
-      ).rejects.toThrow("required in production");
+      ).rejects.toMatchObject({
+        status: 400,
+        message: "Google sign-in is not available right now",
+      });
+      // The operator still gets the actionable detail, in the server log.
+      expect(logged).toHaveBeenCalledWith(expect.stringContaining("required in production"));
+      logged.mockRestore();
     });
 
     it("rejects a token tokeninfo does not accept", async () => {
@@ -373,9 +389,27 @@ describe("OAuthProviderService", () => {
       ["a non-JSON body", new Response("<html>", { status: 502 }), "provider responded with 502"],
     ])("reports a token endpoint failure with %s", async (_label, response, detail) => {
       stubFetchRoutes({ "oauth2.googleapis.com/token": response });
+      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+      const error = await setup(GOOGLE_CODE_ENV)
+        .exchange(AuthProvider.Google, { code: "c" })
+        .catch((e: Error) => e);
+      // The caller gets fixed text; the provider's wording goes to the log only.
+      expect(error).toMatchObject({ status: 401, message: "OAuth exchange failed" });
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(detail));
+      warn.mockRestore();
+    });
+
+    it("keeps secrets out of the failure log (host only, never the request URL)", async () => {
+      stubFetchRoutes({
+        "/oauth/access_token": jsonResponse({ error: { message: "Bad code" } }, 400),
+      });
+      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
       await expect(
-        setup(GOOGLE_CODE_ENV).exchange(AuthProvider.Google, { code: "c" }),
-      ).rejects.toThrow(`OAuth exchange failed: ${detail}`);
+        setup(FACEBOOK_ENV).exchange(AuthProvider.Facebook, { code: "secret-code" }),
+      ).rejects.toThrow("OAuth exchange failed");
+      const logged = warn.mock.calls.map(([line]) => String(line)).join("\n");
+      expect(logged).not.toMatch(/fb-app-secret|secret-code|client_secret/);
+      warn.mockRestore();
     });
   });
 
@@ -505,9 +539,101 @@ describe("OAuthProviderService", () => {
       [{ access_token: "only" }, "no id_token returned"],
     ])("reports a code exchange without an id_token (%j)", async (body, detail) => {
       stubFetchRoutes({ [APPLE_TOKEN_URL]: body });
+      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+      const error = await setup(APPLE_CODE_ENV)
+        .exchange(AuthProvider.Apple, { code: "c" })
+        .catch((e: Error) => e);
+      expect(error).toMatchObject({ status: 401, message: "Apple sign-in failed" });
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(detail));
+      warn.mockRestore();
+    });
+  });
+
+  describe("OIDC nonce (API-SEC-8)", () => {
+    const RAW_NONCE = "raw-nonce-from-the-app";
+    const HASHED = hashOidcNonce(RAW_NONCE);
+
+    it("accepts an Apple token whose nonce is the SHA-256 of the supplied value", async () => {
+      const idToken = appleIdToken({ nonce: HASHED });
       await expect(
-        setup(APPLE_CODE_ENV).exchange(AuthProvider.Apple, { code: "c" }),
-      ).rejects.toThrow(`Apple code exchange failed: ${detail}`);
+        setup(APPLE_ENV).exchange(AuthProvider.Apple, { idToken, nonce: RAW_NONCE }),
+      ).resolves.toMatchObject({ providerAccountId: "apple-user" });
+    });
+
+    it.each([
+      ["a wrong nonce", { idToken: appleIdToken({ nonce: HASHED }), nonce: "other-nonce" }],
+      // A captured token replayed without the raw value it was bound to.
+      [
+        "a nonce-bearing token replayed without the nonce",
+        { idToken: appleIdToken({ nonce: HASHED }) },
+      ],
+      [
+        "a nonce supplied for a token that carries none",
+        { idToken: appleIdToken(), nonce: RAW_NONCE },
+      ],
+      // The claim itself is public: presenting it back must not pass.
+      [
+        "the hashed claim presented as the nonce",
+        { idToken: appleIdToken({ nonce: HASHED }), nonce: HASHED },
+      ],
+      [
+        "a raw (unhashed) nonce claim",
+        { idToken: appleIdToken({ nonce: RAW_NONCE }), nonce: RAW_NONCE },
+      ],
+    ])("rejects an Apple token with %s", async (_label, dto) => {
+      await expect(setup(APPLE_ENV).exchange(AuthProvider.Apple, dto)).rejects.toMatchObject({
+        status: 401,
+        message: "Apple id_token nonce mismatch",
+      });
+    });
+
+    it("keeps accepting Apple tokens without a nonce (released builds never request one)", async () => {
+      await expect(
+        setup(APPLE_ENV).exchange(AuthProvider.Apple, { idToken: appleIdToken() }),
+      ).resolves.toMatchObject({ providerAccountId: "apple-user" });
+    });
+
+    it("checks the nonce of an id_token obtained through the Apple code exchange", async () => {
+      stubFetchRoutes({
+        "appleid.apple.com/auth/token": { id_token: appleIdToken({ nonce: HASHED }) },
+      });
+      const service = setup(APPLE_CODE_ENV);
+      await expect(
+        service.exchange(AuthProvider.Apple, { code: "c", nonce: "wrong" }),
+      ).rejects.toThrow("Apple id_token nonce mismatch");
+      await expect(
+        service.exchange(AuthProvider.Apple, { code: "c", nonce: RAW_NONCE }),
+      ).resolves.toMatchObject({ providerAccountId: "apple-user" });
+    });
+
+    it.each([
+      ["the hashed form", HASHED],
+      ["the raw form (Google echoes the nonce as sent)", RAW_NONCE],
+    ])("accepts a Google token carrying %s of the supplied nonce", async (_label, claim) => {
+      const idToken = googleIdToken({ nonce: claim });
+      await expect(
+        setup(GOOGLE_ENV).exchange(AuthProvider.Google, { idToken, nonce: RAW_NONCE }),
+      ).resolves.toMatchObject({ providerAccountId: "google-user" });
+    });
+
+    it.each([
+      ["a wrong nonce", { idToken: googleIdToken({ nonce: "something-else" }), nonce: RAW_NONCE }],
+      [
+        "a nonce supplied for a token that carries none",
+        { idToken: googleIdToken(), nonce: RAW_NONCE },
+      ],
+    ])("rejects a Google token with %s", async (_label, dto) => {
+      await expect(setup(GOOGLE_ENV).exchange(AuthProvider.Google, dto)).rejects.toMatchObject({
+        status: 401,
+        message: "Google id_token nonce mismatch",
+      });
+    });
+
+    it("does not force a nonce on Google tokens when the client sends none", async () => {
+      const idToken = googleIdToken({ nonce: "sdk-chosen" });
+      await expect(
+        setup(GOOGLE_ENV).exchange(AuthProvider.Google, { idToken }),
+      ).resolves.toMatchObject({ providerAccountId: "google-user" });
     });
   });
 
@@ -536,6 +662,128 @@ describe("OAuthProviderService", () => {
         await service.exchange(AuthProvider.Google, { idToken: googleIdToken() });
       }
       expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("nonce edge cases (API-SEC-8)", () => {
+    const RAW_NONCE = "raw-nonce-from-the-app";
+    const HASHED = hashOidcNonce(RAW_NONCE);
+
+    it("trims the supplied nonce before hashing it", async () => {
+      await expect(
+        setup(APPLE_ENV).exchange(AuthProvider.Apple, {
+          idToken: appleIdToken({ nonce: HASHED }),
+          nonce: `  ${RAW_NONCE}  `,
+        }),
+      ).resolves.toMatchObject({ providerAccountId: "apple-user" });
+    });
+
+    it("treats a blank nonce as absent (nonce-bearing Apple tokens still need it)", async () => {
+      const service = setup(APPLE_ENV);
+      await expect(
+        service.exchange(AuthProvider.Apple, { idToken: appleIdToken(), nonce: "   " }),
+      ).resolves.toMatchObject({ providerAccountId: "apple-user" });
+      await expect(
+        service.exchange(AuthProvider.Apple, {
+          idToken: appleIdToken({ nonce: HASHED }),
+          nonce: "   ",
+        }),
+      ).rejects.toThrow("Apple id_token nonce mismatch");
+    });
+
+    it.each([
+      ["a numeric", 42],
+      ["an empty", ""],
+      ["an object", { value: HASHED }],
+    ])("ignores %s nonce claim when no nonce is supplied", async (_label, claim) => {
+      await expect(
+        setup(APPLE_ENV).exchange(AuthProvider.Apple, {
+          idToken: appleIdToken({ nonce: claim }),
+        }),
+      ).resolves.toMatchObject({ providerAccountId: "apple-user" });
+    });
+
+    it("rejects a non-string nonce claim when a nonce is supplied", async () => {
+      await expect(
+        setup(APPLE_ENV).exchange(AuthProvider.Apple, {
+          idToken: appleIdToken({ nonce: { value: HASHED } }),
+          nonce: RAW_NONCE,
+        }),
+      ).rejects.toThrow("Apple id_token nonce mismatch");
+    });
+
+    it("never puts the nonce or claim into the error text", async () => {
+      const error = await setup(APPLE_ENV)
+        .exchange(AuthProvider.Apple, {
+          idToken: appleIdToken({ nonce: HASHED }),
+          nonce: "attacker-guess",
+        })
+        .catch((e: Error) => e);
+      expect((error as Error).message).not.toMatch(/attacker-guess|raw-nonce|[0-9a-f]{64}/);
+    });
+  });
+
+  describe("error mapping edge cases", () => {
+    it("passes an unexpected tokeninfo failure through unchanged (generic 500 upstream)", async () => {
+      const failure = new TypeError("fetch failed");
+      stubFetch(() => {
+        throw failure;
+      });
+      await expect(
+        setup(GOOGLE_ENV).exchange(AuthProvider.Google, { accessToken: "tok" }),
+      ).rejects.toBe(failure);
+    });
+
+    it("logs the provider host only, never the request URL with its secrets", async () => {
+      const failed = jsonResponse({ error: "invalid_grant" }, 400);
+      Object.defineProperty(failed, "url", {
+        value:
+          "https://graph.facebook.com/v18.0/oauth/access_token?client_secret=fb-app-secret&code=c",
+      });
+      stubFetch(() => failed);
+      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+      await expect(
+        setup(FACEBOOK_ENV).exchange(AuthProvider.Facebook, { code: "c" }),
+      ).rejects.toMatchObject({ status: 401, message: "OAuth exchange failed" });
+      const logged = warn.mock.calls.map(([line]) => String(line)).join("\n");
+      expect(logged).toContain("(graph.facebook.com, HTTP 400)");
+      expect(logged).not.toMatch(/fb-app-secret|client_secret|code=/);
+      warn.mockRestore();
+    });
+
+    it("logs an unparseable response URL as an unknown host", async () => {
+      const failed = jsonResponse({}, 500);
+      Object.defineProperty(failed, "url", { value: "not a url" });
+      stubFetch(() => failed);
+      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+      await expect(
+        setup(FACEBOOK_ENV).exchange(AuthProvider.Facebook, { code: "c" }),
+      ).rejects.toThrow("OAuth exchange failed");
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("(unknown host, HTTP 500)"));
+      warn.mockRestore();
+    });
+
+    it("sends an empty code and redirect to Facebook when the client sent only an id_token", async () => {
+      const fetchMock = stubFetchRoutes(FACEBOOK_ROUTES);
+      await setup(FACEBOOK_ENV).exchange(AuthProvider.Facebook, { idToken: "unused" });
+      const tokenUrl = new URL(String(fetchMock.mock.calls[0]?.[0]));
+      expect(tokenUrl.searchParams.get("code")).toBe("");
+      expect(tokenUrl.searchParams.get("redirect_uri")).toBe("");
+      expect(tokenUrl.searchParams.has("code_verifier")).toBe(false);
+    });
+
+    it("keeps the Apple token endpoint wording out of the response", async () => {
+      stubFetchRoutes({
+        "appleid.apple.com/auth/token": { error_description: "APPLE_PRIVATE_KEY mismatch" },
+      });
+      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+      const error = await setup(APPLE_CODE_ENV)
+        .exchange(AuthProvider.Apple, { code: "c" })
+        .catch((e: Error) => e);
+      expect(error).toMatchObject({ status: 401, message: "Apple sign-in failed" });
+      expect((error as Error).message).not.toMatch(/APPLE_PRIVATE_KEY/);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("APPLE_PRIVATE_KEY mismatch"));
+      warn.mockRestore();
     });
   });
 });

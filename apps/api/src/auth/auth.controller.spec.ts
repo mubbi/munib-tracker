@@ -30,6 +30,7 @@ function setup() {
     getCurrentUser: vi.fn().mockResolvedValue(USER),
     linkGuestAccount: vi.fn().mockResolvedValue(SESSION),
     revokeSession: vi.fn().mockResolvedValue(undefined),
+    revokeAllSessions: vi.fn().mockResolvedValue(2),
     resetAppData: vi.fn().mockResolvedValue(undefined),
     deleteAccount: vi.fn().mockResolvedValue(undefined),
   };
@@ -95,8 +96,22 @@ describe("AuthController", () => {
 
   it("creates a TV pairing", async () => {
     const { controller, authService, req } = setup();
-    await expect(controller.createTvPairing(req)).resolves.toEqual({ code: "ABCD2345" });
-    expect(authService.createTvPairing).toHaveBeenCalledWith(CLIENT_IP);
+    await expect(controller.createTvPairing({}, req)).resolves.toEqual({ code: "ABCD2345" });
+    expect(authService.createTvPairing).toHaveBeenCalledWith(CLIENT_IP, { pollSecret: undefined });
+  });
+
+  it("creates a TV pairing with a poll secret when the client asks for one", async () => {
+    const { controller, authService, req } = setup();
+    await controller.createTvPairing({ pollSecret: true }, req);
+    expect(authService.createTvPairing).toHaveBeenCalledWith(CLIENT_IP, { pollSecret: true });
+  });
+
+  it("polls a TV pairing with its poll secret", async () => {
+    const { controller, authService, req } = setup();
+    await expect(
+      controller.pollTvPairingWithSecret({ code: "abcd-2345", pollSecret: "s3cret" }, req),
+    ).resolves.toEqual({ status: "pending" });
+    expect(authService.pollTvPairing).toHaveBeenCalledWith("abcd-2345", CLIENT_IP, "s3cret");
   });
 
   it("polls a TV pairing", async () => {
@@ -104,6 +119,7 @@ describe("AuthController", () => {
     await expect(controller.pollTvPairing("abcd-2345", req)).resolves.toEqual({
       status: "pending",
     });
+    // The legacy code-only route never forwards a secret.
     expect(authService.pollTvPairing).toHaveBeenCalledWith("abcd-2345", CLIENT_IP);
   });
 
@@ -158,15 +174,29 @@ describe("AuthController", () => {
   });
 
   it("completes generic OAuth with the client ip", async () => {
-    const { controller, authService, req } = setup();
-    await expect(controller.completeOAuth(AuthProvider.Facebook, { code: "c" }, req)).resolves.toBe(
-      SESSION,
-    );
+    const { controller, authService, req, res } = setup();
+    await controller.completeOAuth(AuthProvider.Facebook, { code: "c" }, req, res);
     expect(authService.completeOAuth).toHaveBeenCalledWith(
       AuthProvider.Facebook,
       { code: "c" },
       CLIENT_IP,
     );
+  });
+
+  it("issues generic OAuth sessions through the client-appropriate response (web cookies)", async () => {
+    const { controller, authService, oauth, req, res } = setup();
+    await expect(
+      controller.completeOAuth(AuthProvider.Facebook, { code: "c" }, req, res),
+    ).resolves.toBe(WEB_RESPONSE);
+    expect(authService.getCurrentUser).toHaveBeenCalledWith(SESSION.accessToken);
+    expect(oauth.issueSessionResponse).toHaveBeenCalledWith(req, res, SESSION, USER);
+  });
+
+  it("signs out everywhere and clears cookies", async () => {
+    const { controller, authService, oauth, req, res } = setup();
+    await controller.logoutAll(TEST_BEARER, req, res);
+    expect(authService.revokeAllSessions).toHaveBeenCalledWith(TEST_ACCESS_TOKEN);
+    expect(oauth.clearAuthCookies).toHaveBeenCalledWith(res);
   });
 
   it("rotates the refresh token and issues a client-appropriate response", async () => {

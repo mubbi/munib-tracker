@@ -8,6 +8,7 @@ import {
   BadRequestException,
   ForbiddenException,
   HttpException,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
   UnauthorizedException,
@@ -16,14 +17,20 @@ import { ConfigService } from "@nestjs/config";
 import { DataSource } from "typeorm";
 import { describe, expect, it, vi } from "vitest";
 import { createAuthTestingModule } from "../../test/support/testing-module";
-import { AuthService } from "../auth/auth.service";
+import { AuthService, hashDeviceId } from "../auth/auth.service";
 import { AuthProvider } from "../auth/dto/auth.dto";
 import { resetMemoryRateLimits } from "../common/durable-rate-limit";
 import { SurfacePushJobEntity, SurfacePushRegistrationEntity } from "../database/entities";
+import { jsonResponse, stubFetch } from "../test-support/fetch";
 import { EXPO_PUSH_TOKEN } from "../test-support/fixtures/push";
 import { buildMockQStashService, overrideConfig } from "../test-support/push";
 import type { SurfacePhaseUpdateDto, UpsertSurfacePushDto } from "./dto/surface-push.dto";
-import { SurfacePushService } from "./surface-push.service";
+import {
+  describeSurfaceError,
+  MAX_ACTIVE_SURFACE_REGISTRATIONS_PER_USER,
+  MAX_SURFACE_REGISTRATION_LIFETIME_MS,
+  SurfacePushService,
+} from "./surface-push.service";
 import { SurfacePushQStashService } from "./surface-push-qstash.service";
 import { TypeOrmSurfaceJobStore } from "./typeorm-surface-job-store";
 
@@ -39,7 +46,13 @@ vi.mock("@munib-tracker/surface-push-delivery", async (importOriginal) => {
 });
 
 const MINUTE = 60_000;
-const DISPATCH_RESULT = { claimed: 1, delivered: 1, failed: 0 };
+const DISPATCH_RESULT = {
+  processed: 1,
+  cleaned: 2,
+  deferred: 0,
+  outcomes: { delivered: 1, skipped: 0, cancelled: 0, invalidated: 0, failed: 0, retrying: 0 },
+  receipts: { checked: 0, invalidated: 0 },
+};
 const WEB_PUSH_SUBSCRIPTION = {
   endpoint: "https://fcm.googleapis.com/fcm/send/sub",
   expirationTime: null,
@@ -63,7 +76,7 @@ function buildUpdate(overrides: Partial<SurfacePhaseUpdateDto> = {}): SurfacePha
 async function setup() {
   // Each case signs in again; keep the per-IP OAuth limiter from tripping.
   resetMemoryRateLimits();
-  vi.mocked(deliverSurfaceJob).mockReset().mockResolvedValue(undefined);
+  vi.mocked(deliverSurfaceJob).mockReset().mockResolvedValue("delivered");
   vi.mocked(dispatchDueSurfaceJobs)
     .mockReset()
     .mockResolvedValue(DISPATCH_RESULT as never);
@@ -97,6 +110,7 @@ async function setup() {
     config: module.get(ConfigService),
     registrations: dataSource.getRepository(SurfacePushRegistrationEntity),
     jobs: dataSource.getRepository(SurfacePushJobEntity),
+    store: module.get(TypeOrmSurfaceJobStore),
   };
 }
 
@@ -189,7 +203,8 @@ describe("SurfacePushService", () => {
       expect(result.sessionId).toBe("session-1");
       expect(await registrations.findOneByOrFail({ id: result.registrationId })).toMatchObject({
         target: EXPO_PUSH_TOKEN,
-        deviceId: "device-1",
+        // The guest device id is a bearer credential: stored hashed only.
+        deviceId: hashDeviceId("device-1"),
         expiresAt: new Date(expiresAt),
       });
     });
@@ -256,6 +271,93 @@ describe("SurfacePushService", () => {
       await upsert();
 
       expect((await jobs.findOneByOrFail({})).lastError).toBe(lastError);
+    });
+
+    describe("server-side expiry and scheduling horizon (JOB-4)", () => {
+      it("defaults a missing expiresAt to the server maximum", async () => {
+        const { upsert, registrations } = await setup();
+        const before = Date.now();
+
+        const { registrationId } = await upsert();
+
+        const reg = await registrations.findOneByOrFail({ id: registrationId });
+        expect(reg.expiresAt?.getTime()).toBeGreaterThanOrEqual(
+          before + MAX_SURFACE_REGISTRATION_LIFETIME_MS - 1_000,
+        );
+        expect(reg.expiresAt?.getTime()).toBeLessThanOrEqual(
+          Date.now() + MAX_SURFACE_REGISTRATION_LIFETIME_MS,
+        );
+      });
+
+      it("clamps a far-future client expiresAt and drops updates past it", async () => {
+        const { upsert, registrations, jobs, qstash } = await setup();
+        const farFuture = inMinutes(30 * 24 * 60);
+
+        const result = await upsert({
+          expiresAt: farFuture,
+          updates: [
+            buildUpdate({ dedupeKey: "soon", executeAt: inMinutes(5), staleAt: farFuture }),
+            buildUpdate({ dedupeKey: "far", executeAt: inMinutes(7 * 24 * 60) }),
+          ],
+        });
+
+        expect(result.scheduled).toBe(1);
+        expect(qstash.schedule).toHaveBeenCalledOnce();
+        const reg = await registrations.findOneByOrFail({ id: result.registrationId });
+        expect(reg.expiresAt?.getTime()).toBeLessThanOrEqual(
+          Date.now() + MAX_SURFACE_REGISTRATION_LIFETIME_MS,
+        );
+        const [job] = await jobs.find();
+        expect(job?.dedupeKey).toBe("soon");
+        expect(job?.staleAt?.getTime()).toBe(reg.expiresAt?.getTime());
+      });
+
+      it("rejects a schedule that lies entirely past the horizon", async () => {
+        const { upsert } = await setup();
+
+        await expect(
+          upsert({ updates: [buildUpdate({ executeAt: inMinutes(4 * 24 * 60) })] }),
+        ).rejects.toThrow("No future surface push updates");
+      });
+    });
+
+    it("caps active registrations per account by ending the oldest", async () => {
+      const { upsert, registrations, jobs } = await setup();
+      const total = MAX_ACTIVE_SURFACE_REGISTRATIONS_PER_USER + 2;
+      for (let i = 0; i < total; i += 1) {
+        await upsert({ target: `ExponentPushToken[device_${i}]` });
+      }
+
+      const rows = await registrations.find({ order: { id: "ASC" } });
+      expect(rows.filter((row) => row.status === "active")).toHaveLength(
+        MAX_ACTIVE_SURFACE_REGISTRATIONS_PER_USER,
+      );
+      expect(rows.slice(0, 2).map((row) => row.status)).toEqual(["ended", "ended"]);
+      const oldJobs = await jobs.find({ where: { registrationId: rows[0]?.id } });
+      expect(oldJobs.every((job) => job.status === "cancelled")).toBe(true);
+    });
+
+    it("does not revert a job delivered while QStash scheduling was in flight (JOB-5)", async () => {
+      const { upsert, jobs, qstash, store } = await setup();
+      // The QStash callback (or a cron tick) delivers the overdue job before
+      // `publishJSON` returns.
+      qstash.schedule.mockImplementation(async (jobId: string) => {
+        await jobs.update(
+          { id: jobId },
+          { status: "delivered", deliveredAt: new Date(), attempts: 1 },
+        );
+        return "msg-raced";
+      });
+
+      await upsert({ updates: [buildUpdate({ executeAt: inMinutes(-1) })] });
+
+      expect(await jobs.findOneByOrFail({})).toMatchObject({
+        status: "delivered",
+        attempts: 1,
+        qstashMessageId: "msg-raced",
+      });
+      // Nothing left for the cron path to send a second time.
+      expect(await store.listDuePendingJobIds(50, new Date())).toEqual([]);
     });
 
     describe("re-registering an existing target", () => {
@@ -393,6 +495,7 @@ describe("SurfacePushService", () => {
       const { service, qstash } = await setup();
       vi.mocked(deliverSurfaceJob).mockImplementation(async (options) => {
         await options.cancelScheduledMessages?.(["m1"]);
+        return "invalidated";
       });
 
       await service.deliver("job-1");
@@ -429,8 +532,121 @@ describe("SurfacePushService", () => {
         return DISPATCH_RESULT as never;
       });
 
-      await expect(service.dispatchDue()).resolves.toEqual(DISPATCH_RESULT);
+      await expect(service.dispatchDue()).resolves.toEqual({ processed: 1, cleaned: 2 });
       expect(qstash.cancel).toHaveBeenCalledWith(["m2"]);
+    });
+
+    it("wires the Expo receipt check into the cron tick (JOB-6)", async () => {
+      const { service } = await setup();
+
+      await service.dispatchDue();
+
+      const [options] = vi.mocked(dispatchDueSurfaceJobs).mock.calls[0] ?? [];
+      expect(options?.fetchExpoReceipts).toEqual(expect.any(Function));
+    });
+
+    it("asks Expo for the receipts of the given tickets (JOB-6)", async () => {
+      const { service } = await setup();
+      const fetchMock = stubFetch(() =>
+        jsonResponse({
+          data: { "ticket-1": { status: "error", details: { error: "DeviceNotRegistered" } } },
+        }),
+      );
+      try {
+        await service.dispatchDue();
+        const [options] = vi.mocked(dispatchDueSurfaceJobs).mock.calls[0] ?? [];
+
+        const receipts = await options?.fetchExpoReceipts?.(["ticket-1", "ticket-2"]);
+
+        expect(fetchMock).toHaveBeenCalledOnce();
+        const [url, init] = fetchMock.mock.calls[0] ?? [];
+        expect(String(url)).toBe("https://exp.host/--/api/v2/push/getReceipts");
+        expect(init).toMatchObject({ method: "POST" });
+        expect(JSON.parse(String(init?.body))).toEqual({ ids: ["ticket-1", "ticket-2"] });
+        expect(receipts).toEqual(
+          new Map([["ticket-1", { status: "error", details: { error: "DeviceNotRegistered" } }]]),
+        );
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it.each<[string, Partial<typeof DISPATCH_RESULT>, boolean]>([
+      [
+        "an idle tick",
+        { processed: 0, deferred: 0, receipts: { checked: 0, invalidated: 0 } },
+        false,
+      ],
+      ["deferred jobs only", { processed: 0, deferred: 2 }, true],
+      [
+        "receipt checks only",
+        { processed: 0, deferred: 0, receipts: { checked: 3, invalidated: 1 } },
+        true,
+      ],
+      ["delivered jobs", {}, true],
+    ])("logs a dispatch summary only when work happened (%s)", async (_label, result, logged) => {
+      const { service } = await setup();
+      vi.mocked(dispatchDueSurfaceJobs).mockResolvedValue({
+        ...DISPATCH_RESULT,
+        ...result,
+      } as never);
+      const log = vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
+
+      try {
+        await service.dispatchDue();
+        const summaries = log.mock.calls
+          .map((call) => String(call[0]))
+          .filter((line) => line.startsWith("surface push dispatch:"));
+        expect(summaries).toHaveLength(logged ? 1 : 0);
+        if (result.receipts?.checked) {
+          expect(summaries[0]).toContain("receipts=3 receiptInvalidated=1");
+        }
+      } finally {
+        log.mockRestore();
+      }
+    });
+
+    it("describes a non-Error rejection by its type only", async () => {
+      const { service } = await setup();
+      vi.mocked(dispatchDueSurfaceJobs).mockImplementation(async (options) => {
+        options.onError?.(`token ${EXPO_PUSH_TOKEN} rejected`, { step: "deliver", jobId: "job-3" });
+        return DISPATCH_RESULT;
+      });
+      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+      try {
+        await service.dispatchDue();
+        expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
+          "surface push job job-3 failed: string",
+        ]);
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    it("logs swallowed errors with the job id and error class only (JOB-7)", async () => {
+      const { service } = await setup();
+      vi.mocked(dispatchDueSurfaceJobs).mockImplementation(async (options) => {
+        options.onError?.(new SurfaceDeliveryError(`secret ${EXPO_PUSH_TOKEN}`, "TRANSIENT"), {
+          step: "deliver",
+          jobId: "job-9",
+        });
+        options.onError?.(new TypeError("receipts down"), { step: "receipts" });
+        return DISPATCH_RESULT;
+      });
+      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+      try {
+        await service.dispatchDue();
+
+        const lines = warn.mock.calls.map((call) => String(call[0]));
+        expect(lines).toEqual([
+          "surface push job job-9 failed: SurfaceDeliveryError(TRANSIENT)",
+          "surface push receipt check failed: TypeError",
+        ]);
+      } finally {
+        warn.mockRestore();
+      }
     });
 
     it.each<[string, string | undefined, string]>([
@@ -453,6 +669,48 @@ describe("SurfacePushService", () => {
         privateKey: "priv",
         subject: expected,
       });
+    });
+  });
+
+  describe("device id at rest (API-SEC-10)", () => {
+    it("stores the hash of the trimmed device id, never the plaintext", async () => {
+      const { upsert, registrations } = await setup();
+      const result = await upsert({ deviceId: "  device-secret  " });
+      const row = await registrations.findOneByOrFail({ id: result.registrationId });
+      expect(row.deviceId).toBe(hashDeviceId("device-secret"));
+      expect(JSON.stringify(row)).not.toContain("device-secret");
+    });
+
+    it.each([
+      ["a blank", "   "],
+      ["no", undefined],
+    ])("stores no device id for %s device id", async (_label, deviceId) => {
+      const { upsert, registrations } = await setup();
+      const result = await upsert({ deviceId });
+      expect((await registrations.findOneByOrFail({ id: result.registrationId })).deviceId).toBe(
+        null,
+      );
+    });
+
+    it("clears a stored device id when the target re-registers without one", async () => {
+      const { upsert, registrations } = await setup();
+      const first = await upsert({ deviceId: "device-1" });
+      const second = await upsert({ deviceId: undefined });
+      expect(second.registrationId).toBe(first.registrationId);
+      expect((await registrations.findOneByOrFail({ id: first.registrationId })).deviceId).toBe(
+        null,
+      );
+    });
+  });
+
+  describe("describeSurfaceError", () => {
+    it.each([
+      [new SurfaceDeliveryError("secret target", "TRANSIENT"), "SurfaceDeliveryError(TRANSIENT)"],
+      [new TypeError("payload with secrets"), "TypeError"],
+      ["raw string with a token", "string"],
+      [undefined, "undefined"],
+    ])("reduces %j to its class only", (error, expected) => {
+      expect(describeSurfaceError(error)).toBe(expected);
     });
   });
 });

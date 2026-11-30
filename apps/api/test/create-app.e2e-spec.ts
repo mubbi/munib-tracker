@@ -1,5 +1,6 @@
 process.env.DATABASE_TYPE = "sqlite";
 process.env.NODE_ENV = "test";
+process.env.CORS_ORIGINS = "https://app.example.test";
 
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { Request, Response } from "express";
@@ -52,6 +53,97 @@ describe("createApp bootstrap (e2e)", () => {
       .send("a=1&b=two")
       .expect(200);
     expect(response.body.body).toEqual({ a: "1", b: "two" });
+  });
+
+  describe("CSRF: state-changing requests authenticated by cookie (API-SEC-9)", () => {
+    const WEB = { "x-munib-tracker-client": "web" };
+
+    /** A signed-in web session: the Cookie header a browser would send. */
+    async function webSessionCookies(deviceId: string): Promise<string> {
+      const guest = await http().post("/api/v1/auth/guest").send({ deviceId }).expect(201);
+      const refreshed = await http()
+        .post("/api/v1/auth/refresh")
+        .set(WEB)
+        .send({ refreshToken: guest.body.refreshToken })
+        .expect(201);
+      expect(refreshed.body).not.toHaveProperty("accessToken");
+      return ([] as string[])
+        .concat(refreshed.headers["set-cookie"] ?? [])
+        .map((cookie) => cookie.split(";")[0])
+        .join("; ");
+    }
+
+    it("blocks a cross-origin cookie POST (form submitted from another site)", async () => {
+      const cookie = await webSessionCookies("csrf-device-aaaaaaaa");
+      const attack = await http()
+        .post("/api/v1/auth/delete-account")
+        .set("Cookie", cookie)
+        .set("Origin", "https://evil.example")
+        .type("form")
+        .send("confirmation=DELETE&primaryReason=other")
+        .expect(403);
+      expect(attack.body.message).toBe("Cross-origin request blocked");
+
+      // The account is untouched: the same cookies still authenticate.
+      await http().get("/api/v1/auth/me").set("Cookie", cookie).expect(200);
+    });
+
+    it("blocks a same-site sibling origin that is not on the CORS allowlist", async () => {
+      const cookie = await webSessionCookies("csrf-device-bbbbbbbb");
+      await http()
+        .post("/api/v1/auth/logout-all")
+        .set("Cookie", cookie)
+        .set("Origin", "https://blog.example.test")
+        .expect(403);
+      await http()
+        .post("/api/v1/auth/refresh")
+        .set("Cookie", cookie)
+        .set("Sec-Fetch-Site", "cross-site")
+        .expect(403);
+    });
+
+    it("lets the allowlisted web app use its cookie session", async () => {
+      const cookie = await webSessionCookies("csrf-device-cccccccc");
+      await http()
+        .post("/api/v1/auth/refresh")
+        .set(WEB)
+        .set("Cookie", cookie)
+        .set("Origin", "https://app.example.test")
+        .send({})
+        .expect(201);
+    });
+
+    it("does not affect bearer-token requests from any origin", async () => {
+      const guest = await http()
+        .post("/api/v1/auth/guest")
+        .send({ deviceId: "csrf-device-dddddddd" })
+        .expect(201);
+      await http()
+        .post("/api/v1/auth/logout")
+        .set("Authorization", `Bearer ${guest.body.accessToken}`)
+        .set("Origin", "https://evil.example")
+        .expect(204);
+    });
+
+    it("keeps the Apple form_post callback reachable from appleid.apple.com", async () => {
+      const cookie = await webSessionCookies("csrf-device-eeeeeeee");
+      const callback = await http()
+        .post("/api/v1/auth/apple/oauth/callback")
+        .set("Cookie", cookie)
+        .set("Origin", "https://appleid.apple.com")
+        .type("form")
+        .send("code=abc");
+      // Reaches the handler (which rejects the missing PKCE session), not the CSRF block.
+      expect(callback.status).toBe(400);
+      expect(callback.body.message).toContain("Apple sign-in session expired");
+    });
+  });
+
+  it("answers the public probes with status only", async () => {
+    const root = await http().get("/").expect(200);
+    const health = await http().get("/api/v1/health").expect(200);
+    expect(root.body).toEqual({ status: "ok" });
+    expect(health.body).toEqual({ status: "ok" });
   });
 
   it("accepts sync payloads above the 100 KB default limit", async () => {

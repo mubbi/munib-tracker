@@ -49,15 +49,14 @@ describe("API (e2e)", () => {
   it("GET /", async () => {
     const response = await http().get("/").expect(200);
 
-    expect(response.body.status).toBe("ok");
-    expect(response.body.service).toBe("Munib Tracker");
+    expect(response.body).toEqual({ status: "ok" });
   });
 
   it("GET /api/v1/health", async () => {
     const response = await http().get("/api/v1/health").expect(200);
 
-    expect(response.body.status).toBe("ok");
-    expect(response.body.service).toBe("Munib Tracker");
+    // No Redis / uptime telemetry for unauthenticated callers.
+    expect(response.body).toEqual({ status: "ok" });
   });
 
   it("POST /api/v1/auth/guest issues a signed JWT session", async () => {
@@ -86,11 +85,134 @@ describe("API (e2e)", () => {
     expect(refreshed.body.refreshToken).not.toBe(guest.body.refreshToken);
     expect(refreshed.body.accessToken).toBeTruthy();
 
-    // Reusing the rotated-out refresh token is rejected.
-    await http()
+    // An immediate retry with the rotated-out token (a refresh whose response
+    // was lost) gets the same rotated token again - no second rotation and no
+    // sign-out. Reuse after the grace window revokes the session; that path is
+    // covered in src/auth/auth.service.security.spec.ts.
+    const retried = await http()
       .post("/api/v1/auth/refresh")
       .send({ refreshToken: guest.body.refreshToken })
+      .expect(201);
+    expect(retried.body.refreshToken).toBe(refreshed.body.refreshToken);
+
+    // A token the server never issued is still a 401.
+    await http()
+      .post("/api/v1/auth/refresh")
+      .send({ refreshToken: `${guest.body.refreshToken}x` })
       .expect(401);
+  });
+
+  it("POST /api/v1/auth/logout-all revokes every session of the account", async () => {
+    const first = await http().post("/api/v1/auth/oauth/google").send({ code: "all-1" });
+    const second = await http().post("/api/v1/auth/oauth/google").send({ code: "all-2" });
+
+    await http().post("/api/v1/auth/logout-all").expect(401);
+    await http()
+      .post("/api/v1/auth/logout-all")
+      .set("Authorization", `Bearer ${first.body.accessToken}`)
+      .expect(204);
+
+    for (const session of [first, second]) {
+      await http()
+        .get("/api/v1/auth/me")
+        .set("Authorization", `Bearer ${session.body.accessToken}`)
+        .expect(401);
+      await http()
+        .post("/api/v1/auth/refresh")
+        .send({ refreshToken: session.body.refreshToken })
+        .expect(401);
+    }
+  });
+
+  it("TV pairing: the on-screen code alone cannot collect a secret-protected session", async () => {
+    const phone = await http().post("/api/v1/auth/oauth/google").send({ code: "tv-phone" });
+    const created = await http()
+      .post("/api/v1/auth/tv/pairing")
+      .send({ pollSecret: true })
+      .expect(201);
+    expect(created.body.pollSecret).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(created.body.claimUrl).not.toContain(created.body.pollSecret);
+
+    await http()
+      .post("/api/v1/auth/tv/pairing/claim")
+      .set("Authorization", `Bearer ${phone.body.accessToken}`)
+      .send({ code: created.body.code })
+      .expect(204);
+
+    // Poll without the secret (legacy route), with a wrong one, and with none.
+    const byCode = await http().get(`/api/v1/auth/tv/pairing/${created.body.code}`).expect(200);
+    expect(byCode.body).toEqual({ status: "expired" });
+    const wrong = await http()
+      .post("/api/v1/auth/tv/pairing/poll")
+      .send({ code: created.body.code, pollSecret: "not-the-secret" })
+      .expect(200);
+    expect(wrong.body).toEqual({ status: "expired" });
+    await http().post("/api/v1/auth/tv/pairing/poll").send({ code: created.body.code }).expect(400);
+
+    const ready = await http()
+      .post("/api/v1/auth/tv/pairing/poll")
+      .send({ code: created.body.code, pollSecret: created.body.pollSecret })
+      .expect(200);
+    expect(ready.body.status).toBe("ready");
+    expect(ready.body.session.userId).toBe(phone.body.userId);
+  });
+
+  it("TV pairing: the legacy code-only flow is refused cleanly for older TV builds", async () => {
+    // What a TV build that predates poll secrets sends: no body at all. It
+    // treats any failed create as "couldn't start TV sign-in / Try again".
+    const refused = await http().post("/api/v1/auth/tv/pairing").expect(410);
+    expect(refused.body).not.toHaveProperty("code");
+    await http().post("/api/v1/auth/tv/pairing").send({}).expect(410);
+    await http().post("/api/v1/auth/tv/pairing").send({ pollSecret: false }).expect(410);
+
+    // Its poll (for a code it got before the change) answers the `expired`
+    // state it already handles - 200, never a session.
+    const poll = await http().get("/api/v1/auth/tv/pairing/ABCD2345").expect(200);
+    expect(poll.body).toEqual({ status: "expired" });
+  });
+
+  it("generic OAuth gives web clients HttpOnly cookies instead of tokens in the body", async () => {
+    const web = await http()
+      .post("/api/v1/auth/oauth/facebook")
+      .set("x-munib-tracker-client", "web")
+      .send({ code: "fb-web" })
+      .expect(201);
+    expect(web.body).not.toHaveProperty("accessToken");
+    expect(web.body).not.toHaveProperty("refreshToken");
+    expect(web.body.user.accountType).toBe("user");
+    const cookies = ([] as string[]).concat(web.headers["set-cookie"] ?? []);
+    expect(cookies.some((c) => c.startsWith("mt_access_token=") && /HttpOnly/i.test(c))).toBe(true);
+    expect(cookies.some((c) => c.startsWith("mt_refresh_token=") && /HttpOnly/i.test(c))).toBe(
+      true,
+    );
+
+    // Native clients keep the JSON token response.
+    const native = await http()
+      .post("/api/v1/auth/oauth/facebook")
+      .send({ code: "fb-native" })
+      .expect(201);
+    expect(native.body.accessToken).toBeTruthy();
+    expect(native.body.refreshToken).toBeTruthy();
+    expect(native.headers["set-cookie"]).toBeUndefined();
+  });
+
+  it("bounds OAuth string fields and display names", async () => {
+    await http()
+      .post("/api/v1/auth/oauth/google")
+      .send({ code: "c", displayName: "n".repeat(121) })
+      .expect(400);
+    await http()
+      .post("/api/v1/auth/oauth/google")
+      .send({ code: "c".repeat(4097) })
+      .expect(400);
+    await http()
+      .post("/api/v1/auth/apple")
+      .send({ identityToken: "t".repeat(8193) })
+      .expect(400);
+    await http()
+      .post("/api/v1/auth/oauth/google")
+      .send({ code: "c", displayName: "n".repeat(120) })
+      .expect(201);
   });
 
   it("validates auth bodies but strips unknown fields (LenientBody)", async () => {

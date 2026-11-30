@@ -1,5 +1,6 @@
 import type { RawBodyRequest } from "@nestjs/common";
 import {
+  BadRequestException,
   Body,
   Controller,
   Headers,
@@ -12,7 +13,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiBody, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { Request } from "express";
 import { resolveAccessToken } from "../auth/resolve-access-token";
 import { assertCronSecret } from "../common/cron-secret";
@@ -26,6 +27,19 @@ import {
 } from "./dto/live-activity.dto";
 import { LiveActivitiesService } from "./live-activities.service";
 import { LiveActivityQStashService } from "./live-activity-qstash.service";
+
+/**
+ * The QStash callback body is parsed only after the signature check: with a
+ * DTO-typed `@Body()` the global ValidationPipe ran first, so an unsigned
+ * malformed body got a 400 instead of the 401 every unsigned call gets.
+ */
+function parseDispatchJobId(body: unknown): string {
+  const jobId = body && typeof body === "object" ? (body as { jobId?: unknown }).jobId : undefined;
+  if (typeof jobId !== "string" || jobId.trim() === "" || jobId.length > 128) {
+    throw new BadRequestException("jobId must be a non-empty string");
+  }
+  return jobId;
+}
 
 @ApiTags("live-activities")
 @Controller("live-activities")
@@ -70,14 +84,15 @@ export class LiveActivitiesController {
   @Post("internal/deliver")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "QStash callback: deliver one scheduled ActivityKit update" })
+  @ApiBody({ type: DispatchLiveActivityJobDto })
   async deliver(
     @Headers("upstash-signature") signature: string | undefined,
     @Req() req: RawBodyRequest<Request>,
-    @Body() dto: DispatchLiveActivityJobDto,
+    @Body() body: unknown,
   ): Promise<{ ok: true }> {
     const valid = await this.qstash.verify(signature, req.rawBody);
     if (!valid) throw new UnauthorizedException("Invalid QStash signature");
-    await this.liveActivitiesService.deliver(dto.jobId);
+    await this.liveActivitiesService.deliver(parseDispatchJobId(body));
     return { ok: true };
   }
 

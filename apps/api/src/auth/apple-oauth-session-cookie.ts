@@ -9,6 +9,8 @@ export type AppleOAuthSessionPayload = {
   codeVerifier: string;
   redirectUri: string;
   returnUrl: string;
+  /** OAuth `state` of the authorization request, when the client supplied it. */
+  state?: string;
 };
 
 function sessionCookieOptions(): CookieOptions {
@@ -62,10 +64,12 @@ export function readAppleOAuthSessionCookie(req: Request): AppleOAuthSessionPayl
     ) {
       return null;
     }
+    const state = typeof parsed.state === "string" ? parsed.state.trim() : "";
     return {
       codeVerifier: parsed.codeVerifier.trim(),
       redirectUri: parsed.redirectUri.trim(),
       returnUrl: parsed.returnUrl.trim(),
+      ...(state ? { state } : {}),
     };
   } catch {
     return null;

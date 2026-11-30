@@ -254,6 +254,92 @@ export async function assertPostgresUtf8Encoding(
   );
 }
 
+/** node-pg pool + session settings for the Nest runtime (not the migration CLI). */
+export type PostgresRuntimePoolOptions = {
+  /** Max connections per instance (node-pg default is 10). */
+  max: number;
+  idleTimeoutMillis: number;
+  connectionTimeoutMillis: number;
+  /** Client-side backstop: node-pg rejects a query after this (0 / undefined = off). */
+  query_timeout?: number;
+  /** Startup `options`: UTF-8 client encoding + server-side `statement_timeout`. */
+  options: string;
+};
+
+/** Defaults: small pool on serverless (every warm instance holds its own). */
+export const DEFAULT_POOL_MAX_SERVERLESS = 3;
+export const DEFAULT_POOL_MAX = 10;
+export const DEFAULT_POOL_IDLE_TIMEOUT_MS = 10_000;
+export const DEFAULT_CONNECT_TIMEOUT_MS = 15_000;
+export const DEFAULT_STATEMENT_TIMEOUT_MS = 15_000;
+/** Extra time the client waits beyond `statement_timeout` before giving up itself. */
+const QUERY_TIMEOUT_GRACE_MS = 5_000;
+
+function readIntEnv(
+  raw: string | undefined,
+  fallback: number,
+  { min, max }: { min: number; max: number },
+): number {
+  if (raw == null || raw.trim() === "") return fallback;
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < min || parsed > max) return fallback;
+  return parsed;
+}
+
+/**
+ * DB-2: runtime pool sizing and timeouts, configurable by env with
+ * serverless-safe defaults.
+ *
+ * - `DATABASE_POOL_MAX` (1–50): connections per instance. Default 3 on Vercel
+ *   (each warm function instance has its own pool; adhan-time QStash fan-out
+ *   spins up many at once against the Supabase pooler's client cap), else 10.
+ * - `DATABASE_POOL_IDLE_TIMEOUT_MS` (default 10 s): idle client release.
+ * - `DATABASE_CONNECT_TIMEOUT_MS` (default 15 s): fail fast on unreachable DB.
+ * - `DATABASE_STATEMENT_TIMEOUT_MS` (default 15 s, `0` = off): server-side
+ *   `statement_timeout` sent as a startup option, plus a client-side
+ *   `query_timeout` 5 s later as a backstop (also covers a pooler that ignores
+ *   startup options), so a lock wait can't hold a function until Vercel kills
+ *   it.
+ *
+ * Migrations use `toTypeOrmPostgresOptions` only and are never time-limited.
+ */
+export function resolvePostgresRuntimePoolOptions(
+  env: NodeJS.ProcessEnv = process.env,
+): PostgresRuntimePoolOptions {
+  const max = readIntEnv(
+    env.DATABASE_POOL_MAX,
+    env.VERCEL ? DEFAULT_POOL_MAX_SERVERLESS : DEFAULT_POOL_MAX,
+    { min: 1, max: 50 },
+  );
+  const idleTimeoutMillis = readIntEnv(
+    env.DATABASE_POOL_IDLE_TIMEOUT_MS,
+    DEFAULT_POOL_IDLE_TIMEOUT_MS,
+    { min: 1_000, max: 600_000 },
+  );
+  const connectionTimeoutMillis = readIntEnv(
+    env.DATABASE_CONNECT_TIMEOUT_MS,
+    DEFAULT_CONNECT_TIMEOUT_MS,
+    { min: 1_000, max: 120_000 },
+  );
+  const statementTimeoutMs = readIntEnv(
+    env.DATABASE_STATEMENT_TIMEOUT_MS,
+    DEFAULT_STATEMENT_TIMEOUT_MS,
+    { min: 0, max: 600_000 },
+  );
+  return {
+    max,
+    idleTimeoutMillis,
+    connectionTimeoutMillis,
+    ...(statementTimeoutMs > 0
+      ? { query_timeout: statementTimeoutMs + QUERY_TIMEOUT_GRACE_MS }
+      : {}),
+    options:
+      statementTimeoutMs > 0
+        ? `${POSTGRES_CLIENT_UTF8_OPTIONS} -c statement_timeout=${statementTimeoutMs}`
+        : POSTGRES_CLIENT_UTF8_OPTIONS,
+  };
+}
+
 /** TypeORM DataSource fields shared by CLI + Nest. */
 export function toTypeOrmPostgresOptions(connection: PostgresConnectionOptions): {
   type: "postgres";

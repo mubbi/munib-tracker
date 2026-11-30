@@ -43,6 +43,27 @@ describe("validateEnvironment", () => {
   });
 });
 
+describe("AUTH_TV_LEGACY_PAIRING", () => {
+  const flag = (value?: unknown) =>
+    validateEnvironment({
+      NODE_ENV: "test",
+      DATABASE_TYPE: "sqlite",
+      ...(value === undefined ? {} : { AUTH_TV_LEGACY_PAIRING: value }),
+    }).AUTH_TV_LEGACY_PAIRING;
+
+  it("is off by default", () => {
+    expect(flag()).toBe(false);
+  });
+
+  it.each([["true"], [true]])("is on only for %j", (value) => {
+    expect(flag(value)).toBe(true);
+  });
+
+  it.each([["false"], ["1"], ["yes"], ["TRUE "], [""], [false]])("stays off for %j", (value) => {
+    expect(flag(value)).toBe(false);
+  });
+});
+
 describe("parseCorsOrigins", () => {
   it("denies (returns false) when unset so credentialed CORS never reflects an origin", () => {
     expect(parseCorsOrigins(undefined)).toBe(false);
