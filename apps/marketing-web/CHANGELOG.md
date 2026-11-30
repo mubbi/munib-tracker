@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.5.0](https://github.com/mubbi/munib-tracker/compare/marketing-web-v1.4.0...marketing-web-v1.5.0) (2026-11-30)
+
+
+### Features
+
+* **marketing:** bring site content in line with the app ([4d79809](https://github.com/mubbi/munib-tracker/commit/4d79809ab2496cad31a6e71271acfa7a34708dc6))
+* **marketing:** serve /.well-known/security.txt ([d40a8e4](https://github.com/mubbi/munib-tracker/commit/d40a8e4d5d4a4711e53d66d324fffeea60dfe189))
+
+
+### Bug Fixes
+
+* **marketing:** harden contact form, analytics and security headers ([70182f3](https://github.com/mubbi/munib-tracker/commit/70182f3098ac2e2a70266287a0e55bf008eb13f9))
+* **marketing:** never let a blank client IP skip the per-IP contact limit ([daa0ecb](https://github.com/mubbi/munib-tracker/commit/daa0ecbcc7d9f8d0e4542a7fbb4b5b6567ac7d22))
+
+## [1.4.0](https://github.com/mubbi/munib-tracker/compare/marketing-web-v1.3.0...marketing-web-v1.4.0) (2026-11-28)
+
+
+### Features
+
+* **marketing:** link article citations to the web app ([af2eaad](https://github.com/mubbi/munib-tracker/commit/af2eaad4f6eefc765f1ca3f8c373219838151af9))
+
 ## [1.3.0](https://github.com/mubbi/munib-tracker/compare/marketing-web-v1.2.0...marketing-web-v1.3.0) (2026-11-27)
 
 

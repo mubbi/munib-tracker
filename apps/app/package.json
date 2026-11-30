@@ -1,7 +1,7 @@
 {
   "name": "app",
   "main": "index.js",
-  "version": "1.5.0",
+  "version": "1.7.0",
   "private": true,
   "expo": {
     "autolinking": {
@@ -133,12 +133,12 @@
     "@quran-lab/tajweedformer": "4.0.3",
     "@react-native-async-storage/async-storage": "3.1.1",
     "@scure/bip39": "2.4.0",
-    "@sentry/react-native": "^8.36.0",
+    "@sentry/react-native": "^8.37.0",
     "@tanstack/react-query": "^5.108.4",
     "@tilawa/core": "0.4.0",
     "adhan": "^4.4.6",
     "astronomy-engine": "^2.1.19",
-    "babel-preset-expo": "~58.0.26",
+    "babel-preset-expo": "~58.0.27",
     "bowser": "^2.15.1",
     "expo": "~58.1.0",
     "expo-apple-authentication": "~58.0.3",
@@ -182,8 +182,8 @@
     "expo-task-manager": "~58.0.14",
     "expo-web-browser": "~58.1.0",
     "fuse.js": "^7.5.0",
-    "html2canvas-pro": "^2.6.4",
-    "i18next": "^27.2.7",
+    "html2canvas-pro": "^2.6.5",
+    "i18next": "^27.2.10",
     "onnxruntime-react-native": "1.24.3",
     "onnxruntime-web": "1.31.1",
     "qrcode": "^1.5.4",
@@ -204,7 +204,7 @@
     "react-native-web": "~0.21.4",
     "react-native-webview": "14.0.1",
     "react-native-worklets": "0.14.0",
-    "reanimated-color-picker": "^5.1.4",
+    "reanimated-color-picker": "^5.3.0",
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
@@ -214,7 +214,7 @@
     "@testing-library/react-native": "^14.1.0",
     "@types/jest": "^30.0.0",
     "@types/qrcode": "^1.5.6",
-    "@types/react": "~19.3.1",
+    "@types/react": "~19.3.3",
     "@typescript/native": "npm:typescript@^7.0.2",
     "eas-cli": "^27.11.0",
     "expo-dev-client": "~58.0.22",
