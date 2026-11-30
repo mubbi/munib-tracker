@@ -232,3 +232,50 @@ describe.concurrent("matchQazaPlanPreset", () => {
     expect(matchQazaPlanPreset({}, counters)).toBe("custom");
   });
 });
+
+describe("non-finite and negative inputs (PKG-10)", () => {
+  const base = { currentAge: 40, pubertyAge: 15, yearsPrayedConsistently: 5 };
+
+  it("never returns NaN from the lifetime estimate", () => {
+    for (const input of [
+      { ...base, currentAge: Number.NaN },
+      { ...base, pubertyAge: Number.NaN },
+      { ...base, currentAge: Number.POSITIVE_INFINITY },
+      { ...base, yearsPrayedConsistently: Number.NaN },
+      { ...base, annualExemptDays: Number.NaN },
+    ]) {
+      const result = computeLifetimeMissedPrayers(input);
+      expect(Number.isFinite(result.missedDays)).toBe(true);
+      expect(Number.isFinite(result.missedYears)).toBe(true);
+      expect(Object.values(result.byPrayer).every(Number.isFinite)).toBe(true);
+    }
+    expect(computeLifetimeMissedPrayers({ ...base, currentAge: Number.NaN }).missedDays).toBe(0);
+  });
+
+  it("a negative years-prayed entry no longer inflates the debt", () => {
+    const honest = computeLifetimeMissedPrayers({ ...base, yearsPrayedConsistently: 0 });
+    const negative = computeLifetimeMissedPrayers({ ...base, yearsPrayedConsistently: -10 });
+    expect(negative).toEqual(honest);
+  });
+
+  it("clamps a negative puberty age the same way qazaObligatedYears does", () => {
+    expect(computeLifetimeMissedPrayers({ ...base, pubertyAge: -5 }).missedYears).toBe(35);
+    expect(qazaObligatedYears(40, -5)).toBe(40);
+    expect(qazaObligatedYears(40, Number.NaN)).toBe(0);
+  });
+
+  it("returns no ETA instead of a NaN-NaN-NaN date", () => {
+    expect(computeQazaEta(100, Number.NaN, "2026-07-01")).toBeNull();
+    expect(computeQazaEta(Number.NaN, 5, "2026-07-01")).toBeNull();
+    expect(computeQazaEta(100, Number.POSITIVE_INFINITY, "2026-07-01")).toBeNull();
+  });
+
+  it("suggests no targets for a non-finite horizon or remaining count", () => {
+    const counters = [
+      { prayerId: "fajr" as const, remaining: 30 },
+      { prayerId: "dhuhr" as const, remaining: Number.NaN },
+    ];
+    expect(suggestDailyQazaTargets(counters, Number.NaN)).toEqual({});
+    expect(suggestDailyQazaTargets(counters, 10)).toEqual({ fajr: 3 });
+  });
+});

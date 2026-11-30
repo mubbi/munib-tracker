@@ -64,6 +64,7 @@ export function qazaCalculatorDaysPerYear(useLunarYear = true): number {
 /** Whole years of prayer obligation (current age − puberty age), never negative. */
 export function qazaObligatedYears(currentAge: number, pubertyAge: number): number {
   if (!Number.isFinite(currentAge) || currentAge <= 0) return 0;
+  if (!Number.isFinite(pubertyAge)) return 0;
   return Math.max(0, currentAge - Math.max(0, pubertyAge));
 }
 
@@ -118,11 +119,18 @@ export function validateQazaCalculatorInput(input: QazaCalculatorInput): QazaCal
  */
 export function computeLifetimeMissedPrayers(input: QazaCalculatorInput): QazaCalculatorResult {
   const daysPerYear = qazaCalculatorDaysPerYear(input.useLunarYear !== false);
-  const missedYears = Math.max(
-    0,
-    input.currentAge - input.pubertyAge - input.yearsPrayedConsistently,
-  );
-  const exempt = Math.max(0, input.annualExemptDays ?? 0) * missedYears;
+  // Non-finite ages cannot be estimated (→ 0, never NaN); a negative "years
+  // prayed" or exempt-days entry counts as 0 rather than inflating the debt.
+  const ages = Number.isFinite(input.currentAge) && Number.isFinite(input.pubertyAge);
+  const missedYears = ages
+    ? Math.max(
+        0,
+        input.currentAge -
+          Math.max(0, input.pubertyAge) -
+          nonNegativeOrZero(input.yearsPrayedConsistently),
+      )
+    : 0;
+  const exempt = nonNegativeOrZero(input.annualExemptDays) * missedYears;
   const missedDays = Math.max(0, Math.round(missedYears * daysPerYear - exempt));
 
   const byPrayer = {} as Record<QazaPrayer, number>;
@@ -140,6 +148,7 @@ export function computeQazaEta(
   dailyTarget: number,
   today: string = getLocalDateString(),
 ): { days: number; date: string } | null {
+  if (!Number.isFinite(dailyTarget) || !Number.isFinite(remainingTotal)) return null;
   if (dailyTarget <= 0 || remainingTotal <= 0) return null;
   const days = Math.ceil(remainingTotal / dailyTarget);
   return { days, date: addDays(today, days) };
@@ -154,12 +163,21 @@ export function suggestDailyQazaTargets(
   counters: { prayerId: QazaPrayer; remaining: number }[],
   days: number,
 ): Partial<Record<QazaPrayer, number>> {
-  const horizon = Math.max(1, Math.floor(days));
   const targets: Partial<Record<QazaPrayer, number>> = {};
+  // No usable horizon (NaN / ±Infinity) → no suggestion rather than NaN targets.
+  if (!Number.isFinite(days)) return targets;
+  const horizon = Math.max(1, Math.floor(days));
   for (const counter of counters) {
-    if (counter.remaining > 0) targets[counter.prayerId] = Math.ceil(counter.remaining / horizon);
+    if (Number.isFinite(counter.remaining) && counter.remaining > 0) {
+      targets[counter.prayerId] = Math.ceil(counter.remaining / horizon);
+    }
   }
   return targets;
+}
+
+/** A finite, non-negative number, else 0 (`undefined`, `NaN`, negatives). */
+function nonNegativeOrZero(value: number | undefined): number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
 }
 
 export interface DayDurationParts {

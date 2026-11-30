@@ -1,4 +1,9 @@
 import type { AppLocale } from "../i18n/app-locale";
+import type {
+  HijriAdjustment,
+  HijriMonthKey,
+  HijriOffsetDays,
+} from "../validators/hijri-adjustment";
 import type { VoluntaryFastingNotificationPrefs, VoluntaryFastingPrefs } from "./fasting";
 import type { FocusLockPrefs } from "./focus-lock";
 import type { HomeMasjid } from "./masjid";
@@ -207,29 +212,9 @@ export interface ReadingDisplayPrefs {
   showTransliteration: boolean;
 }
 
-/** Whole-calendar Hijri shift in days (D14). +1 = "my months start one day later than predicted". */
-export type HijriOffsetDays = -2 | -1 | 0 | 1 | 2;
-
-/** Hijri month key `"YYYY-MM"`, e.g. `"1448-09"` for Ramadan 1448. */
-export type HijriMonthKey = `${number}-${string}`;
-
-/**
- * User correction of the computed Hijri calendar (D14, plan §4.5.11). Applied
- * once inside `apps/app/src/lib/hijri.ts`, so every surface agrees. Months
- * always stay 29 or 30 days long by construction.
- */
-export interface HijriAdjustment {
-  /** Whole-calendar shift in days, −2…+2. Default 0. */
-  offsetDays: HijriOffsetDays;
-  /** Per-month announced starts: key `"1448-09"` → Gregorian ISO date of day 1 in the user's area. */
-  monthStarts?: Record<HijriMonthKey, string>;
-  /** Method fingerprint when the corrections were made (Umm al-Qura / sighting + rounded lat/lon). */
-  basis?: string;
-  /** Display-only place name for `basis` ("Your corrections were made for <place>"). */
-  basisPlace?: string;
-  /** ISO datetime of the last edit. */
-  updatedAt: string;
-}
+// `HijriAdjustment` & co. are declared once, in the dependency-free validator
+// (the API imports that file under nodenext resolution without this type graph).
+export type { HijriAdjustment, HijriMonthKey, HijriOffsetDays };
 
 /**
  * Fiqh school for rulings (NF-3.0a, D9). Independent of the Asr calculation
@@ -440,6 +425,18 @@ export interface UserPreferences {
    * chosen the tracker keeps asking each time.
    */
   witrQaza?: boolean;
+  /**
+   * Auto-qaza: when a fard's time ends (the next Salah begins; Fajr at sunrise) and
+   * it is still unmarked, mark it missed, add it to the qaza counter and flag the
+   * log `autoQaza`, with a notification. Opt-in; unset ⇒ off. Skips excused days and jam' (combined) Salah.
+   */
+  autoQazaMissed?: boolean;
+  /**
+   * Auto-qaza also covers Witr (its time ends at Fajr). Unset ⇒ follow the Witr
+   * qaza choice (`witrQaza`), else the madhhab default; with neither, Witr is left
+   * alone and the user is asked once.
+   */
+  autoQazaWitr?: boolean;
   /** Voluntary fasting tracker (NF-3.2). Unset ⇒ `DEFAULT_VOLUNTARY_FASTING_PREFS`. */
   voluntaryFasting?: VoluntaryFastingPrefs;
   /** NF-3.11 home masjid (OSM ref + display snapshot). Unset ⇒ none. Never sent to the masjids API. */

@@ -92,6 +92,16 @@ describe.concurrent("Umrah session state machine", () => {
     expect(umrahLapDurations(two, "tawaf")).toEqual([6 * 60_000, 5 * 60_000]);
   });
 
+  it("times lap 1 as 0 when the step was never entered, and handles unparseable times", () => {
+    const session = {
+      ...createUmrahSession("u1", T0),
+      saiLaps: 2,
+      saiLapTimes: [at(5), "garbage"],
+    };
+    expect(umrahLapDurations(session, "sai")).toEqual([0, 0]);
+    expect(umrahLapDurations(session, "tawaf")).toEqual([]);
+  });
+
   it("goes back one step, and can jump to any step (already in ihram)", () => {
     const session = createUmrahSession("u1", T0);
     expect(backUmrahSession(session, at(1))).toBe(session);
@@ -179,6 +189,62 @@ describe.concurrent("Umrah session selectors and sync", () => {
     expect(map.ok).toMatchObject({ tawafLaps: 7, saiLaps: 0, tawafLapTimes: [T0] });
     expect(asUmrahSessionMap(null)).toEqual({});
     expect(asUmrahSessionMap([1, 2])).toEqual({});
+  });
+
+  it("keeps every optional field that is well-formed, and drops the rest", () => {
+    const full = {
+      ...active,
+      step: "complete",
+      saiLaps: 2,
+      saiLapTimes: [at(1), at(2), at(3)],
+      travelMode: "air",
+      flightMiqatAt: at(90),
+      hairChoice: "taqsir",
+      completedAt: at(120),
+      deleted: true,
+      log: [{ step: "prepare", at: T0 }, { step: "nope", at: T0 }, null],
+    };
+    expect(asUmrahSessionMap({ full }).full).toEqual({
+      id: "full",
+      startedAt: T0,
+      updatedAt: T0,
+      step: "complete",
+      tawafLaps: 0,
+      saiLaps: 2,
+      saiLapTimes: [at(1), at(2)],
+      travelMode: "air",
+      flightMiqatAt: at(90),
+      hairChoice: "taqsir",
+      completedAt: at(120),
+      deleted: true,
+      log: [{ step: "prepare", at: T0 }],
+    });
+    const junk = asUmrahSessionMap({
+      junk: {
+        ...active,
+        log: "x",
+        tawafLapTimes: ["bad"],
+        travelMode: "boat",
+        hairChoice: "none",
+        flightMiqatAt: "soon",
+        completedAt: 5,
+      },
+    }).junk;
+    expect(junk).toEqual({ ...active, id: "junk", log: [] });
+  });
+
+  it("orders completed sessions by completedAt, falling back to updatedAt", () => {
+    const early = { ...done, id: "early", completedAt: at(30) };
+    const late = { ...done, id: "late", completedAt: undefined, updatedAt: at(90) };
+    expect(completedUmrahSessions({ early, late }).map((s) => s.id)).toEqual(["late", "early"]);
+    expect(currentUmrahSession({}, new Date(T0))).toBeNull();
+  });
+
+  it("picks the most recently updated active session", () => {
+    const older = { ...active, id: "older" };
+    const newer = { ...active, id: "newer", updatedAt: at(5) };
+    expect(activeUmrahSession({ older, newer })?.id).toBe("newer");
+    expect(activeUmrahSession({ newer, older })?.id).toBe("newer");
   });
 });
 

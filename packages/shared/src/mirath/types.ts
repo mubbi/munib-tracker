@@ -33,7 +33,11 @@ export type MirathIssueCode =
   | "wife_needs_male_deceased"
   | "only_one_allowed"
   | "estate_negative"
-  | "debts_exceed_estate";
+  /** An estate amount is not a finite number (`NaN`, `Infinity`, a string from a form field). */
+  | "estate_invalid"
+  | "debts_exceed_estate"
+  /** The engine hit an internal invariant (shares not summing to 1); no distribution is shown. */
+  | "internal_error";
 
 export interface MirathIssue {
   code: MirathIssueCode;

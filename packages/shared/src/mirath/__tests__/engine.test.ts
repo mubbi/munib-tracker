@@ -347,3 +347,44 @@ describe.concurrent("wasiyyah snapshot", () => {
     ]);
   });
 });
+
+describe("estate input hardening (PKG-9)", () => {
+  const estate = (over: Partial<Record<"gross" | "funeral" | "debts" | "bequests", unknown>>) =>
+    ({ gross: 1_000, funeral: 0, debts: 0, bequests: 0, currency: "USD", ...over }) as never;
+
+  it.each([
+    ["NaN", Number.NaN],
+    ["Infinity", Number.POSITIVE_INFINITY],
+    ["a string from a form field", "1000"],
+    ["a value too large for exact cents", 1e300],
+  ])("flags a gross of %s as estate_invalid instead of a silent 0", (_label, gross) => {
+    expect(computeNetEstate(estate({ gross })).issues).toContainEqual({ code: "estate_invalid" });
+    const result = calculateMirath(male({ son: 1 }, { estate: estate({ gross }) }));
+    expect(result.outcome).toBe("invalid");
+    expect(result.issues).toContainEqual({ code: "estate_invalid" });
+  });
+
+  it("flags non-finite deductions too and never throws", () => {
+    expect(() => computeNetEstate(estate({ debts: Number.NaN }))).not.toThrow();
+    expect(computeNetEstate(estate({ debts: Number.NaN })).issues).toContainEqual({
+      code: "estate_invalid",
+    });
+    expect(computeNetEstate(estate({ bequests: -1 })).issues).toEqual([
+      { code: "estate_negative" },
+    ]);
+  });
+
+  it("an explicit undefined override does not erase the school's rule", () => {
+    const base = calculateMirath(
+      male({ paternal_grandfather: 1, full_brother: 1 }, { school: "shafii" }),
+    );
+    const withUndefined = calculateMirath(
+      male(
+        { paternal_grandfather: 1, full_brother: 1 },
+        { school: "shafii", params: { grandfatherWithSiblings: undefined } },
+      ),
+    );
+    expect(withUndefined.params.grandfatherWithSiblings).toBe(base.params.grandfatherWithSiblings);
+    expect(withUndefined.heirs).toEqual(base.heirs);
+  });
+});

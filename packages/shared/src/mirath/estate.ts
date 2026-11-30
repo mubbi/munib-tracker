@@ -1,8 +1,16 @@
 import type { MirathEstateInput, MirathIssue, MirathNetEstate } from "./types";
 
 /** Money is handled in integer minor units (cents) so totals add up exactly. */
-const toCents = (value: number): bigint =>
-  BigInt(Math.round((Number.isFinite(value) ? value : 0) * 100));
+/** Largest amount whose cents stay an exact integer in a double (≈ 90 trillion). */
+export const MIRATH_MAX_AMOUNT = Math.floor(Number.MAX_SAFE_INTEGER / 100);
+
+/** A finite number small enough to convert to exact cents. */
+const isAmount = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MIRATH_MAX_AMOUNT;
+
+// Invalid amounts count as 0 here and are reported as `estate_invalid` by
+// `computeNetEstate` (`BigInt(Infinity)` would throw).
+const toCents = (value: number): bigint => BigInt(Math.round((isAmount(value) ? value : 0) * 100));
 const fromCents = (cents: bigint): number => Number(cents) / 100;
 
 /**
@@ -15,6 +23,11 @@ export function computeNetEstate(estate: MirathEstateInput): {
   issues: MirathIssue[];
 } {
   const issues: MirathIssue[] = [];
+  // A non-finite amount would otherwise silently become 0 (a "valid" empty estate).
+  const amounts: unknown[] = [estate.gross, estate.funeral, estate.debts, estate.bequests];
+  if (!amounts.every(isAmount)) {
+    issues.push({ code: "estate_invalid" });
+  }
   const gross = toCents(estate.gross);
   const funeral = toCents(estate.funeral);
   const debts = toCents(estate.debts);

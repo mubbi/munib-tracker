@@ -251,6 +251,52 @@ describe.concurrent("Overpass parsing", () => {
       }),
     ).toEqual({ osmType: "node", osmId: "9", lat: 1, lon: 1 });
   });
+
+  it("accepts string ids and every badge, falling back to contact:* tags", () => {
+    const detail = parseOverpassDetail({
+      elements: [
+        { type: "way", id: "abc", lat: 1, lon: 1, tags: { building: "mosque" } },
+        {
+          type: "way",
+          id: "777",
+          lat: 1,
+          lon: 1,
+          tags: {
+            building: "mosque",
+            religion: "muslim",
+            toilets: "yes",
+            "toilets:wheelchair": "yes",
+            "name:fr": "  ",
+            "contact:website": "http://masjid.example",
+            "contact:phone": "+1 555 0100",
+            service_times: "Mo-Fr 06:00",
+          },
+        },
+      ],
+    });
+    expect(detail).toMatchObject({
+      osmType: "way",
+      osmId: "777",
+      badges: ["toilets", "toilets_wheelchair"],
+      website: "http://masjid.example/",
+      phone: "+1 555 0100",
+    });
+    expect(detail?.names).toBeUndefined();
+    expect(detail?.serviceTimes?.length).toBeGreaterThan(0);
+  });
+
+  it("returns null when no element is a masjid", () => {
+    expect(parseOverpassDetail({ elements: [FIXTURE.elements[3]] })).toBeNull();
+    expect(parseOverpassDetail(null)).toBeNull();
+  });
+});
+
+describe.concurrent("geohash input guards", () => {
+  it("rejects non-finite coordinates and invalid characters", () => {
+    expect(() => encodeGeohash(Number.NaN, 0)).toThrow(RangeError);
+    expect(() => encodeGeohash(0, Number.POSITIVE_INFINITY)).toThrow(RangeError);
+    expect(() => decodeGeohashBounds("gcp!a")).toThrow(RangeError);
+  });
 });
 
 describe.concurrent("iqamah precedence", () => {
@@ -309,6 +355,50 @@ describe.concurrent("iqamah precedence", () => {
     });
     expect(sanitizePrivateMasjidTimes({})).toBeNull();
     expect(sanitizePrivateMasjidTimes("x")).toBeNull();
+  });
+
+  it("keeps monthly-only and Jumu'ah-only records, defaulting updatedAt", () => {
+    expect(
+      sanitizePrivateMasjidTimes({
+        daily: "not-an-object",
+        monthly: { "2026-11-02": { fajr: "bad" }, "2026-11-03": { isha: "19:45" } },
+        jumuah: [null, "x", { khutbahAt: "12:30", iqamahAt: 1 }],
+        origin: "elsewhere",
+      }),
+    ).toEqual({
+      monthly: { "2026-11-03": { isha: "19:45" } },
+      jumuah: [{ khutbahAt: "12:30" }],
+      updatedAt: new Date(0).toISOString(),
+    });
+    expect(sanitizePrivateMasjidTimes({ jumuah: [], monthly: "x" })).toBeNull();
+  });
+
+  it("resolves monthly-only and Jumu'ah-only private records", () => {
+    const own = {
+      monthly: { "2026-11-03": { isha: "19:45" } },
+      jumuah: [{ khutbahAt: "12:30" }],
+      updatedAt: "2026-11-23T00:00:00Z",
+    };
+    const timetable = resolveIqamahTimetable({ privateTimes: own });
+    expect(timetable).toEqual({
+      monthly: own.monthly,
+      jumuah: own.jumuah,
+      source: { id: "private" },
+    });
+    expect(iqamahTimeFor(timetable, "2026-11-03", "isha")).toBe("19:45");
+    expect(jumuahIqamahTimes(timetable)).toEqual(["12:30"]);
+    expect(jumuahIqamahTimes(null)).toEqual([]);
+    // A public feed with only monthly rows, or only Jumu'ah, still counts.
+    const monthlyFeed = {
+      monthly: { "2026-11-03": { fajr: "05:30" } },
+      source: { id: "feed" as const, attribution: "", fetchedAt: "" },
+    };
+    expect(resolveIqamahTimetable({ publicTimetable: monthlyFeed })).toBe(monthlyFeed);
+    const jumuahFeed = {
+      jumuah: [{ iqamahAt: "13:15" }],
+      source: { id: "feed" as const, attribution: "", fetchedAt: "" },
+    };
+    expect(resolveIqamahTimetable({ publicTimetable: jumuahFeed })).toBe(jumuahFeed);
   });
 
   it("clamps walk minutes", () => {

@@ -102,7 +102,12 @@ const DISTANT_RESIDUARIES: readonly HeirType[] = [
 export const MIRATH_MAX_COUNT = 50;
 
 export function mirathParamsFor(school: MadhhabId, overrides?: Partial<MirathSchoolParams>) {
-  return { ...MADHHAB_RULES[school].mirath, ...overrides } as MirathSchoolParams;
+  // An explicit `undefined` override (e.g. a cleared form field) must not erase the
+  // school's rule, so only defined values are applied.
+  const defined = overrides
+    ? Object.fromEntries(Object.entries(overrides).filter(([, value]) => value !== undefined))
+    : {};
+  return { ...MADHHAB_RULES[school].mirath, ...defined } as MirathSchoolParams;
 }
 
 export function normalizeHeirCounts(heirs: MirathInput["heirs"]): Counts {
@@ -179,13 +184,54 @@ function raddBaseOf(furud: readonly Rational[], spouseFard?: Rational): bigint {
   return (spouseBase * heads) / gcd(left, heads);
 }
 
-/** Runs the pipeline for one school. */
+/** Thrown when the computed shares break an invariant (reported as `internal_error`). */
+class MirathInvariantError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "MirathInvariantError";
+  }
+}
+
+/**
+ * Runs the pipeline for one school. Never throws for an invariant breach: the
+ * result is `outcome: "invalid"` with an `internal_error` issue instead, so one
+ * bad case cannot take down `calculateAllSchools` for every school.
+ */
 export function calculateMirath(input: MirathInput): MirathResult {
+  try {
+    return calculateMirathUnchecked(input);
+  } catch (error) {
+    if (!(error instanceof MirathInvariantError)) throw error;
+    const issues: MirathIssue[] = [{ code: "internal_error" }];
+    return {
+      school: input.school,
+      params: mirathParamsFor(input.school, input.params),
+      issues,
+      asl: BigInt(1),
+      tashihBase: BigInt(1),
+      awl: false,
+      radd: false,
+      specialCases: [],
+      estate: input.estate ? computeNetEstate(input.estate).estate : undefined,
+      steps: [{ code: "validate", data: { ok: false } }],
+      outcome: "invalid",
+      heirs: [],
+    };
+  }
+}
+
+function calculateMirathUnchecked(input: MirathInput): MirathResult {
   const params = mirathParamsFor(input.school, input.params);
   const steps: MirathStep[] = [];
   const issues = validateMirathInput(input);
   const estateCalc = input.estate ? computeNetEstate(input.estate) : undefined;
-  if (estateCalc) issues.push(...estateCalc.issues.filter((i) => i.code === "estate_negative"));
+  if (estateCalc) {
+    issues.push(
+      ...estateCalc.issues.filter(
+        (i) => i.code === "estate_negative" || i.code === "estate_invalid",
+      ),
+    );
+  }
 
   const base = {
     school: input.school,
@@ -740,7 +786,7 @@ export function calculateMirath(input: MirathInput): MirathResult {
 
   const total = add(sum(list.map((s) => s.share)), unallocated?.share ?? ZERO);
   if (cmp(total, ONE) !== 0) {
-    throw new Error(`Mirath shares do not sum to 1 (${toFractionString(total)})`);
+    throw new MirathInvariantError(`Mirath shares do not sum to 1 (${toFractionString(total)})`);
   }
 
   // Amounts (cents-exact): split the distributable estate by group share.

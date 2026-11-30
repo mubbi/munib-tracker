@@ -1,5 +1,7 @@
 import { QAZA_PRAYERS } from "../constants";
 import type { PrayerStatus, QazaPrayer } from "../types/prayer";
+import { isIsoCalendarDate } from "../validators/hijri-adjustment";
+import { getLocalDateString } from "./date";
 
 /**
  * Bulk historical prayer import (NF-0.8). Pure, dependency-free parser + validator
@@ -62,19 +64,8 @@ export const IMPORT_PRAYER_VALUES: readonly QazaPrayer[] = QAZA_PRAYERS;
 const IMPORTABLE_PRAYERS = new Set<string>(IMPORT_PRAYER_VALUES);
 const IMPORTABLE_STATUSES = new Set<PrayerStatus>(IMPORT_STATUS_VALUES);
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
 /** True when `value` is a real calendar date in strict YYYY-MM-DD form. */
-function isValidIsoDate(value: string): boolean {
-  if (!DATE_RE.test(value)) return false;
-  const parts = value.split("-");
-  const y = Number(parts[0]);
-  const m = Number(parts[1]);
-  const d = Number(parts[2]);
-  if (m < 1 || m > 12 || d < 1 || d > 31) return false;
-  const date = new Date(Date.UTC(y, m - 1, d));
-  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
-}
+const isValidIsoDate = isIsoCalendarDate;
 
 type RawRow = { date?: unknown; prayerId?: unknown; status?: unknown };
 
@@ -172,11 +163,12 @@ function parseCsv(text: string): { rows: RawRow[]; lineNumbers: number[] } {
  * Parses pasted JSON (array of `{ date, prayerId, status }`) or CSV
  * (`date,prayerId,status`, optional header) into validated rows + per-row errors.
  * Nothing is written — the caller previews the result and commits on confirm.
- * `today` (YYYY-MM-DD) bounds "no future dates"; defaults to the current day.
+ * `today` (YYYY-MM-DD) bounds "no future dates"; defaults to the device's local
+ * day (like every other date key in the app — not the UTC day).
  */
 export function parsePrayerImport(
   text: string,
-  today: string = new Date().toISOString().slice(0, 10),
+  today: string = getLocalDateString(),
 ): ParsedPrayerImport {
   const trimmed = text.trim();
   const empty: ParsedPrayerImport = { rows: [], errors: [], dateRange: null, duplicates: 0 };

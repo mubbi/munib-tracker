@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import type { HijriAdjustment as PreferencesHijriAdjustment } from "../types/preferences";
 import {
+  type HijriAdjustment,
   isHijriAdjustment,
   isHijriMonthKey,
   isHijriOffsetDays,
   isIsoCalendarDate,
+  isIsoDateTime,
   MAX_HIJRI_MONTH_CORRECTIONS,
   sanitizeHijriAdjustment,
 } from "./hijri-adjustment";
@@ -85,4 +88,35 @@ describe.concurrent("hijri adjustment validators", () => {
     });
     expect(dropped).toEqual({ offsetDays: 0, updatedAt: UPDATED_AT });
   });
+
+  // PKG-18
+  it("rejects Hijri year 0 month keys", () => {
+    expect(isHijriMonthKey("0-01")).toBe(false);
+    expect(isHijriMonthKey("0000-12")).toBe(false);
+    expect(isHijriMonthKey("1-01")).toBe(true);
+    expect(isHijriMonthKey("9999-12")).toBe(true);
+  });
+
+  it("accepts real dates in years 0001–0099 (Date.UTC maps them onto 19xx)", () => {
+    expect(isIsoCalendarDate("0050-01-01")).toBe(true);
+    expect(isIsoCalendarDate("0001-02-28")).toBe(true);
+    expect(isIsoCalendarDate("0050-02-29")).toBe(false);
+    expect(isIsoCalendarDate("0000-01-01")).toBe(false);
+  });
+
+  it("requires an ISO date-time for updatedAt (Date.parse accepted bare numbers)", () => {
+    for (const updatedAt of ["1", "2026", "2026-11-23", "Nov 23 2026", "2026-11-23T25:00:00Z"]) {
+      expect(sanitizeHijriAdjustment({ offsetDays: 0, updatedAt })).toBeUndefined();
+    }
+    for (const updatedAt of [UPDATED_AT, "2026-11-23T10:00:00Z", "2026-11-23T15:00:00+05:00"]) {
+      expect(isIsoDateTime(updatedAt)).toBe(true);
+      expect(sanitizeHijriAdjustment({ offsetDays: 0, updatedAt })?.updatedAt).toBe(updatedAt);
+    }
+  });
 });
+
+// PKG-15: the type is declared once (here) and re-exported by `types/preferences`.
+type Equal<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+const sameHijriAdjustment: Equal<HijriAdjustment, PreferencesHijriAdjustment> = true;
+void sameHijriAdjustment;
