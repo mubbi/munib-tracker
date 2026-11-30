@@ -4,6 +4,7 @@
   "private": true,
   "exports": {
     "./base.json": "./base.json",
+    "./nestjs.json": "./nestjs.json",
     "./nextjs.json": "./nextjs.json",
     "./react-native.json": "./react-native.json"
   }

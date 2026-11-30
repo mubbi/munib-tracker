@@ -14,8 +14,11 @@ import { CUSTOM_ACCENT_KEY } from "@/lib/theme-storage-keys";
 import { clearOcrBrowserData } from "@/lib/timetable-ocr/recognize";
 import { isVaultSessionUnlocked, markVaultUnlocked } from "@/lib/vault/vault-lock";
 import { wipeLocalDeviceData } from "@/lib/wipe-local-data";
+import { cancelAll } from "@/notifications/scheduler";
 import { quranListenerStore } from "@/stores/quran-listener-store";
 import { wipePronunciationModels } from "@/stores/quran-pronunciation-store";
+import { trackerStore } from "@/stores/tracker-store";
+import { loadTrackerStore, resetTrackerStore } from "@/test-support/store";
 
 jest.mock("@/lib/cache-manager", () => ({
   clearDownloadedAudio: jest.fn(async () => undefined),
@@ -51,6 +54,11 @@ jest.mock("@/lib/timetable-ocr/recognize", () => ({
 jest.mock("@/stores/reload-all-stores", () => ({
   reloadAllStores: jest.fn(async () => undefined),
 }));
+
+jest.mock(
+  "@/notifications/scheduler",
+  () => require("@/test-support/mocks/notifications-scheduler").notificationsSchedulerMock,
+);
 
 jest.mock("@/lib/storage/safe-secure-store", () => ({
   deleteSecureItem: jest.fn(async () => undefined),
@@ -119,6 +127,29 @@ describe("wipeLocalDeviceData", () => {
     expect(clearPendingExternalCommands).toHaveBeenCalledTimes(1);
     expect(clearOcrBrowserData).toHaveBeenCalledTimes(1);
     expect(isVaultSessionUnlocked()).toBe(false);
+  });
+
+  it("tasbeeh taps still buffered at reset don't come back after it (MOB-Q-5)", async () => {
+    await resetTrackerStore();
+    // Buffered for the debounce window, not yet in storage.
+    const tap = trackerStore.getState().setZikrCount("after_prayer-tasbih", 7, 33);
+
+    await wipeLocalDeviceData();
+    await tap;
+    // What `reloadAllStores` does after the wipe (mocked out above).
+    await loadTrackerStore();
+
+    expect(trackerStore.getState().zikrCounts).toEqual({});
+    expect(await readJSON(DB_KEYS.zikrProgress, {})).toEqual({});
+  });
+
+  it("cancels armed reminders and clears the auto-qaza watermark", async () => {
+    await writeJSON(DB_KEYS.autoQazaCheckedAt, "2026-03-10T12:00:00.000Z");
+
+    await wipeLocalDeviceData();
+
+    expect(cancelAll).toHaveBeenCalledTimes(1);
+    expect(await readJSON(DB_KEYS.autoQazaCheckedAt, null)).toBeNull();
   });
 
   it("removes quarantined __corrupt copies of user data", async () => {

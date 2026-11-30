@@ -61,4 +61,43 @@ describe("ContactForm", () => {
     fillAndSubmit();
     expect(await screen.findByRole("status")).toHaveTextContent("Message sent.");
   });
+
+  it("maps other API error codes to their catalog copy", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ error: "x", code: "rate_limited_ip" }, { status: 429 })),
+    );
+    renderWithIntl(<ContactForm />);
+    fillAndSubmit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many messages from your network today. Please try again tomorrow.",
+    );
+  });
+
+  it("uses the generic message when the per-email limit is missing", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ error: "x", code: "rate_limited_email" }, { status: 429 })),
+    );
+    renderWithIntl(<ContactForm />);
+    fillAndSubmit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Something went wrong. Please try again.",
+    );
+  });
+
+  it("sends the hidden honeypot field so bots can be rejected", async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      Response.json({ ok: true }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { container } = renderWithIntl(<ContactForm />);
+    const honeypot = container.querySelector('input[name="company"]');
+    if (!honeypot) throw new Error("missing honeypot");
+    fireEvent.change(honeypot, { target: { value: "Spam Inc" } });
+    fillAndSubmit();
+    await screen.findByRole("status");
+    const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(body).toMatchObject({ name: "Aisha", company: "Spam Inc" });
+  });
 });

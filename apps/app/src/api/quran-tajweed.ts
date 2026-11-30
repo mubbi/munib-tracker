@@ -58,13 +58,17 @@ export function parseTajweedMarkup(raw: string): TajweedSegment[] {
   let last = 0;
   let match: RegExpExecArray | null = re.exec(raw);
   while (match !== null) {
-    if (match.index > last) {
-      segments.push({ text: raw.slice(last, match.index) });
+    const [whole, code, text] = match;
+    // Both groups are mandatory in `re`; if either is somehow absent, leave
+    // the markup in place so it is emitted verbatim with the next plain run.
+    if (code !== undefined && text !== undefined) {
+      if (match.index > last) {
+        segments.push({ text: raw.slice(last, match.index) });
+      }
+      const rule = LETTER_TO_RULE[code.toLowerCase()];
+      segments.push(rule ? { text, rule } : { text });
+      last = match.index + whole.length;
     }
-    const letter = match[1].toLowerCase();
-    const rule = LETTER_TO_RULE[letter];
-    segments.push(rule ? { text: match[2], rule } : { text: match[2] });
-    last = match.index + match[0].length;
     match = re.exec(raw);
   }
   if (last < raw.length) {

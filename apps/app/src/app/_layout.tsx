@@ -13,6 +13,7 @@ import { DeferredInviteHost } from "@/components/app-links/deferred-invite-host"
 import { AppStack } from "@/components/app-stack";
 import { AppVersionGate } from "@/components/app-update/app-version-gate";
 import { MiniPlayerErrorBoundary } from "@/components/audio/mini-player-error-boundary";
+import { LocalDataHandoffHost } from "@/components/auth/local-data-handoff-host";
 import { CirclesHost } from "@/components/circles/circles-host";
 import { ContentReportProvider } from "@/components/content-report/content-report-provider";
 import { ErrorFallback } from "@/components/error-boundary";
@@ -32,6 +33,7 @@ import { ReviewPromptProvider } from "@/features/reviews/context/ReviewPromptCon
 import { MiniPlayerInsetProvider } from "@/hooks/use-content-bottom-inset";
 import { resolveAppPlatform } from "@/lib/app/resolve-app-platform";
 import { resolveAppVersion } from "@/lib/app/resolve-app-version";
+import { attempt } from "@/lib/attempt";
 import { isTV } from "@/lib/platform/is-tv";
 import { DEFAULT_ARABIC_FONT_ID } from "@/lib/reading-typography";
 import { Sentry } from "@/lib/sentry";
@@ -110,6 +112,38 @@ SplashScreen.preventAutoHideAsync();
  * empty `useFonts({})` can leave `ready=false` indefinitely, which stuck the
  * native splash forever (Dev Client gear visible, no intro).
  */
+/**
+ * Loads the reading faces the current prefs need. Module-level (not inside the
+ * hook) so the dynamic `import()`s don't stop the React Compiler compiling it.
+ */
+async function loadReadingFontFiles(
+  prefs: ReturnType<typeof preferencesStore.getState>["prefs"],
+  isCancelled: () => boolean,
+): Promise<void> {
+  const Font = await import("expo-font");
+  if (isCancelled()) return;
+  const locales = [prefs.locale, prefs.translationLocale];
+  const files: Record<string, unknown> = {};
+  if (locales.includes("bn")) {
+    const { BENGALI_FONT_FILES } = await import("@/lib/bengali-fonts");
+    Object.assign(files, BENGALI_FONT_FILES);
+  }
+  if (locales.includes("hi")) {
+    const { DEVANAGARI_FONT_FILES } = await import("@/lib/devanagari-fonts");
+    Object.assign(files, DEVANAGARI_FONT_FILES);
+  }
+  // Dynamic import keeps all Arabic TTFs out of the root layout graph until needed.
+  const family = prefs.fontPrefs.arabic.family;
+  if (family && family !== DEFAULT_ARABIC_FONT_ID) {
+    const { ARABIC_FONT_FILES } = await import("@/lib/arabic-font-files");
+    if (family in ARABIC_FONT_FILES) {
+      files[family] = ARABIC_FONT_FILES[family as keyof typeof ARABIC_FONT_FILES];
+    }
+  }
+  if (Object.keys(files).length === 0) return;
+  await Font.loadAsync(files as Parameters<typeof Font.loadAsync>[0]);
+}
+
 function useDeferredReadingFonts() {
   useFonts({});
 
@@ -123,32 +157,10 @@ function useDeferredReadingFonts() {
       const key = `${prefs.locale}:${prefs.translationLocale}:${prefs.fontPrefs.arabic.family}`;
       if (key === lastKey) return;
       lastKey = key;
-      try {
-        const Font = await import("expo-font");
-        if (cancelled) return;
-        const locales = [prefs.locale, prefs.translationLocale];
-        const files: Record<string, unknown> = {};
-        if (locales.includes("bn")) {
-          const { BENGALI_FONT_FILES } = await import("@/lib/bengali-fonts");
-          Object.assign(files, BENGALI_FONT_FILES);
-        }
-        if (locales.includes("hi")) {
-          const { DEVANAGARI_FONT_FILES } = await import("@/lib/devanagari-fonts");
-          Object.assign(files, DEVANAGARI_FONT_FILES);
-        }
-        // Dynamic import keeps all Arabic TTFs out of the root layout graph until needed.
-        const family = prefs.fontPrefs.arabic.family;
-        if (family && family !== DEFAULT_ARABIC_FONT_ID) {
-          const { ARABIC_FONT_FILES } = await import("@/lib/arabic-font-files");
-          if (family in ARABIC_FONT_FILES) {
-            files[family] = ARABIC_FONT_FILES[family as keyof typeof ARABIC_FONT_FILES];
-          }
-        }
-        if (Object.keys(files).length === 0) return;
-        await Font.loadAsync(files as Parameters<typeof Font.loadAsync>[0]);
-      } catch (err) {
+      const result = await attempt(() => loadReadingFontFiles(prefs, () => cancelled));
+      if (!result.ok) {
         lastKey = "";
-        console.error("[RootLayout] Deferred font load failed", err);
+        console.error("[RootLayout] Deferred font load failed", result.error);
       }
     };
 
@@ -222,6 +234,8 @@ function RootLayout() {
                                               <FocusLockHost />
                                               {/* NF-3.16: kids-mode guard, fard share, D34 re-consent. */}
                                               <CirclesHost />
+                                              {/* D47: one-time notice after a device handoff wipe. */}
+                                              <LocalDataHandoffHost />
                                               {/* First launch after installing from an invite / QR: open it. */}
                                               <DeferredInviteHost />
                                               {/* NF-2.23b: seasonal launcher icon (no-op on web / TV). */}

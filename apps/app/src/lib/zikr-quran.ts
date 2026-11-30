@@ -39,11 +39,6 @@ export function zikrQuranRanges(zikrId: string | undefined | null): ZikrQuranRan
   return ZIKR_QURAN_RANGES[zikrId] ?? null;
 }
 
-/** @deprecated Prefer {@link zikrQuranRanges}; returns the first span only. */
-export function zikrQuranRange(zikrId: string | undefined | null): ZikrQuranRange | null {
-  return zikrQuranRanges(zikrId)?.[0] ?? null;
-}
-
 /** Full-surah Qur'an reader destination, or `null` when the zikr card / range view should stay. */
 export function zikrQuranDestination(
   zikrId: string | undefined | null,

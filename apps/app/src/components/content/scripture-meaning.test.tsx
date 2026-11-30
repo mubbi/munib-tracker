@@ -86,6 +86,43 @@ describe("D45 scripture meaning", () => {
     expect(result.current).toEqual({ text: "Sadakalar ancak fakirler…", englishFallback: false });
   });
 
+  it("drops the previous edition's text when the edition changes and the new load fails", async () => {
+    mockFetchRemoteEditionSurah.mockImplementation(async (editionId: string) => {
+      if (editionId === "tr-diyanet") return { "60": "Sadakalar ancak fakirler…" };
+      throw new Error("offline");
+    });
+    await setPreferences({ locale: "tr", translationLocale: "tr" });
+    await setUiLanguage("tr");
+    const { result } = await renderHook(() => useScriptureMeaning(ENGLISH, AYAH));
+    await flushDatasetLoad();
+    expect(result.current.text).toBe("Sadakalar ancak fakirler…");
+
+    await setPreferences({ locale: "tr", translationLocale: "kk" });
+    await flushDatasetLoad();
+    expect(result.current).toEqual({ text: ENGLISH, englishFallback: true });
+  });
+
+  it("never shows another surah's ayah under a new reference whose load fails", async () => {
+    mockFetchRemoteEditionSurah.mockImplementation(async (_editionId: string, surah: number) => {
+      if (surah === 9) return { "60": "kk 9:60", "5": "kk 9:5" };
+      throw new Error("offline");
+    });
+    // An edition no earlier test cached, so surah 9 (with ayah 5) is loaded here.
+    await setPreferences({ locale: "kk", translationLocale: "kk" });
+    await setUiLanguage("kk");
+    const { result, rerender } = await renderHook(
+      ({ ref }: { ref: { surah: number; ayahFrom: number } }) => useScriptureMeaning(ENGLISH, ref),
+      { initialProps: { ref: AYAH } },
+    );
+    await flushDatasetLoad();
+    expect(result.current.englishFallback).toBe(false);
+
+    // Same ayah number (5) exists in the cached surah 9 — it must not leak into 3:5.
+    await rerender({ ref: { surah: 3, ayahFrom: 5 } });
+    await flushDatasetLoad();
+    expect(result.current).toEqual({ text: ENGLISH, englishFallback: true });
+  });
+
   it("keeps long story spans on the labelled English (no dataset fetch)", async () => {
     await setPreferences({ locale: "tr", translationLocale: "tr" });
     await setUiLanguage("tr");

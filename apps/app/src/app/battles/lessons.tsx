@@ -1,4 +1,5 @@
 import { type Href, useRouter } from "expo-router";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
@@ -16,6 +17,7 @@ import { Card } from "@/components/ui/card";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { Stagger } from "@/components/ui/stagger";
 import { Radius, Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { ensureBattlesContent, getBattlesLessonCards, isBattlesContentReady } from "@/lib/battles";
@@ -27,11 +29,14 @@ export default function BattlesLessonsScreen() {
   const { t } = useTranslation();
   const { tokens } = useThemeTokens();
   const {
+    version: contentVersion,
     ready: contentReady,
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureBattlesContent, isBattlesContentReady);
-  const cards = getBattlesLessonCards();
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const cards = useMemo(() => read(getBattlesLessonCards), [read]);
   const wide = useLearnHubLayout();
   // Wide web / tablets: lesson cards flow into 2–3 columns.
   const columns = learnColumnsFor(wide.contentWidth, { minCell: 320, gap: Spacing.four, max: 3 });

@@ -31,7 +31,7 @@ import { PRACTICE_ERROR_COPY } from "@/lib/quran-companion/error-codes";
 import { canOpenAppSettings, openAppSettings } from "@/lib/quran-companion/open-app-settings";
 import { passageAyahs } from "@/lib/quran-companion/passage";
 import { practiceSessionKeyAction } from "@/lib/quran-companion/session-keys";
-import type { Passage, PracticeSummary } from "@/lib/quran-companion/types";
+import type { Passage, PracticeSummary, WordState } from "@/lib/quran-companion/types";
 import { getSurahByNumber } from "@/lib/quran-meta";
 import { PINNED_CALIBRATION } from "@/lib/quran-pronunciation/calibration";
 import { clearWordWindows, rememberWordWindows } from "@/lib/quran-pronunciation/flagged-words";
@@ -39,7 +39,7 @@ import {
   buildPronunciationSummary,
   type PronunciationResults,
 } from "@/lib/quran-pronunciation/summary";
-import type { StudyWordVerdict } from "@/lib/quran-pronunciation/types";
+import type { PronunciationWordState, StudyWordVerdict } from "@/lib/quran-pronunciation/types";
 import {
   resolveArabicFontFamily,
   resolveReadingFontSizes,
@@ -59,11 +59,16 @@ import { useQuranPrefs } from "@/stores/quran-store";
 
 /**
  * NF-3.24 "Check pronunciation" (`/quran/practice/session?mode=pronunciation`).
- * The person reads the ayah on screen aloud; each word comes back Clear /
- * Listen again / Not sure (or, in the D24 fallback, "Skipped or unclear"), with
- * the reciter's word audio one tap away. No score, percentage or "correct"
- * wording anywhere, and the teacher line is always visible. Everything runs on
- * the device; only word states are saved, inside the practice history.
+ * The person reads the ayah on screen aloud. While they read, a cursor follows
+ * them word by word and every finished word gets its state at once (D77);
+ * pausing after the last word ends the take on its own, then one pass over the
+ * whole take gives the final states: Clear / Listen again / Not sure (or, in the
+ * D24 fallback, Heard / "Skipped or unclear"), words not reached stay "Not
+ * yet", and a take with no recitation or none of the ayah's words says so —
+ * with every word marked unheard. The reciter's word audio is one tap away. No
+ * score, percentage or "correct" wording anywhere, and the teacher line is
+ * always visible. Everything runs on the device; only word states are saved,
+ * inside the practice history.
  */
 export function PronunciationCheckSession({
   passage,
@@ -128,14 +133,46 @@ export function PronunciationCheckSession({
     );
   }, [ayah, calibrating, check.state.verdicts, passage.surah, status, t]);
 
+  const live = check.live;
+  const showLive = (listening || status === "assessing") && live != null;
+  const wordCount = row?.words.length ?? 0;
+  // "None of this ayah's words were heard": every word is shown unheard (D77), never saved.
+  const notHeard = status === "no-fit" && check.state.noFit === "not-heard" && !calibrating;
   const verdicts: StudyWordVerdict[] | null =
-    status === "result" ? check.state.verdicts : (results[ayah] ?? null);
-  const states = useMemo(() => {
-    if (!row) return [];
-    const out: (StudyWordVerdict["state"] | null)[] = row.words.map(() => null);
-    for (const v of verdicts ?? []) out[v.index] = v.state;
+    showLive && live
+      ? live.verdicts
+      : status === "result"
+        ? check.state.verdicts
+        : // An earlier take's marks only while idle — never next to a new take's outcome.
+          status === "idle"
+          ? (results[ayah] ?? null)
+          : null;
+
+  const rowView = useMemo(() => {
+    const words = row?.words ?? [];
+    const pron: (PronunciationWordState | null)[] = words.map(() => null);
+    for (const v of verdicts ?? []) pron[v.index] = v.state;
+    if (notHeard) pron.fill("listen-again");
+    // Words after the cursor (live) or never reached (a take stopped part-way) are dimmed.
+    const states: WordState[] = words.map((_, i) => {
+      if (showLive && live) return i > live.cursor ? "upcoming" : "idle";
+      return verdicts?.length && pron[i] == null ? "upcoming" : "idle";
+    });
+    const activeIndex = showLive && live && live.cursor < words.length ? live.cursor : null;
+    return { pron, states, activeIndex };
+  }, [live, notHeard, row, showLive, verdicts]);
+
+  const counts = useMemo(() => {
+    const out = { clear: 0, listen: 0, unsure: 0, notRead: 0 };
+    if (!verdicts?.length && !notHeard) return null;
+    for (const state of rowView.pron) {
+      if (state === "clear") out.clear += 1;
+      else if (state === "listen-again") out.listen += 1;
+      else if (state === "not-sure") out.unsure += 1;
+      else if (!showLive) out.notRead += 1;
+    }
     return out;
-  }, [row, verdicts]);
+  }, [notHeard, rowView.pron, showLive, verdicts]);
 
   const target: CheckTarget | null = row
     ? { surah: passage.surah, ayah, arabic: row.arabic, words: row.words }
@@ -261,9 +298,6 @@ export function PronunciationCheckSession({
   const clearLabel =
     mode === "full" ? t("quranPronunciation.word.clear") : t("quranPronunciation.word.heard");
 
-  const flaggedNow = (verdicts ?? []).filter((v) => v.state === "listen-again");
-  const notSureNow = (verdicts ?? []).filter((v) => v.state === "not-sure");
-
   const wordChips = (list: StudyWordVerdict[], color: string, soft: string) => (
     <View style={[styles.chips, arabicWordRowStyle(rtl)]}>
       {list.map((v) => (
@@ -372,6 +406,34 @@ export function PronunciationCheckSession({
     );
   }
 
+  const flaggedNow = (verdicts ?? []).filter((v) => v.state === "listen-again");
+  const notSureNow = (verdicts ?? []).filter((v) => v.state === "not-sure");
+  const hasNext = ayahs.length > 1 && index < ayahs.length - 1;
+  const doneLive = live?.done ?? 0;
+
+  /** One line above the ayah: what the check is doing right now. */
+  const statusLine = (() => {
+    if (status === "preparing") return t("quranPronunciation.live.preparing");
+    if (listening) return t("quranPronunciation.live.listening");
+    if (status === "assessing") {
+      return check.state.auto
+        ? t("quranPronunciation.live.autoDone")
+        : t("quranPronunciation.live.checking");
+    }
+    return null;
+  })();
+
+  const resultHeading = (() => {
+    if (status !== "result" || calibrating || !verdicts) return null;
+    if (check.state.mostlyUnclear) return t("quranPronunciation.result.headMostly");
+    if (check.state.partial) {
+      return t("quranPronunciation.result.headPartial", { n: verdicts.length, total: wordCount });
+    }
+    return flaggedNow.length
+      ? t("quranPronunciation.result.headListen", { count: flaggedNow.length })
+      : t("quranPronunciation.result.headClear");
+  })();
+
   return (
     <ScreenLayout
       eyebrow={t("quranPronunciation.title")}
@@ -389,8 +451,8 @@ export function PronunciationCheckSession({
         {calibrating
           ? t("quranPronunciation.calibrate.intro")
           : mode === "full"
-            ? t("quranPronunciation.intro")
-            : t("quranPronunciation.introSkipped")}
+            ? t("quranPronunciation.live.intro")
+            : t("quranPronunciation.live.introSkipped")}
       </ThemedText>
 
       <Card
@@ -401,17 +463,57 @@ export function PronunciationCheckSession({
             : undefined
         }
       >
+        {statusLine ? (
+          <View style={styles.statusRow}>
+            <View
+              style={[
+                styles.liveDot,
+                {
+                  backgroundColor: listening ? tokens.status.danger.color : colors.mutedForeground,
+                  transform: [{ scale: listening ? 1 + check.level * 0.8 : 1 }],
+                },
+              ]}
+            />
+            <ThemedText
+              type="smallBold"
+              style={styles.flex}
+              accessibilityLiveRegion="polite"
+              numberOfLines={2}
+            >
+              {statusLine}
+            </ThemedText>
+            {showLive && wordCount > 0 ? (
+              <ThemedText type="caption" themeColor="mutedForeground">
+                {t("quranPronunciation.live.progress", {
+                  n: Math.min(wordCount, doneLive + (listening ? 1 : 0)),
+                  total: wordCount,
+                })}
+              </ThemedText>
+            ) : null}
+          </View>
+        ) : null}
+        {showLive && wordCount > 0 ? (
+          <View style={styles.progress}>
+            <ProgressBar
+              value={doneLive / wordCount}
+              accessibilityLabel={t("quranPronunciation.live.progressA11y")}
+              color={tokens.status.success.color}
+              height={4}
+            />
+          </View>
+        ) : null}
+
         {row ? (
           <PracticeWordRow
             words={row.words}
-            states={[]}
+            states={rowView.states}
             hidden={EMPTY_SET}
-            activeIndex={null}
+            activeIndex={rowView.activeIndex}
             hearIndex={null}
             fontSize={sizes.arabic}
             fontFamily={arabicFamily}
             markStyle="underline"
-            pronunciation={calibrating ? undefined : states}
+            pronunciation={calibrating ? undefined : rowView.pron}
             pronunciationMode={mode}
             onWordPress={(i) => void hearWord(i)}
           />
@@ -425,21 +527,54 @@ export function PronunciationCheckSession({
             {row.translation}
           </ThemedText>
         ) : null}
-        {/* The key explains marks — only once this ayah has some. */}
-        {verdicts && !calibrating ? (
+
+        {listening && live?.lost ? (
+          <View style={styles.gapTop}>
+            <Callout tone="warning">{t("quranPronunciation.live.lost")}</Callout>
+          </View>
+        ) : null}
+
+        {/* The key explains marks (with how many words got each) — only once this ayah has some. */}
+        {counts && !calibrating ? (
           <View style={styles.legend} accessibilityElementsHidden>
             {[
-              { label: clearLabel, color: tokens.status.success.color },
-              { label: listenLabel, color: tokens.status.warning.color },
-              { label: t("quranPronunciation.word.notSure"), color: colors.mutedForeground },
-            ].map((item) => (
-              <View key={item.label} style={styles.legendItem}>
-                <View style={[styles.dot, { backgroundColor: item.color }]} />
-                <ThemedText type="caption" themeColor="mutedForeground">
-                  {item.label}
-                </ThemedText>
-              </View>
-            ))}
+              {
+                key: "clear",
+                label: clearLabel,
+                color: tokens.status.success.color,
+                n: counts.clear,
+              },
+              {
+                key: "listen",
+                label: listenLabel,
+                color: tokens.status.warning.color,
+                n: counts.listen,
+              },
+              {
+                key: "unsure",
+                label: t("quranPronunciation.word.notSure"),
+                color: colors.mutedForeground,
+                n: counts.unsure,
+              },
+              {
+                key: "notRead",
+                label: t("quranCompanion.word.notYet"),
+                color: colors.border,
+                n: counts.notRead,
+              },
+            ]
+              .filter((item) => item.n > 0 || item.key === "clear" || item.key === "listen")
+              .map((item) => (
+                <View key={item.key} style={styles.legendItem}>
+                  <View style={[styles.dot, { backgroundColor: item.color }]} />
+                  <ThemedText type="caption" themeColor="mutedForeground">
+                    {item.label}
+                  </ThemedText>
+                  <ThemedText type="caption" style={styles.count}>
+                    {item.n}
+                  </ThemedText>
+                </View>
+              ))}
           </View>
         ) : null}
       </Card>
@@ -503,26 +638,16 @@ export function PronunciationCheckSession({
         </Callout>
       ) : (
         <Card style={styles.stack}>
-          {status === "assessing" ? (
-            <ThemedText type="small" accessibilityLiveRegion="polite">
-              {t("quranPronunciation.assessing")}
+          {listening ? (
+            <ThemedText type="caption" themeColor="mutedForeground">
+              {t("quranPronunciation.live.doneHint")}
             </ThemedText>
-          ) : listening ? (
-            <>
-              <ThemedText type="small" accessibilityLiveRegion="polite">
-                {t("quranPronunciation.listening")}
-              </ThemedText>
-              <ProgressBar
-                value={check.level}
-                accessibilityLabel={t("a11yProgress.micLevel")}
-                color={tokens.status.warning.color}
-                height={6}
-              />
-            </>
-          ) : status === "no-fit" ? (
-            <ThemedText type="small">
+          ) : null}
+
+          {status === "no-fit" ? (
+            <Callout tone={notHeard ? "warning" : "info"}>
               {t(`quranPronunciation.noFit.${check.state.noFit ?? "different-passage"}`)}
-            </ThemedText>
+            </Callout>
           ) : status === "error" && check.state.error ? (
             <Callout tone="danger">{t(PRACTICE_ERROR_COPY[check.state.error])}</Callout>
           ) : null}
@@ -533,13 +658,20 @@ export function PronunciationCheckSession({
             </ThemedText>
           ) : null}
 
-          {status === "result" && !calibrating && verdicts ? (
+          {resultHeading && verdicts ? (
             <View style={styles.stack}>
-              <ThemedText type="smallBold">
-                {flaggedNow.length
-                  ? t("quranPronunciation.result.headListen", { count: flaggedNow.length })
-                  : t("quranPronunciation.result.headClear")}
+              <ThemedText type="smallBold" accessibilityRole="header">
+                {resultHeading}
               </ThemedText>
+              {check.state.mostlyUnclear ? (
+                <ThemedText type="caption" themeColor="mutedForeground">
+                  {t("quranPronunciation.result.mostlyHint")}
+                </ThemedText>
+              ) : check.state.partial ? (
+                <ThemedText type="caption" themeColor="mutedForeground">
+                  {t("quranPronunciation.result.partialHint")}
+                </ThemedText>
+              ) : null}
               {flaggedNow.length ? (
                 <>
                   <ThemedText type="caption" themeColor="mutedForeground">
@@ -566,6 +698,22 @@ export function PronunciationCheckSession({
                 style={styles.flex}
                 icon={{ ios: "stop.fill", android: "stop", web: "stop" }}
               />
+            ) : status === "result" && !calibrating && hasNext && !flaggedNow.length ? (
+              // A clean ayah: moving on is the next step; reading again stays one tap away.
+              <>
+                <Button
+                  label={t("quranCompanion.result.nextAyah")}
+                  onPress={() => goTo(index + 1)}
+                  style={styles.flex}
+                />
+                <Button
+                  label={t("quranPronunciation.again")}
+                  variant="secondary"
+                  onPress={() => void begin(false)}
+                  disabled={busy || !target}
+                  icon={{ ios: "mic.fill", android: "mic", web: "mic" }}
+                />
+              </>
             ) : (
               <Button
                 label={
@@ -573,17 +721,20 @@ export function PronunciationCheckSession({
                 }
                 onPress={() => void begin(false)}
                 disabled={busy || !target}
+                loading={status === "preparing" || status === "assessing"}
                 style={styles.flex}
                 icon={{ ios: "mic.fill", android: "mic", web: "mic" }}
               />
             )}
-            <Button
-              label={t("quranCompanion.dock.hear")}
-              variant="secondary"
-              disabled={busy}
-              onPress={() => void hearAyah()}
-              icon={{ ios: "speaker.wave.2.fill", android: "volume_up", web: "volume_up" }}
-            />
+            {listening ? null : (
+              <Button
+                label={t("quranCompanion.dock.hear")}
+                variant="secondary"
+                disabled={busy}
+                onPress={() => void hearAyah()}
+                icon={{ ios: "speaker.wave.2.fill", android: "volume_up", web: "volume_up" }}
+              />
+            )}
           </View>
           <View style={styles.actions}>
             {index > 0 ? (
@@ -595,7 +746,7 @@ export function PronunciationCheckSession({
                 onPress={() => goTo(index - 1)}
               />
             ) : null}
-            {ayahs.length > 1 && index < ayahs.length - 1 ? (
+            {hasNext && !(status === "result" && !calibrating && !flaggedNow.length) ? (
               <Button
                 label={t("quranCompanion.result.nextAyah")}
                 variant="ghost"
@@ -648,6 +799,15 @@ const styles = StyleSheet.create({
   },
   legendItem: { flexDirection: "row", alignItems: "center", gap: Spacing.one },
   dot: { width: 8, height: 8, borderRadius: 4 },
+  count: { fontVariant: ["tabular-nums"], fontWeight: "600" },
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+    marginBottom: Spacing.two,
+  },
+  liveDot: { width: 10, height: 10, borderRadius: 5 },
+  progress: { marginBottom: Spacing.three },
   chips: { flexWrap: "wrap", gap: Spacing.one, marginTop: Spacing.two },
   chip: {
     flexDirection: "row",

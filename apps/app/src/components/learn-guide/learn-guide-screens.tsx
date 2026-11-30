@@ -7,7 +7,7 @@ import { ModuleTopicAside } from "@/components/jannah/module-topic-aside";
 import { LearnGuideTopicContent } from "@/components/learn-guide/learn-guide-topic-content";
 import { LearnHubScreen, type LearnHubSection } from "@/components/learn-guide/learn-hub-screen";
 import { LearnTopicArticle } from "@/components/learn-guide/learn-topic-article";
-import { getContentOverlaysReadyVersion } from "@/lib/content-overlay-registry";
+import { useContentRead } from "@/hooks/use-content-read";
 import type { AppIcon } from "@/lib/names-of-allah-ui";
 import type { LearnGuideConfig } from "@/lib/sectioned-guide";
 
@@ -38,12 +38,11 @@ export function LearnGuideHubScreen<S extends string>({
   children?: ReactNode;
 }) {
   const { ns, basePath, guide } = config;
-  const { t, i18n } = useTranslation();
-  // Topic list is sync; the overlay version re-localizes titles when a locale pack lands.
-  const overlayVersion = getContentOverlaysReadyVersion();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when language or overlay packs change
+  const { t } = useTranslation();
+  // Topic list is sync; re-read when the language changes or a locale pack lands.
+  const read = useContentRead();
   const sections = useMemo<LearnHubSection[]>(() => {
-    const topicsBySection = guide.getTopicsBySection();
+    const topicsBySection = read(() => guide.getTopicsBySection());
     return guide.getSectionOrder().map((section) => ({
       id: String(section),
       title: t(`${ns}.section.${String(section)}` as string),
@@ -57,7 +56,7 @@ export function LearnGuideHubScreen<S extends string>({
         href: { pathname: `${basePath}/[topic]`, params: { topic: topic.id } } as Href,
       })),
     }));
-  }, [guide, i18n.language, overlayVersion, ns, basePath, sectionIcons, t]);
+  }, [guide, read, ns, basePath, sectionIcons, t]);
 
   return (
     <LearnHubScreen
@@ -82,11 +81,11 @@ export function LearnGuideTopicScreen<S extends string>({
   surface?: ReadingSurface;
 }) {
   const { ns, basePath, guide } = config;
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { topic: topicId } = useLocalSearchParams<{ topic: string }>();
-  const overlayVersion = getContentOverlaysReadyVersion();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when language or overlay packs change
-  const topics = useMemo(() => guide.getTopics(), [guide, i18n.language, overlayVersion]);
+  // Re-read when the language changes or a locale pack lands.
+  const read = useContentRead();
+  const topics = useMemo(() => read(() => guide.getTopics()), [guide, read]);
   const topic = topicId ? topics.find((item) => item.id === topicId) : undefined;
   const sectionTitle = t(`${ns}.title`);
 

@@ -53,6 +53,8 @@ export const liveActivityPushJobsTable = pgTable(
     attempts: integer("attempts").notNull().default(0),
     lastError: text("lastError"),
     deliveredAt: timestamp("deliveredAt", { mode: "date" }),
+    /** Retry backoff: the cron skips the job until then (API `PushJobReliability`). */
+    nextAttemptAt: timestamp("nextAttemptAt", { mode: "date" }),
     createdAt: timestampNowOptional("createdAt"),
     updatedAt: timestampNowOptional("updatedAt"),
   },

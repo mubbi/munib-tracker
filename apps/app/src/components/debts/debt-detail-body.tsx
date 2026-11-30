@@ -16,6 +16,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonPlaceholder } from "@/components/ui/skeleton";
 import { Spacing } from "@/constants/theme";
 import { deviceCurrency, useRecordFormat } from "@/hooks/use-record-format";
+import { attempt } from "@/lib/attempt";
 import { type DebtFormState, debtFormFrom, debtInputFromForm } from "@/lib/debts/debt-form";
 import { type DebtEntry, isLoan, outstanding, paidTotal } from "@/lib/debts/debts";
 import { debtsActions, useDebt, useDebts } from "@/lib/debts/debts-store";
@@ -86,21 +87,20 @@ export function DebtDetailBody({
     // One save at a time: a double tap on "Save" must not create two records.
     savingRef.current = true;
     setSaving(true);
-    try {
+    const input = result.input;
+    const saved = await attempt(async () => {
       const target = isNew ? (createdId.current ?? undefined) : id;
-      const savedId = await debtsActions.saveDebt(result.input, target);
+      const savedId = await debtsActions.saveDebt(input, target);
       if (isNew && !createdId.current) {
         createdId.current = savedId;
         if (onCreated) onCreated(savedId);
         else router.replace({ pathname: "/debts/[id]", params: { id: savedId } } as Href);
       }
       setEditing(false);
-    } catch {
-      toast.error(t("common.saveFailed"));
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
+    });
+    if (!saved.ok) toast.error(t("common.saveFailed"));
+    savingRef.current = false;
+    setSaving(false);
   };
 
   // The encrypted record may still be opening: don't flash "no longer exists".

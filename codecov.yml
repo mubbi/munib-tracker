@@ -46,7 +46,6 @@ ignore:
   - "apps/admin/lib/notifications/broadcastProcessor.ts"
   - "apps/admin/lib/notifications/broadcastPushLoader.ts"
   - "apps/admin/lib/notifications/broadcastRouteData.ts"
-  - "apps/admin/lib/notifications/bulkBroadcast.ts"
   - "apps/admin/lib/notifications/pushDelivery.ts"
   - "apps/admin/lib/cron/runProcessBroadcastsCron.ts"
   # Shared test helpers / fixtures / mock factories (every workspace).

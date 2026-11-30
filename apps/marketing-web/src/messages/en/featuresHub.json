@@ -92,7 +92,8 @@
         "A daily Qur'an reading log, so the coach counts the days you really read",
         "Family ties reminders that keep you in touch with relatives, kept in your encrypted vault",
         "Family and kids mode: parent-managed profiles for children under 13, a kids Salah path and prophet stories; parents see fard Salah status only",
-        "Accountability partner: share only a daily \"done\", never the details"
+        "Accountability partner: share only a daily \"done\", never the details",
+        "Manage your circles: rename one, change a member's role, remove a member, revoke an invite or delete a khatm, and hand ownership to another adult, who accepts or declines"
       ]
     },
     "duas": {
@@ -101,7 +102,7 @@
       "items": [
         "60 adhkar in seven categories (morning, evening, after-Salah, before sleep, and more)",
         "Custom adhkar builder — add your own with Arabic, transliteration, translation, and speech-to-text",
-        "Nine salawat/duroods and the 99 Names of Allah with meanings and audio",
+        "Seven durood (salawat) wordings with their sources, and the 99 Names of Allah with meanings and audio",
         "Favorites, per-category search, and a tactile tasbeeh with custom targets and an after-Salah 33 · 33 · 34 sequence",
         "Eight tasbeeh designs: Ring, sliding beads, digital clicker, Focus / Night, date pits, finger counting, geometric rosette and night sky, with optional sound and haptics",
         "Hands-free tasbeeh for any zikr: teach it by saying it, then only its repeats count, on your device (tap to correct any miscount)",
@@ -114,18 +115,18 @@
         "Aqeedah course — 24 topics on the articles of faith with a glossary",
         "Stories and lessons from the 25 named prophets, with a timeline",
         "Seerah timeline of 30 key events in the life of the Prophet ﷺ",
-        "21 major battles — lessons, key figures, verses, and a glossary",
+        "Battles — 18 lessons from Badr to Tabuk, with key figures, verses and a glossary",
         "Per-topic progress and Qur'an + graded-hadith citations throughout",
-        "Flash cards that review the Qur'an, hadith, the Names of Allah and every guide"
+        "Quizzes for 27 Learn sections, and flash cards that review the Qur'an, hadith, the Names of Allah and every guide"
       ]
     },
     "hereafter": {
       "title": "The Hereafter",
       "items": [
-        "Jannah — 45 topics, the eight gates, and a journey of deeds that lead there",
-        "Jahannam — 16 topics on its names, major sins, and the door of repentance",
-        "The Last Day — 20 lessons on the signs, the reckoning, the Scale, and the Bridge",
-        "An interactive quiz, a timeline of the Hereafter, and preparation guidance"
+        "Jannah — 18 topics, the eight gates, and a journey of deeds that lead there",
+        "Jahannam — 27 topics on its names, major sins, and the door of repentance",
+        "The Last Day — 21 lessons on the signs, the reckoning, the Scale, and the Bridge",
+        "Quizzes, a timeline of the Hereafter, and preparation guidance"
       ]
     },
     "companions": {
@@ -133,7 +134,7 @@
       "items": [
         "Sahaba — 30 companions with virtues, lessons, and citations",
         "Early Islamic history — 15 topics from the Khulafa Rashidun through the Umayyads",
-        "Learn dua — 46 topics on when and how to supplicate, with Arabic and evidence",
+        "Learn dua — 20 lessons on when and how to supplicate, plus 16 occasions, with Arabic and evidence",
         "New Muslim guide — 18 topics for converts starting Salah, wudu, and daily worship",
         "Laylat al-Qadr (8), Eid (6), ruqyah (8), and Islamic finance education (14)"
       ]
@@ -151,7 +152,7 @@
     "fiqh": {
       "title": "Worship guides (fiqh)",
       "items": [
-        "Salah guide — 24 lessons from why we pray to khushu' and making up missed prayers",
+        "Salah guide — 25 lessons from why we pray to khushu' and making up missed prayers",
         "Taharah — 28 topics on wudu, ghusl, and tayammum with a daily checklist",
         "Zakat calculator with nisab thresholds, checklist, and evidence",
         "Friday / Jumu'ah learn hub with checklist and Today's Goal reminder",
@@ -185,7 +186,7 @@
         "Practise one ayah, the next five, a mushaf page, a whole surah, or a custom range; change the passage any time",
         "Revision queue spaced over 1, 3, 7, 14, and 30 days, with an optional reminder",
         "Audio is processed on your device and never recorded, stored, or uploaded; works offline after a one-time download",
-        "Pronunciation check: after you read an ayah aloud, words that seem skipped or unclear are marked so you can listen again (no tajweed judging)",
+        "Pronunciation check: as you read an ayah aloud, each word is marked as it's heard, and words that seem skipped or unclear are flagged so you can listen again (no tajweed judging)",
         "Recite-along shortcuts across the app (al-Fatihah in the Salah guide, al-Kahf on Friday, Ayat al-Kursi after Salah) and optional pronunciation drills in selected tajweed lessons"
       ]
     },
@@ -208,7 +209,8 @@
         "\"Prayed at the Masjid\" on fard Salah, with a weekly count in your statistics",
         "Hijri date adjustment: a ±2-day offset plus per-month corrections",
         "My madhhab: Hanafi, Shafi'i, Maliki, Hanbali or all views, labelled in guides and calculators",
-        "Hijri and Gregorian calendar with Islamic events and moon phase"
+        "Hijri and Gregorian calendar with Islamic events and moon phase",
+        "Polar regions: above about 66°, on days when some Salah times don't occur, times are estimated by a method you choose (Latitude 45° by default) and marked \"Estimated\", with a guide to the evidence that recommends following your local masjid"
       ]
     },
     "notifications": {
@@ -216,7 +218,7 @@
       "items": [
         "Prayer reminders, Sunnah alerts, Qaza reminders, and after-Adhan alerts",
         "Optional preferred-time reminders for schools that prefer a later Fajr, Asr or Isha",
-        "Group khatm and partner dua alerts, and a weekly family digest with counts only, each with its own switch",
+        "Group khatm and partner dua alerts and a weekly family digest with counts only, each with its own switch, plus a note when your own circle membership or role changes",
         "Morning, evening, before-sleep, before-prayer, and after-prayer adhkar",
         "Daily content and Friday (Jumu'ah / Kahf) reminders",
         "Play Adhan on prayer with five Adhan styles; achievement alerts",
@@ -226,7 +228,7 @@
     "nativeSurfaces": {
       "title": "Native surfaces",
       "items": [
-        "Home-screen widgets for next prayer, schedule, and progress (iOS & Android)",
+        "14 home-screen widgets on iPhone and Android: the next Salah, schedule, progress, streak, Qaza, Ramadan, khatm, daily hadith, Hijri date, Qibla, Tasbeeh, Jumu'ah, adhkar and Islamic events",
         "Apple Watch and Wear OS companions to view and mark Salah and count tasbeeh, with complications and tiles",
         "Siri and Google Assistant shortcuts; long-press app-icon quick actions",
         "Haptics, magnetometer Qibla, and native tabs on mobile"
@@ -240,9 +242,10 @@
         "Arabic font families and separate Arabic / translation sizes; scripture locale separate from UI",
         "Customize home modules, quick actions, and library menu order",
         "Redesigned settings, grouped by topic and searchable",
-        "Local backup export/import, offline download manager, and bulk prayer import",
-        "Optional PIN / biometric app lock; full guest mode; Google, Apple, or Facebook sync when you want it",
-        "An encrypted vault for your will, debts, muhasabah and family contacts, with opt-in end-to-end encrypted sync (passphrase and 24-word recovery code)"
+        "Local backup export/import, optionally protected with a passphrase, plus an offline download manager and Salah history import",
+        "Optional PIN / biometric app lock that shows what changes before you turn it on; full guest mode; Google, Apple, or Facebook sync when you want it",
+        "An encrypted vault for your will, debts, muhasabah and family contacts, with opt-in end-to-end encrypted sync (passphrase and 24-word recovery code)",
+        "Sync that merges fasting logs, checklists and Learn progress item by item, Qaza counters that add up correctly across devices, and a fresh start when a different account signs in on a device"
       ]
     }
   },

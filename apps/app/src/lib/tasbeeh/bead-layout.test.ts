@@ -306,3 +306,56 @@ describe("drag", () => {
     expect(dragStep(state, 6, geometry).fraction).toBeCloseTo(0.1);
   });
 });
+
+describe("edge counts and wide windows", () => {
+  it("treats a zero count and counts past a finite strand as plain beads", () => {
+    const model33 = buildStrand(resolveStrand("auto", 33));
+    expect(strandCountEvent(model33, 0)).toBe("bead");
+    expect(strandCountEvent(model33, -3)).toBe("bead");
+    expect(strandCountEvent(model33, 33 + 11)).toBe("bead");
+  });
+
+  it("trims a too-wide window to the items nearest the gap", () => {
+    const loop = buildStrand(resolveStrand("auto", 0));
+    for (const layout of ["arc", "horizontal", "loop"] as const) {
+      const geometry = strandGeometry(layout, 1000, 1000, 4);
+      for (const count of [40, 41, 45]) {
+        const items = visibleItems(loop, geometry, count);
+        expect(items).toHaveLength(MAX_VISIBLE_ITEMS);
+        const q = itemProgressFor(loop, count);
+        // Contiguous, and the gap position stays inside the kept window.
+        expect(items.every((a, i) => i === 0 || a === (items[i - 1] as number) + 1)).toBe(true);
+        expect(items[0] as number).toBeLessThanOrEqual(Math.floor(q));
+        expect(items.at(-1) as number).toBeGreaterThanOrEqual(Math.ceil(q));
+      }
+    }
+  });
+  it("trims from the far end on either side of the gap", () => {
+    const model33 = buildStrand(resolveStrand("auto", 33));
+    const geometry = strandGeometry("horizontal", 1000, 1000, 4);
+    expect(visibleItems(model33, geometry, 12)).toEqual(
+      Array.from({ length: MAX_VISIBLE_ITEMS }, (_, i) => i + 4),
+    );
+  });
+
+  it("samples the thread 48 times by default and closes only the loop", () => {
+    const open = threadPath(strandGeometry("horizontal", 200, 100, 10));
+    expect(open.split("L")).toHaveLength(49);
+    expect(open.endsWith("Z")).toBe(false);
+    expect(threadPath(strandGeometry("loop", 200, 200, 10)).endsWith("Z")).toBe(true);
+  });
+  it("drops the far tail first when the gap sits late on the thread", () => {
+    const loop = buildStrand(resolveStrand("auto", 0));
+    const geometry = {
+      ...strandGeometry("horizontal", 200, 100, 10),
+      pitch: 10,
+      gapStart: 150,
+      gapEnd: 160,
+      length: 200,
+    };
+    const q = itemProgressFor(loop, 50);
+    expect(visibleItems(loop, geometry, 50)).toEqual(
+      Array.from({ length: MAX_VISIBLE_ITEMS }, (_, i) => q - 7 + i),
+    );
+  });
+});

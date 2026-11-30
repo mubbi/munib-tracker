@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -17,6 +18,7 @@ import {
   Modal,
   type ModalProps,
   PanResponder,
+  type PanResponderGestureState,
   Platform,
   Pressable,
   type StyleProp,
@@ -58,6 +60,7 @@ import { TvLayout } from "@/constants/tv-layout";
 import { useAnimatedKeyboardHeight } from "@/hooks/use-animated-keyboard-height";
 import { useAppSafeAreaInsets } from "@/hooks/use-app-safe-area-insets";
 import { useHydrationSafeReducedMotion } from "@/hooks/use-hydration-safe-reduced-motion";
+import { useStableEvent } from "@/hooks/use-stable-event";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { getCurrentPathname } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
@@ -196,10 +199,12 @@ export function Sheet({
   /** Handle zone + horizontal padding — subtracted from maxHeight for the scroll area. */
   const bottomSheetChrome = 64 + insets.bottom + (hasHeader ? Control.md + Spacing.two : 0);
   const bottomScrollMaxHeight = bottomMaxHeight - bottomSheetChrome;
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  const close = useStableEvent(onClose);
+  // Read by the post-release dock timer; synced after commit.
   const visibleRef = useRef(visible);
-  visibleRef.current = visible;
+  useLayoutEffect(() => {
+    visibleRef.current = visible;
+  }, [visible]);
   const tvPad = tv
     ? { paddingHorizontal: TvLayout.contentPaddingX, paddingVertical: TvLayout.contentPaddingY }
     : null;
@@ -210,11 +215,13 @@ export function Sheet({
   // call onClose, which would blank the card mid-animation. Caching the last
   // children rendered while visible keeps the text/content stable until the
   // sheet has fully dismissed.
-  const lastVisibleChildren = useRef<ReactNode>(children);
-  if (visible) {
-    lastVisibleChildren.current = children;
+  // State updated during render ("information from previous renders"), not a
+  // ref: same output, and the compiler can compile the sheet.
+  const [lastVisibleChildren, setLastVisibleChildren] = useState<ReactNode>(children);
+  if (visible && lastVisibleChildren !== children) {
+    setLastVisibleChildren(children);
   }
-  const renderedChildren = visible ? children : lastVisibleChildren.current;
+  const renderedChildren = visible ? children : lastVisibleChildren;
 
   const dragY = useSharedValue(0);
   /** Web-only card fade-in (native fades through the Modal). Never applied to the frost node. */
@@ -236,18 +243,20 @@ export function Sheet({
 
   useEffect(() => {
     if (visible) {
-      dragY.value = 0;
+      dragY.set(0);
       if (useSheetFrost) {
-        frostCoverOpacity.value = 1;
-        frostCoverOpacity.value = withDelay(
-          FROST_FADE_DELAY_MS,
-          withTiming(0, { duration: FROST_FADE_MS, easing: Easing.out(Easing.cubic) }),
+        frostCoverOpacity.set(1);
+        frostCoverOpacity.set(
+          withDelay(
+            FROST_FADE_DELAY_MS,
+            withTiming(0, { duration: FROST_FADE_MS, easing: Easing.out(Easing.cubic) }),
+          ),
         );
       } else {
-        frostCoverOpacity.value = 0;
+        frostCoverOpacity.set(0);
       }
     } else {
-      frostCoverOpacity.value = 1;
+      frostCoverOpacity.set(1);
     }
   }, [visible, dragY, frostCoverOpacity, useSheetFrost]);
 
@@ -257,18 +266,20 @@ export function Sheet({
   // `backdrop-filter`, so the card fades itself there. Reduced motion: instant.
   useEffect(() => {
     if (!visible) {
-      cardOpacity.value = web && !reducedMotion ? 0 : 1;
+      cardOpacity.set(web && !reducedMotion ? 0 : 1);
       return;
     }
     if (!web || reducedMotion) {
-      cardOpacity.value = 1;
+      cardOpacity.set(1);
       return;
     }
-    cardOpacity.value = 0;
-    cardOpacity.value = withTiming(1, {
-      duration: Durations.base,
-      easing: Easing.out(Easing.cubic),
-    });
+    cardOpacity.set(0);
+    cardOpacity.set(
+      withTiming(1, {
+        duration: Durations.base,
+        easing: Easing.out(Easing.cubic),
+      }),
+    );
   }, [visible, web, reducedMotion, cardOpacity]);
 
   // Focus restoration. Web: remember the element focused when the sheet opened
@@ -328,14 +339,28 @@ export function Sheet({
 
   // Callers that unmount an open sheet (`{open && <Sheet visible …/>}`) never
   // flip `visible`: restore TV focus from the unmount instead.
-  const restoreFocusRef = useRef(restoreFocus);
-  restoreFocusRef.current = restoreFocus;
+  const restoreFocusLatest = useStableEvent(restoreFocus);
   useEffect(
     () => () => {
-      if (tv && wasVisible.current) setTimeout(restoreFocusRef.current, Durations.base);
+      if (tv && wasVisible.current) setTimeout(restoreFocusLatest, Durations.base);
     },
-    [tv],
+    [tv, restoreFocusLatest],
   );
+
+  // Release reads the latest `onClose` and `visibleRef` (a stable event, so the
+  // PanResponder is created once and keeps an in-flight drag).
+  const onDragRelease = useStableEvent((gesture: PanResponderGestureState) => {
+    if (gesture.dy > DISMISS_DRAG_PX || gesture.vy > DISMISS_VELOCITY) {
+      close();
+      // A dirty-form guard ("Keep editing?") can keep the sheet open:
+      // dock the card again instead of leaving it dragged down (B-29).
+      setTimeout(() => {
+        if (visibleRef.current) dragY.set(withTiming(0, DOCK_TIMING));
+      }, 0);
+      return;
+    }
+    dragY.set(withTiming(0, DOCK_TIMING));
+  });
 
   const panResponder = useMemo(
     () =>
@@ -347,26 +372,15 @@ export function Sheet({
         onPanResponderTerminationRequest: () => false,
         onPanResponderMove: (_, gesture) => {
           if (gesture.dy > 0) {
-            dragY.value = gesture.dy;
+            dragY.set(gesture.dy);
           }
         },
-        onPanResponderRelease: (_, gesture) => {
-          if (gesture.dy > DISMISS_DRAG_PX || gesture.vy > DISMISS_VELOCITY) {
-            onCloseRef.current();
-            // A dirty-form guard ("Keep editing?") can keep the sheet open:
-            // dock the card again instead of leaving it dragged down (B-29).
-            setTimeout(() => {
-              if (visibleRef.current) dragY.value = withTiming(0, DOCK_TIMING);
-            }, 0);
-            return;
-          }
-          dragY.value = withTiming(0, DOCK_TIMING);
-        },
+        onPanResponderRelease: (_, gesture) => onDragRelease(gesture),
         onPanResponderTerminate: () => {
-          dragY.value = withTiming(0, DOCK_TIMING);
+          dragY.set(withTiming(0, DOCK_TIMING));
         },
       }),
-    [dragY],
+    [dragY, onDragRelease],
   );
 
   const bottomCardDragStyle = useAnimatedStyle(() => ({
@@ -468,7 +482,7 @@ export function Sheet({
           accessibilityRole: "adjustable" as const,
           accessibilityLabel: t("common.dragToClose"),
           accessibilityActions: [{ name: "decrement" as const }, { name: "activate" as const }],
-          onAccessibilityAction: () => onCloseRef.current(),
+          onAccessibilityAction: () => close(),
         };
 
   const dragHandle = (

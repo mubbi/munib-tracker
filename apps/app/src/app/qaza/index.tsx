@@ -2,7 +2,6 @@ import type { QazaPrayer } from "@munib-tracker/shared/types";
 import {
   computeQazaEta,
   formatShortDate,
-  getLocalDateString,
   sumQazaScheduleTargets,
 } from "@munib-tracker/shared/utils";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -41,6 +40,7 @@ import { trackReviewInteraction } from "@/features/reviews/lib/reviewEngagementB
 import { useFormatCount } from "@/hooks/use-format-count";
 import { useHydrationSafeReducedMotion } from "@/hooks/use-hydration-safe-reduced-motion";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { useToday } from "@/hooks/use-today";
 import { useUndoToast } from "@/hooks/use-undo-toast";
 import { triggerHaptic } from "@/lib/haptics";
 import { tTv } from "@/lib/i18n/t-tv";
@@ -269,9 +269,10 @@ export default function QazaHomeScreen() {
   const progressPct = Math.round(progress * 100);
   const success = tokens.status.success;
   const dailyTotal = useMemo(() => sumQazaScheduleTargets(schedule), [schedule]);
+  const today = useToday();
   const eta = useMemo(
-    () => computeQazaEta(summary.remaining, dailyTotal, getLocalDateString()),
-    [dailyTotal, summary.remaining],
+    () => computeQazaEta(summary.remaining, dailyTotal, today),
+    [dailyTotal, summary.remaining, today],
   );
   const editCounter = editPrayer ? counters.find((c) => c.prayerId === editPrayer) : undefined;
 

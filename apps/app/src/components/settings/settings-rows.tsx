@@ -122,36 +122,39 @@ export function SettingsRow({
         (icon ? (
           <IconWell icon={icon} well={tv ? TV_WELL : undefined} size={tv ? 22 : undefined} />
         ) : null)}
-      <View style={styles.body}>
-        <View style={styles.titleLine}>
-          <ThemedText
-            type="small"
-            style={[
-              styles.title,
-              tv ? { fontSize: TvLayout.bodyFontSize } : undefined,
-              titleColor ? { color: titleColor } : undefined,
-            ]}
-          >
-            {title}
-          </ThemedText>
-          {accessory}
+      <View style={styles.content}>
+        <View style={styles.body}>
+          <View style={styles.titleLine}>
+            <ThemedText
+              type="small"
+              style={[
+                styles.title,
+                tv ? { fontSize: TvLayout.bodyFontSize } : undefined,
+                titleColor ? { color: titleColor } : undefined,
+              ]}
+            >
+              {title}
+            </ThemedText>
+            {accessory}
+          </View>
+          {subtitle ? (
+            <ThemedText type="caption" themeColor="mutedForeground">
+              {subtitle}
+            </ThemedText>
+          ) : null}
         </View>
-        {subtitle ? (
-          <ThemedText type="caption" themeColor="mutedForeground">
-            {subtitle}
+        {value ? (
+          <ThemedText
+            testID="settings-row-value"
+            type={tv ? "small" : "caption"}
+            weight="medium"
+            numberOfLines={tv ? 1 : undefined}
+            style={styles.value}
+          >
+            {value}
           </ThemedText>
         ) : null}
       </View>
-      {value ? (
-        <ThemedText
-          type={tv ? "small" : "caption"}
-          themeColor="mutedForeground"
-          numberOfLines={tv ? 1 : undefined}
-          style={[styles.value, { textAlign: rtl ? "left" : "right" }, tv && styles.valueTv]}
-        >
-          {value}
-        </ThemedText>
-      ) : null}
       {trailing != null ? (
         <View
           accessible={false}
@@ -250,13 +253,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     borderRadius: Radius.lg,
   },
-  body: {
+  /**
+   * Copy + value. A short value ("24-hour") sits on the trailing edge of the
+   * title line; one that doesn't fit beside the copy's 60% floor (e.g.
+   * "University of Islamic Sciences, Karachi") wraps onto its own line under
+   * the subtitle, so neither the title nor the description gets squeezed into
+   * a narrow column. `space-between` puts a wrapped value at the start edge.
+   */
+  content: {
     flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    columnGap: Spacing.three,
+    rowGap: Spacing.one,
+  },
+  body: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
     gap: Spacing.half,
-    // Keep room for the title's longest word: a long trailing value (e.g. a
-    // calculation-method name) otherwise squeezed it to ~80dp and Android broke
-    // "Calculation" mid-word.
-    minWidth: "40%",
+    minWidth: "60%",
   },
   titleLine: {
     flexDirection: "row",
@@ -267,12 +286,9 @@ const styles = StyleSheet.create({
   /** Whole words: the accessory wraps under a long title before the title breaks. */
   title: { flexShrink: 1 },
   trailing: { flexShrink: 0, pointerEvents: "none" },
-  /** Trailing value shrinks and wraps instead of claiming its full text width. */
+  /** Never wider than the row: a wrapped value takes the full line and wraps its words. */
   value: {
     flexShrink: 1,
-    maxWidth: "45%",
-  },
-  valueTv: {
-    maxWidth: "40%",
+    maxWidth: "100%",
   },
 });

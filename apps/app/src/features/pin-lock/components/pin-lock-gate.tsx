@@ -1,9 +1,14 @@
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type ViewInstance } from "react-native";
 
 import { ZIndex } from "@/constants/theme";
+import { AppLockNativeSync } from "@/features/pin-lock/components/app-lock-native-sync";
 import { PinLockScreen } from "@/features/pin-lock/components/pin-lock-screen";
+import { PinPrivacyCover } from "@/features/pin-lock/components/pin-privacy-cover";
+import { PinRecordProblem } from "@/features/pin-lock/components/pin-record-problem";
 import { SetPinModal } from "@/features/pin-lock/components/set-pin-modal";
+import { useWebLockFocus } from "@/features/pin-lock/lib/web-lock-focus";
 import { usePinLock } from "@/features/pin-lock/providers/pin-lock-provider";
 
 function PinLockGateOverlay() {
@@ -21,9 +26,17 @@ function PinLockGateOverlay() {
     clearUnlockError,
     isLockedOut,
     lockoutRemainingMs,
+    pinRecordProblem,
+    retryPinRecord,
+    resetUnreadableAppLock,
   } = usePinLock();
+  const overlayRef = useRef<ViewInstance>(null);
+  const visible = isReady && isLocked && hasStoredPin;
+  // Web: nothing behind the lock is focusable or clickable, and focus starts on
+  // the keypad so the PIN can be typed straight away.
+  useWebLockFocus(overlayRef, visible);
 
-  if (!isReady || !isLocked || !hasStoredPin) return null;
+  if (!visible) return null;
 
   const errorMessage =
     unlockError != null
@@ -33,17 +46,32 @@ function PinLockGateOverlay() {
       : undefined;
 
   return (
-    <View style={[styles.overlay, { pointerEvents: "box-none" }]}>
-      <PinLockScreen
-        onUnlock={unlock}
-        onBiometricUnlock={unlockWithBiometrics}
-        biometricsAvailable={biometricsAvailable}
-        biometricUnlockLabelKey={biometricUnlockLabelKey}
-        errorMessage={errorMessage}
-        onClearError={clearUnlockError}
-        isLockedOut={isLockedOut}
-        lockoutRemainingMs={lockoutRemainingMs}
-      />
+    <View
+      ref={overlayRef}
+      style={[styles.overlay, { pointerEvents: "box-none" }]}
+      accessibilityViewIsModal
+      aria-modal
+      role="dialog"
+      aria-label={t("pinLock.title")}
+    >
+      {pinRecordProblem != null ? (
+        <PinRecordProblem
+          problem={pinRecordProblem}
+          onRetry={retryPinRecord}
+          onReset={resetUnreadableAppLock}
+        />
+      ) : (
+        <PinLockScreen
+          onUnlock={unlock}
+          onBiometricUnlock={unlockWithBiometrics}
+          biometricsAvailable={biometricsAvailable}
+          biometricUnlockLabelKey={biometricUnlockLabelKey}
+          errorMessage={errorMessage}
+          onClearError={clearUnlockError}
+          isLockedOut={isLockedOut}
+          lockoutRemainingMs={lockoutRemainingMs}
+        />
+      )}
     </View>
   );
 }
@@ -60,12 +88,18 @@ function PinSetupRequiredOverlay() {
   );
 }
 
-/** Full-screen PIN lock gate — renders above all navigation when the app is locked. */
+/**
+ * Full-screen PIN lock gate — renders above all navigation when the app is locked,
+ * plus the app-switcher privacy cover while App Lock is on (MOB-SEC-9) and the
+ * native App Lock mirror (Android FLAG_SECURE, mark intents — MOB-SEC-9 / 15).
+ */
 export function PinLockGate() {
   return (
     <>
       <PinLockGateOverlay />
       <PinSetupRequiredOverlay />
+      <PinPrivacyCover />
+      <AppLockNativeSync />
     </>
   );
 }

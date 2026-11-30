@@ -97,6 +97,41 @@ describe("pronunciation client (native)", () => {
     });
   });
 
+  it("passes a dark sharing sheet as the string flag the bridge expects", async () => {
+    const client = createPronunciationClient();
+    client.setSharingTheme({
+      accent: "#2DD4BF",
+      background: "#000000",
+      text: "#FFFFFF",
+      secondaryText: "#AAAAAA",
+      dark: true,
+    });
+    await client.configure();
+    expect(mockModule.configure).toHaveBeenCalledWith(
+      "ios-key",
+      expect.objectContaining({ background: "#000000", dark: "true" }),
+    );
+  });
+
+  it("prepareTake does nothing when the client is unavailable", async () => {
+    mockModulePresent = false;
+    const client = createPronunciationClient();
+    await expect(client.prepareTake(["madd"])).resolves.toBeUndefined();
+    expect(mockModule.configure).not.toHaveBeenCalled();
+    expect(mockModule.prepareTake).not.toHaveBeenCalled();
+  });
+
+  it("startTake reports runtime_unsupported when the module disappears after configure", async () => {
+    const client = createPronunciationClient();
+    await client.configure();
+    mockModulePresent = false;
+    await expect(client.startTake(["madd"], jest.fn(), jest.fn())).rejects.toMatchObject({
+      code: "runtime_unsupported",
+    });
+    expect(mockModule.addListener).not.toHaveBeenCalled();
+    expect(mockModule.startTake).not.toHaveBeenCalled();
+  });
+
   it("prepareTake warms the SDK for the drill's heads and never throws", async () => {
     const client = createPronunciationClient();
     await client.prepareTake(["attr_qalqalah", "log_probs"]);

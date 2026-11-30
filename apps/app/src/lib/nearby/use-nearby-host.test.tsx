@@ -2,6 +2,7 @@ import { ApiError } from "@munib-tracker/api-client";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import { captureAppStateListener } from "@/test-support/app-state";
+import { deferred } from "@/test-support/async";
 import { resetAuthMock, setMockAuth } from "@/test-support/mocks/auth-provider";
 import {
   createQueryWrapper,
@@ -210,6 +211,88 @@ describe("useNearbyHost", () => {
     });
     expect(mockNearbyNative.stopNearbyAdvertising).toHaveBeenCalled();
     expect(api.endNearbySession).toHaveBeenCalledWith("tok", "c-1", session.sessionId);
+  });
+});
+
+describe("useNearbyHost — edge cases", () => {
+  it("shows a denied prompt as permission denied", async () => {
+    mockNearbyPermissions.requestNearbyPermission.mockResolvedValueOnce("denied");
+    const hook = await setup();
+    await act(async () => {
+      await hook.result.current.grant();
+    });
+    expect(hook.result.current.state).toEqual({ kind: "blocked", reason: "permissionDenied" });
+    expect(api.createNearbySession).not.toHaveBeenCalled();
+  });
+
+  it("does not show a session that was stopped while advertising started", async () => {
+    const advertising = deferred<undefined>();
+    mockNearbyNative.startNearbyAdvertising.mockReturnValueOnce(advertising.promise);
+    const hook = await setup();
+    let starting: Promise<void> = Promise.resolve();
+    await act(async () => {
+      starting = hook.result.current.start();
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(mockNearbyNative.startNearbyAdvertising).toHaveBeenCalled());
+    await act(async () => {
+      hook.result.current.stop();
+    });
+    expect(api.endNearbySession).toHaveBeenCalledWith("tok", "c-1", session.sessionId);
+    await act(async () => {
+      advertising.resolve(undefined);
+      await starting;
+    });
+    expect(hook.result.current.state).toEqual({ kind: "idle" });
+  });
+
+  it("stays put when advertising is cancelled", async () => {
+    mockNearbyNative.startNearbyAdvertising.mockRejectedValueOnce(
+      nearbyNativeError("ERR_CANCELLED"),
+    );
+    const hook = await setup();
+    await act(async () => {
+      await hook.result.current.start();
+    });
+    expect(hook.result.current.state).toEqual({ kind: "starting" });
+    expect(api.endNearbySession).toHaveBeenCalledWith("tok", "c-1", session.sessionId);
+  });
+
+  it("stops with an error when the session can't be created", async () => {
+    jest.mocked(api.createNearbySession).mockRejectedValueOnce(new Error("offline"));
+    const hook = await setup();
+    await act(async () => {
+      await hook.result.current.start();
+    });
+    expect(hook.result.current.state).toEqual({ kind: "stopped", reason: "error" });
+    expect(api.endNearbySession).not.toHaveBeenCalled();
+  });
+
+  it("ignores scan stops, stops without a session, and backgrounding while idle", async () => {
+    const hook = await setup();
+    await act(async () => {
+      emitNearby("onStopped", { role: "advertise", reason: "timeout" });
+      emitNearby("onStopped", { role: "scan", reason: "timeout" });
+      appState.emit("background");
+    });
+    expect(hook.result.current.state).toEqual({ kind: "idle" });
+    expect(mockNearbyNative.stopNearbyAdvertising).not.toHaveBeenCalled();
+  });
+
+  it("ignores a scan stop while visible", async () => {
+    const hook = await startVisible();
+    await act(async () => {
+      emitNearby("onStopped", { role: "scan", reason: "timeout" });
+    });
+    expect(hook.result.current.state).toEqual({ kind: "visible", session });
+  });
+
+  it("does not decide without an active session", async () => {
+    const hook = await setup();
+    await act(async () => {
+      await hook.result.current.decide("r-1", "accept");
+    });
+    expect(api.decideNearbyRequest).not.toHaveBeenCalled();
   });
 });
 

@@ -1,13 +1,24 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import { UnauthorizedException } from "@nestjs/common";
 
-function digest(value: string): Buffer {
-  return createHash("sha256").update(value).digest();
+function padded(value: Buffer, length: number): Buffer {
+  const out = Buffer.alloc(length);
+  value.copy(out);
+  return out;
 }
 
-/** Constant-time string comparison (hashing first so lengths never leak). */
+/**
+ * Constant-time string comparison. Both sides are zero-padded to the longer
+ * length so `timingSafeEqual` always runs over the full input (no early exit on
+ * a length mismatch); the length check comes after, so a zero-padded prefix
+ * never matches. No hashing — these are secrets compared in memory, not stored.
+ */
 export function safeEqual(a: string, b: string): boolean {
-  return timingSafeEqual(digest(a), digest(b));
+  const left = Buffer.from(a, "utf8");
+  const right = Buffer.from(b, "utf8");
+  const length = Math.max(left.length, right.length);
+  const same = timingSafeEqual(padded(left, length), padded(right, length));
+  return same && left.length === right.length;
 }
 
 /**

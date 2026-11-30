@@ -7,6 +7,7 @@
  */
 
 /**
+ * Parents and the child's own session only (null for other members)
  * @nullable
  */
 export type ChildSummaryDtoAvatar = { [key: string]: unknown } | null;

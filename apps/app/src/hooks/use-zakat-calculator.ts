@@ -10,6 +10,7 @@ import { getCurrencyInfo } from "@/constants/currencies";
 import { ZakatCalculatorRepository } from "@/db/repositories/zakat-calculator-repository";
 import { useMadhhab } from "@/hooks/use-madhhab";
 import { useZakatMarketData } from "@/hooks/use-zakat-market-data";
+import { attempt } from "@/lib/attempt";
 import {
   DEFAULT_NUMBER_FORMAT,
   formatMoneyAmount,
@@ -172,7 +173,8 @@ export function useZakatCalculator() {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      try {
+      // A failed read keeps the device defaults.
+      await attempt(async () => {
         const draft = await ZakatCalculatorRepository.get();
         if (cancelled || !draft) return;
         setCurrencyCodeState(draft.currencyCode);
@@ -199,11 +201,8 @@ export function useZakatCalculator() {
         setCamelValue(draft.camelValue ?? "");
         setHarvestValue(draft.harvestValue ?? "");
         setIrrigation(asIrrigation(draft.irrigation));
-      } catch {
-        // Device default is fine.
-      } finally {
-        if (!cancelled) setHydrated(true);
-      }
+      });
+      if (!cancelled) setHydrated(true);
     })();
     return () => {
       cancelled = true;

@@ -26,6 +26,7 @@ import { Stagger } from "@/components/ui/stagger";
 import { BorderWidth, Radius, Spacing, withAlpha } from "@/constants/theme";
 import { TvLayout } from "@/constants/tv-layout";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { useToday } from "@/hooks/use-today";
 import { useUndoToast } from "@/hooks/use-undo-toast";
 import { triggerHaptic } from "@/lib/haptics";
 import {
@@ -848,8 +849,11 @@ export default function KhatmScreen() {
   const { plan, ayahsRead, unit: storedUnit } = useKhatm();
   const { start, setAyahsRead, clear } = useKhatmActions();
   const locale = i18n.language?.split("-")[0];
-  const today = getLocalDateString();
-  const [motivationSeed, setMotivationSeed] = useState(() => dayMotivationSeed(today));
+  const today = useToday();
+  // Seeded once from the mount day's wall clock (as before), not the hydration day.
+  const [motivationSeed, setMotivationSeed] = useState(() =>
+    dayMotivationSeed(getLocalDateString()),
+  );
   const [resetOpen, setResetOpen] = useState(false);
   const [pendingStartDays, setPendingStartDays] = useState<number | null>(null);
   const undoToast = useUndoToast();

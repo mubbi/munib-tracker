@@ -1,5 +1,9 @@
 import i18n from "@/i18n";
 import { buildAppUrl } from "@/lib/app-links";
+import {
+  markEstimatedCountdown,
+  withEstimatedCaption,
+} from "@/lib/appSurfaces/widgets/estimated-time";
 import type { WidgetSnapshot } from "@/lib/appSurfaces/widgets/types";
 import {
   actionForPhase,
@@ -136,11 +140,15 @@ export function buildOngoingNotificationState(
     prayerId: showingCurrent ? nextPrayer.currentPrayerId : nextPrayer.prayerId,
     title: showingCurrent ? action.actionLabel : nextPrayer.title,
     prayerName: showingCurrent ? nextPrayer.currentPrayerName : nextPrayer.prayerName,
-    prayerTimeLabel: showingCurrent
-      ? nextPrayer.currentPrayerTimeLabel
-      : nextPrayer.prayerTimeLabel,
+    // D79: the content text reads "at ≈20:34 · Estimated" and the chronometer's
+    // sub-text "≈ Remaining" when those times are polar-region estimates.
+    prayerTimeLabel: withEstimatedCaption(
+      showingCurrent ? nextPrayer.currentPrayerTimeLabel : nextPrayer.prayerTimeLabel,
+      showingCurrent ? nextPrayer.currentEstimated : nextPrayer.estimated,
+      snapshot.strings.estimated,
+    ),
     countdownLabel: nextPrayer.countdownLabel,
-    remainingLabel: nextPrayer.remainingLabel,
+    remainingLabel: markEstimatedCountdown(nextPrayer.remainingLabel, nextPrayer.estimated),
     targetTimeMs,
     deepLink: showingCurrent ? action.actionDeepLink : nextPrayer.deepLink,
     phase,

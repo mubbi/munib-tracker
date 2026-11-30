@@ -1,5 +1,5 @@
 import path from "node:path";
-import { ciReporting, NO_NETWORK_SETUP } from "@munib-tracker/vitest-config/ci";
+import { COVERAGE_REPORTERS, ciReporting, NO_NETWORK_SETUP } from "@munib-tracker/vitest-config/ci";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -18,7 +18,7 @@ export default defineConfig({
     include: ["lib/**/*.test.ts", "lib/**/*.spec.ts"],
     coverage: {
       provider: "v8",
-      reporter: ["text", "html", "clover"],
+      reporter: COVERAGE_REPORTERS,
       reportsDirectory: "./coverage",
       include: ["lib/**/*.ts"],
       exclude: [
@@ -48,7 +48,6 @@ export default defineConfig({
         "lib/notifications/broadcastProcessor.ts",
         "lib/notifications/broadcastPushLoader.ts",
         "lib/notifications/broadcastRouteData.ts",
-        "lib/notifications/bulkBroadcast.ts",
         "lib/notifications/pushDelivery.ts",
         "lib/cron/runProcessBroadcastsCron.ts",
       ],

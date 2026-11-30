@@ -12,4 +12,5 @@ export const notificationsSchedulerMock = {
   __esModule: true,
   rescheduleAll: jest.fn(async () => {}),
   listScheduled: jest.fn(async () => []),
+  cancelAll: jest.fn(async () => {}),
 };

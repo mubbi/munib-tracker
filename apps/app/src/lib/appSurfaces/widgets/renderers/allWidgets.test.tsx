@@ -21,6 +21,8 @@ import {
   renderTasbeehGlanceWidget,
 } from "@/lib/appSurfaces/widgets/renderers/allWidgets";
 import { emptyWidgetSnapshot } from "@/lib/appSurfaces/widgets/types";
+import { WIDGET_LOCKED_MARK_URI } from "@/lib/appSurfaces/widgets/widgetRenderUtils";
+import * as nativeBridge from "@/lib/external-commands/native-bridge";
 import { buildWidgetInfo, buildWidgetSnapshot } from "@/test-support/fixtures/widgets";
 
 const INLINE = buildWidgetInfo({ width: 300, height: 50 });
@@ -232,6 +234,35 @@ describe("progress, streak and qaza widgets", () => {
     expect(small).not.toContain("Mark now");
   });
 
+  it("opens the PIN-gated confirm screen instead of marking while App Lock is on (MOB-SEC-15)", async () => {
+    const lock = jest.spyOn(nativeBridge, "nativeIsAppLockEnabled").mockResolvedValue(true);
+    try {
+      await seed({
+        progress: {
+          progressLabel: "2/5",
+          completed: 2,
+          total: 5,
+          progressPercent: 40,
+          markLabel: "Mark now",
+        },
+        nextPrayer: { markLabel: "Mark Asr", targetTimeMs: Date.now() + 3_600_000 },
+        schedule: { rows: [...liveRows()] },
+      });
+      for (const render of [
+        renderPrayerProgressWidget,
+        renderNextPrayerWidget,
+        renderPrayerScheduleWidget,
+      ]) {
+        const json = tree(await render(MEDIUM));
+        expect(json).not.toContain("MARK_CURRENT");
+        expect(json).not.toContain("MARK_PRAYER");
+        expect(json).toContain(WIDGET_LOCKED_MARK_URI);
+      }
+    } finally {
+      lock.mockRestore();
+    }
+  });
+
   it("renders the streak label and summary", async () => {
     await seed({
       streak: { streakLabel: "12", summary: "days in a row", lockScreenDetail: "best 20" },
@@ -373,6 +404,89 @@ describe("tasbeeh and jumuah", () => {
   });
 });
 
+describe("polar-region estimates on Android widgets (D79)", () => {
+  const estimatedNext = {
+    prayerName: "Maghrib",
+    prayerTime: "≈23:10",
+    countdownLabel: "≈ in 5h",
+    estimated: true,
+    displayDate: "Sun 21 Jun",
+    // Still ahead, so the resolver keeps the synced next Salah.
+    targetTimeMs: Date.now() + 5 * 3_600_000,
+  };
+  const ahead = (minutes: number) => Date.now() + minutes * MIN;
+  const rows = [
+    {
+      id: "asr",
+      name: "Asr",
+      time: "16:40",
+      status: "completed",
+      statusLabel: "Done",
+      atMs: ago(60),
+    },
+    {
+      id: "maghrib",
+      name: "Maghrib",
+      time: "≈23:10",
+      status: "active",
+      statusLabel: "Next",
+      atMs: ahead(300),
+      estimated: true,
+    },
+  ];
+
+  it("shows the caption under an estimated next time on medium cells, keeps ≈ + marked countdown", async () => {
+    await seed({ nextPrayer: estimatedNext });
+    const medium = tree(await renderNextPrayerWidget(MEDIUM));
+    expect(medium).toContain("≈23:10");
+    expect(medium).toContain("Estimated");
+    expect(medium).toContain("≈ in 5h");
+  });
+
+  it("keeps only the ≈ on small cells (no room for the caption)", async () => {
+    await seed({ nextPrayer: estimatedNext });
+    const small = tree(await renderNextPrayerWidget(SMALL));
+    expect(small).toContain("≈23:10");
+    expect(small).not.toContain("Estimated");
+  });
+
+  it("adds one legend under a schedule with ≈ rows", async () => {
+    await seed({ schedule: { rows } });
+    const medium = tree(await renderPrayerScheduleWidget(MEDIUM));
+    expect(medium).toContain("≈23:10");
+    expect(medium).toContain("≈ Estimated");
+  });
+
+  it("adds the legend to the suhoor / iftar card", async () => {
+    await seed({
+      ramadan: {
+        suhoorTime: "≈01:20",
+        iftarTime: "≈23:10",
+        suhoorEstimated: true,
+        iftarEstimated: true,
+      },
+    });
+    const medium = tree(await renderRamadanWidget(MEDIUM));
+    expect(medium).toContain("≈01:20");
+    expect(medium).toContain("≈ Estimated");
+  });
+
+  it("control: no caption or legend without estimates", async () => {
+    await seed({
+      nextPrayer: {
+        ...estimatedNext,
+        prayerTime: "15:30",
+        countdownLabel: "in 1h",
+        estimated: false,
+      },
+      schedule: { rows: rows.map(({ estimated: _e, ...row }) => ({ ...row, time: "15:30" })) },
+    });
+    expect(tree(await renderNextPrayerWidget(MEDIUM))).not.toContain("Estimated");
+    expect(tree(await renderPrayerScheduleWidget(MEDIUM))).not.toContain("Estimated");
+    expect(tree(await renderRamadanWidget(MEDIUM))).not.toContain("Estimated");
+  });
+});
+
 describe("theme slots", () => {
   it("emits distinct light/dark trees when following the system theme", async () => {
     await seed({ theme: { ...emptyWidgetSnapshot().theme, followsSystem: true } });
@@ -492,5 +606,70 @@ describe("renderIslamicEventsWidget", () => {
     const json = tree(await renderIslamicEventsWidget(MEDIUM));
     expect(json).toContain("Arafah date");
     expect(json).not.toContain("in 3 days");
+  });
+});
+
+describe("adhkar and events widgets on small and large cells", () => {
+  const day = (offset: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `${d.getFullYear()}-${mm}-${dd}`;
+  };
+  const event = (id: string, name: string, offset: number) => ({
+    id,
+    name,
+    date: day(offset),
+    dateLabel: `${name} date`,
+    relativeLabel: `in ${offset} days`,
+    daysUntil: offset,
+  });
+  const items = [
+    event("arafah", "Day of Arafah", 3),
+    event("eidAdha", "Eid al-Adha", 4),
+    event("newYear", "Islamic New Year", 20),
+  ];
+  const dueSet = {
+    key: "evening",
+    title: "Evening Adhkar",
+    completed: 1,
+    total: 4,
+    progressLabel: "1/4 done",
+    startMs: ago(10),
+    endMs: ago(-60),
+    nextLabel: "Next: Evening Adhkar at 17:00",
+    deepLink: "munib-tracker://zikr/session/evening",
+  };
+
+  it("drops the adhkar summary and uses a smaller title on small cells", async () => {
+    // The summary is re-derived at render time from the due set ("due" label).
+    await seed({ adhkar: { title: "Adhkar", dueLabel: "Due right now", sets: [dueSet] } });
+    const small = tree(await renderAdhkarWidget(SMALL));
+    const medium = tree(await renderAdhkarWidget(MEDIUM));
+    expect(small).toContain("Evening Adhkar");
+    expect(small).not.toContain("Due right now");
+    expect(medium).toContain("Due right now");
+    expect(small).toContain('"fontSize":15');
+    expect(medium).toContain('"fontSize":17');
+  });
+
+  it("shows only the first event on small cells", async () => {
+    await seed({ date: day(0), events: { title: "Islamic events", items } });
+    const json = tree(await renderIslamicEventsWidget(SMALL));
+    expect(json).toContain("Day of Arafah");
+    expect(json).toContain('"fontSize":18');
+    expect(json).not.toContain("Eid al-Adha");
+    expect(json).not.toContain("Day of Arafah date");
+  });
+
+  it("lists two more events on large cells and one on medium cells", async () => {
+    await seed({ date: day(0), events: { title: "Islamic events", items } });
+    const large = tree(await renderIslamicEventsWidget(LARGE));
+    expect(large).toContain("Eid al-Adha");
+    expect(large).toContain("Islamic New Year");
+    const medium = tree(await renderIslamicEventsWidget(MEDIUM));
+    expect(medium).toContain("Eid al-Adha");
+    expect(medium).not.toContain("Islamic New Year");
   });
 });

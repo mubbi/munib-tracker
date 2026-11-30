@@ -9,6 +9,7 @@ import {
   CircleNearbyRequestEntity,
   CircleNearbySessionEntity,
   CircleNudgeEntity,
+  CircleOwnershipTransferEntity,
   GroupKhatmEntity,
   KhatmPartEntity,
 } from "../database/entities";
@@ -21,6 +22,43 @@ import { pickSuccessor } from "./circle-policy";
  */
 
 const DAY_MS = 86_400_000;
+
+/**
+ * Serialize membership / ownership writes per circle: `SELECT … FOR UPDATE` on
+ * the circle row (Postgres; SQLite in tests runs one write at a time and has
+ * no row locks). Everyone takes the circle row first, so there is no lock
+ * ordering cycle.
+ */
+export async function lockCircleRow(manager: EntityManager, circleId: string): Promise<void> {
+  if (manager.connection.options.type !== "postgres") return;
+  await manager.query(`SELECT "id" FROM "circles" WHERE "id" = $1 FOR UPDATE`, [circleId]);
+}
+
+/**
+ * A pending ownership offer can't outlive its parties: the target leaving or
+ * being removed (or either party deleting their account) voids it. Returns how
+ * many offers were voided.
+ */
+export async function voidPendingOwnershipTransfers(
+  manager: EntityManager,
+  where: { circleId?: string; memberId: string },
+  now: Date,
+): Promise<number> {
+  let voided = 0;
+  for (const side of ["toMemberId", "fromMemberId"] as const) {
+    const result = await manager.update(
+      CircleOwnershipTransferEntity,
+      {
+        ...(where.circleId ? { circleId: where.circleId } : {}),
+        [side]: where.memberId,
+        status: "pending",
+      },
+      { status: "voided", respondedAt: now },
+    );
+    voided += result.affected ?? 0;
+  }
+  return voided;
+}
 
 async function khatmIdsOf(manager: EntityManager, circleId: string): Promise<string[]> {
   const rows = await manager.find(GroupKhatmEntity, { where: { circleId }, select: { id: true } });
@@ -94,6 +132,7 @@ export async function dissolveCircle(
   await manager.delete(CircleDailySignalEntity, { circleId });
   await manager.delete(CircleNudgeEntity, { circleId });
   await manager.delete(CircleInviteEntity, { circleId });
+  await manager.delete(CircleOwnershipTransferEntity, { circleId });
   await deleteNearbySessions(manager, { circleId });
   await manager.delete(ChildProfileEntity, { circleId });
   await manager.delete(CircleMemberEntity, { circleId });
@@ -211,6 +250,10 @@ export async function purgeUserCircleData(
   userId: string,
   now: Date = new Date(),
 ): Promise<void> {
+  // Offers made or received by the deleted account go first (so the hand-over
+  // below can't race a pending acceptance), records included.
+  await manager.delete(CircleOwnershipTransferEntity, { fromMemberId: userId });
+  await manager.delete(CircleOwnershipTransferEntity, { toMemberId: userId });
   const owned = await manager.find(CircleEntity, {
     where: { ownerId: userId, deletedAt: IsNull() },
   });

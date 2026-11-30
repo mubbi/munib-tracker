@@ -53,7 +53,11 @@ export default function DuaFavoritesScreen() {
     // mutate — `order` may contain ids that no longer resolve to a dua, which
     // would otherwise make the raw-index swap move the wrong entries.
     const ids = items.map((item) => item.id);
-    [ids[index], ids[target]] = [ids[target], ids[index]];
+    const moving = ids[index];
+    const displaced = ids[target];
+    if (moving === undefined || displaced === undefined) return;
+    ids[index] = displaced;
+    ids[target] = moving;
     void setOrder(ids);
   };
 

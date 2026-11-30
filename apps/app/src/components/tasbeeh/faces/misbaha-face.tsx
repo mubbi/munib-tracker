@@ -18,7 +18,7 @@ import { Radius, Spacing, withAlpha } from "@/constants/theme";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { chartCoordinateStyle } from "@/lib/chart-rtl";
 import { gradientBackground } from "@/lib/gradient";
-import { isRTL } from "@/lib/rtl";
+import { useIsRTL } from "@/lib/rtl";
 import {
   type DragState,
   dragStep,
@@ -79,7 +79,7 @@ export default function MisbahaFace({
   const { colors, tokens } = useThemeTokens();
   const { t } = useTranslation();
   const window = useWindowDimensions();
-  const rtl = isRTL();
+  const rtl = useIsRTL();
   const misbaha = appearance.misbaha;
   const layout: TasbeehStrandLayout = misbahaLayoutFor(misbaha.layout, {
     tv,
@@ -109,10 +109,10 @@ export default function MisbahaFace({
     prevCount.current = count;
     // Reset / big jumps snap: a single step (a count, or one undone) slides.
     if (reduceMotion || Math.abs(delta) !== 1) {
-      progress.value = count;
+      progress.set(count);
       return;
     }
-    progress.value = withSpring(count, Springs.gentle);
+    progress.set(withSpring(count, Springs.gentle));
   }, [count, progress, reduceMotion]);
 
   const items = useMemo(() => visibleItems(model, geometry, count), [model, geometry, count]);
@@ -137,17 +137,17 @@ export default function MisbahaFace({
       const step = dragStep(dragState.current, distance, geometry, canUndo);
       if (step.count || step.undo) {
         // Hand the visual over to the spring that the new count starts.
-        progress.value = progress.value + drag.value;
-        drag.value = 0;
+        progress.set(progress.value + drag.value);
+        drag.set(0);
         if (step.undo) onUndo?.();
         else onCount(strandCountEvent(model, count + 1) === "spacer" ? "spacer" : "bead");
         return;
       }
-      drag.value = step.fraction;
+      drag.set(step.fraction);
     },
     onFinalize: () => {
       if (!dragState.current.counted) {
-        drag.value = reduceMotion ? 0 : withSpring(0, Springs.gentle);
+        drag.set(reduceMotion ? 0 : withSpring(0, Springs.gentle));
       }
       onGestureActive?.(false);
     },
@@ -359,11 +359,13 @@ function Tassel({
   const rotate = useSharedValue(0);
   useEffect(() => {
     if (!sway) return;
-    rotate.value = withSequence(
-      withTiming(7, { duration: 380 }),
-      withTiming(-5, { duration: 420 }),
-      withTiming(2, { duration: 380 }),
-      withTiming(0, { duration: 420 }),
+    rotate.set(
+      withSequence(
+        withTiming(7, { duration: 380 }),
+        withTiming(-5, { duration: 420 }),
+        withTiming(2, { duration: 380 }),
+        withTiming(0, { duration: 420 }),
+      ),
     );
   }, [sway, rotate]);
   // The tassel's local "down" turned onto the item's outward ±x axis.

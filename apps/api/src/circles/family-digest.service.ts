@@ -11,7 +11,7 @@ import {
   summarizeFamilyWeek,
 } from "@munib-tracker/shared/circles/push";
 import { Injectable, Logger } from "@nestjs/common";
-import { Between, DataSource, In, IsNull } from "typeorm";
+import { Between, DataSource, In, IsNull, Like } from "typeorm";
 import {
   ChildProfileEntity,
   CircleDailySignalEntity,
@@ -20,10 +20,28 @@ import {
   InAppNotificationEntity,
   UserEntity,
 } from "../database/entities";
+import { isUniqueViolation } from "../database/unique-violation";
+import { tryAcquireCronLock } from "../redis/redisCronLock";
 import { CirclePushService } from "./circle-push.service";
 
-/** A tick runs the weekly pass at most this often per process. */
-const RUN_INTERVAL_MS = 15 * 60_000;
+/**
+ * One pass per this window: durable across instances through a Redis lock on
+ * the 15-minute bucket; without Redis each process falls back to its own
+ * throttle (the unique inbox dedupe keeps that correct, just costlier).
+ */
+export const FAMILY_DIGEST_RUN_INTERVAL_MS = 15 * 60_000;
+const RUN_INTERVAL_MS = FAMILY_DIGEST_RUN_INTERVAL_MS;
+/**
+ * Digest rows inserted but never pushed (the function was killed between the
+ * insert and the push) are pushed on a later pass while they are this fresh;
+ * older ones are left alone so nothing stale reaches a lock screen.
+ */
+export const FAMILY_DIGEST_PUSH_RETRY_WINDOW_MS = 6 * 60 * 60_000;
+/** Skip rows this young: a pass that just wrote them may still be pushing. */
+const PUSH_RETRY_GRACE_MS = 2 * 60_000;
+/** Unpushed rows recovered per pass. */
+const PUSH_RETRY_BATCH = 500;
+const DIGEST_DEDUPE_PREFIX = "circle:digest:";
 /** Family circles read per batch (keeps `IN (…)` lists bounded). */
 const CIRCLE_BATCH = 200;
 
@@ -62,19 +80,29 @@ export type FamilyDigestRunResult = {
 export class FamilyDigestService {
   private readonly logger = new Logger(FamilyDigestService.name);
   private lastRunAt = 0;
-  private running: Promise<FamilyDigestRunResult> | null = null;
+  private running: Promise<FamilyDigestRunResult | null> | null = null;
 
   constructor(
     private readonly dataSource: DataSource,
     private readonly push: CirclePushService,
   ) {}
 
-  /** Throttled entry point for the cron tick. Never throws. */
+  /**
+   * Throttled entry point for the cron tick. Never throws. First pushes any
+   * digest row a killed pass inserted but never pushed, then (when due) runs
+   * the weekly pass.
+   */
   async maybeRun(now: Date = new Date()): Promise<void> {
-    if (!dueFamilyDigestWeek(now)) return;
     if (this.running || now.getTime() - this.lastRunAt < RUN_INTERVAL_MS) return;
-    this.lastRunAt = now.getTime();
-    this.running = this.run(now);
+    this.running = (async () => {
+      // Another instance already ran this 15-minute window: skip without
+      // consuming the local throttle, so the next window is still ours to try.
+      const bucket = String(Math.floor(now.getTime() / RUN_INTERVAL_MS));
+      if (!(await tryAcquireCronLock("family-digest", bucket, RUN_INTERVAL_MS))) return null;
+      this.lastRunAt = now.getTime();
+      await this.pushUnpushed(now);
+      return this.run(now);
+    })();
     try {
       await this.running;
     } catch (error) {
@@ -197,24 +225,108 @@ export class FamilyDigestService {
         quiet += 1;
         continue;
       }
-      const fresh = await this.writeInboxRows(circleId, parents, counts, week);
+      const { fresh, error } = await this.writeInboxRows(circleId, parents, counts, week);
       delivered += fresh.length;
-      if (fresh.length) await this.push.deliverFamilyDigest(circleId, counts, fresh);
+      // Push right after this circle's inserts, then stamp `pushedAt`. A kill
+      // in between leaves the rows unstamped and a later pass pushes them
+      // (`pushUnpushed`); the unique row is the dedupe, the stamp the receipt.
+      if (fresh.length) {
+        await this.push.deliverFamilyDigest(circleId, counts, fresh);
+        await this.markPushed(
+          { userId: In(fresh), dedupeKey: familyDigestDedupeKey(circleId, week.weekKey) },
+          now,
+        );
+      }
+      // An unexpected insert error stops the pass (logged by `maybeRun`) only
+      // after the rows already written were pushed.
+      if (error) throw error;
     }
     return { delivered, quiet };
   }
 
   /**
+   * Push digest rows that were written but never pushed (`pushedAt` NULL,
+   * inserted within {@link FAMILY_DIGEST_PUSH_RETRY_WINDOW_MS}), then stamp
+   * them — so a restart or another instance never pushes a row twice once it
+   * is stamped. Counts come from the row itself (no recomputation).
+   */
+  async pushUnpushed(now: Date = new Date()): Promise<number> {
+    const repo = this.dataSource.getRepository(InAppNotificationEntity);
+    const rows = await repo.find({
+      where: {
+        kind: "circle",
+        dedupeKey: Like(`${DIGEST_DEDUPE_PREFIX}%`),
+        pushedAt: IsNull(),
+        createdAt: Between(
+          new Date(now.getTime() - FAMILY_DIGEST_PUSH_RETRY_WINDOW_MS),
+          new Date(now.getTime() - PUSH_RETRY_GRACE_MS),
+        ),
+      },
+      select: { id: true, userId: true, routeData: true },
+      order: { id: "ASC" },
+      take: PUSH_RETRY_BATCH,
+    });
+    const groups = new Map<
+      string,
+      { circleId: string; counts: FamilyDigestCounts; rows: typeof rows }
+    >();
+    const unusable: number[] = [];
+    for (const row of rows) {
+      const data = row.routeData ?? {};
+      const circleId = data.circleId;
+      const prayed = data.prayed;
+      const possible = data.possible;
+      if (
+        typeof circleId !== "string" ||
+        typeof prayed !== "number" ||
+        typeof possible !== "number"
+      ) {
+        unusable.push(row.id);
+        continue;
+      }
+      const key = `${circleId}|${prayed}|${possible}`;
+      const group = groups.get(key) ?? { circleId, counts: { prayed, possible }, rows: [] };
+      group.rows.push(row);
+      groups.set(key, group);
+    }
+    for (const group of groups.values()) {
+      await this.push.deliverFamilyDigest(
+        group.circleId,
+        group.counts,
+        group.rows.map((row) => row.userId),
+      );
+      await this.markPushed({ id: In(group.rows.map((row) => row.id)) }, now);
+    }
+    // Never retry a row we can't rebuild the push for.
+    if (unusable.length) await this.markPushed({ id: In(unusable) }, now);
+    const pushed = rows.length - unusable.length;
+    if (pushed)
+      this.logger.log(`family digest: pushed ${pushed} rows a previous pass left unpushed`);
+    return pushed;
+  }
+
+  private async markPushed(
+    where: { id: ReturnType<typeof In> } | { userId: ReturnType<typeof In>; dedupeKey: string },
+    now: Date,
+  ): Promise<void> {
+    await this.dataSource
+      .getRepository(InAppNotificationEntity)
+      .update({ ...where, pushedAt: IsNull() }, { pushedAt: now });
+  }
+
+  /**
    * One row per parent; the unique `(userId, dedupeKey)` index makes a
    * concurrent run's insert fail, and only parents whose row this run wrote
-   * are pushed.
+   * are pushed. Only that duplicate is expected: any other insert error stops
+   * the loop and is returned (with the rows written so far) for the caller to
+   * push and then raise.
    */
   private async writeInboxRows(
     circleId: string,
     parents: string[],
     counts: FamilyDigestCounts,
     week: FamilyDigestWeek,
-  ): Promise<string[]> {
+  ): Promise<{ fresh: string[]; error: unknown }> {
     const repo = this.dataSource.getRepository(InAppNotificationEntity);
     const href = familyDigestHref(circleId);
     const copy = familyDigestPushCopy("en", counts);
@@ -237,10 +349,15 @@ export class FamilyDigestService {
           dedupeKey: familyDigestDedupeKey(circleId, week.weekKey),
         });
         fresh.push(userId);
-      } catch {
-        // Already written by a concurrent run (unique dedupe index).
+      } catch (error) {
+        // Already written by a concurrent run (unique dedupe index): expected.
+        if (isUniqueViolation(error)) continue;
+        this.logger.warn(
+          `family digest inbox insert failed: ${error instanceof Error ? error.name : "error"}`,
+        );
+        return { fresh, error };
       }
     }
-    return fresh;
+    return { fresh, error: null };
   }
 }

@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
+import { normalizeClientIp, UNKNOWN_IP } from "@/lib/client-ip";
 import type { ContactErrorCode, ContactErrorResponse } from "@/lib/contact-errors";
 import {
   CONTACT_IP_RATE_LIMIT,
   CONTACT_RATE_LIMIT,
-  countRecentContactMessagesByEmail,
-  countRecentContactMessagesByIp,
-  insertContactMessage,
+  CONTACT_UNKNOWN_IP_RATE_LIMIT,
+  insertContactMessageWithinLimits,
 } from "@/lib/contact-messages";
 
 type ContactBody = {
@@ -29,8 +29,6 @@ const MAX_EMAIL = 254;
 const MAX_MESSAGE = 5000;
 /** Generous cap on the raw JSON body (fields are capped far below this). */
 const MAX_BODY_BYTES = 32 * 1024;
-/** `contact_messages.ipAddress` is varchar(64). */
-const MAX_IP = 64;
 
 /**
  * English description per error code, for logs and API callers. Visitors see
@@ -64,7 +62,35 @@ function clientIp(request: Request): string {
   // they are only as trustworthy as the reverse proxy in front of the app.
   const forwarded = request.headers.get("x-forwarded-for");
   const ip = forwarded ? forwarded.split(",")[0]?.trim() : request.headers.get("x-real-ip")?.trim();
-  return ip ? ip.slice(0, MAX_IP) : "unknown";
+  return normalizeClientIp(ip);
+}
+
+/**
+ * Read the body as UTF-8 text, aborting as soon as more than `maxBytes` bytes
+ * arrive (chunked requests carry no Content-Length). Returns `null` when over.
+ */
+async function readBodyWithCap(request: Request, maxBytes: number): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
 }
 
 function optionalString(value: unknown): string | undefined | null {
@@ -86,13 +112,13 @@ export async function POST(request: Request) {
     return fail("body_too_large", 413);
   }
 
-  let raw: string;
+  let raw: string | null;
   try {
-    raw = await request.text();
+    raw = await readBodyWithCap(request, MAX_BODY_BYTES);
   } catch {
     return fail("invalid_json", 400);
   }
-  if (raw.length > MAX_BODY_BYTES) {
+  if (raw === null) {
     return fail("body_too_large", 413);
   }
 
@@ -155,27 +181,24 @@ export async function POST(request: Request) {
   const ipAddress = clientIp(request);
 
   try {
-    const recent = await countRecentContactMessagesByEmail(email);
-    if (recent >= CONTACT_RATE_LIMIT) {
-      return fail("rate_limited_email", 429, { limit: CONTACT_RATE_LIMIT });
-    }
-
-    // Per-address limit alone is trivially bypassed by rotating emails; also
-    // cap submissions per client IP so the inbox / table can't be flooded.
-    if (ipAddress !== "unknown") {
-      const recentFromIp = await countRecentContactMessagesByIp(ipAddress);
-      if (recentFromIp >= CONTACT_IP_RATE_LIMIT) {
-        return fail("rate_limited_ip", 429);
-      }
-    }
-
-    await insertContactMessage({
+    // Count + insert run atomically (advisory-locked transaction). The
+    // per-address limit alone is bypassed by rotating emails, so the client IP
+    // (IPv6 as its /64) is capped too; an unknown IP shares one conservative
+    // bucket instead of skipping the check.
+    const result = await insertContactMessageWithinLimits({
       name,
       email,
       message,
       ipAddress,
+      ipLimit: ipAddress === UNKNOWN_IP ? CONTACT_UNKNOWN_IP_RATE_LIMIT : CONTACT_IP_RATE_LIMIT,
       userAgent: request.headers.get("user-agent")?.slice(0, 512) ?? null,
     });
+    if (result.status === "rate_limited_email") {
+      return fail("rate_limited_email", 429, { limit: CONTACT_RATE_LIMIT });
+    }
+    if (result.status === "rate_limited_ip") {
+      return fail("rate_limited_ip", 429);
+    }
   } catch (error) {
     console.error("Failed to store contact message", error);
     return fail("unavailable", 503);

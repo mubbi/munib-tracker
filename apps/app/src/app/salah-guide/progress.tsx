@@ -15,6 +15,7 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
 import { Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { goBackOrReplace } from "@/lib/navigation";
 import {
@@ -40,14 +41,15 @@ export default function SalahGuideProgressScreen() {
     ensureSalahGuideContent,
     isSalahGuideContentReady,
   );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when content finishes loading
+  // Re-read once the corpus lands.
+  const read = useContentRead(contentVersion);
   const snapshot = useMemo(
     () =>
       buildSalahGuideProgress({
         lessonsCompleted: completedCount,
-        lessonsTotal: getSalahGuideLessonCount(),
+        lessonsTotal: read(getSalahGuideLessonCount),
       }),
-    [completedCount, contentVersion],
+    [completedCount, read],
   );
 
   return (

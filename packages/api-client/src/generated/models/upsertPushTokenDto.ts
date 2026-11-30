@@ -16,4 +16,10 @@ export interface UpsertPushTokenDto {
   locale?: string;
   /** Client OS / runtime */
   clientPlatform?: string;
+  /**
+     * Device IANA time zone (Intl resolvedOptions().timeZone). Invalid or unknown values are stored as null.
+     * @maxLength 64
+     * @nullable
+     */
+  timeZone?: string | null;
 }

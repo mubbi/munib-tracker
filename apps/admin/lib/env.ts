@@ -1,6 +1,7 @@
 import "server-only";
 import { OFFICIAL_ADMIN_ORIGIN } from "@munib-tracker/shared/constants";
 import { z } from "zod";
+import { LARGE_BROADCAST_THRESHOLD_DEFAULT } from "./notifications/broadcastSafeguards";
 
 /** Treat blank .env entries as unset so Zod optional fields do not fail on "". */
 function emptyToUndefined(value: unknown): unknown {
@@ -34,6 +35,11 @@ const envSchema = z.object({
   REDIS_KEY_PREFIX: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   /** Local `next dev` only — never set on Vercel. See `isLocalAuthBypassEnabled`. */
   ADMIN_DEV_BYPASS_AUTH: z.preprocess(emptyToUndefined, z.string().optional()),
+  /** Typed-confirmation threshold for large broadcasts (ADM-17). */
+  ADMIN_BROADCAST_CONFIRM_THRESHOLD: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).default(LARGE_BROADCAST_THRESHOLD_DEFAULT),
+  ),
   CRON_DISABLED: z
     .string()
     .optional()

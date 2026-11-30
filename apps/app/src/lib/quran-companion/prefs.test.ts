@@ -55,3 +55,27 @@ describe("isPristineCompanionPrefs", () => {
     expect(isPristineCompanionPrefs(value)).toBe(false);
   });
 });
+
+describe("coercePrefs boolean fields", () => {
+  it("restores defaults for non-boolean toggles", () => {
+    const value = {
+      feedCoachingFromAssessment: "yes",
+      tajweedInRevisionReminder: 1,
+      logToReadingLog: null,
+    };
+    expect(coercePrefs(value)).toMatchObject({
+      feedCoachingFromAssessment: DEFAULT_COMPANION_PREFS.feedCoachingFromAssessment,
+      tajweedInRevisionReminder: DEFAULT_COMPANION_PREFS.tajweedInRevisionReminder,
+      logToReadingLog: DEFAULT_COMPANION_PREFS.logToReadingLog,
+    });
+  });
+
+  it("keeps boolean toggles that differ from the defaults", () => {
+    const value = {
+      feedCoachingFromAssessment: false,
+      tajweedInRevisionReminder: false,
+      logToReadingLog: false,
+    };
+    expect(coercePrefs(value)).toMatchObject(value);
+  });
+});

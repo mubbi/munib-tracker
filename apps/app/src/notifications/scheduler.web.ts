@@ -23,10 +23,12 @@ import {
   SNOOZE_MINUTES,
 } from "@/lib/notifications/reminder-actions";
 import { collectReminderOptions } from "@/lib/notifications/reminder-options";
+import { readSnoozeRestoreContext, shouldRestoreSnooze } from "@/lib/notifications/snooze-restore";
 import { getWebNotificationBlockingReason } from "@/lib/notifications/web-environment";
 import {
   armWebReminderTimer,
   cancelWebReminderTimers,
+  cancelWebSnoozeTimers,
   scheduleWebReminderTimers,
 } from "@/lib/notifications/web-reminder-scheduler";
 import { captureAppException } from "@/lib/sentry";
@@ -42,6 +44,11 @@ export async function configureNotifications(): Promise<void> {
   return;
 }
 
+/** Native only (notification action categories); the web has no "Mark prayed" action button. */
+export async function setReminderMarkActionOpensApp(_opensApp: boolean): Promise<void> {
+  return;
+}
+
 export async function getPermissionStatus(): Promise<"granted" | "denied" | "undetermined"> {
   if (getWebNotificationBlockingReason()) return "denied";
   return readNotificationPermissionUiState();
@@ -49,7 +56,12 @@ export async function getPermissionStatus(): Promise<"granted" | "denied" | "und
 
 export const requestPermission = requestNotificationPermission;
 
+/** Bumped by {@link cancelAll}, so a rebuild still loading its inputs can't re-arm after it. */
+let cancelEpoch = 0;
+
+/** Drops every in-tab timer, snoozes included (local data wipe). */
 export async function cancelAll(): Promise<void> {
+  cancelEpoch += 1;
   cancelWebReminderTimers();
 }
 
@@ -57,15 +69,28 @@ export async function rescheduleAll(
   prefs: UserPreferences,
   location: StoredLocation = DEFAULT_LOCATION,
 ): Promise<void> {
-  // Preserve snooze:* timers — cancelWebReminderTimers inside schedule clears only
-  // non-snooze ids when preserveSnoozes is set.
+  // Reminders off: drop every timer, snoozes included — a snooze must not fire
+  // after the master switch is turned off (MOB-Q-18).
   if (!prefs.notificationPrefs.masterEnabled) {
-    cancelWebReminderTimers({ preserveSnoozes: true });
+    cancelWebReminderTimers();
     return;
   }
 
   try {
-    const reminders = buildReminders(prefs, location, new Date(), await collectReminderOptions());
+    const epoch = cancelEpoch;
+    const options = await collectReminderOptions();
+    // Reset app data wiped everything while the options loaded: built from wiped data.
+    if (epoch !== cancelEpoch) return;
+    const reminders = buildReminders(prefs, location, new Date(), options);
+    // snooze:* timers survive the rebuild (scheduleWebReminderTimers preserves them),
+    // except a Salah snooze once an excused period started or that Salah is marked.
+    const restoreContext = readSnoozeRestoreContext(prefs);
+    cancelWebSnoozeTimers((snooze) =>
+      shouldRestoreSnooze(
+        { prayerId: snooze.prayerId, prayerDate: snooze.prayerDateKey },
+        restoreContext,
+      ),
+    );
     scheduleWebReminderTimers(reminders);
   } catch (error) {
     // Callers fire-and-forget (provider effects, `requestReminderReschedule`); a

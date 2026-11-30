@@ -8,17 +8,23 @@ import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
 import { TextField } from "@/components/ui/text-field";
+import { canSubmitNewPassphrase, NewPassphraseFields, PassphraseField } from "@/components/vault";
 import { Spacing } from "@/constants/theme";
+import { attempt } from "@/lib/attempt";
 import {
   applyBackup,
   type BackupFile,
+  type EncryptedBackupEnvelope,
+  encryptBackup,
   exportBackup,
   invalidateSyncStateAfterRestore,
-  parseBackup,
+  readBackupText,
+  unlockBackup,
 } from "@/lib/backup";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
@@ -38,6 +44,14 @@ type Pending = { file: BackupFile; summary: BackupSummary };
  * only then asks for the destructive confirm, which stays busy while the
  * restore runs and reports failures inline. The backup format and
  * `applyBackup` are unchanged.
+ *
+ * MOB-SEC-10 (2026-11-30): export can be protected with an optional passphrase
+ * (scrypt + AES-256-GCM envelope, `lib/vault/backup-envelope.ts`); without one
+ * the screen says what the readable file contains, and "Copy / Share as text"
+ * carries a warning (it copies the encrypted envelope when a passphrase is
+ * set). Restore detects an encrypted file and asks for its passphrase before
+ * the preview; a wrong passphrase or damaged file changes nothing. The
+ * passphrases live only in this screen's state — never stored or logged.
  */
 export default function BackupScreen() {
   const router = useRouter();
@@ -54,6 +68,15 @@ export default function BackupScreen() {
   const [restoreError, setRestoreError] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // Optional export passphrase (never persisted).
+  const [encrypt, setEncrypt] = useState(false);
+  const [passphrase, setPassphrase] = useState("");
+  const [passphraseConfirm, setPassphraseConfirm] = useState("");
+  // An encrypted backup waiting for its passphrase before the preview.
+  const [locked, setLocked] = useState<EncryptedBackupEnvelope | null>(null);
+  const [unlockPassphrase, setUnlockPassphrase] = useState("");
+  const [unlocking, setUnlocking] = useState(false);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
 
   // No route-level empty state on TV (§4.5.10): bounce to the group.
   if (isTV()) {
@@ -68,14 +91,22 @@ export default function BackupScreen() {
   }
 
   const web = Platform.OS === "web";
+  const canExport = !encrypt || canSubmitNewPassphrase(passphrase, passphraseConfirm);
+
+  /** The backup text to save or copy: plaintext, or the encrypted envelope. */
+  const buildExportText = async (nowIso?: string): Promise<string> => {
+    const plaintext = await exportBackup(nowIso);
+    return encrypt ? encryptBackup(plaintext, passphrase) : plaintext;
+  };
 
   const onSaveFile = async () => {
-    if (saving) return;
+    if (saving || !canExport) return;
     setSaving(true);
     setExportError(null);
-    try {
+    // `attempt()` instead of try/catch/finally keeps this screen compilable by the React Compiler.
+    const outcome = await attempt(async () => {
       const nowIso = new Date().toISOString();
-      const text = await exportBackup(nowIso);
+      const text = await buildExportText(nowIso);
       const result = await saveBackupFile(
         text,
         backupFileName(nowIso),
@@ -83,41 +114,51 @@ export default function BackupScreen() {
       );
       if (result === "unavailable") setExportError(t("backup.saveUnavailable"));
       else if (web) toast.success(t("backup.downloaded"));
-    } catch {
-      setExportError(t("backup.exportFailed"));
-    } finally {
-      setSaving(false);
-    }
+    });
+    if (!outcome.ok) setExportError(t("backup.exportFailed"));
+    setSaving(false);
   };
 
   const onCopyText = async () => {
-    if (copying) return;
+    if (copying || !canExport) return;
     setCopying(true);
     setExportError(null);
     setCopyFallback(null);
-    let text: string | null = null;
-    try {
-      text = await exportBackup();
-      if (web) {
-        await navigator.clipboard.writeText(text);
-        toast.success(t("backup.copied"));
-      } else {
-        await Share.share({ message: text });
-      }
-    } catch {
-      if (web && text != null) {
-        setCopyFallback(text);
-        return;
-      }
-      setExportError(t("backup.exportFailed"));
-    } finally {
-      setCopying(false);
+    const built = await attempt(() => buildExportText());
+    const text = built.ok ? built.value : null;
+    const shared =
+      text == null
+        ? null
+        : await attempt(async () => {
+            if (web) {
+              await navigator.clipboard.writeText(text);
+              toast.success(t("backup.copied"));
+            } else {
+              await Share.share({ message: text });
+            }
+          });
+    if (shared == null || !shared.ok) {
+      // The text was built but the web clipboard refused it: show it to copy by hand.
+      if (web && text != null) setCopyFallback(text);
+      else setExportError(t("backup.exportFailed"));
     }
+    setCopying(false);
   };
 
   /** Validates text from a file or the paste field and shows its contents. */
   const preview = (text: string) => {
-    const result = parseBackup(text);
+    const read = readBackupText(text);
+    setUnlockError(null);
+    setUnlockPassphrase("");
+    if (read.kind === "encrypted") {
+      // Ask for the passphrase first; nothing is decrypted or written yet.
+      setPending(null);
+      setRestoreError(null);
+      setLocked(read.envelope);
+      return;
+    }
+    setLocked(null);
+    const result = read.result;
     if (!result.ok) {
       setPending(null);
       setRestoreError(t(`backup.error.${result.error}`));
@@ -127,18 +168,34 @@ export default function BackupScreen() {
     setPending({ file: result.file, summary: summarizeBackup(result.file, result.entries) });
   };
 
+  const onUnlock = async () => {
+    if (!locked || unlocking || unlockPassphrase.length === 0) return;
+    setUnlocking(true);
+    setUnlockError(null);
+    const outcome = await attempt(async () => {
+      const result = await unlockBackup(locked, unlockPassphrase);
+      if (!result.ok) {
+        setUnlockError(t(`backup.error.${result.error}`));
+        return;
+      }
+      setUnlockPassphrase("");
+      setLocked(null);
+      setPending({ file: result.file, summary: summarizeBackup(result.file, result.entries) });
+    });
+    if (!outcome.ok) setUnlockError(t("backup.unlockFailed"));
+    setUnlocking(false);
+  };
+
   const onChooseFile = async () => {
     if (picking) return;
     setPicking(true);
     setRestoreError(null);
-    try {
+    const outcome = await attempt(async () => {
       const text = await pickBackupFileText();
       if (text != null) preview(text);
-    } catch {
-      setRestoreError(t("backup.pickFailed"));
-    } finally {
-      setPicking(false);
-    }
+    });
+    if (!outcome.ok) setRestoreError(t("backup.pickFailed"));
+    setPicking(false);
   };
 
   const onRestore = async () => {
@@ -174,11 +231,33 @@ export default function BackupScreen() {
           <ThemedText type="small" themeColor="mutedForeground" style={styles.hint}>
             {t("backup.exportHint")}
           </ThemedText>
+          <Checkbox
+            checked={encrypt}
+            onChange={setEncrypt}
+            label={t("backup.encrypt.label")}
+            description={t("backup.encrypt.description")}
+            style={styles.callout}
+          />
+          {encrypt ? (
+            <View style={styles.passphrase}>
+              <NewPassphraseFields
+                value={passphrase}
+                onChangeText={setPassphrase}
+                confirm={passphraseConfirm}
+                onChangeConfirm={setPassphraseConfirm}
+              />
+            </View>
+          ) : (
+            <Callout tone="warning" style={styles.callout}>
+              {t("backup.encrypt.plainWarning")}
+            </Callout>
+          )}
           <View style={styles.actions}>
             <Button
               label={t("backup.saveFile")}
               fullWidth
               loading={saving}
+              disabled={!canExport}
               onPress={() => void onSaveFile()}
             />
             <Button
@@ -186,8 +265,12 @@ export default function BackupScreen() {
               variant="secondary"
               fullWidth
               loading={copying}
+              disabled={!canExport}
               onPress={() => void onCopyText()}
             />
+            <ThemedText type="caption" themeColor="mutedForeground">
+              {t(encrypt ? "backup.copyWarningEncrypted" : "backup.copyWarningPlain")}
+            </ThemedText>
           </View>
           {exportError ? (
             <Callout tone="danger" style={styles.callout}>
@@ -258,6 +341,44 @@ export default function BackupScreen() {
           ) : null}
         </Card>
 
+        {locked ? (
+          <Card>
+            <SectionHeader
+              title={t("backup.encryptedTitle")}
+              icon={{ ios: "lock.fill", android: "lock", web: "lock" }}
+            />
+            <ThemedText type="small" themeColor="mutedForeground" style={styles.hint}>
+              {t("backup.encryptedHint")}
+            </ThemedText>
+            <View style={styles.actions}>
+              <PassphraseField
+                label={t("backup.unlockLabel")}
+                value={unlockPassphrase}
+                onChangeText={setUnlockPassphrase}
+                onSubmitEditing={() => void onUnlock()}
+                error={unlockError ?? undefined}
+              />
+              <Button
+                label={t("backup.unlockAction")}
+                fullWidth
+                loading={unlocking}
+                disabled={unlockPassphrase.length === 0}
+                onPress={() => void onUnlock()}
+              />
+              <Button
+                label={t("backup.chooseAnother")}
+                variant="ghost"
+                fullWidth
+                onPress={() => {
+                  setLocked(null);
+                  setUnlockPassphrase("");
+                  setUnlockError(null);
+                }}
+              />
+            </View>
+          </Card>
+        ) : null}
+
         {pending ? (
           <Card>
             <SectionHeader
@@ -320,6 +441,7 @@ const styles = StyleSheet.create({
   action: { marginTop: Spacing.three },
   paste: { marginTop: Spacing.two },
   callout: { marginTop: Spacing.three },
+  passphrase: { marginTop: Spacing.three, gap: Spacing.two },
   summary: { marginTop: Spacing.three, gap: Spacing.half },
 });
 

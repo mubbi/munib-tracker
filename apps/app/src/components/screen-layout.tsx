@@ -196,7 +196,7 @@ export function ScreenLayout({
       if (trackProgress) {
         const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
         const range = contentSize.height - layoutMeasurement.height;
-        progress.value = range > 0 ? Math.min(1, Math.max(0, contentOffset.y / range)) : 0;
+        progress.set(range > 0 ? Math.min(1, Math.max(0, contentOffset.y / range)) : 0);
         // Scrolling proves the content overflows — the most reliable reveal signal.
         if (range > 24) setCanScroll(true);
       }

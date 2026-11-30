@@ -1,13 +1,7 @@
 import { ApiError, apiFetch, getApiBaseUrl } from "@munib-tracker/api-client";
-import { USER_MEDIA_MAX_BYTES, USER_MEDIA_MAX_PER_ENTITY } from "@munib-tracker/shared/constants";
 
 import { apiAuthOptions } from "@/api/auth-options";
 import { appendUploadFile } from "@/lib/attachments/multipart-file-part";
-
-/** @deprecated Prefer USER_MEDIA_MAX_PER_ENTITY from shared constants. */
-export const CUSTOM_ADHKAR_MAX_IMAGES = USER_MEDIA_MAX_PER_ENTITY;
-/** @deprecated Prefer USER_MEDIA_MAX_BYTES from shared constants. */
-export const CUSTOM_ADHKAR_MAX_IMAGE_BYTES = USER_MEDIA_MAX_BYTES;
 
 export type UserMediaUploadInput = {
   uri: string;

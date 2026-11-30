@@ -1,14 +1,14 @@
 import {
   BadRequestException,
-  HttpException,
-  HttpStatus,
   Injectable,
+  Logger,
   UnauthorizedException,
   UnsupportedMediaTypeException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { Request, Response } from "express";
 import { clientIp } from "../common/client-ip";
+import { safeEqual } from "../common/cron-secret";
 import type { EnvironmentVariables } from "../config/env.schema";
 import {
   clearAppleOAuthSessionCookie,
@@ -24,7 +24,7 @@ import {
   setAccessTokenCookie,
   setRefreshTokenCookie,
 } from "./auth-cookies";
-import { isAuthOAuthRateLimited } from "./auth-rate-limit";
+import { authRateLimitExceeded, isAuthOAuthRateLimited } from "./auth-rate-limit";
 import type {
   AuthAppleBodyDto,
   AuthAppleOauthBodyDto,
@@ -36,13 +36,21 @@ import type {
   WebAuthSessionResponseDto,
 } from "./dto/auth.dto";
 import { AuthProvider } from "./dto/auth.dto";
-import { GoogleAccessTokenAudienceError, verifyGoogleAccessToken } from "./google-access-token";
+import {
+  GOOGLE_NOT_CONFIGURED_MESSAGE,
+  GOOGLE_TOKEN_REJECTED_MESSAGE,
+  GoogleAccessTokenAudienceError,
+  GoogleAccessTokenConfigError,
+  verifyGoogleAccessToken,
+} from "./google-access-token";
 import { OAuthProviderService } from "./oauth-provider.service";
 import { assertOAuthReturnUrlAllowed, assertRedirectUriAllowed } from "./oauth-redirect-allowlist";
 import { resolveAccessToken as resolveAccessTokenFromRequest } from "./resolve-access-token";
 
 @Injectable()
 export class AuthOAuthService {
+  private readonly logger = new Logger(AuthOAuthService.name);
+
   constructor(
     private readonly authService: AuthService,
     private readonly oauthProvider: OAuthProviderService,
@@ -79,12 +87,20 @@ export class AuthOAuthService {
     try {
       info = await verifyGoogleAccessToken(this.configService, dto.accessToken);
     } catch (error) {
+      // Operator detail (env var names, the foreign client id) and raw
+      // provider / fetch errors stay in the server log; callers get fixed text.
       if (error instanceof GoogleAccessTokenAudienceError) {
-        throw new UnauthorizedException(error.message);
+        this.logger.warn(error.message);
+        throw new UnauthorizedException(GOOGLE_TOKEN_REJECTED_MESSAGE);
       }
-      throw new BadRequestException(
-        error instanceof Error ? error.message : "Google sign-in is not configured on the server",
+      if (error instanceof GoogleAccessTokenConfigError) {
+        this.logger.error(error.message);
+        throw new BadRequestException(GOOGLE_NOT_CONFIGURED_MESSAGE);
+      }
+      this.logger.warn(
+        `Google access token verification failed: ${error instanceof Error ? error.name : "unknown error"}`,
       );
+      throw new BadRequestException("Google sign-in failed");
     }
     if (!info?.sub) {
       throw new UnauthorizedException("Invalid Google token");
@@ -126,6 +142,7 @@ export class AuthOAuthService {
     await this.assertOAuthRateLimit(req);
     const profile = await this.oauthProvider.exchange(AuthProvider.Apple, {
       idToken: dto.identityToken,
+      ...(dto.nonce?.trim() ? { nonce: dto.nonce.trim() } : {}),
     });
     if (dto.displayName?.trim()) {
       profile.displayName = dto.displayName.trim();
@@ -169,6 +186,9 @@ export class AuthOAuthService {
       codeVerifier: dto.codeVerifier.trim(),
       redirectUri: dto.redirectUri.trim(),
       returnUrl: dto.returnUrl.trim(),
+      // Web clients that send the authorization request's `state` get it bound
+      // into the sealed cookie and checked on the form_post callback.
+      ...(dto.state?.trim() ? { state: dto.state.trim() } : {}),
     });
   }
 
@@ -183,6 +203,15 @@ export class AuthOAuthService {
       throw new BadRequestException("Apple sign-in session expired. Try again.");
     }
     clearAppleOAuthSessionCookie(res);
+    // OAuth `state`: when the session was started with one, Apple's form_post
+    // must echo exactly that value. Sessions from web bundles that predate the
+    // field carry none and rely on the sealed PKCE verifier alone.
+    if (sessionCookie.state) {
+      const returnedState = typeof req.body?.state === "string" ? req.body.state.trim() : "";
+      if (!returnedState || !safeEqual(returnedState, sessionCookie.state)) {
+        throw new BadRequestException("Apple sign-in could not be verified. Try again.");
+      }
+    }
     // Re-check both URLs: the allowlist may have changed since the cookie was
     // set, and the return URL is where the browser is redirected below.
     assertRedirectUriAllowed(this.configService, sessionCookie.redirectUri);
@@ -218,6 +247,11 @@ export class AuthOAuthService {
     const returnUrl = new URL(sessionCookie.returnUrl);
     returnUrl.searchParams.set("apple_oauth", "success");
     res.redirect(302, returnUrl.toString());
+  }
+
+  /** `true` for the web client (`x-munib-tracker-client: web`), which gets cookie sessions. */
+  isWebClient(req: Request): boolean {
+    return isWebAuthClient(req);
   }
 
   resolveAccessToken(req: Request, authorization?: string): string {
@@ -256,8 +290,9 @@ export class AuthOAuthService {
   }
 
   private async assertOAuthRateLimit(req: Request): Promise<void> {
-    if (await isAuthOAuthRateLimited(`ip:${clientIp(req)}`)) {
-      throw new HttpException("Too many OAuth attempts", HttpStatus.TOO_MANY_REQUESTS);
+    const identity = `ip:${clientIp(req)}`;
+    if (await isAuthOAuthRateLimited(identity)) {
+      throw await authRateLimitExceeded("oauth", identity, "Too many OAuth attempts");
     }
   }
 }

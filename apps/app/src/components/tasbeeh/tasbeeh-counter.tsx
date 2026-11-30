@@ -1,6 +1,14 @@
 import { useIsFocused } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   type AccessibilityActionEvent,
@@ -28,6 +36,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { BorderWidth, Breakpoints, Radius, Spacing, withAlpha } from "@/constants/theme";
 import { tvDp } from "@/constants/tv-density";
 import { TvLayout } from "@/constants/tv-layout";
+import { useStableEvent } from "@/hooks/use-stable-event";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { NO_VOICE, useVoiceTasbeeh, type VoiceTasbeeh } from "@/hooks/use-voice-tasbeeh";
 import { isWebInteractiveTarget, useWebScreenKeyHandler } from "@/hooks/use-web-key-handler";
@@ -39,7 +48,7 @@ import { getDesign } from "@/lib/tasbeeh/designs";
 import { countEventForAppearance } from "@/lib/tasbeeh/feedback";
 import { useTasbeehAppearance } from "@/lib/tasbeeh/use-tasbeeh-appearance";
 import type { SessionCountingMode } from "@/lib/tasbeeh-voice/mode";
-import { effectiveAnnouncements } from "@/lib/tasbeeh-voice/session";
+import { effectiveAnnouncements, type VoiceStopReason } from "@/lib/tasbeeh-voice/session";
 import { VOICE_RESUME_DELAY_MS } from "@/lib/tasbeeh-voice/steps";
 import { sameVoiceZikr, type VoiceZikr } from "@/lib/tasbeeh-voice/voice-zikr";
 import { usePreferences } from "@/stores/preferences-store";
@@ -126,27 +135,31 @@ function VoiceTasbeehCounter(props: TasbeehCounterProps) {
     voiceContinuous = false,
   } = props;
   const [chosenZikr, setChosenZikr] = useState<VoiceZikr | null>(null);
-  // Screens rebuild the zikr object every render: keep one per identity.
+  // Screens rebuild the zikr object every render: keep one per identity
+  // (state updated during render, so this very render already uses it).
   const incoming = voiceZikr ?? (voiceChoosable ? chosenZikr : null);
-  const stableZikr = useRef(incoming);
-  if (!sameVoiceZikr(stableZikr.current, incoming)) stableZikr.current = incoming;
-  const activeZikr = stableZikr.current;
+  const [activeZikr, setActiveZikr] = useState(incoming);
+  if (!sameVoiceZikr(activeZikr, incoming)) setActiveZikr(incoming);
   const countOnceRef = useRef<() => void>(() => {});
   const atLimit = target > 0 && count >= target;
   // Continuous counters: how the step that just reached its target was counting.
   const resumeModeRef = useRef<SessionCountingMode | null>(null);
   const lastModeRef = useRef<SessionCountingMode | null>(null);
-  const voice = useVoiceTasbeeh({
-    zikr: activeZikr,
-    atLimit,
-    onVoiceCount: () => countOnceRef.current(),
-    onAutoStop: (reason) => {
-      resumeModeRef.current = voiceContinuous && reason === "target" ? lastModeRef.current : null;
-    },
+  // Stable events (always the latest props / refs): a ref read inside callbacks
+  // handed to a hook during render made the compiler skip this component.
+  const onVoiceCount = useStableEvent(() => countOnceRef.current());
+  const onAutoStop = useStableEvent((reason: VoiceStopReason) => {
+    resumeModeRef.current = voiceContinuous && reason === "target" ? lastModeRef.current : null;
   });
-  if (voice.countingMode) lastModeRef.current = voice.countingMode;
+  const voice = useVoiceTasbeeh({ zikr: activeZikr, atLimit, onVoiceCount, onAutoStop });
+  const countingMode = voice.countingMode;
+  useLayoutEffect(() => {
+    if (countingMode) lastModeRef.current = countingMode;
+  }, [countingMode]);
   const voiceRef = useRef(voice);
-  voiceRef.current = voice;
+  useLayoutEffect(() => {
+    voiceRef.current = voice;
+  });
   const [sheetRequest, setSheetRequest] = useState(0);
 
   // No microphone behind another screen (a pushed detail page keeps this one mounted).
@@ -264,11 +277,16 @@ function CounterView({
   // Hands-free counting (NF-3.20): recognised phrases go through countOnce() too.
   const { tasbeehAnnouncements } = usePreferences();
   const [voiceSheetOpen, setVoiceSheetOpen] = useState(false);
-  voiceListeningRef.current = voice.listening;
   const voiceOffered = voice.platformAvailable && (voiceZikr != null || voiceChoosable);
   // Screen-reader speech must not be counted: the spotter ignores audio meanwhile.
   const muteVoiceRef = useRef<((durationMs: number) => void) | null>(null);
-  muteVoiceRef.current = voice.listening ? voice.muteFor : null;
+  // Refs read by feedback / announcements / voice callbacks, synced after commit
+  // (writing them during render made the compiler skip this component).
+  const muteFor = voice.listening ? voice.muteFor : null;
+  useLayoutEffect(() => {
+    voiceListeningRef.current = voice.listening;
+    muteVoiceRef.current = muteFor;
+  }, [voice.listening, muteFor]);
   const announce = useCallback((message: string) => {
     muteVoiceRef.current?.(ANNOUNCE_MUTE_MS);
     AccessibilityInfo.announceForAccessibility?.(message);
@@ -328,7 +346,9 @@ function CounterView({
     }
     onIncrement();
   };
-  if (countOnceRef) countOnceRef.current = countOnce;
+  useLayoutEffect(() => {
+    if (countOnceRef) countOnceRef.current = countOnce;
+  });
   // A count or undo by hand while listening corrects the voice count: several
   // of them offer "Re-teach for better accuracy?" (taught-pattern sessions).
   const noteManual = () => {

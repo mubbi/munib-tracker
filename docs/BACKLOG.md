@@ -64,23 +64,108 @@ Needs real hardware or a Mac (the owner has Mac access). Nothing here blocks CI.
 
 ## Engineering follow-ups
 
-| Item                        | Notes                                                                                                                                                                                                                                                                                                                              |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Arafah-eve copy             | The "Intend the fast" prompt (`dhulHijjah.reminder.arafahEveBody`) still shows when the fast is already intended; pilgrims already get their own copy.                                                                                                                                                                             |
-| Purge retired sync rows     | Optional: a migration deleting stored `white_days_checklist` / `reading_text_visibility` rows (D65; pull already hides them, and `1720000013000` covers `khushu_journal`). Drop the `RETIRED_SYNC_ENTITIES` allowance once old builds are force-updated.                                                                           |
-| Pending madhhab anchors (7) | `PENDING` in `apps/app/src/lib/fiqh/difference-coverage.test.ts`: `/location` (Asr/Isha notes), home hero preferred-window sub-band, reminder-offsets preferred-time suggestion, tracker Witr info notes, tracker rawatib chips, `/statistics#rawatib`, calendar excused picker.                                                   |
-| Settings layout migration   | Move `PracticePills` and remaining screens onto `SETTINGS_TWO_COLUMN_MIN_WIDTH` (`components/settings/settings-layout.tsx`).                                                                                                                                                                                                       |
-| Structured evidence refs    | Evidence lines that exist only as i18n text should become structured refs (verifiable by `content-verification.ts`).                                                                                                                                                                                                               |
-| Hands-free spotter re-eval  | The model-based phrase spotter is built but switched off (`lib/tasbeeh-voice/mode.ts`); re-run the eval and switch it on only if it meets the gate ([`proofs/hands-free-tasbeeh.md`](./proofs/hands-free-tasbeeh.md)).                                                                                                             |
-| NF-3.24 gates               | Measure on-device latency. The full Clear / Listen again / Not sure mode turns on automatically if a future S3 eval passes; NF-3.15 Phase B word cards turn on when the pinned S4 calibration has `boundaryP90Ms ≤ 80` (currently `null`).                                                                                         |
-| TV in version API           | Add a TV platform to the app-version API (`apps/api/src/version`).                                                                                                                                                                                                                                                                 |
-| D68/D69 2nd-pass follow-ups | Ayahs credited to khatm before D72 aren't in a cycle record and may count once more; per-ayah Practise stays in the phone "more" sheet by design; the tour screen's unknown-id fallback is unfiltered (`app/tour/index.tsx`); `ReadingCard › hides transliteration and meaning when toggled off` fails at HEAD too (pre-existing). |
-| D68 reading credit          | A reading-log view (the summary line opens khatm for now); group-khatm hint "Your practice covered juz N — mark your part?"; per-day dedupe relies on the 30-session history cap; kids recite-along saves nothing (decide whether it should count as reading).                                                                     |
-| Android AppFunctions        | Google Assistant → Gemini (2026): Gemini doesn't render App Actions widgets. When Jetpack `androidx.appfunctions` leaves experimental, expose `markSalah(prayer)` / `getNextSalah()` / `openScreen(feature)` as AppFunctions (Android 16+), keeping App Actions for Assistant devices.                                             |
-| Widget engagement metrics   | Android 16 `AppWidgetManager.queryAppWidgetEvents()` (clicks / visible time per widget) needs native RemoteViews tagging that react-native-android-widget doesn't expose yet.                                                                                                                                                      |
-| Widget push (iOS 26)        | `WidgetPushHandler` could refresh widgets after a cloud sync or a circle update without the app; same reload budget as timelines.                                                                                                                                                                                                  |
-| Unpinned Bengali dua source | `build-adhkar.mjs` fetches Bengali dua meanings live from `dua-api.hisnul.workers.dev` (ThelightHub), which is not pinned: a 2026-11-27 rebuild changed three `bn` strings unrelated to the change being made (kept as before). Pin a snapshot (commit/hash) or vendor it so `build:data` is reproducible.                         |
-| Tilawa #35 patch (D70)      | Long correction takes no longer flag a near-twin ayah read in place of the expected one when it lies ahead of the reader (e.g. 18:67↔18:72, 2:40↔2:47); drop the local patch when upstream fixes #35 or `@tilawa/core` 1.0 is stable.                                                                                              |
+| Item                        | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Arafah-eve copy             | The "Intend the fast" prompt (`dhulHijjah.reminder.arafahEveBody`) still shows when the fast is already intended; pilgrims already get their own copy.                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Purge retired sync rows     | Optional: a migration deleting stored `white_days_checklist` / `reading_text_visibility` rows (D65; pull already hides them, and `1720000013000` covers `khushu_journal`). Drop the `RETIRED_SYNC_ENTITIES` allowance once old builds are force-updated.                                                                                                                                                                                                                                                                                                                                            |
+| Pending madhhab anchors (7) | `PENDING` in `apps/app/src/lib/fiqh/difference-coverage.test.ts`: `/location` (Asr/Isha notes), home hero preferred-window sub-band, reminder-offsets preferred-time suggestion, tracker Witr info notes, tracker rawatib chips, `/statistics#rawatib`, calendar excused picker.                                                                                                                                                                                                                                                                                                                    |
+| Settings layout migration   | Move `PracticePills` and remaining screens onto `SETTINGS_TWO_COLUMN_MIN_WIDTH` (`components/settings/settings-layout.tsx`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Structured evidence refs    | Evidence lines that exist only as i18n text should become structured refs (verifiable by `content-verification.ts`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Hands-free spotter re-eval  | The model-based phrase spotter is built but switched off (`lib/tasbeeh-voice/mode.ts`); re-run the eval and switch it on only if it meets the gate ([`proofs/hands-free-tasbeeh.md`](./proofs/hands-free-tasbeeh.md)).                                                                                                                                                                                                                                                                                                                                                                              |
+| NF-3.24 gates               | Measure on-device latency — incl. the D77 live re-runs (one FastConformer run per 0.5 s of new audio over the whole take; web runs on the main thread, so check UI jank on low-end phones and in Safari) and the practice pronunciation pass after each take. Device QA: live cursor + marks, auto-finish after a pause, no-speech / not-heard / stopped-part-way copy in en/ar/ur. The full Clear / Listen again / Not sure mode turns on automatically if a future S3 eval passes; NF-3.15 Phase B word cards turn on when the pinned S4 calibration has `boundaryP90Ms ≤ 80` (currently `null`). |
+| TV in version API           | Add a TV platform to the app-version API (`apps/api/src/version`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| D68/D69 2nd-pass follow-ups | Ayahs credited to khatm before D72 aren't in a cycle record and may count once more; per-ayah Practise stays in the phone "more" sheet by design; the tour screen's unknown-id fallback is unfiltered (`app/tour/index.tsx`); `ReadingCard › hides transliteration and meaning when toggled off` fails at HEAD too (pre-existing).                                                                                                                                                                                                                                                                  |
+| D68 reading credit          | A reading-log view (the summary line opens khatm for now); group-khatm hint "Your practice covered juz N — mark your part?"; per-day dedupe relies on the 30-session history cap; kids recite-along saves nothing (decide whether it should count as reading).                                                                                                                                                                                                                                                                                                                                      |
+| Android AppFunctions        | Google Assistant → Gemini (2026): Gemini doesn't render App Actions widgets. When Jetpack `androidx.appfunctions` leaves experimental, expose `markSalah(prayer)` / `getNextSalah()` / `openScreen(feature)` as AppFunctions (Android 16+), keeping App Actions for Assistant devices.                                                                                                                                                                                                                                                                                                              |
+| Widget engagement metrics   | Android 16 `AppWidgetManager.queryAppWidgetEvents()` (clicks / visible time per widget) needs native RemoteViews tagging that react-native-android-widget doesn't expose yet.                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Widget push (iOS 26)        | `WidgetPushHandler` could refresh widgets after a cloud sync or a circle update without the app; same reload budget as timelines.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Unpinned Bengali dua source | `build-adhkar.mjs` fetches Bengali dua meanings live from `dua-api.hisnul.workers.dev` (ThelightHub), which is not pinned: a 2026-11-27 rebuild changed three `bn` strings unrelated to the change being made (kept as before). Pin a snapshot (commit/hash) or vendor it so `build:data` is reproducible.                                                                                                                                                                                                                                                                                          |
+| React Compiler bailouts     | 4 functions still skip the compiler, each deliberate with a one-line reason (audio queue scrubber, latest-value ref helper, store/settings `use no memo` hooks); `scripts/react-compiler-bailouts.cjs` lists them. The memo guard (see [`apps/app/AGENTS.md`](../apps/app/AGENTS.md)) does not run the compiler itself.                                                                                                                                                                                                                                                                             |
+| Shared package cleanups     | `tracker-store.ts` pure-derivation split (per-tap cost already fixed by buffering).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Legacy device-id column     | Plaintext `users.deviceId` is nulled by `1720000024000` and no longer read; drop the empty column in the next release (owner decision, 2026-11-30).                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Tilawa #35 patch (D70)      | Long correction takes no longer flag a near-twin ayah read in place of the expected one when it lies ahead of the reader (e.g. 18:67↔18:72, 2:40↔2:47); drop the local patch when upstream fixes #35 or `@tilawa/core` 1.0 is stable.                                                                                                                                                                                                                                                                                                                                                               |
+
+---
+
+## Accepted technical limits
+
+Known behaviours of the current design; not scheduled. Design background in
+[`DATA_INVENTORY.md`](./DATA_INVENTORY.md#3-cloud-sync) and D78 ([`DECISIONS.md`](./DECISIONS.md)).
+
+**Sync and data**
+
+- Old builds keep rows they already missed; the one-time full pull exists only in updated apps.
+  Removals inside merged lists and Qaza operations propagate only between updated devices.
+- Item timestamps are taken when the change is noticed, not at the tap; operation times are device
+  clocks (the server does not clamp times inside a blob).
+- `qaza_daily_progress` merges per day, not through the op log: two devices completing Qaza for the
+  same Salah on the same day keep one device's count in the history view (lifetime counters stay
+  exact). Operations older than the 90-day fold are dropped if they arrive late. Mixed fleet: if an
+  updated device pushes derived totals with a later timestamp before pulling an old build's write,
+  the server drops the old build's write.
+- Values with no mergeable parts (arrays of objects, scalars) keep "store copy wins". A typed
+  singleton edited at the instant a record of the same entity is applied is muted until the next
+  sync (narrow race).
+- Sync quota can be overshot by about a minute of pushes across instances (usage cached per
+  instance for 60 s; the rate limit bounds it).
+- Old builds re-receive rows written in the last two minutes (harmless except that a re-sent
+  prayer-log tombstone can delete a log re-created during that sync; fixed in new builds).
+- `timestamp without time zone` columns are correct only because the runtime is UTC; moving to
+  `timestamptz` rewrites every table.
+- A device that was offline from install to first sign-in has no earlier owner marker, so the first
+  account adopts the local data. After a handoff wipe, onboarding state resets until the new
+  account's preferences are pulled (same as "Reset app data").
+
+**Delivery and jobs**
+
+- Broadcast exclusivity is per batch, not per broadcast: two workers can deliver different batches of
+  one broadcast at once, and no user is pushed twice. A crash or timeout mid-batch loses that
+  batch's pushes (chosen so pushes are never repeated).
+- Local-time broadcast windows: a zone is due for 60 minutes and a missed window is skipped. Users on
+  old builds, without a token or with an unrecognised zone receive at the UTC time. Fall-back
+  transitions longer than one hour are untested (delivered once by design).
+- Rate limits fall back to per-process memory without Redis; first-open dedupe
+  (`NotificationsService.isFirstOpen`) is in memory without Redis.
+- A push target moves to whoever presents the token (validation, caps and rate limits exist;
+  reassignment is unchanged). Web Push and Expo targets are stored in plaintext.
+- Guests are still buffered before the service-level 403 on multipart routes (unauthenticated requests
+  are rejected before buffering). No nonce on Android / web Apple code flows or Google native (they
+  are server-side PKCE exchanges or post an access token).
+- Direct exposure without the Vercel proxy: keep `TRUST_PROXY_HOPS` correct for any non-Vercel host.
+
+**Mobile and shared code**
+
+- Qur'an and hadith datasets stay on the moving `@1` CDN ref (upstream has no tags and ships
+  corrections there); size cap and shape validation apply.
+- Marking Isha in the app after midnight files it under the new calendar day (auto-qaza compensates).
+  Watch and Wear marks are stamped when the phone receives them, not at the wrist tap.
+- Google Assistant "mark my Salah" shows the confirm screen by design: Assistant can only start
+  exported components, so a no-confirm path would be forgeable.
+
+---
+
+## Test gaps
+
+- No two-device or on-device tests: sync merge, the Qaza op log and the handoff are covered by Jest
+  simulations only. Nothing runs against real PostgreSQL or Redis (sync trigger, contact-form advisory
+  lock transaction, row locks in circle joins and admin guards, push-token de-dupe, broadcast claims).
+- No TV render test for the surah reader (the windowing hook has unit tests); no Ramadan screen test
+  for the clock change, and web hydration was not checked in a browser; the `MirathInvariantError` path
+  has no test (no input triggers it).
+- The release-please workflow change is unexercised (needs a real release run); workflows were
+  YAML-parsed, not linted (no actionlint).
+- Jest does not run the React Compiler (the memo guard is the substitute). "Cannot log after tests are
+  done" / "worker failed to exit gracefully" appear in shared runs and are not traced to a suite.
+
+## Performance — not measured
+
+Counted from code or reasoned, never measured on a device or in production:
+
+- Bundle size (effect of the `sideEffects` flags and dead-export removal); runtime frame times,
+  start-up and memory on a device, TV list behaviour.
+- API latency and database load (pool exhaustion with `DATABASE_POOL_MAX`, push-queue head-of-line
+  effects).
+- Marketing-site performance.
 
 ---
 

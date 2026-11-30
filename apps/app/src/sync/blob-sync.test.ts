@@ -13,6 +13,7 @@ import { buildStoredLocation } from "@/test-support/fixtures/location";
 
 import { readBlobHold } from "./blob-hold";
 import {
+  __resetBlobRebasesForTests,
   applyRemoteBlob,
   buildBlobRecords,
   getSkippedBlobEntities,
@@ -37,6 +38,7 @@ function khatmRecord(records: Awaited<ReturnType<typeof buildBlobRecords>>) {
 
 beforeEach(async () => {
   await AsyncStorage.clear();
+  __resetBlobRebasesForTests();
 });
 
 describe("isBlobEntity", () => {
@@ -74,7 +76,11 @@ describe("buildBlobRecords", () => {
     const record = fastingRecord(records);
     expect(record).toBeDefined();
     expect(record?.id).toBe(FASTING);
-    expect(record?.data).toEqual({ value: { "2026-03-01": "fasted" } });
+    // The value is the plain map older builds read; item times ride beside it.
+    expect(record?.data).toEqual({
+      value: { "2026-03-01": "fasted" },
+      itemMeta: { v: 1, at: { "2026-03-01": T1 }, del: {} },
+    });
     expect(record?.updatedAt).toBe(T1);
   });
 
@@ -101,7 +107,11 @@ describe("buildBlobRecords", () => {
     await writeJSON(DB_KEYS.fasting, {});
     const cleared = fastingRecord(await buildBlobRecords(T2));
     expect(cleared).toBeDefined();
-    expect(cleared?.data).toEqual({ value: {} });
+    expect((cleared?.data as { value: unknown } | undefined)?.value).toEqual({});
+    // The cleared day travels as a tombstone, so other devices remove it too.
+    expect(
+      Object.keys((cleared?.data as { itemMeta: { del: object } } | undefined)?.itemMeta.del ?? {}),
+    ).toEqual(["2026-03-01"]);
     expect(cleared?.updatedAt).toBe(T2);
   });
 
@@ -575,5 +585,154 @@ describe("applyRemoteBlob serializes with local writers (H1)", () => {
     expect(
       Object.keys((pushed?.data as { value: object } | undefined)?.value ?? {}).sort(),
     ).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("applyRemoteBlob (per-item merge, MOB-Q-3)", () => {
+  const meta = (at: Record<string, string>, del: Record<string, string> = {}) => ({
+    v: 1,
+    at,
+    del,
+  });
+  const storedMeta = async (entity: string) => {
+    const state = await readJSON<Record<string, { items?: { del: Record<string, string> } }>>(
+      DB_KEYS.blobSyncState,
+      {},
+    );
+    return state[entity]?.items;
+  };
+
+  it("removes a fasting day another device cleared, and keeps it removed", async () => {
+    await writeJSON(DB_KEYS.fasting, { Mon: "fasted", Tue: "fasted" });
+    await buildBlobRecords(T1);
+
+    const applied = await applyRemoteBlob(
+      FASTING,
+      { value: { Mon: "fasted" }, itemMeta: meta({ Mon: T1 }, { Tue: T2 }) },
+      T2,
+    );
+
+    expect(applied).toBe(true);
+    expect(await readJSON(DB_KEYS.fasting, null)).toEqual({ Mon: "fasted" });
+    // This device's next push carries the removal on, so a third device learns it too.
+    const pushed = fastingRecord(await buildBlobRecords(T3));
+    expect(pushed?.data).toEqual({
+      value: { Mon: "fasted" },
+      itemMeta: meta({ Mon: T1 }, { Tue: T2 }),
+    });
+    // A build without item metadata still holds Tuesday; it cannot bring it back.
+    await applyRemoteBlob(FASTING, { value: { Mon: "fasted", Tue: "fasted" } }, T3);
+    expect(await readJSON(DB_KEYS.fasting, null)).toEqual({ Mon: "fasted" });
+  });
+
+  it("a local clear wins over an older tick from another device and is pushed with a tombstone", async () => {
+    await writeJSON(DB_KEYS.fasting, { Mon: "fasted", Tue: "fasted" });
+    await buildBlobRecords(T1);
+    await writeJSON(DB_KEYS.fasting, { Mon: "fasted" });
+    const cleared = fastingRecord(await buildBlobRecords(T2));
+    expect(cleared?.data).toEqual({
+      value: { Mon: "fasted" },
+      itemMeta: meta({ Mon: T1 }, { Tue: T2 }),
+    });
+
+    // The other device's blob from before it saw the clear.
+    await applyRemoteBlob(
+      FASTING,
+      { value: { Mon: "fasted", Tue: "fasted" }, itemMeta: meta({ Mon: T1, Tue: T1 }) },
+      T1,
+    );
+
+    expect(await readJSON(DB_KEYS.fasting, null)).toEqual({ Mon: "fasted" });
+  });
+
+  it("a later tick on another device wins over a local clear", async () => {
+    await writeJSON(DB_KEYS.fasting, { Mon: "fasted", Tue: "fasted" });
+    await buildBlobRecords(T1);
+    await writeJSON(DB_KEYS.fasting, { Mon: "fasted" });
+    await buildBlobRecords(T2);
+
+    await applyRemoteBlob(
+      FASTING,
+      { value: { Mon: "fasted", Tue: "missed" }, itemMeta: meta({ Mon: T1, Tue: T3 }) },
+      T3,
+    );
+
+    expect(await readJSON(DB_KEYS.fasting, null)).toEqual({ Mon: "fasted", Tue: "missed" });
+    expect((await storedMeta(FASTING))?.del).toEqual({});
+  });
+
+  it("a remote clear of everything empties the local value", async () => {
+    await writeJSON(DB_KEYS.salahGuideProgress, ["wudu", "qiyam"]);
+    await buildBlobRecords(T1);
+
+    await applyRemoteBlob(
+      "salah_guide_progress",
+      { value: [], itemMeta: meta({}, { wudu: T2, qiyam: T2 }) },
+      T2,
+    );
+
+    expect(await readJSON(DB_KEYS.salahGuideProgress, null)).toEqual([]);
+  });
+
+  it("un-ticks one topic and keeps the other list of a two-list progress blob", async () => {
+    await writeJSON(DB_KEYS.quranGuideProgress, {
+      completedTopicIds: ["a", "b"],
+      completedApplyChallengeIds: ["x"],
+    });
+    await buildBlobRecords(T1);
+
+    await applyRemoteBlob(
+      "quran_guide_progress",
+      {
+        value: { completedTopicIds: ["a"], completedApplyChallengeIds: ["x", "y"] },
+        itemMeta: meta(
+          {
+            "completedTopicIds\u001fa": T1,
+            "completedApplyChallengeIds\u001fx": T1,
+            "completedApplyChallengeIds\u001fy": T2,
+          },
+          { "completedTopicIds\u001fb": T2 },
+        ),
+      },
+      T2,
+    );
+
+    expect(await readJSON(DB_KEYS.quranGuideProgress, null)).toEqual({
+      completedTopicIds: ["a"],
+      completedApplyChallengeIds: ["x", "y"],
+    });
+  });
+
+  it("pushes the merged value back when it differs from what the server sent", async () => {
+    await writeJSON(DB_KEYS.fasting, { local: "fasted" });
+    await buildBlobRecords(T1);
+
+    // A build without item metadata: its day is added, ours is not on the server yet.
+    await applyRemoteBlob(FASTING, { value: { old: "missed" } }, T2);
+
+    const pushed = fastingRecord(await buildBlobRecords(T3));
+    expect(pushed?.updatedAt).toBe(T3);
+    expect((pushed?.data as { value: unknown } | undefined)?.value).toEqual({
+      old: "missed",
+      local: "fasted",
+    });
+    // Its echo is then a no-op, and nothing is pushed again.
+    await expect(applyRemoteBlob(FASTING, pushed?.data ?? {}, T3)).resolves.toBe(false);
+    expect(fastingRecord(await buildBlobRecords("2026-07-05T00:00:00.000Z"))?.updatedAt).toBe(T3);
+  });
+
+  it("a device updated from a build without item metadata dates its items by its last sync", async () => {
+    await writeJSON(DB_KEYS.fasting, { Mon: "fasted", Tue: "fasted" });
+    // What the previous build left behind: a fingerprint and a time, no item state.
+    await writeJSON(DB_KEYS.blobSyncState, { [FASTING]: { hash: "old", updatedAt: T1 } });
+
+    // Another, already updated device cleared Tuesday after that.
+    await applyRemoteBlob(
+      FASTING,
+      { value: { Mon: "fasted" }, itemMeta: meta({ Mon: T1 }, { Tue: T2 }) },
+      T2,
+    );
+
+    expect(await readJSON(DB_KEYS.fasting, null)).toEqual({ Mon: "fasted" });
   });
 });

@@ -24,9 +24,3 @@ export function readSetting<V = unknown>(id: SettingId): V {
 export function setSetting<V>(id: SettingId, value: V): Promise<void> {
   return writeSetting(requireSetting(id), value);
 }
-
-/** Flip a boolean setting by id. */
-export function toggleSetting(id: SettingId): Promise<void> {
-  const def = requireSetting(id);
-  return writeSetting(def, !def.read(getSettingsSnapshot()));
-}

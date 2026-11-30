@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Sheet } from "@/components/ui/sheet";
 import { TextField } from "@/components/ui/text-field";
 import { Spacing } from "@/constants/theme";
+import { type ConfirmWordMatch, confirmWordMatches } from "@/lib/confirm-word";
 import { isTV } from "@/lib/platform/is-tv";
 import { classifyRequestFailure, requestFailureMessage } from "@/lib/request-error";
 
@@ -51,6 +52,15 @@ type ConfirmDialogProps = {
   /** Overrides the "Type {{word}} to confirm" field label. */
   confirmWordLabel?: string;
   /**
+   * How the typed text is compared with `confirmWord` (`lib/confirm-word.ts`):
+   * `"exact"` (default, trimmed and case-sensitive) or `"loose"` for words typed
+   * on the person's own keyboard, such as a name — case-, accent- and
+   * harakat-insensitive, Unicode-normalised, Arabic/Urdu letter forms folded.
+   */
+  confirmWordMatch?: ConfirmWordMatch;
+  /** Helper line under the typed-confirmation field (announced with it). */
+  confirmWordHint?: string;
+  /**
    * Inline error shown when an async `onConfirm` rejects. Defaults to a generic
    * retry line. A lost connection / Munib Tracker server failure always reads
    * the needs-internet / server line instead (the title already says what failed).
@@ -86,6 +96,8 @@ export function ConfirmDialog({
   acknowledgeLabel,
   confirmWord,
   confirmWordLabel,
+  confirmWordMatch = "exact",
+  confirmWordHint,
   errorMessage,
   returnFocusRef,
 }: ConfirmDialogProps) {
@@ -117,7 +129,7 @@ export function ConfirmDialog({
   const working = busy || pending;
   const confirmBlocked =
     (acknowledgeLabel != null && !acknowledged) ||
-    (confirmWord != null && typed.trim() !== confirmWord);
+    (confirmWord != null && !confirmWordMatches(typed, confirmWord, confirmWordMatch));
 
   const guardedClose = () => {
     if (!working) onClose();
@@ -180,10 +192,11 @@ export function ConfirmDialog({
       {confirmWord != null ? (
         <TextField
           label={confirmWordLabel ?? t("uiFeedback.typeToConfirm", { word: confirmWord })}
+          helperText={confirmWordHint}
           value={typed}
           onChangeText={setTyped}
           disabled={working}
-          autoCapitalize="characters"
+          autoCapitalize={confirmWordMatch === "loose" ? "none" : "characters"}
           autoCorrect={false}
           autoComplete="off"
           spellCheck={false}

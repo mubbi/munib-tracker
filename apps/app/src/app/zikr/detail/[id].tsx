@@ -35,7 +35,7 @@ import { resolveAfterSalahPrayer } from "@/lib/adhkar-session";
 import { buildContentReportRef } from "@/lib/content-report-ref";
 import { buildZikrActivity } from "@/lib/continue-activity";
 import { tTv } from "@/lib/i18n/t-tv";
-import { goBackOrReplace } from "@/lib/navigation";
+import { firstParam, goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { articleSchema } from "@/lib/seo/structured-data";
@@ -52,11 +52,6 @@ export async function generateStaticParams(): Promise<Array<{ id: string }>> {
   return ZIKR_ITEMS.map((zikr) => ({ id: zikr.id }));
 }
 
-function paramId(value: string | string[] | undefined): string | undefined {
-  if (Array.isArray(value)) return value[0];
-  return value;
-}
-
 export default function ZikrDetailScreen() {
   const router = useRouter();
   const { t, i18n } = useTranslation();
@@ -67,8 +62,8 @@ export default function ZikrDetailScreen() {
   // Wide tablet/desktop: sticky side filters. TV: single column (hadith/dua pattern).
   const showSideFilters = isListDetail && !tv;
   const params = useLocalSearchParams<{ id: string; prayer?: string }>();
-  const zikrId = paramId(params.id);
-  const prayerParam = paramId(params.prayer);
+  const zikrId = firstParam(params.id);
+  const prayerParam = firstParam(params.prayer);
   // Full-surah remembrances (e.g. Al-Mulk) open the Qur'an reader.
   const quranHref = zikrQuranHref(zikrId);
   // Short ayah spans stay here with Qur'an cards + recitation audio.

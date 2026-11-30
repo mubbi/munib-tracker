@@ -20,6 +20,7 @@ import { PlatformFilterField } from "@/components/ui/platform-filter-field";
 import { PageShell, SectionCard, StatCard } from "@/components/ui/shell";
 import { requirePageSession } from "@/lib/auth/guards";
 import { assertModuleAccess } from "@/lib/auth/module-guard";
+import { totalUsersHint } from "@/lib/dashboard-format";
 import { getAdminEnv } from "@/lib/env";
 import { clientPlatformLabel } from "@/lib/filter-options";
 import { hasActiveFilters, parseClientPlatform, parseDateRangeParams } from "@/lib/filters";
@@ -101,11 +102,17 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Total users"
+          label="Total users (all time)"
           value={formatNumber(metrics.totalUsers)}
           icon={<Users className="h-4 w-4" />}
           accent="var(--chart-1)"
-          hint={`${formatNumber(metrics.linkedUsers)} linked · ${formatNumber(metrics.guestUsers)} guest`}
+          hint={totalUsersHint({
+            periodSignups: metrics.periodSignups,
+            signups30d: metrics.signups30d,
+            preset,
+            from,
+            to,
+          })}
         />
         <StatCard
           label="DAU (session proxy)"

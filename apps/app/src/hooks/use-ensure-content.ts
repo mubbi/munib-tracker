@@ -38,8 +38,13 @@ export function useEnsureContent(
   const [ready, setReady] = useState(cached);
   const [error, setError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
+  // Latest `isCached` for the async catch below. Synced in an effect (declared
+  // before the load effect, so it runs first) — a ref write during render
+  // would make the compiler skip this hook.
   const isCachedRef = useRef(isCached);
-  isCachedRef.current = isCached;
+  useEffect(() => {
+    isCachedRef.current = isCached;
+  }, [isCached]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` re-runs ensure() on retry
   useEffect(() => {

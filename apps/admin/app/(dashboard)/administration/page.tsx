@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { ADMIN_ROLES } from "@munib-tracker/db/schema";
 import { ShieldEllipsis, Trash2 } from "lucide-react";
+import { ActionErrorAlert } from "@/components/ui/action-error-alert";
 import { Badge } from "@/components/ui/badge";
 import { BarList, DonutChart } from "@/components/ui/charts";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
@@ -19,7 +20,7 @@ import {
   updateAdminRole,
 } from "@/lib/actions/support";
 import { getGoogleRedirectUri } from "@/lib/auth/google";
-import { getRequestMeta, requirePageSession } from "@/lib/auth/guards";
+import { getActionContext, requirePageSession } from "@/lib/auth/guards";
 import { assertModuleAccess } from "@/lib/auth/module-guard";
 import { humanizeEnum } from "@/lib/display";
 import { getAdminEnv } from "@/lib/env";
@@ -30,8 +31,10 @@ import {
   parseDateRangeParams,
   parseOptionalBool,
 } from "@/lib/filters";
+import { runFormAction } from "@/lib/form-action";
 import { PAGE_SIZE, pageOffset, parsePage, takePage } from "@/lib/pagination";
 import { canManageAdmins } from "@/lib/permissions";
+import { describePiiAuditTarget } from "@/lib/pii-audit-core";
 import {
   type AuditLogFilters,
   getAuditActionCounts,
@@ -55,6 +58,7 @@ type AdministrationPageProps = {
     sessionPeriod?: string;
     sessionFrom?: string;
     sessionTo?: string;
+    error?: string;
   }>;
 };
 
@@ -126,6 +130,7 @@ export default async function AdministrationPage({ searchParams }: Administratio
       icon={<ShieldEllipsis className="h-5 w-5" />}
       description="Google allowlist, roles, sessions, and audit log."
     >
+      <ActionErrorAlert error={params.error} />
       {canManage ? (
         <SectionCard
           title="Provision admin"
@@ -135,14 +140,11 @@ export default async function AdministrationPage({ searchParams }: Administratio
             className="space-y-5"
             action={async (formData) => {
               "use server";
-              const s = await requirePageSession();
-              const m = await getRequestMeta();
-              await createAdminUser(
-                { ...s, ipAddress: m.ipAddress },
-                {
+              await runFormAction("/administration", async () =>
+                createAdminUser(await getActionContext(), {
                   email: String(formData.get("email") ?? ""),
                   role: String(formData.get("role") ?? "support") as (typeof ADMIN_ROLES)[number],
-                },
+                }),
               );
             }}
           >
@@ -299,12 +301,12 @@ export default async function AdministrationPage({ searchParams }: Administratio
                       className="flex w-full flex-col gap-1.5 sm:w-auto sm:flex-row sm:items-center"
                       action={async (formData) => {
                         "use server";
-                        const s = await requirePageSession();
-                        const m = await getRequestMeta();
-                        await updateAdminRole(
-                          { ...s, ipAddress: m.ipAddress },
-                          a.id,
-                          String(formData.get("role") ?? a.role) as (typeof ADMIN_ROLES)[number],
+                        await runFormAction("/administration", async () =>
+                          updateAdminRole(
+                            await getActionContext(),
+                            a.id,
+                            String(formData.get("role") ?? a.role) as (typeof ADMIN_ROLES)[number],
+                          ),
                         );
                       }}
                     >
@@ -333,9 +335,9 @@ export default async function AdministrationPage({ searchParams }: Administratio
                     <form
                       action={async () => {
                         "use server";
-                        const s = await requirePageSession();
-                        const m = await getRequestMeta();
-                        await toggleAdminUser({ ...s, ipAddress: m.ipAddress }, a.id, !a.enabled);
+                        await runFormAction("/administration", async () =>
+                          toggleAdminUser(await getActionContext(), a.id, !a.enabled),
+                        );
                       }}
                     >
                       <ConfirmSubmit
@@ -345,7 +347,7 @@ export default async function AdministrationPage({ searchParams }: Administratio
                         title={a.enabled ? "Disable admin" : "Enable admin"}
                         message={
                           a.enabled
-                            ? `Disable ${a.email}? They lose admin access immediately and active sessions stop working.`
+                            ? `Disable ${a.email}? They lose admin access immediately and their sessions are deleted.`
                             : `Re-enable admin access for ${a.email}?`
                         }
                         confirmLabel={a.enabled ? "Disable" : "Enable"}
@@ -479,7 +481,9 @@ export default async function AdministrationPage({ searchParams }: Administratio
             {
               key: "target",
               header: "Target",
-              render: (r) => `${r.targetType ?? ""}:${r.targetId ?? ""}`,
+              // Personal-data searches show module + result count; the query is only a keyed hash.
+              render: (r) =>
+                describePiiAuditTarget(r) ?? `${r.targetType ?? ""}:${r.targetId ?? ""}`,
             },
           ]}
         />
@@ -499,9 +503,9 @@ function RevokeSessionButton({ sessionId }: { sessionId: number }) {
     <form
       action={async () => {
         "use server";
-        const actor = await requirePageSession();
-        const m = await getRequestMeta();
-        await revokeAdminSession({ ...actor, ipAddress: m.ipAddress }, sessionId);
+        await runFormAction("/administration", async () =>
+          revokeAdminSession(await getActionContext(), sessionId),
+        );
       }}
     >
       <ConfirmSubmit

@@ -14,6 +14,7 @@ import {
   useFocusLockPrefs,
 } from "@/components/focus-lock/focus-lock-settings-form";
 import { FocusSoftPrompt } from "@/components/focus-lock/focus-soft-prompt";
+import { useFocusTestRun } from "@/components/focus-lock/use-focus-test-run";
 import { useNativeFocusTheme } from "@/components/focus-lock/use-native-focus-theme";
 import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
@@ -26,7 +27,6 @@ import { Spacing } from "@/constants/theme";
 import { useFocusPlan } from "@/hooks/use-focus-lock";
 import { useForegroundInterval } from "@/hooks/use-foreground-interval";
 import { type LaunchableApp, pickableApps } from "@/lib/focus-lock/allowlist";
-import { syncNativePlan } from "@/lib/focus-lock/controller";
 import {
   type AndroidFocusPermissions,
   type AndroidFocusSettingsPage,
@@ -42,7 +42,6 @@ import {
   requestAuthorization,
   setBlockedPackages,
 } from "@/lib/focus-lock/native";
-import { type FocusWindow, testWindow } from "@/lib/focus-lock/plan";
 import { patchFocusLockPrefs } from "@/lib/focus-lock/prefs";
 import { goBackOrReplace } from "@/lib/navigation";
 import { requestExactAlarmPermission } from "@/lib/notifications/exact-alarm";
@@ -83,7 +82,6 @@ export default function FocusLockSetupScreen() {
   const plan = useFocusPlan();
   const device = useFocusLockDevice();
   const confirmAlert = useSetting<boolean>("notifications.salah.focusLockConfirm");
-  const [test, setTest] = useState<FocusWindow | null>(null);
   // Hard-blocking needs the OS permissions: tracked here so the wizard can warn
   // on the permissions step and again before "Finish" (it never silently succeeds).
   const [auth, setAuth] = useState<FocusAuthStatus>("notDetermined");
@@ -101,6 +99,8 @@ export default function FocusLockSetupScreen() {
       : perms == null || (perms.usageAccess === true && perms.overlay === true);
 
   const theme = useNativeFocusTheme();
+  const focusTest = useFocusTestRun(hard, theme);
+  const { test } = focusTest;
   // The step Back / Next row pins above the keyboard and tab bar on phones.
   const footerSlot = useWizardFooterSlot();
 
@@ -108,16 +108,6 @@ export default function FocusLockSetupScreen() {
     await focusLockStore.getState().patch({ setupDone: true });
     await save(patchFocusLockPrefs(prefs, { enabled: true }));
     goBackOrReplace(router, "/focus-lock" as Href);
-  };
-
-  const startTest = async () => {
-    const w = testWindow(new Date());
-    setTest(w);
-    if (hard) await syncNativePlan(theme, [w]);
-    setTimeout(() => {
-      setTest(null);
-      if (hard) void syncNativePlan(theme);
-    }, w.end.getTime() - w.start.getTime());
   };
 
   return (
@@ -219,12 +209,15 @@ export default function FocusLockSetupScreen() {
                 variant="secondary"
                 label={t("focusLock.setup.test.start")}
                 disabled={test != null}
-                onPress={() => void startTest()}
+                onPress={() => void focusTest.start()}
               />
               {test && hard ? (
                 <ThemedText type="smallBold" accessibilityLiveRegion="polite">
                   {t("focusLock.setup.test.running")}
                 </ThemedText>
+              ) : null}
+              {focusTest.failed ? (
+                <Callout tone="danger">{t("focusLock.setup.test.failed")}</Callout>
               ) : null}
               <ToggleRow
                 label={t("focusLock.setup.confirmAlert")}
@@ -244,8 +237,8 @@ export default function FocusLockSetupScreen() {
           window={test}
           mode={prefs.unlockMode}
           emergencyLeft={prefs.emergencyUnlocksPerDay}
-          onDismiss={() => setTest(null)}
-          onUnlock={() => setTest(null)}
+          onDismiss={focusTest.clear}
+          onUnlock={focusTest.clear}
         />
       ) : null}
     </ScreenLayout>

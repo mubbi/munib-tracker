@@ -3,6 +3,7 @@ import { readJSON } from "@/db/store";
 import { vaultCrypto } from "@/lib/vault/crypto";
 import { bytesToBase64 } from "@/lib/vault/encoding";
 import { deriveKeyId, openBytes, sealBytes, sealedBytesKeyId } from "@/lib/vault/envelope";
+import * as vault from "@/lib/vault/vault";
 import { deleteVaultKey, putVaultFile, readVaultFile, resetVaultOnDevice } from "@/lib/vault/vault";
 import { reencryptVaultFiles, VAULT_MAX_FILE_BYTES } from "@/lib/vault/vault-files";
 import { resetVaultTestState } from "@/test-support/mocks/vault";
@@ -15,8 +16,10 @@ import {
 import {
   DEBT_PHOTO_MAX_BYTES,
   debtPhotoRef,
+  deleteDebtPhoto,
   loadDebtPhoto,
   parseDebtPhotoRef,
+  preparePickedPhoto,
   storeDebtPhoto,
 } from "./debt-photo";
 import { debtEntries } from "./debts";
@@ -31,6 +34,14 @@ jest.mock(
   "@/lib/vault/vault-file-store",
   () => require("@/test-support/mocks/vault-file-store").vaultFileStoreMock,
 );
+const mockReadUriAsBytes = jest.fn<Promise<Uint8Array>, [string]>();
+jest.mock("@/lib/attachments/read-uri-bytes", () => ({
+  readUriAsBytes: (uri: string) => mockReadUriAsBytes(uri),
+}));
+const mockShrink = jest.fn();
+jest.mock("@/lib/attachments/shrink-image", () => ({
+  shrinkImageForUpload: (...args: unknown[]) => mockShrink(...args),
+}));
 jest.mock(
   "@/lib/notifications/reschedule",
   () => require("@/test-support/mocks/reminder-reschedule").reminderRescheduleMock,
@@ -146,5 +157,95 @@ describe("debt document photo — encrypted at rest, device-only (NF-3.8)", () =
     await debtsActions.removeDocumentPhoto(id);
     expect(debtEntries(debtsVault.store.getState().items)[0]?.documentUri).toBeUndefined();
     expect(vaultFileStoreContents().size).toBe(0);
+  });
+});
+
+describe("parseDebtPhotoRef", () => {
+  it.each([
+    [undefined],
+    ["https://example.invalid/a.jpg"],
+    ["vault-file:#image/png"],
+    ["vault-file:bad id#image/png"],
+  ])("rejects %p", (uri) => {
+    expect(parseDebtPhotoRef(uri)).toBeNull();
+  });
+
+  it("keeps a known mime and defaults an unknown or missing one to JPEG", () => {
+    expect(parseDebtPhotoRef("vault-file:f1#image/png")).toEqual({
+      fileId: "f1",
+      mimeType: "image/png",
+    });
+    expect(parseDebtPhotoRef("vault-file:f1#image/gif")?.mimeType).toBe("image/jpeg");
+    expect(parseDebtPhotoRef("vault-file:f1")?.mimeType).toBe("image/jpeg");
+  });
+});
+
+describe("preparePickedPhoto", () => {
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]);
+
+  beforeEach(() => {
+    mockReadUriAsBytes.mockReset();
+    mockShrink.mockReset();
+  });
+
+  it("reports a read failure", async () => {
+    mockReadUriAsBytes.mockRejectedValue(new Error("gone"));
+    await expect(preparePickedPhoto("file:///x")).resolves.toEqual({
+      ok: false,
+      reason: "read-failed",
+    });
+  });
+
+  it.each([
+    ["GIF", new Uint8Array([0x47, 0x49, 0x46, 0x38])],
+    ["near-JPEG", new Uint8Array([0xff, 0xd8, 0x00])],
+    ["near-PNG", new Uint8Array([0x89, 0x50, 0x4e, 0x00])],
+  ])("refuses an unsupported %s file", async (_name, bytes) => {
+    mockReadUriAsBytes.mockResolvedValue(bytes);
+    await expect(preparePickedPhoto("file:///x")).resolves.toEqual({
+      ok: false,
+      reason: "unsupported",
+    });
+  });
+
+  it.each([
+    ["JPEG", JPEG, "image/jpeg"],
+    ["PNG", PNG, "image/png"],
+  ])("accepts a small %s as-is", async (_name, bytes, mimeType) => {
+    mockReadUriAsBytes.mockResolvedValue(bytes);
+    await expect(preparePickedPhoto("file:///x")).resolves.toEqual({ ok: true, bytes, mimeType });
+    expect(mockShrink).not.toHaveBeenCalled();
+  });
+
+  it("shrinks an oversized photo, or refuses it when it cannot", async () => {
+    const big = new Uint8Array(DEBT_PHOTO_MAX_BYTES + 1);
+    big.set(PNG);
+    mockReadUriAsBytes.mockResolvedValue(big);
+    const small = new Uint8Array([0xff, 0xd8, 0xff]);
+    mockShrink.mockResolvedValueOnce({ bytes: small, mimeType: "image/jpeg", uri: "blob:x" });
+    await expect(preparePickedPhoto("file:///x")).resolves.toEqual({
+      ok: true,
+      bytes: small,
+      mimeType: "image/jpeg",
+    });
+    expect(mockShrink).toHaveBeenCalledWith(big, "image/png", DEBT_PHOTO_MAX_BYTES);
+
+    mockShrink.mockResolvedValueOnce(null);
+    await expect(preparePickedPhoto("file:///x")).resolves.toEqual({
+      ok: false,
+      reason: "too-large",
+    });
+  });
+});
+
+describe("deleteDebtPhoto", () => {
+  it("ignores non-references and swallows delete failures", async () => {
+    const del = jest.spyOn(vault, "deleteVaultFile");
+    await deleteDebtPhoto("https://example.invalid/a.jpg");
+    expect(del).not.toHaveBeenCalled();
+    del.mockRejectedValueOnce(new Error("locked"));
+    await expect(deleteDebtPhoto(debtPhotoRef("f1", "image/jpeg"))).resolves.toBeUndefined();
+    expect(del).toHaveBeenCalledWith("f1");
+    del.mockRestore();
   });
 });

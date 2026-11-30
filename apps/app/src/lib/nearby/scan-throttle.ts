@@ -28,6 +28,9 @@ export function scanStartDelay(
   if (recent.length < limit.maxStarts) return 0;
   // The oldest start that still counts must leave the window first.
   const oldest = recent[recent.length - limit.maxStarts];
+  if (oldest === undefined) {
+    throw new RangeError(`scan start limit needs maxStarts >= 1 (got ${limit.maxStarts})`);
+  }
   return oldest + limit.windowMs - now;
 }
 

@@ -1,6 +1,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react-native";
 import * as Network from "expo-network";
 
+import { deferred } from "@/test-support/async";
 import { installBrowser } from "@/test-support/browser";
 import { setPlatform } from "@/test-support/platform";
 
@@ -51,6 +52,38 @@ describe("useIsOnline (native)", () => {
     getState.mockRejectedValueOnce(new Error("no module"));
     const { result } = await setup();
     expect(result.current).toBe(true);
+  });
+
+  it("removes the listener when unmounted before the first read resolves (MOB-Q-23)", async () => {
+    const read = deferred<NetState>();
+    getState.mockReturnValueOnce(read.promise);
+    const { result, unmount } = await renderHook(() => useIsOnline());
+
+    await unmount();
+    await act(async () => {
+      read.resolve({ isConnected: false });
+      await Promise.resolve();
+    });
+
+    expect(addListener).toHaveBeenCalledTimes(1);
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(result.current).toBe(true);
+  });
+
+  it("keeps a change heard before the first read resolves", async () => {
+    const read = deferred<NetState>();
+    getState.mockReturnValueOnce(read.promise);
+    const { result, unmount } = await renderHook(() => useIsOnline());
+
+    await act(async () => networkListener?.({ isConnected: false }));
+    // The stale initial read must not flip it back.
+    await act(async () => {
+      read.resolve({ isConnected: true, isInternetReachable: true });
+      await Promise.resolve();
+    });
+
+    expect(result.current).toBe(false);
+    await unmount();
   });
 
   it("follows network changes and unsubscribes on unmount", async () => {

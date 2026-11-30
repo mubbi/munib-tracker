@@ -17,7 +17,14 @@ export const TRANSLATIONS: readonly InventoryGroup[] = [
         name: "نماز کے اوقات",
         status: "shipped",
         detail:
-          "GPS یا شہر، حساب کے 13 طریقے، حنفی یا شافعی عصر، ہر نماز کی الگ ترتیب، بلند عرض بلد کے قواعد",
+          "GPS یا شہر، حساب کے 13 طریقے اور آپ کے ملک کے لیے تجویز کردہ طریقہ، حنفی یا شافعی عصر، ہر نماز کی الگ ترتیب، بلند عرض بلد کے قواعد",
+        href: "/features/prayer-times-qibla",
+      },
+      {
+        name: "قطبی علاقوں میں نماز کے اوقات",
+        status: "shipped",
+        detail:
+          "تقریباً 66° عرض البلد سے اوپر، جن دنوں کچھ اوقات واقع نہیں ہوتے، آپ کے منتخب کردہ طریقے سے تخمینے (بطورِ طے شدہ عرض البلد 45°)، ہر ایک پر «تخمینی» لکھا ہوا، دلائل کے رہنما کے ساتھ",
         href: "/features/prayer-times-qibla",
       },
       {
@@ -211,7 +218,7 @@ export const TRANSLATIONS: readonly InventoryGroup[] = [
       {
         name: "درود اور اسمائے حسنیٰ (99 نام)",
         status: "shipped",
-        detail: "نو درود، اور اللہ کے نام معانی اور آڈیو کے ساتھ",
+        detail: "درود کے سات صیغے ان کے مآخذ کے ساتھ، اور اللہ کے نام معانی اور آڈیو کے ساتھ",
       },
       {
         name: "روزانہ سنت عادات",
@@ -258,7 +265,7 @@ export const TRANSLATIONS: readonly InventoryGroup[] = [
       {
         name: "تلاوت کی آڈیو",
         status: "shipped",
-        detail: "کئی قاری، آیت یا سورت کی تلاوت، آف لائن ڈاؤن لوڈ",
+        detail: "آٹھ قاری، لاک اسکرین کنٹرولز کے ساتھ آیت یا سورت کی تلاوت، آف لائن ڈاؤن لوڈ",
       },
       {
         name: "ختم کا منصوبہ اور حفظ ٹریکر",
@@ -330,7 +337,7 @@ export const TRANSLATIONS: readonly InventoryGroup[] = [
       {
         name: "تلفظ کی جانچ",
         detail:
-          "آیت پڑھنے کے بعد وہ الفاظ نشان زد کرتی ہے جو چھوٹے ہوئے یا غیر واضح لگیں، ڈیوائس پر ہی",
+          "آیت بلند آواز سے پڑھتے ہوئے ہر لفظ نشان زد کرتی ہے اور جو الفاظ چھوٹے ہوئے یا غیر واضح لگیں ان کی نشاندہی کرتی ہے، ڈیوائس پر ہی",
         status: "shipped",
         nf: "NF-3.24",
         href: "/features/quran-practice",
@@ -379,9 +386,10 @@ export const TRANSLATIONS: readonly InventoryGroup[] = [
         href: "/for/new-muslims",
       },
       {
-        name: "فلیش کارڈز",
+        name: "کوئز اور فلیش کارڈز",
         status: "shipped",
-        detail: "قرآن، حدیث، اسمائے حسنیٰ اور ہر گائیڈ کی دہرائی",
+        detail:
+          "سیکھنے کے 27 حصوں کے لیے کوئز؛ قرآن، حدیث، اسمائے حسنیٰ اور ہر گائیڈ کی دہرائی کے لیے فلیش کارڈز",
       },
     ],
   },
@@ -517,6 +525,13 @@ export const TRANSLATIONS: readonly InventoryGroup[] = [
         status: "shipped",
         href: "/features/family-and-friends",
       },
+      {
+        name: "حلقے کا انتظام",
+        detail:
+          "حلقے کا نام اور کردار بدلیں، ارکان ہٹائیں، دعوتیں منسوخ کریں اور ختم حذف کریں، ہر قدم کی تصدیق کے ساتھ؛ ملکیت کسی دوسرے بالغ رکن کو پیش کریں جو اسے قبول یا رد کر سکتا ہے",
+        status: "shipped",
+        href: "/features/family-and-friends",
+      },
     ],
   },
   {
@@ -537,12 +552,13 @@ export const TRANSLATIONS: readonly InventoryGroup[] = [
       {
         name: "وجیٹس اور Live Activities",
         status: "shipped",
-        detail: "ہوم اور لاک اسکرین، Dynamic Island، Android Live Updates",
+        detail: "iPhone اور Android پر 14 وجیٹس، لاک اسکرین، Dynamic Island، Android Live Updates",
       },
       {
         name: "Apple Watch اور Wear OS",
         status: "shipped",
-        detail: "شیڈول، نماز درج کرنا، کلائی پر تسبیح، کمپلیکیشنز اور ٹائلز",
+        detail:
+          "گھڑی کی ایپس جن میں شیڈول، نماز درج کرنا اور کلائی پر تسبیح ہے، نیز کمپلیکیشنز اور ٹائلز",
       },
       {
         name: "Siri اور Google Assistant شارٹ کٹس",
@@ -568,7 +584,8 @@ export const TRANSLATIONS: readonly InventoryGroup[] = [
       {
         name: "بیک اپ اور بحالی",
         status: "shipped",
-        detail: "ایک فائل جو آپ کے پاس رہتی ہے، نیز آف لائن ڈاؤن لوڈ مینیجر",
+        detail:
+          "ایک فائل جو آپ کے پاس رہتی ہے، اختیاری پاس فریز کے تحفظ کے ساتھ، نیز آف لائن ڈاؤن لوڈ مینیجر",
       },
       {
         name: "سنک تضاد کا جائزہ",
@@ -576,11 +593,27 @@ export const TRANSLATIONS: readonly InventoryGroup[] = [
         detail: "جب دو ڈیوائسز میں فرق ہو تو چنیں کہ کون سا ورژن رکھنا ہے",
       },
       {
+        name: "ایک ایک آئٹم کا سنک",
+        status: "shipped",
+        detail:
+          "روزوں کے ریکارڈ، چیک لسٹس اور سیکھنے کی پیش رفت ایک ایک آئٹم کر کے ملتی ہیں، اور قضا کاؤنٹرز تمام ڈیوائسز پر درست جمع ہوتے ہیں",
+      },
+      {
+        name: "ہر اکاؤنٹ کے لیے نئی شروعات",
+        status: "shipped",
+        detail:
+          "جب کسی ڈیوائس پر دوسرا اکاؤنٹ سائن اِن کرے تو پہلے اس ڈیوائس کا ڈیٹا صاف کیا جاتا ہے، اطلاع کے ساتھ",
+      },
+      {
         name: "نوٹیفکیشن اِن باکس",
         status: "shipped",
         detail: "اعلانات اور یاد دہانیاں ایپ میں ایک ہی جگہ",
       },
-      { name: "ایپ لاک", status: "shipped", detail: "PIN یا بایومیٹرکس" },
+      {
+        name: "ایپ لاک",
+        status: "shipped",
+        detail: "PIN یا بایومیٹرکس؛ آن ہونے سے پہلے بتاتا ہے کہ اس ڈیوائس پر کیا بدلے گا",
+      },
       {
         name: "24 زبانیں",
         status: "shipped",

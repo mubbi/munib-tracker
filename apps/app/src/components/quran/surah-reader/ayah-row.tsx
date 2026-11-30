@@ -77,9 +77,6 @@ export type AyahRowProps = {
   tvPreferredFocus?: boolean;
 };
 
-/** The inline actions, in the one order every reader uses (C-11). */
-export const AYAH_INLINE_ACTIONS = ["play", "save", "share", "more"] as const;
-
 export function ayahRowPropsAreEqual(prev: AyahRowProps, next: AyahRowProps): boolean {
   return (
     prev.ayah === next.ayah &&

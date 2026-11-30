@@ -8,11 +8,20 @@ function teachingText(english: string): string {
   const text = english.replace(/\s+/g, " ").trim();
   const match = text.match(/^.{0,260}?\b(?:say|said|saying|says)\b[^"“:,]{0,40}[:,]\s*["“]?/i);
   const rest = match ? text.slice(match[0].length).trim() : text;
-  return rest.length >= 30 ? rest.charAt(0).toUpperCase() + rest.slice(1) : text;
+  const teaching = rest.length >= 30 ? rest.charAt(0).toUpperCase() + rest.slice(1) : text;
+  return tidyEnding(teaching);
+}
+
+/** Drop dataset closing-quote debris (`…Iman." .`) and end on one punctuation mark. */
+function tidyEnding(text: string): string {
+  const trimmed = text.replace(/["”'’\s.]+$/u, "");
+  if (!trimmed) return text;
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
 }
 
 /**
- * Recognition cards from bundled Nawawi Forty — pick the matching teaching text.
+ * Recognition cards from a bundled hadith collection (Nawawi Forty, Riyad as-Salihin) —
+ * pick the matching teaching text.
  * Does not invent grades or tafsir.
  */
 export function mcqsFromHadith(items: readonly HadithItem[]): StudyMcq[] {

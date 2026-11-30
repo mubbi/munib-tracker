@@ -19,6 +19,11 @@ export const APP_LOCALES: LocaleEntry[] = SORTED_LOCALE_REGISTRY.map((entry) => 
   };
 });
 
+/** Native display name for a locale (the `name` of its `APP_LOCALES` entry). */
+export function localeNativeName(code: AppLocale): string {
+  return LOCALE_FLAG_DISPLAY[code].native;
+}
+
 /** Secondary line under the native language name — mirrors expense-tracker LanguagePicker. */
 export function localeSecondaryLabel(code: AppLocale, english: string, name: string): string {
   if (english !== name) return english;

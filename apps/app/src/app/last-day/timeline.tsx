@@ -13,6 +13,7 @@ import { LearnReadingChrome } from "@/components/reading-typography-context";
 import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
 import { Stagger } from "@/components/ui/stagger";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { ensureLastDayContent, getLastDayTimeline, isLastDayContentReady } from "@/lib/last-day";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -20,20 +21,21 @@ import { routeMetadata } from "@/lib/seo/route-metadata";
 
 export default function LastDayTimelineScreen() {
   const router = useRouter();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const {
     version: contentVersion,
     ready: contentReady,
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureLastDayContent, isLastDayContentReady);
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
   const { maxContentWidth } = useLearnWideLayout();
   const twoColumn = useLearnTimelineTwoColumn();
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when language or corpus is ready
   const events = useMemo<LearnTimelineEvent[]>(
     () =>
-      getLastDayTimeline().map((event) => ({
+      read(getLastDayTimeline).map((event) => ({
         id: event.id,
         badges: [
           t("lastDay.timelineStep", { step: event.order }),
@@ -52,7 +54,7 @@ export default function LastDayTimelineScreen() {
             }
           : undefined,
       })),
-    [router, t, i18n.language, contentVersion],
+    [router, t, read],
   );
 
   return (

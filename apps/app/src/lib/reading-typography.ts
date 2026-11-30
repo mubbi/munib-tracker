@@ -39,7 +39,7 @@ export const DEFAULT_ARABIC_FONT_ID = "system";
  * Bundled Arabic-capable typefaces. `system` always renders; the rest are bundled
  * OFL `.ttf` files loaded at startup (see `src/lib/arabic-fonts.ts`).
  */
-export const ARABIC_FONT_OPTIONS: ArabicFontOption[] = [
+export const ARABIC_FONT_OPTIONS: [ArabicFontOption, ...ArabicFontOption[]] = [
   {
     id: "system",
     labelKey: "fonts.arabicFamily.system",
@@ -83,7 +83,18 @@ const BISMILLAH_LIGATURE = /\uFDFD/g;
 const BISMILLAH_SPELLED = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ";
 const END_OF_AYAH_MARK = /\u06DD/g;
 
-const ARABIC_INDIC_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+const ARABIC_INDIC_DIGITS: Readonly<Record<string, string>> = {
+  "0": "٠",
+  "1": "١",
+  "2": "٢",
+  "3": "٣",
+  "4": "٤",
+  "5": "٥",
+  "6": "٦",
+  "7": "٧",
+  "8": "٨",
+  "9": "٩",
+};
 
 export function sanitizeArabicText(text: string): string {
   if (Platform.OS !== "ios") return text;
@@ -95,7 +106,7 @@ export function sanitizeArabicText(text: string): string {
 
 /** Arabic-Indic digits for in-line mushaf ayah numbers. */
 export function toArabicIndicDigits(value: number): string {
-  return String(value).replace(/\d/g, (d) => ARABIC_INDIC_DIGITS[Number(d)]);
+  return String(value).replace(/\d/g, (d) => ARABIC_INDIC_DIGITS[d] ?? d);
 }
 
 /**

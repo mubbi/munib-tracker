@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
+import android.view.WindowManager
 import androidx.core.content.ContextCompat
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import org.json.JSONArray
@@ -19,10 +21,15 @@ internal object ExternalCommandQueue {
   const val ACTION_COMMANDS_QUEUED = "app.munibtracker.action.COMMANDS_QUEUED"
   const val EXTRA_PRAYER_ID = "prayerId"
   const val EXTRA_DATE = "date"
+  /** MOB-Q-1: epoch ms the command was queued (JS judges the mark as of the tap). */
+  const val KEY_ENQUEUED_AT = "enqueuedAt"
+  /** MOB-SEC-15: App Lock on/off, mirrored by JS (`setAppLockEnabled`). Same prefs file. */
+  const val KEY_APP_LOCK = "app_lock_enabled_v1"
   private const val MAX_QUEUE = 32
 
   // append (receiver, main thread) and drain (module queue) read-modify-write the
   // same pref; synchronize so a mark landing mid-drain isn't lost.
+  // UNTESTED ON DEVICE (not compiled): the enqueuedAt stamp below.
   @Synchronized
   fun append(context: Context, payload: JSONObject) {
     val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -31,6 +38,11 @@ internal object ExternalCommandQueue {
       JSONArray(raw)
     } catch (_: Exception) {
       JSONArray()
+    }
+    // Every enqueue site (receiver, ongoing notification, JS enqueueCommand) passes
+    // through here; keep a stamp the payload already carries.
+    if (!payload.has(KEY_ENQUEUED_AT)) {
+      payload.put(KEY_ENQUEUED_AT, System.currentTimeMillis())
     }
     array.put(payload.toString())
     val trimmed = if (array.length() > MAX_QUEUE) {
@@ -44,6 +56,17 @@ internal object ExternalCommandQueue {
     }
     prefs.edit().putString(QUEUE_KEY, trimmed.toString()).apply()
     notifyQueued(context)
+  }
+
+  /** True when App Lock is on (mirrored by JS; missing = off). UNTESTED ON DEVICE. */
+  fun isAppLockEnabled(context: Context): Boolean =
+    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_APP_LOCK, false)
+
+  fun setAppLockEnabled(context: Context, enabled: Boolean) {
+    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      .edit()
+      .putBoolean(KEY_APP_LOCK, enabled)
+      .apply()
   }
 
   fun notifyQueued(context: Context) {
@@ -221,6 +244,36 @@ class MunibExternalCommandsModule : Module() {
     AsyncFunction("activateWatchSession") {
       // iOS-only; no-op on Android.
     }
+
+    // MOB-SEC-9 — UNTESTED ON DEVICE (not compiled). FLAG_SECURE on the current
+    // (main) activity's window while App Lock is on: recents shows a blank
+    // thumbnail and screenshots / screen recording are blocked. Window flags must
+    // change on the UI thread. Returns false when there is no activity yet; JS
+    // re-applies on every foreground. Phone only: this module isn't linked on TV.
+    AsyncFunction("setSecureWindow") { enabled: Boolean ->
+      val window = appContext.currentActivity?.window ?: return@AsyncFunction false
+      if (enabled) {
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+      } else {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+      }
+      true
+    }.runOnQueue(Queues.MAIN)
+
+    // MOB-SEC-15 — UNTESTED ON DEVICE. Mirrors the App Lock flag for the ongoing
+    // notification's Mark action (OngoingSalahNotification.post / markFromNotification).
+    AsyncFunction("setAppLockEnabled") { enabled: Boolean ->
+      val context = appContext.reactContext ?: return@AsyncFunction null
+      ExternalCommandQueue.setAppLockEnabled(context, enabled)
+      null
+    }
+
+    // MOB-SEC-15 — UNTESTED ON DEVICE. Read by the headless widget renderer, which
+    // draws Mark as an open-app link (PIN, then the confirm screen) while it is set.
+    AsyncFunction("isAppLockEnabled") {
+      val context = appContext.reactContext ?: return@AsyncFunction false
+      ExternalCommandQueue.isAppLockEnabled(context)
+    }
   }
 }
 
@@ -236,6 +289,11 @@ class ExternalCommandReceiver : BroadcastReceiver() {
     ) {
       return
     }
+    // MOB-SEC-15 (UNTESTED ON DEVICE): while App Lock is on, no mark is queued from
+    // here — Wear marks, a stale widget render's Mark broadcast, the focus-lock
+    // overlay. Marks then need the app (PIN). Wear's DataItem is deleted by its
+    // listener either way, so a refused wrist mark is dropped, not retried.
+    if (ExternalCommandQueue.isAppLockEnabled(context)) return
 
     val payload = when (action) {
       ExternalCommandQueue.ACTION_MARK_PRAYER -> {

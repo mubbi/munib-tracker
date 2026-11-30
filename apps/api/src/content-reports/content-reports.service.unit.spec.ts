@@ -23,7 +23,8 @@ import type { CreateContentReportDto } from "./dto/content-report.dto";
 
 const isContentReportRateLimited = vi.fn();
 
-vi.mock("./content-report-rate-limit", () => ({
+vi.mock("./content-report-rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./content-report-rate-limit")>()),
   isContentReportRateLimited: (...args: unknown[]) => isContentReportRateLimited(...args),
 }));
 

@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 
-import { ExcusedDayPicker } from "@/components/excused-day-picker";
+import { ExcusedDayCompact, ExcusedDayPicker } from "@/components/excused-day-picker";
 import { mockRouter, resetExpoRouterMock } from "@/test-support/mocks/expo-router";
 import { usePlatform } from "@/test-support/platform";
 import { renderWithTheme } from "@/test-support/render";
@@ -105,6 +105,39 @@ describe("ExcusedDayPicker variants", () => {
     await renderPicker({ variant: "inline" });
 
     expect(screen.getByText("Excused day")).toBeTruthy();
+  });
+});
+
+describe("ExcusedDayCompact (home)", () => {
+  const renderCompact = () => renderWithTheme(<ExcusedDayCompact />);
+
+  it("keeps the reasons behind one Choose row with a short hint", async () => {
+    await renderCompact();
+
+    expect(
+      screen.getByText("Hayd, illness or travel? Pause tracking — your streak is held."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Travel" })).toBeNull();
+  });
+
+  it("opens the reasons in a sheet and routes to the reason's guide", async () => {
+    await renderCompact();
+
+    await fireEvent.press(chip("Excused day"));
+    await fireEvent.press(chip("Nifas"));
+
+    expect(mockRouter.push).toHaveBeenCalledWith("/hayd");
+  });
+
+  it("names the active period and resumes it", async () => {
+    await seedTrackerStore({ excusedReason: "travel" });
+    await renderCompact();
+
+    expect(screen.getByText("Travel")).toBeTruthy();
+    expect(screen.queryByText("Choose")).toBeNull();
+    await fireEvent.press(chip("Resume"));
+
+    expect(setDayExcused).toHaveBeenCalledWith(null);
   });
 });
 

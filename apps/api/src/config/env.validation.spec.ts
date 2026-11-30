@@ -43,6 +43,90 @@ describe("validateEnvironment", () => {
   });
 });
 
+describe("TRUST_PROXY_HOPS", () => {
+  const hops = (value?: unknown) =>
+    validateEnvironment({
+      NODE_ENV: "test",
+      DATABASE_TYPE: "sqlite",
+      ...(value === undefined ? {} : { TRUST_PROXY_HOPS: value }),
+    }).TRUST_PROXY_HOPS;
+
+  it.each([[undefined], [null], [""], ["   "]])(
+    "is unset for %j (platform default applies)",
+    (value) => {
+      expect(hops(value)).toBeUndefined();
+    },
+  );
+
+  it.each([
+    ["0", 0],
+    [" 2 ", 2],
+    ["10", 10],
+    [1, 1],
+  ])("accepts %j", (value, want) => {
+    expect(hops(value)).toBe(want);
+  });
+
+  it.each([["yes"], ["1.5"], ["-1"], ["11"], ["2 hops"]])("refuses to boot with %j", (value) => {
+    expect(() => hops(value)).toThrow(/TRUST_PROXY_HOPS/);
+  });
+});
+
+describe("OVERPASS_URL", () => {
+  const overpass = (value?: unknown) =>
+    validateEnvironment({
+      NODE_ENV: "test",
+      DATABASE_TYPE: "sqlite",
+      ...(value === undefined ? {} : { OVERPASS_URL: value }),
+    }).OVERPASS_URL;
+
+  it.each([[undefined], [null], [""], ["  "]])(
+    "is unset for %j (public mirrors apply)",
+    (value) => {
+      expect(overpass(value)).toBeUndefined();
+    },
+  );
+
+  it.each([
+    ["https://overpass.example/api/interpreter"],
+    ["https://a.example/api, https://b.example/api"],
+    ["  https://a.example/api,https://b.example/api  "],
+  ])("accepts %j", (value) => {
+    expect(overpass(value)).toBe(value.trim());
+  });
+
+  it.each([
+    ["http://insecure.example/api"],
+    ["https://a.example/api, http://b.example/api"],
+    ["overpass.example/api"],
+    ["https://a.example/api,"],
+    ["https://a.example/api https://b.example/api"],
+  ])("refuses to boot with %j", (value) => {
+    expect(() => overpass(value)).toThrow(/OVERPASS_URL/);
+  });
+});
+
+describe("AUTH_TV_LEGACY_PAIRING", () => {
+  const flag = (value?: unknown) =>
+    validateEnvironment({
+      NODE_ENV: "test",
+      DATABASE_TYPE: "sqlite",
+      ...(value === undefined ? {} : { AUTH_TV_LEGACY_PAIRING: value }),
+    }).AUTH_TV_LEGACY_PAIRING;
+
+  it("is off by default", () => {
+    expect(flag()).toBe(false);
+  });
+
+  it.each([["true"], [true]])("is on only for %j", (value) => {
+    expect(flag(value)).toBe(true);
+  });
+
+  it.each([["false"], ["1"], ["yes"], ["TRUE "], [""], [false]])("stays off for %j", (value) => {
+    expect(flag(value)).toBe(false);
+  });
+});
+
 describe("parseCorsOrigins", () => {
   it("denies (returns false) when unset so credentialed CORS never reflects an origin", () => {
     expect(parseCorsOrigins(undefined)).toBe(false);

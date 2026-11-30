@@ -7,6 +7,7 @@ import { NotificationsTabNav } from "@/components/notifications/notifications-ta
 import { PageShell } from "@/components/ui/shell";
 import { requirePageSession } from "@/lib/auth/guards";
 import { assertModuleAccess } from "@/lib/auth/module-guard";
+import { getAdminEnv } from "@/lib/env";
 import { countAudienceUsers } from "@/lib/notifications/broadcastAudience";
 import { buildBroadcastFilterOptions } from "@/lib/notifications/broadcastFilterOptions";
 import { webPushAvailable } from "@/lib/notifications/pushDelivery";
@@ -42,6 +43,7 @@ export default async function NewBroadcastPage() {
 
       <BroadcastWizard
         estimatedAllUsers={estimatedAllUsers}
+        confirmThreshold={getAdminEnv().ADMIN_BROADCAST_CONFIRM_THRESHOLD}
         webPushConfigured={webPushAvailable()}
         filterOptions={filterOptions}
       />

@@ -8,12 +8,17 @@ import {
   RECITE_STOP_FLUSH_MS,
   type ReciteEngineFactory,
   useReciteToFind,
+  useReciteToFindAvailability,
 } from "@/hooks/use-recite-to-find";
 import { enterRecordMode, restorePlaybackMode } from "@/lib/quran-companion/audio/audio-mode";
 import type { RecitationEngine } from "@/lib/quran-companion/engine/types";
+import { reportPracticeError } from "@/lib/quran-companion/error-codes";
 import type { CompanionEvent } from "@/lib/quran-companion/types";
 import { claimMicrophone, microphoneOwner } from "@/lib/speech/mic-owner";
+import { quranCompanionPrefsStore } from "@/stores/quran-companion-prefs-store";
+import { useEnsureListenerLoaded } from "@/stores/quran-listener-store";
 import { captureAppStateListener } from "@/test-support/app-state";
+import { deferred } from "@/test-support/async";
 import { buildRecitationManifest } from "@/test-support/fixtures/quran-companion";
 import { setPlatform } from "@/test-support/platform";
 
@@ -27,6 +32,12 @@ jest.mock("@/lib/quran-companion/audio/capture", () => ({
 jest.mock("@/lib/quran-companion/error-codes", () => ({
   ...jest.requireActual("@/lib/quran-companion/error-codes"),
   reportPracticeError: jest.fn(),
+}));
+jest.mock("@/lib/quran-companion/engine/tilawa-adapter", () => ({
+  createTilawaEngine: (...args: unknown[]) => mockCreateTilawaEngine(...args),
+}));
+jest.mock("@/lib/quran-companion/engine/tilawa", () => ({
+  enginePlatform: { platform: "test" },
 }));
 jest.mock("@/stores/quran-listener-store", () => ({
   loadInstalledModel: () => mockLoadInstalledModel(),
@@ -95,6 +106,8 @@ function makeEngine(stopEvents: CompanionEvent[] = []): FakeEngine {
   return engine;
 }
 
+const mockCreateTilawaEngine = jest.fn();
+const mockEnginePlatform = { platform: "test" };
 let mockCapture: CaptureMock;
 let mockListener: { status: string; manifest: unknown };
 let mockLoadInstalledModel: jest.Mock;
@@ -627,5 +640,463 @@ describe("chunkLevel", () => {
     const quiet = chunkLevel(new Float32Array(100).fill(0.01));
     expect(quiet).toBeGreaterThan(0);
     expect(quiet).toBeLessThan(0.5);
+  });
+});
+
+describe("useReciteToFind — engine lifecycle edges", () => {
+  it("loads the Tilawa adapter lazily when no factory is given", async () => {
+    mockCreateTilawaEngine.mockResolvedValue(engine);
+    const hook = await renderHook(() => useReciteToFind());
+    await flush();
+    await flush();
+    await flush();
+
+    expect(mockCreateTilawaEngine).toHaveBeenCalledWith(
+      "tilawa-zipformer",
+      { json: {} },
+      mockEnginePlatform,
+      { freeRecitation: true },
+    );
+    expect(hook.result.current.engineStatus).toBe("ready");
+    await hook.unmount();
+  });
+
+  it("stays off when disabled: no engine, no permission check, no words", async () => {
+    const hook = await setup({ enabled: false });
+    expect(createEngine).not.toHaveBeenCalled();
+    expect(mockCapture.getPermission).not.toHaveBeenCalled();
+    expect(hook.result.current.micPermission).toBeNull();
+    expect(hook.result.current.canListen).toBe(false);
+    expect(hook.result.current.engineWords(1, 1)).toEqual([]);
+    await hook.unmount();
+  });
+
+  it("keeps the engine idle when this device cannot capture audio", async () => {
+    mockCapture.available = false;
+    const hook = await setup();
+    expect(createEngine).not.toHaveBeenCalled();
+    expect(hook.result.current.engineStatus).toBe("idle");
+    expect(hook.result.current.canListen).toBe(false);
+    await hook.unmount();
+  });
+
+  it("disposes an engine that finishes loading after unmount", async () => {
+    const pending = deferred<FakeEngine>();
+    createEngine = jest.fn(() => pending.promise);
+    const hook = await setup();
+    expect(hook.result.current.engineStatus).toBe("loading");
+    await hook.unmount();
+
+    await act(async () => {
+      pending.resolve(engine);
+      await pending.promise;
+    });
+    await flush();
+    expect(engine.dispose).toHaveBeenCalled();
+  });
+
+  it("ignores a load failure that lands after unmount", async () => {
+    const pending = deferred<{ manifest: unknown; assets: unknown }>();
+    mockLoadInstalledModel = jest.fn(() => pending.promise);
+    const hook = await setup();
+    await hook.unmount();
+
+    await act(async () => {
+      pending.reject(new Error("bad graph"));
+      await pending.promise.catch(() => undefined);
+    });
+    await flush();
+    expect(reportPracticeError).not.toHaveBeenCalled();
+    expect(createEngine).not.toHaveBeenCalled();
+  });
+
+  it("returns no engine words when the engine throws", async () => {
+    engine.engineWords = () => {
+      throw new Error("index out of range");
+    };
+    const hook = await setup();
+    expect(hook.result.current.engineWords(999, 1)).toEqual([]);
+    await hook.unmount();
+  });
+});
+
+describe("useReciteToFind — stop edges", () => {
+  it("a stop with nothing running is a no-op", async () => {
+    const hook = await setup();
+    await act(async () => {
+      await hook.result.current.stop();
+    });
+    expect(engine.stop).not.toHaveBeenCalled();
+    expect(mockCapture.stop).not.toHaveBeenCalled();
+    expect(hook.result.current.mic).toBe("idle");
+    await hook.unmount();
+  });
+
+  it("joins a stop that is already finishing up", async () => {
+    const flushDone = deferred<void>();
+    engine.stop.mockImplementationOnce(() => flushDone.promise);
+    const hook = await setup();
+    await toggle(hook);
+
+    let first: Promise<void> | undefined;
+    let second: Promise<void> | undefined;
+    await act(async () => {
+      first = hook.result.current.stop();
+      second = hook.result.current.stop();
+    });
+    expect(second).toBe(first);
+    await act(async () => {
+      flushDone.resolve();
+      await first;
+    });
+    expect(engine.stop).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.mic).toBe("idle");
+    await hook.unmount();
+  });
+
+  it("reports an engine flush that fails and still ends idle", async () => {
+    const error = new Error("decoder crashed");
+    engine.stop.mockRejectedValueOnce(error);
+    const hook = await setup();
+    await toggle(hook);
+    await toggle(hook);
+
+    expect(reportPracticeError).toHaveBeenCalledWith(error, "engine-runtime", "recite-stop");
+    expect(hook.result.current.mic).toBe("idle");
+    await hook.unmount();
+  });
+
+  it("ends the take cleanly when the listener goes away mid-take", async () => {
+    engine = makeEngine();
+    const hook = await setup();
+    await toggle(hook);
+    expect(hook.result.current.mic).toBe("listening");
+
+    mockListener = { status: "not-downloaded", manifest: null };
+    await hook.rerender({});
+    await flush();
+    expect(engine.dispose).toHaveBeenCalled();
+    expect(hook.result.current.engineStatus).toBe("idle");
+
+    await act(async () => {
+      await hook.result.current.stop();
+    });
+    expect(engine.stop).not.toHaveBeenCalled();
+    expect(mockCapture.stop).toHaveBeenCalled();
+    expect(hook.result.current.mic).toBe("idle");
+    expect(hook.result.current.state.status).toBe("nothing");
+    await hook.unmount();
+  });
+
+  it("drops engine events that arrive between takes", async () => {
+    engine = makeEngine();
+    const hook = await setup();
+    await toggle(hook);
+    await toggle(hook);
+    expect(hook.result.current.state.status).toBe("nothing");
+
+    await act(async () => engine.emit(MATCH));
+    expect(hook.result.current.state.status).toBe("nothing");
+    expect(hook.result.current.state.candidates).toEqual([]);
+    await hook.unmount();
+  });
+
+  it("keeps a late flush from clearing a newer take's settled flush", async () => {
+    jest.useFakeTimers();
+    let releaseFlush: () => void = () => {};
+    engine.stop.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          releaseFlush = resolve;
+        }),
+    );
+    const hook = await setup();
+    await toggle(hook);
+    // Take 1's flush hangs past its bound.
+    await act(async () => {
+      void hook.result.current.toggle();
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(RECITE_STOP_FLUSH_MS + 50);
+    });
+    await flush();
+    expect(hook.result.current.mic).toBe("idle");
+
+    // Take 2 waits out the stuck flush, then runs and stops normally.
+    await act(async () => {
+      void hook.result.current.toggle();
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(RECITE_STOP_FLUSH_MS + 50);
+    });
+    await flush();
+    await flush();
+    expect(hook.result.current.mic).toBe("listening");
+    await toggle(hook);
+    expect(hook.result.current.mic).toBe("idle");
+
+    // Take 1's flush lands only now.
+    await act(async () => releaseFlush());
+    await flush();
+
+    // Take 3 starts at once: nothing is left to wait for.
+    await toggle(hook);
+    expect(engine.start).toHaveBeenCalledTimes(3);
+    expect(hook.result.current.mic).toBe("listening");
+    await toggle(hook);
+    await hook.unmount();
+  });
+
+  it("still finishes the stop when the in-flight start rejects", async () => {
+    const recordMode = deferred<void>();
+    jest.mocked(enterRecordMode).mockImplementationOnce(() => recordMode.promise);
+    const hook = await setup();
+
+    let startError: unknown;
+    await act(async () => {
+      void hook.result.current.toggle().catch((error: unknown) => {
+        startError = error;
+      });
+    });
+    expect(hook.result.current.mic).toBe("starting");
+    let stopped = false;
+    await act(async () => {
+      void hook.result.current.stop().then(() => {
+        stopped = true;
+      });
+    });
+    const error = new Error("audio session lost");
+    await act(async () => {
+      recordMode.reject(error);
+    });
+    await flush();
+    await flush();
+
+    expect(startError).toBe(error);
+    expect(stopped).toBe(true);
+    expect(engine.start).not.toHaveBeenCalled();
+    expect(hook.result.current.mic).toBe("idle");
+    await hook.unmount();
+  });
+});
+
+describe("useReciteToFind — start edges", () => {
+  it("joins a start that is already waiting on the previous stop", async () => {
+    let releaseFlush: () => void = () => {};
+    engine.stop.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          releaseFlush = () => {
+            engine.emit({ type: "completed" });
+            resolve();
+          };
+        }),
+    );
+    const hook = await setup();
+    await toggle(hook);
+    await act(async () => {
+      void hook.result.current.toggle();
+    });
+    expect(hook.result.current.mic).toBe("settling");
+
+    await act(async () => {
+      void hook.result.current.toggle();
+      void hook.result.current.toggle();
+    });
+    await act(async () => releaseFlush());
+    await flush();
+    await flush();
+
+    expect(engine.start).toHaveBeenCalledTimes(2);
+    expect(mockCapture.start).toHaveBeenCalledTimes(2);
+    expect(hook.result.current.mic).toBe("listening");
+    await toggle(hook);
+    await hook.unmount();
+  });
+
+  it("backs out when stopped while another feature hands the mic over", async () => {
+    const handover = deferred<void>();
+    await claimMicrophone("dictation", () => handover.promise);
+    const hook = await setup();
+
+    await act(async () => {
+      void hook.result.current.toggle();
+    });
+    expect(hook.result.current.mic).toBe("starting");
+    await act(async () => {
+      void hook.result.current.stop();
+    });
+    await act(async () => handover.resolve());
+    await flush();
+    await flush();
+
+    expect(enterRecordMode).not.toHaveBeenCalled();
+    expect(engine.start).not.toHaveBeenCalled();
+    expect(hook.result.current.mic).toBe("idle");
+    expect(microphoneOwner()).toBeNull();
+    await hook.unmount();
+  });
+
+  it("backs out when stopped while entering record mode", async () => {
+    const recordMode = deferred<void>();
+    jest.mocked(enterRecordMode).mockImplementationOnce(() => recordMode.promise);
+    const hook = await setup();
+
+    await act(async () => {
+      void hook.result.current.toggle();
+    });
+    await act(async () => {
+      void hook.result.current.stop();
+    });
+    await act(async () => recordMode.resolve());
+    await flush();
+    await flush();
+
+    expect(engine.start).not.toHaveBeenCalled();
+    expect(mockCapture.start).not.toHaveBeenCalled();
+    expect(hook.result.current.mic).toBe("idle");
+    await hook.unmount();
+  });
+
+  it("backs out when stopped while capture is starting", async () => {
+    const captureStarted = deferred<void>();
+    mockCapture.start.mockImplementationOnce(() => captureStarted.promise);
+    const hook = await setup();
+
+    await act(async () => {
+      void hook.result.current.toggle();
+    });
+    await act(async () => {
+      void hook.result.current.stop();
+    });
+    await act(async () => captureStarted.resolve());
+    await flush();
+    await flush();
+
+    expect(mockCapture.start).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.mic).toBe("idle");
+    expect(hook.result.current.state.status).toBe("found");
+    await hook.unmount();
+  });
+
+  it("does not report a capture failure that lands after a stop", async () => {
+    const captureStarted = deferred<void>();
+    mockCapture.start.mockImplementationOnce(() => captureStarted.promise);
+    const hook = await setup();
+
+    await act(async () => {
+      void hook.result.current.toggle();
+    });
+    await act(async () => {
+      void hook.result.current.stop();
+    });
+    await act(async () => {
+      captureStarted.reject(new Error("device busy"));
+    });
+    await flush();
+    await flush();
+
+    expect(reportPracticeError).not.toHaveBeenCalled();
+    expect(hook.result.current.mic).toBe("idle");
+    expect(hook.result.current.state.status).not.toBe("error");
+    await hook.unmount();
+  });
+
+  it("marks the mic as denied when capture is refused at start", async () => {
+    mockCapture.start.mockRejectedValueOnce(new Error("NotAllowedError: permission denied"));
+    const hook = await setup();
+    await toggle(hook);
+
+    expect(hook.result.current.micPermission).toBe("denied");
+    expect(hook.result.current.state).toMatchObject({ status: "error", error: "mic-denied" });
+    expect(reportPracticeError).toHaveBeenCalledWith(
+      expect.any(Error),
+      "mic-denied",
+      "recite-start",
+    );
+    expect(hook.result.current.mic).toBe("idle");
+    await hook.unmount();
+  });
+
+  it("keeps listening on a status update that is not an interruption", async () => {
+    const hook = await setup();
+    await toggle(hook);
+    await act(async () => mockCapture.onStatus?.({}));
+    await flush();
+    expect(hook.result.current.mic).toBe("listening");
+    await toggle(hook);
+    await hook.unmount();
+  });
+
+  it("keeps listening when the app reports it is active", async () => {
+    const hook = await setup();
+    await toggle(hook);
+    await act(async () => appState.emit("active"));
+    await flush();
+    expect(hook.result.current.mic).toBe("listening");
+    await toggle(hook);
+    await hook.unmount();
+  });
+
+  it("ignores reset while a take is running", async () => {
+    const hook = await setup();
+    await toggle(hook);
+    await act(async () => engine.emit(MATCH));
+    await act(async () => hook.result.current.reset());
+    expect(hook.result.current.state.status).toBe("listening");
+    expect(hook.result.current.state.candidates).toHaveLength(1);
+    await toggle(hook);
+    await hook.unmount();
+  });
+});
+
+describe("useReciteToFindAvailability", () => {
+  const pristine = quranCompanionPrefsStore.getState();
+  const ensureListener = jest.mocked(useEnsureListenerLoaded);
+  let load: jest.Mock;
+
+  beforeEach(() => {
+    load = jest.fn(async () => undefined);
+    quranCompanionPrefsStore.setState({ isReady: false, load });
+  });
+  afterEach(() => quranCompanionPrefsStore.setState(pristine, true));
+
+  it("loads practice prefs and the listener where Recite can be offered", async () => {
+    const { prefs } = quranCompanionPrefsStore.getState();
+    const { result } = await renderHook(() => useReciteToFindAvailability());
+
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(ensureListener).toHaveBeenLastCalledWith(prefs.engineChoice, false);
+    expect(result.current).toEqual({
+      available: true,
+      listener: mockListener,
+      engineChoice: prefs.engineChoice,
+      wifiOnlyDownload: prefs.wifiOnlyDownload,
+    });
+
+    await act(async () => quranCompanionPrefsStore.setState({ isReady: true }));
+    expect(ensureListener).toHaveBeenLastCalledWith(prefs.engineChoice, true);
+  });
+
+  it("does not reload prefs that are already loaded", async () => {
+    quranCompanionPrefsStore.setState({ isReady: true });
+    await renderHook(() => useReciteToFindAvailability());
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it("is unavailable once the listener reports this runtime unsupported", async () => {
+    mockListener = { status: "unsupported", manifest: null };
+    const { result } = await renderHook(() => useReciteToFindAvailability());
+    expect(result.current.available).toBe(false);
+  });
+
+  it("never loads anything on TV", async () => {
+    restorePlatform = setPlatform({ isTV: true });
+    quranCompanionPrefsStore.setState({ isReady: true });
+    const { result } = await renderHook(() => useReciteToFindAvailability());
+
+    expect(load).not.toHaveBeenCalled();
+    expect(ensureListener).toHaveBeenLastCalledWith(expect.anything(), false);
+    expect(result.current.available).toBe(false);
   });
 });

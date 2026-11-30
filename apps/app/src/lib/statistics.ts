@@ -452,3 +452,95 @@ export function summarizeQuranReading(
   }
   return { ayahsRead, totalAyahs, surahsStarted, surahsCompleted };
 }
+
+/** Voluntary salah broken out on the Statistics screen ("Sunnah" block). */
+export const SUNNAH_STAT_PRAYERS: readonly PrayerId[] = ["tahajjud", "ishraq", "duha"];
+
+export type SunnahAndJama = {
+  /** Completed voluntary salah per prayer (only prayers with at least one). */
+  counts: Map<PrayerId, number>;
+  /** Completed non-sunnah salah prayed in congregation. */
+  jama: number;
+};
+
+/**
+ * Completed {@link SUNNAH_STAT_PRAYERS} per prayer, and every other completed
+ * salah prayed in jama'ah, over an inclusive date range.
+ */
+export function countSunnahAndJama(
+  logs: readonly PrayerLog[],
+  range: { from: string; to: string },
+): SunnahAndJama {
+  const counts = new Map<PrayerId, number>();
+  let jama = 0;
+  for (const log of logs) {
+    if (log.date < range.from || log.date > range.to || log.status !== "completed") continue;
+    if (SUNNAH_STAT_PRAYERS.includes(log.prayerId)) {
+      counts.set(log.prayerId, (counts.get(log.prayerId) ?? 0) + 1);
+    } else if (log.isJama) {
+      jama += 1;
+    }
+  }
+  return { counts, jama };
+}
+
+/** The weakest fard is only called out below this on-time rate. */
+export const WEAKEST_INSIGHT_MAX_RATE = 0.8;
+/** A perfect-day run is only called out from this many days. */
+export const PERFECT_RUN_INSIGHT_MIN_DAYS = 2;
+
+/** One chip under the Trends chart; the screen localizes it (`t()` + icon). */
+export type StatisticsInsight =
+  | { key: "strongest"; tone: "success"; prayerId: PrayerId; percent: number }
+  | { key: "weakest"; tone: "warning"; prayerId: PrayerId; percent: number }
+  | { key: "weekday"; tone: "info"; weekday: number }
+  | { key: "run"; tone: "warning"; days: number }
+  | { key: "excused"; tone: "info"; days: number };
+
+/**
+ * Trend insights for a period, in display order: the strongest fard, the
+ * weakest (only when it is on time less than {@link WEAKEST_INSIGHT_MAX_RATE}),
+ * the best weekday, the longest perfect run (from
+ * {@link PERFECT_RUN_INSIGHT_MIN_DAYS}) and excused days.
+ */
+export function buildStatisticsInsights({
+  extremes,
+  bestWeekday,
+  periodSummary,
+}: {
+  extremes: { strongest: SalahRow | null; weakest: SalahRow | null };
+  bestWeekday: number | null;
+  periodSummary: Pick<PeriodSummary, "bestPerfectRun" | "excusedDays">;
+}): StatisticsInsight[] {
+  const insights: StatisticsInsight[] = [];
+  const { strongest, weakest } = extremes;
+  if (strongest?.onTimeRate != null) {
+    insights.push({
+      key: "strongest",
+      tone: "success",
+      prayerId: strongest.prayerId,
+      percent: Math.round(strongest.onTimeRate * 100),
+    });
+  }
+  if (weakest?.onTimeRate != null && weakest.onTimeRate < WEAKEST_INSIGHT_MAX_RATE) {
+    insights.push({
+      key: "weakest",
+      tone: "warning",
+      prayerId: weakest.prayerId,
+      percent: Math.round(weakest.onTimeRate * 100),
+    });
+  }
+  if (bestWeekday != null) insights.push({ key: "weekday", tone: "info", weekday: bestWeekday });
+  if (periodSummary.bestPerfectRun >= PERFECT_RUN_INSIGHT_MIN_DAYS) {
+    insights.push({ key: "run", tone: "warning", days: periodSummary.bestPerfectRun });
+  }
+  if (periodSummary.excusedDays > 0) {
+    insights.push({ key: "excused", tone: "info", days: periodSummary.excusedDays });
+  }
+  return insights;
+}
+
+/** Localized weekday name for `weekday` (0 = Sunday): 2000-01-02 was a Sunday. */
+export function localizedWeekdayName(weekday: number, locale: string | undefined): string {
+  return new Date(2000, 0, 2 + weekday).toLocaleDateString(locale, { weekday: "long" });
+}

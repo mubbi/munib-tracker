@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, StyleSheet } from "react-native";
 
@@ -12,6 +12,7 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { Spacing } from "@/constants/theme";
 import { useIsOnline } from "@/hooks/use-is-online";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { attempt } from "@/lib/attempt";
 import {
   DRILL_HEADS,
   type DrillHeadId,
@@ -59,8 +60,11 @@ export function DrillTakeCard({
   const [takeError, setTakeError] = useState<string | null>(null);
   // Live cue from the SDK's speech flag on each chunk: "Hearing you…" vs "Listening…".
   const [hearing, setHearing] = useState(false);
+  // Latest take for the AppState listener and SDK callbacks (synced at commit).
   const takeRef = useRef<TakeState>("idle");
-  takeRef.current = take;
+  useLayoutEffect(() => {
+    takeRef.current = take;
+  }, [take]);
 
   // Open the model once it is on the device (reads the calibration).
   useEffect(() => {
@@ -97,7 +101,7 @@ export function DrillTakeCard({
   const finishTake = async () => {
     if (takeRef.current !== "listening") return;
     setTake("judging");
-    try {
+    const outcome = await attempt(async () => {
       const result = await pronunciationClient.finishTake();
       const model = state.model ?? (await quranPronunciationStore.getState().open());
       const next = judgeDrill({
@@ -109,12 +113,13 @@ export function DrillTakeCard({
       });
       setVerdict(next);
       onVerdict?.(next);
-    } catch (error) {
-      if (toQuranLabCode(error) !== "cancelled")
-        setTakeError(pronunciationErrorKey(toQuranLabCode(error), quranLabNeeds(error)));
-    } finally {
-      setTake("idle");
+    });
+    if (!outcome.ok && toQuranLabCode(outcome.error) !== "cancelled") {
+      setTakeError(
+        pronunciationErrorKey(toQuranLabCode(outcome.error), quranLabNeeds(outcome.error)),
+      );
     }
+    setTake("idle");
   };
 
   const startTake = async () => {

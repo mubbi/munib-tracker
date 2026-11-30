@@ -1,5 +1,4 @@
 import { getLocalDateString } from "@munib-tracker/shared/utils";
-import { useEffect } from "react";
 
 import { DB_KEYS } from "@/db/keys";
 import { readJSON, withKeyLock, writeJSON } from "@/db/store";
@@ -10,7 +9,7 @@ import {
   sanitizeQuranReadingLog,
 } from "@/lib/quran-reading-log";
 
-import { createStore, useStore } from "./create-store";
+import { createStore } from "./create-store";
 
 /**
  * D40 daily Qur'an reading log — one blob under `DB_KEYS.quranReadingLog`,
@@ -47,16 +46,6 @@ export const quranReadingLogStore = createStore<QuranReadingLogState>((set, get)
     });
   },
 }));
-
-export function useEnsureQuranReadingLogLoaded(): void {
-  useEffect(() => {
-    if (!quranReadingLogStore.getState().isReady) void quranReadingLogStore.getState().load();
-  }, []);
-}
-
-export function useQuranReadingLog(): QuranReadingLog {
-  return useStore(quranReadingLogStore, (s) => s.log);
-}
 
 /** Reading log entries for the coach / statistics (loads from disk when needed). */
 export async function getQuranReadingLog(): Promise<QuranReadingLog> {

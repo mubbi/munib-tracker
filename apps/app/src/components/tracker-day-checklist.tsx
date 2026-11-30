@@ -31,6 +31,7 @@ import { WhiteDaysTrackerSection } from "@/components/white-days-tracker-section
 import { BorderWidth, Control, IconSize, Radius, Spacing } from "@/constants/theme";
 import { useContentCorpus } from "@/hooks/use-content-corpus";
 import { scrollChildIntoView } from "@/hooks/use-scroll-to-active";
+import { useStableEvent } from "@/hooks/use-stable-event";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { afterSalahProgressForPrayer } from "@/lib/after-salah-adhkar-progress";
 import { afterSalahAdhkarRoute } from "@/lib/after-salah-adhkar-reminder";
@@ -83,6 +84,8 @@ export type TrackerDayChecklistProps = {
   atMasjid?: Record<string, boolean>;
   /** Jam' (combined) flags keyed by prayer id (NF-3.0a); shown on the fard rows. */
   combined?: Record<string, PrayerCombined>;
+  /** Fard auto-qaza marked missed + added to Qaza, keyed by prayer id; shown on the row. */
+  autoQaza?: Record<string, boolean>;
   /** Pre-localized preferred-time hints keyed by prayer id (today only, NF-3.0a). */
   preferredHints?: Record<string, string>;
   zikrCounts: Record<string, number>;
@@ -123,6 +126,7 @@ export function TrackerDayChecklist({
   jama,
   atMasjid,
   combined,
+  autoQaza,
   preferredHints,
   zikrCounts,
   excusedReason,
@@ -215,13 +219,14 @@ export function TrackerDayChecklist({
     [registerFocus],
   );
 
-  const jumpToFridayChecklist = useCallback(() => {
+  // Stable events: they read refs and sit in `dayLinks` (built during render).
+  const jumpToFridayChecklist = useStableEvent(() => {
     setFridayHighlight(true);
     if (scrollRef) {
       scrollChildIntoView(scrollRef, fridaySectionRef, getScrollY?.() ?? 0, 80);
     }
     setTimeout(() => setFridayHighlight(false), 2800);
-  }, [getScrollY, scrollRef]);
+  });
 
   const setWhiteDaysSectionRef = useCallback(
     (node: ViewInstance | null) => {
@@ -231,13 +236,13 @@ export function TrackerDayChecklist({
     [registerFocus],
   );
 
-  const jumpToWhiteDaysChecklist = useCallback(() => {
+  const jumpToWhiteDaysChecklist = useStableEvent(() => {
     setWhiteDaysHighlight(true);
     if (scrollRef) {
       scrollChildIntoView(scrollRef, whiteDaysSectionRef, getScrollY?.() ?? 0, 80);
     }
     setTimeout(() => setWhiteDaysHighlight(false), 2800);
-  }, [getScrollY, scrollRef]);
+  });
 
   const quickSelectFor = (prayerId: PrayerId) =>
     onPrayerQuickSelect ? (next: PrayerStatus) => onPrayerQuickSelect(prayerId, next) : undefined;
@@ -339,6 +344,7 @@ export function TrackerDayChecklist({
                   isJama={jama[prayerId] ?? false}
                   atMasjid={atMasjid?.[prayerId] ?? false}
                   combinedWith={combined?.[prayerId]?.with}
+                  autoQaza={autoQaza?.[prayerId] ?? false}
                   preferredHint={preferredHints?.[prayerId]}
                   afterSalahProgress={afterSalahProgress}
                   onPressAfterSalah={
@@ -425,6 +431,7 @@ export function TrackerDayChecklist({
             status={status[WITR_PRAYER] ?? "pending"}
             time={prayerTimes[WITR_PRAYER]}
             hasNotes={!!notes[WITR_PRAYER]}
+            autoQaza={autoQaza?.[WITR_PRAYER] ?? false}
             afterSalahProgress={afterSalahProgressForPrayer(WITR_PRAYER, zikrCounts)}
             onPressAfterSalah={isToday ? () => openAfterSalah(WITR_PRAYER) : undefined}
             onPress={() => onPrayerPress(WITR_PRAYER)}

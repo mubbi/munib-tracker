@@ -7,6 +7,9 @@ describe("safeEqual", () => {
     ["abc", "abc", true],
     ["abc", "abd", false],
     ["abc", "abcd", false],
+    // Zero padding must not make a prefix match.
+    ["abc", "abc\u0000", false],
+    ["", "a", false],
     ["", "", true],
   ])("%s vs %s → %s", (a, b, expected) => {
     expect(safeEqual(a, b)).toBe(expected);

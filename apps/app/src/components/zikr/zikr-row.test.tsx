@@ -77,8 +77,52 @@ describe("ZikrRow", () => {
     expect(screen.queryByText("×3")).toBeNull();
   });
 
+  it("badges an optional zikr until it is done", async () => {
+    await renderRow({ optional: true });
+    expect(screen.getByLabelText("Bismillah, Repeat ×3, Optional")).toBeTruthy();
+    expect(screen.getByText("Optional")).toBeTruthy();
+  });
+
+  it("drops the Optional badge once an optional zikr is done", async () => {
+    await renderRow({ optional: true, completed: true });
+    expect(screen.getByLabelText("Bismillah, Done, Optional")).toBeTruthy();
+    expect(screen.queryByText("Optional")).toBeNull();
+  });
+
+  it("shows no badge row without a target or any meta", async () => {
+    await renderRow({ target: 0 });
+    expect(screen.queryByText("Once")).toBeNull();
+    expect(screen.queryByText(/×/)).toBeNull();
+  });
+
+  it.each([
+    ["an optional badge", { optional: true }, "Optional"],
+    ["a category", { categoryLabel: "Evening" }, "Evening"],
+  ])("keeps the badge row for %s even without a target", async (_what, extra, text) => {
+    await renderRow({ target: 0, ...extra });
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.queryByText("Once")).toBeNull();
+  });
+
+  it("keeps room for trailing actions without a target", async () => {
+    const onPlay = jest.fn();
+    await renderRow({ target: 0, onPlay });
+    await fireEvent.press(screen.getByLabelText("Play recitation: Bismillah"));
+    expect(onPlay).toHaveBeenCalledWith("morning-bismillah");
+  });
+
   describe("on TV", () => {
     usePlatform({ isTV: true });
+
+    it("puts details and play beside the row", async () => {
+      const onInfo = jest.fn();
+      const onPlay = jest.fn();
+      await renderRow({ onInfo, onPlay });
+      await fireEvent.press(screen.getByLabelText("Zikr details: Bismillah"));
+      await fireEvent.press(screen.getByLabelText("Play recitation: Bismillah"));
+      expect(onInfo).toHaveBeenCalledWith("morning-bismillah");
+      expect(onPlay).toHaveBeenCalledWith("morning-bismillah");
+    });
 
     it("puts the favorite beside the row", async () => {
       const onToggleFavorite = jest.fn();

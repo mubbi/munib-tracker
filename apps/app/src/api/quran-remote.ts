@@ -16,6 +16,7 @@ import { fetchStaticJson } from "@/lib/static-json-fetch";
  * (no key). Cache-first over AsyncStorage (`quran-cache-repository`, one key per surah).
  */
 
+/** `@1` = the maintained v1 branch (no tags upstream); see {@link isFawazSurahPayload}. */
 const FAWAZ = "https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions";
 const SOURCE_PROVIDER = "fawazahmed0/quran-api";
 
@@ -50,6 +51,39 @@ export function hasEditionAyahs(
     if (value.trim().length > 0) return true;
   }
   return false;
+}
+
+/** Al-Baqarah, the longest surah. */
+const MAX_AYAHS_PER_SURAH = 286;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isFawazVerse(row: unknown): boolean {
+  if (!isRecord(row)) return false;
+  const { verse, text } = row;
+  return (
+    typeof verse === "number" &&
+    Number.isInteger(verse) &&
+    verse >= 1 &&
+    verse <= MAX_AYAHS_PER_SURAH &&
+    typeof text === "string"
+  );
+}
+
+/**
+ * Structural check for a fawazahmed0 per-surah payload before it is cached
+ * (`fetchStaticJson` `validate`): the `chapter` / `quran` rows must be
+ * `{ verse: 1…286, text: string }`. The CDN ref tracks upstream fixes (`@1`),
+ * so a malformed or swapped file must not land in the offline cache. A payload
+ * with no rows passes here and is reported as empty by the caller.
+ */
+export function isFawazSurahPayload(data: unknown): boolean {
+  if (!isRecord(data)) return false;
+  const rows = data.chapter ?? data.quran;
+  if (rows === undefined) return true;
+  return Array.isArray(rows) && rows.length <= MAX_AYAHS_PER_SURAH && rows.every(isFawazVerse);
 }
 
 function versesFromPayload(data: FawazSurahPayload): FawazVerse[] {
@@ -101,12 +135,11 @@ export async function fetchRemoteEditionSurah(
   }
 
   const url = `${FAWAZ}/${slug}/${surah}.json`;
-  const data = await fetchStaticJson<FawazSurahPayload>(url, {
-    contentKind: "quran_edition",
-    contentKey,
-    sourceProvider: SOURCE_PROVIDER,
-    contentMeta,
-  });
+  const data = await fetchStaticJson<FawazSurahPayload>(
+    url,
+    { contentKind: "quran_edition", contentKey, sourceProvider: SOURCE_PROVIDER, contentMeta },
+    { validate: isFawazSurahPayload },
+  );
   const verses = versesFromPayload(data);
   const out: Record<string, string> = {};
   for (const v of verses) {

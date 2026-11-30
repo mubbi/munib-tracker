@@ -49,7 +49,19 @@ jest.mock("react-native-reanimated", () => {
       createAnimatedComponent: (Component: unknown) => Component,
       addWhitelistedNativeProps: jest.fn(),
     },
-    useSharedValue: (initial: unknown) => ({ value: initial }),
+    // Reanimated 4 shared values: `.value` plus the compiler-safe `get()` / `set()`.
+    useSharedValue: (initial: unknown) => {
+      const shared = {
+        value: initial,
+        get: () => shared.value,
+        set: (next: unknown) => {
+          // No named parameter in a cast here: babel-jest's hoist guard reads a
+          // function-type parameter name as an out-of-scope variable.
+          shared.value = typeof next === "function" ? next(shared.value) : next;
+        },
+      };
+      return shared;
+    },
     useAnimatedStyle: () => ({}),
     useAnimatedKeyboard: () => ({ height: { value: 0 } }),
     useReducedMotion: () => false,

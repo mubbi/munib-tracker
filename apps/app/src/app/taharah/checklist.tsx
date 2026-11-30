@@ -1,4 +1,5 @@
 import { type Href, useRouter } from "expo-router";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
@@ -16,6 +17,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { Radius, Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -26,8 +28,13 @@ export default function TaharahChecklistScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const { tokens } = useThemeTokens();
-  const { ready: contentReady } = useEnsureContent(ensureTaharahContent, isTaharahContentReady);
-  const items = getTaharahChecklist();
+  const { version: contentVersion, ready: contentReady } = useEnsureContent(
+    ensureTaharahContent,
+    isTaharahContentReady,
+  );
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const items = useMemo(() => read(getTaharahChecklist), [read]);
   const wide = useLearnHubLayout();
   // Wide web / tablets: checklist steps flow into 2–3 columns.
   const columns = learnColumnsFor(wide.contentWidth - Spacing.three * 2, { minCell: 300, max: 3 });

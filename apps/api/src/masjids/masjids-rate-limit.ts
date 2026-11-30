@@ -1,5 +1,10 @@
 import { createHash } from "node:crypto";
-import { isRateLimited, resetMemoryRateLimits } from "../common/durable-rate-limit";
+import {
+  isRateLimited,
+  type RateLimitExceededException,
+  rateLimitExceeded,
+  resetMemoryRateLimits,
+} from "../common/durable-rate-limit";
 
 /**
  * Masjids proxy rate limits (NF-3.11).
@@ -43,9 +48,13 @@ export function clientFingerprint(ip: string): string {
   return createHash("sha256").update(`masjids:${ip}`).digest("hex").slice(0, 16);
 }
 
+function masjidClientKey(route: "list" | "detail", ip: string): string {
+  return `masjids:${route}:${clientFingerprint(ip)}`;
+}
+
 export function isMasjidListRateLimited(ip: string): Promise<boolean> {
   return isRateLimited({
-    key: `masjids:list:${clientFingerprint(ip)}`,
+    key: masjidClientKey("list", ip),
     limit: LIST_LIMIT,
     windowMs: CLIENT_WINDOW_MS,
   });
@@ -53,8 +62,22 @@ export function isMasjidListRateLimited(ip: string): Promise<boolean> {
 
 export function isMasjidDetailRateLimited(ip: string): Promise<boolean> {
   return isRateLimited({
-    key: `masjids:detail:${clientFingerprint(ip)}`,
+    key: masjidClientKey("detail", ip),
     limit: DETAIL_LIMIT,
+    windowMs: CLIENT_WINDOW_MS,
+  });
+}
+
+/**
+ * The 429 for a client the list / detail limiter refused, carrying
+ * `Retry-After` (seconds until that client's window frees up).
+ */
+export function masjidRateLimitExceeded(
+  route: "list" | "detail",
+  ip: string,
+): Promise<RateLimitExceededException> {
+  return rateLimitExceeded("Too many masjid requests", {
+    key: masjidClientKey(route, ip),
     windowMs: CLIENT_WINDOW_MS,
   });
 }

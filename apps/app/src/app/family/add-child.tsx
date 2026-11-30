@@ -8,7 +8,6 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-
 import { CircleAccountGate } from "@/components/circles/account-gate";
 import { ParentalConsent } from "@/components/circles/parental-consent";
 import { ScreenLayout } from "@/components/screen-layout";
@@ -19,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Stepper } from "@/components/ui/stepper";
 import { Spacing } from "@/constants/theme";
+import { useToday } from "@/hooks/use-today";
 import { type CreateChildInput, createChild } from "@/lib/circles/api";
 import { CHILD_CONSENT_POLICY_VERSION } from "@/lib/circles/consent";
 import { useCircleAuth, useCircleMutation } from "@/lib/circles/hooks";
@@ -37,7 +37,7 @@ export default function AddChildScreen() {
   const toast = useToast();
   const auth = useCircleAuth();
   const { circleId } = useLocalSearchParams<{ circleId?: string }>();
-  const thisYear = new Date().getUTCFullYear();
+  const thisYear = Number(useToday().slice(0, 4));
   const [nickname, setNickname] = useState("");
   const [birthYear, setBirthYear] = useState(thisYear - 7);
   const [consent, setConsent] = useState(false);

@@ -15,6 +15,8 @@ import { computeLocationPrayerTimes, type StoredLocation } from "@/lib/location"
 import type { BuiltReminder } from "@/lib/notifications/build-reminders";
 import { priorityForKind } from "@/lib/notifications/reminder-budget";
 import { addMinutes, isPastFireTime, wallClockOnDay } from "@/lib/notifications/reminder-clock";
+import { withEstimateNote } from "@/lib/polar-estimate-note";
+import { isPrayerTimeEstimated } from "@/lib/prayer-times";
 import { prayerDayAnchor, shiftPrayerDay } from "@/lib/time";
 import { isPilgrimForHijriYear } from "@/lib/voluntary-fasting/pilgrim";
 
@@ -154,7 +156,12 @@ export function pushDhulHijjahReminders(
           id: `takbirTashriq:${key}:${prayer}`,
           fireAt: addMinutes(start, TAKBIR_AFTER_FARD_MINUTES),
           title: i18n.t("dhulHijjah.reminder.takbirTitle"),
-          body: i18n.t("dhulHijjah.reminder.takbirBody", { prayer: i18n.t(`prayers.${prayer}`) }),
+          // After an estimated Salah time (polar regions) the nudge says so.
+          body: withEstimateNote(
+            i18n.t("dhulHijjah.reminder.takbirBody", { prayer: i18n.t(`prayers.${prayer}`) }),
+            isPrayerTimeEstimated(prayer as ObligatoryPrayer, times),
+            (labelKey) => i18n.t(labelKey),
+          ),
           channelId: "zikr",
           repeat: "date",
           route: `${DHUL_HIJJAH_ROUTE}?focus=tashriq`,

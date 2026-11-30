@@ -3,7 +3,15 @@ import type {
   ContentReportReference,
 } from "@munib-tracker/shared/types/content-report";
 import Constants from "expo-constants";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 
@@ -11,6 +19,7 @@ import { ContentReportAuthGate } from "@/components/content-report/content-repor
 import { ContentReportContext } from "@/components/content-report/content-report-context";
 import { ContentReportSheet } from "@/components/content-report/content-report-sheet";
 import { useIsOnline } from "@/hooks/use-is-online";
+import { attempt } from "@/lib/attempt";
 import {
   isGuestReportError,
   isOfflineReportError,
@@ -30,10 +39,14 @@ export function ContentReportProvider({ children }: { children: ReactNode }) {
   const [authGateVisible, setAuthGateVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  // Latest toast / t for the async flush, synced after commit (the flush runs
+  // from effects, after this) so `flushQueue` keeps its identity.
   const toastRef = useRef(toast);
-  toastRef.current = toast;
   const tRef = useRef(t);
-  tRef.current = t;
+  useLayoutEffect(() => {
+    toastRef.current = toast;
+    tRef.current = t;
+  }, [toast, t]);
   const flushInFlight = useRef(false);
   const wasOnline = useRef(online);
 
@@ -41,7 +54,8 @@ export function ContentReportProvider({ children }: { children: ReactNode }) {
     const token = session?.accessToken;
     if (!token || isGuest || flushInFlight.current) return;
     flushInFlight.current = true;
-    try {
+    // A failure leaves the reports queued.
+    await attempt(async () => {
       const sent = await flushContentReportQueue(token);
       if (sent > 0) {
         toastRef.current.success(
@@ -50,11 +64,8 @@ export function ContentReportProvider({ children }: { children: ReactNode }) {
             : tRef.current("contentReport.queuedSentMany", { count: sent }),
         );
       }
-    } catch {
-      // remain queued
-    } finally {
-      flushInFlight.current = false;
-    }
+    });
+    flushInFlight.current = false;
   }, [session?.accessToken, isGuest]);
 
   // Flush once when a linked session becomes available — not on tab focus/refocus.
@@ -92,7 +103,8 @@ export function ContentReportProvider({ children }: { children: ReactNode }) {
       userReference: string;
       attachments: ReportAttachmentInput[];
     }) => {
-      if (!activeRef || !session?.accessToken) return;
+      const token = session?.accessToken;
+      if (!activeRef || !token) return;
 
       const payload = {
         issueType: values.issueType,
@@ -105,32 +117,30 @@ export function ContentReportProvider({ children }: { children: ReactNode }) {
       };
 
       setSubmitting(true);
-      try {
-        await submitContentReport(session.accessToken, payload, values.attachments);
+      const submitted = await attempt(async () => {
+        await submitContentReport(token, payload, values.attachments);
         toast.success(t("contentReport.submitSuccess"));
         closeSheet();
-      } catch (error) {
+      });
+      if (!submitted.ok) {
+        const error = submitted.error;
         if (isGuestReportError(error)) {
           closeSheet();
           setAuthGateVisible(true);
-          return;
-        }
-        if (isOfflineReportError(error)) {
-          try {
-            await enqueueContentReport(payload, values.attachments);
-          } catch {
+        } else if (isOfflineReportError(error)) {
+          const queued = await attempt(() => enqueueContentReport(payload, values.attachments));
+          if (queued.ok) {
+            toast.success(t("contentReport.queuedOffline"));
+            closeSheet();
+          } else {
             // Couldn't keep it for later either — the sheet stays open with the user's text.
             toast.error(t("contentReport.submitFailed"));
-            return;
           }
-          toast.success(t("contentReport.queuedOffline"));
-          closeSheet();
-          return;
+        } else {
+          toast.error(t("contentReport.submitFailed"));
         }
-        toast.error(t("contentReport.submitFailed"));
-      } finally {
-        setSubmitting(false);
       }
+      setSubmitting(false);
     },
     [activeRef, session?.accessToken, toast, t, closeSheet],
   );

@@ -1,4 +1,9 @@
-import { isRateLimited, resetMemoryRateLimits } from "../common/durable-rate-limit";
+import {
+  isRateLimited,
+  type RateLimitExceededException,
+  rateLimitExceeded,
+  resetMemoryRateLimits,
+} from "../common/durable-rate-limit";
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -26,9 +31,28 @@ export const AUTH_RATE_LIMITS = {
 
 export type AuthRateLimitKind = keyof typeof AUTH_RATE_LIMITS;
 
+function authRateLimitKey(kind: AuthRateLimitKind, identity: string): string {
+  return `auth:${kind}:${identity}`;
+}
+
 /** `true` when `identity` is over the `kind` quota (counts this call when not). */
 export function isAuthRateLimited(kind: AuthRateLimitKind, identity: string): Promise<boolean> {
-  return isRateLimited({ key: `auth:${kind}:${identity}`, ...AUTH_RATE_LIMITS[kind] });
+  return isRateLimited({ key: authRateLimitKey(kind, identity), ...AUTH_RATE_LIMITS[kind] });
+}
+
+/**
+ * The 429 for an identity the `kind` limiter refused, carrying `Retry-After`
+ * (seconds until that window frees up). `throw await authRateLimitExceeded(...)`.
+ */
+export function authRateLimitExceeded(
+  kind: AuthRateLimitKind,
+  identity: string,
+  message: string,
+): Promise<RateLimitExceededException> {
+  return rateLimitExceeded(message, {
+    key: authRateLimitKey(kind, identity),
+    windowMs: AUTH_RATE_LIMITS[kind].windowMs,
+  });
 }
 
 // Named limiters: the call sites (and their specs, which spy on them) stay explicit.

@@ -1,6 +1,8 @@
 import { DEFAULT_USER_PREFERENCES } from "@munib-tracker/shared/constants";
 import type { UserPreferences } from "@munib-tracker/shared/types";
 
+import { markTrackingChanged } from "@/lib/sync/tracking-changes";
+
 import { DB_KEYS } from "../keys";
 import { readJSON, withKeyLock, writeJSON } from "../store";
 
@@ -95,12 +97,19 @@ export const PreferencesRepository = {
         updatedAt: now,
       });
       await writeJSON(DB_KEYS.userPreferences, next);
+      // The `favorites` record isn't part of the debounced preferences push.
+      markTrackingChanged();
       return next;
     });
   },
 
   async setFavoriteOrder(order: string[]): Promise<UserPreferences> {
-    return this.update({ favoriteZikrOrder: order, favoritesUpdatedAt: new Date().toISOString() });
+    const next = await this.update({
+      favoriteZikrOrder: order,
+      favoritesUpdatedAt: new Date().toISOString(),
+    });
+    markTrackingChanged();
+    return next;
   },
 
   /**

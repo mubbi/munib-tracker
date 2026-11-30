@@ -1,15 +1,25 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_NOTIFICATION_PREFERENCES } from "../constants";
 import { APP_LOCALE_CODES } from "../i18n/app-locale";
 import type { NotificationPreferences } from "../types/preferences";
 import { FARD_PRAYERS } from "./index";
+
+/** The app catalogs the membership push copy is taken from (`circles.inbox.<event>`). */
+const APP_I18N_DIR = join(import.meta.dirname, "../../../../apps/app/src/i18n");
+
 import {
   CIRCLE_EVENT_TYPES,
+  CIRCLE_MEMBERSHIP_EVENT_TYPES,
+  CIRCLE_MEMBERSHIP_PUSH_COPY,
   CIRCLE_PUSH_COPY,
   CIRCLE_PUSH_LOCALES,
   CIRCLE_PUSH_PREF_KEYS,
   type CirclePushPrefs,
   circleEventHref,
+  circleMembershipEventHref,
+  circleMembershipPushCopy,
   circlePushCopy,
   dueFamilyDigestWeek,
   FAMILY_DIGEST_PREF_KEY,
@@ -18,6 +28,8 @@ import {
   familyDigestHref,
   familyDigestPushCopy,
   familyDigestWeek,
+  isCircleMembershipEvent,
+  isCircleMembershipPushEnabled,
   isCirclePushEnabled,
   isFamilyDigestPushEnabled,
   resolveCirclePushLocale,
@@ -148,5 +160,72 @@ describe("family weekly digest (D40)", () => {
         week,
       ),
     ).toEqual({ prayed: FARD_PRAYERS.length, possible: FARD_PRAYERS.length });
+  });
+});
+
+describe("circle membership events (removal, role, ownership)", () => {
+  it("routes a removal to the circles list and everything else to the circle", () => {
+    expect(circleMembershipEventHref("circle_removed", "c 1", "family")).toBe("/circles");
+    expect(circleMembershipEventHref("circle_role_changed", "c 1", "family")).toBe(
+      "/family?circleId=c%201",
+    );
+    expect(circleMembershipEventHref("circle_ownership_offer", "c1", "partner")).toBe(
+      "/partner?circleId=c1",
+    );
+    expect(circleMembershipEventHref("circle_ownership_changed", "c1", "khatm_group")).toBe(
+      "/khatm-groups?circleId=c1",
+    );
+  });
+
+  it("is gated by the master switch only (unset => on)", () => {
+    expect(isCircleMembershipPushEnabled(undefined)).toBe(true);
+    expect(isCircleMembershipPushEnabled({})).toBe(true);
+    expect(isCircleMembershipPushEnabled({ circleDuaReceived: false })).toBe(true);
+    expect(isCircleMembershipPushEnabled({ masterEnabled: false })).toBe(false);
+  });
+
+  it("has copy for every app locale and event, verbatim from the app catalog", () => {
+    expect(Object.keys(CIRCLE_MEMBERSHIP_PUSH_COPY).sort()).toEqual(
+      [...CIRCLE_PUSH_LOCALES].sort(),
+    );
+    for (const locale of CIRCLE_PUSH_LOCALES) {
+      const catalog = JSON.parse(readFileSync(join(APP_I18N_DIR, `${locale}.json`), "utf8")) as {
+        circles: { inbox: Record<string, { title: string; body: string }> };
+      };
+      for (const type of CIRCLE_MEMBERSHIP_EVENT_TYPES) {
+        const copy = CIRCLE_MEMBERSHIP_PUSH_COPY[locale][type];
+        expect(copy.title.trim().length, `${locale}.${type}.title`).toBeGreaterThan(0);
+        expect(copy.body.trim().length, `${locale}.${type}.body`).toBeGreaterThan(0);
+        // Content-free: no interpolation slot a name could ever be put into.
+        expect(`${copy.title} ${copy.body}`, `${locale}.${type}`).not.toMatch(/\{\{|\}\}|%s|\$\{/);
+        expect(copy, `${locale}.${type} matches circles.inbox`).toEqual({
+          title: catalog.circles.inbox[type]?.title,
+          body: catalog.circles.inbox[type]?.body,
+        });
+      }
+    }
+  });
+
+  it.each(["ar", "ur", "fr", "tr"] as const)(
+    "localizes every event in %s (RTL and LTR)",
+    (locale) => {
+      for (const type of CIRCLE_MEMBERSHIP_EVENT_TYPES) {
+        const copy = circleMembershipPushCopy(locale, type);
+        expect(copy).toEqual(CIRCLE_MEMBERSHIP_PUSH_COPY[locale][type]);
+        expect(copy).not.toEqual(CIRCLE_MEMBERSHIP_PUSH_COPY.en[type]);
+      }
+      // Region tags resolve to the base language.
+      expect(circleMembershipPushCopy(`${locale}-XX`, "circle_removed")).toEqual(
+        CIRCLE_MEMBERSHIP_PUSH_COPY[locale].circle_removed,
+      );
+    },
+  );
+
+  it.each([undefined, null, "", "xx", "zz-YY"])("falls back to English for %j", (locale) => {
+    for (const type of CIRCLE_MEMBERSHIP_EVENT_TYPES) {
+      expect(circleMembershipPushCopy(locale, type)).toEqual(CIRCLE_MEMBERSHIP_PUSH_COPY.en[type]);
+    }
+    expect(isCircleMembershipEvent("circle_removed")).toBe(true);
+    expect(isCircleMembershipEvent("khatm_completed")).toBe(false);
   });
 });

@@ -24,6 +24,7 @@ import { Stagger } from "@/components/ui/stagger";
 import { Spacing } from "@/constants/theme";
 import { useDhulHijjahSeason } from "@/hooks/use-dhul-hijjah-season";
 import { useMadhhabPrompt } from "@/hooks/use-madhhab-prompt";
+import { useNow } from "@/hooks/use-now";
 import { dhulHijjahStart, hairNailsWindowActive } from "@/lib/dhul-hijjah";
 import { goBackOrReplace } from "@/lib/navigation";
 import { routeMetadata } from "@/lib/seo/route-metadata";
@@ -35,6 +36,22 @@ import {
 } from "@/stores/dhul-hijjah-store";
 import { useLocation } from "@/stores/location-store";
 import { usePreferences } from "@/stores/preferences-store";
+
+/**
+ * "Monday, 18 May"-style label for 1 Dhul-Hijjah; `toDateString()` when the
+ * locale isn't supported. Module-level so the screen has no `try` (React Compiler).
+ */
+function formatDhulHijjahStart(year: number, locale: string): string {
+  try {
+    return dhulHijjahStart(year).toLocaleDateString(locale, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    });
+  } catch {
+    return dhulHijjahStart(year).toDateString();
+  }
+}
 
 /**
  * Dhul-Hijjah mode (NF-3.3): the ten-days dashboard (day X/10, today's deeds),
@@ -58,23 +75,15 @@ export default function DhulHijjahScreen() {
   const takbirReminder = useSetting<boolean>("notifications.seasonal.takbirTashriq");
   const excused = activeExcusedReason ?? null;
   const inSeason = season.phase != null && season.phase !== "teaser";
-  const hairNails = hairNailsWindowActive(state, new Date(), location.timeZone);
+  // Live clock (a bare `new Date()` in render is cached for the screen's lifetime).
+  const now = useNow();
+  const hairNails = hairNailsWindowActive(state, now, location.timeZone);
   const showArafah =
     season.phase === "teaser" || season.phase === "ten" || season.phase === "arafah";
   const showTashriq =
     season.phase === "arafah" || season.phase === "eid" || season.phase === "tashriq";
 
-  const startLabel = (() => {
-    try {
-      return dhulHijjahStart(season.year).toLocaleDateString(i18n.language || "en", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-      });
-    } catch {
-      return dhulHijjahStart(season.year).toDateString();
-    }
-  })();
+  const startLabel = formatDhulHijjahStart(season.year, i18n.language || "en");
 
   const arafah =
     showArafah || focus === "arafah" ? (

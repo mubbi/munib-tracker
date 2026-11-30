@@ -42,10 +42,18 @@ export default function ZikrFavoritesScreen() {
   const items = order.map((id) => getZikrById(id)).filter((item) => item != null);
 
   const move = (index: number, direction: -1 | 1) => {
+    // `index` is a position in the rendered `items`, which skip ids that no
+    // longer resolve to a zikr — swap the two rendered ids where they sit in
+    // `order` so hidden entries neither shift nor get dropped.
+    const moving = items[index];
+    const displaced = items[index + direction];
+    if (moving === undefined || displaced === undefined) return;
     const next = [...order];
-    const target = index + direction;
-    if (target < 0 || target >= next.length) return;
-    [next[index], next[target]] = [next[target], next[index]];
+    const from = next.indexOf(moving.id);
+    const to = next.indexOf(displaced.id);
+    if (from < 0 || to < 0) return;
+    next[from] = displaced.id;
+    next[to] = moving.id;
     void setFavoriteOrder(next);
   };
 

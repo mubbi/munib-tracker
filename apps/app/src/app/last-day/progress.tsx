@@ -7,6 +7,7 @@ import { LearnProgressSummary } from "@/components/learn-guide/learn-hub-screen"
 import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
 import { Stagger } from "@/components/ui/stagger";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { ensureLastDayContent, getLastDayLessonCount, isLastDayContentReady } from "@/lib/last-day";
 import { buildLastDayProgress } from "@/lib/last-day-progress";
@@ -29,15 +30,15 @@ export default function LastDayProgressScreen() {
   const completedCount = useLastDayCompletedCount();
 
   const content = useEnsureContent(ensureLastDayContent, isLastDayContentReady);
-  const contentVersion = content.version;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when content finishes loading
+  // Re-read once the corpus lands.
+  const read = useContentRead(content.version);
   const snapshot = useMemo(
     () =>
       buildLastDayProgress({
         lessonsCompleted: completedCount,
-        lessonsTotal: getLastDayLessonCount(),
+        lessonsTotal: read(getLastDayLessonCount),
       }),
-    [completedCount, contentVersion],
+    [completedCount, read],
   );
 
   return (

@@ -21,6 +21,7 @@ export function useReciteCandidateArabic(
       const found: Record<string, string> = {};
       for (const key of keys) {
         const [surah, ayah] = key.split(":").map(Number);
+        if (surah === undefined || ayah === undefined) continue;
         found[key] = await loadAyahArabic(surah, ayah);
       }
       if (cancelled) return;

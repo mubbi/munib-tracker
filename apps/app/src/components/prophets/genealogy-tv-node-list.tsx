@@ -123,9 +123,6 @@ export function GenealogyNodeList({
   );
 }
 
-/** @deprecated Use `GenealogyNodeList` (it now serves every platform). */
-export const GenealogyTvNodeList = GenealogyNodeList;
-
 const styles = StyleSheet.create({
   guide: {
     width: "100%",

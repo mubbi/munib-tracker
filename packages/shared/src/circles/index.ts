@@ -295,7 +295,9 @@ export const KHATM_STALE_MIN_DAYS = 2;
  * (NF-3.18). Without a deadline: 7 days.
  */
 export function khatmStaleAfterDays(deadline: string | null, now: Date = new Date()): number {
-  if (!deadline) return KHATM_STALE_DAYS_WITHOUT_DEADLINE;
+  // A malformed deadline would make `remaining` NaN and no part would ever go
+  // stale — treat it like no deadline.
+  if (!deadline || !isIsoDate(deadline)) return KHATM_STALE_DAYS_WITHOUT_DEADLINE;
   const remaining = daysBetweenIso(utcIsoDate(now), deadline);
   return Math.max(KHATM_STALE_MIN_DAYS, remaining / 3);
 }

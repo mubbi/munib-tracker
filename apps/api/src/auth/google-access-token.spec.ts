@@ -3,7 +3,11 @@ import type { EnvironmentVariables } from "../config/env.schema";
 import { NodeEnvironment } from "../config/env.schema";
 import { jsonResponse } from "../test-support/fetch";
 import { buildConfig, stubFetchRoutes } from "../test-support/oauth";
-import { GoogleAccessTokenAudienceError, verifyGoogleAccessToken } from "./google-access-token";
+import {
+  GoogleAccessTokenAudienceError,
+  GoogleAccessTokenConfigError,
+  verifyGoogleAccessToken,
+} from "./google-access-token";
 
 const CLIENT_ID = "allowed.apps.googleusercontent.com";
 const ALLOWED = { GOOGLE_OAUTH_CLIENT_IDS: CLIENT_ID };
@@ -80,6 +84,7 @@ describe("verifyGoogleAccessToken", () => {
   it("requires client ids in production", async () => {
     const { verify } = setup({ NODE_ENV: NodeEnvironment.Production }, { sub: "u" });
     await expect(verify()).rejects.toThrow("required in production");
+    await expect(verify()).rejects.toBeInstanceOf(GoogleAccessTokenConfigError);
   });
 
   it("falls back to GOOGLE_OAUTH_WEB_CLIENT_ID and the aud claim", async () => {

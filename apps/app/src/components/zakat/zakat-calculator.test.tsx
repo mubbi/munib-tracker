@@ -284,4 +284,93 @@ describe("ZakatCalculator", () => {
       expect(state.setSheepCount).toHaveBeenCalledWith("1");
     });
   });
+
+  describe("edge cases", () => {
+    it("clears a money field to an empty draft", async () => {
+      const state = await renderCalc();
+      await fireEvent.changeText(screen.getByLabelText("Cash & savings"), "");
+      expect(state.setField).toHaveBeenCalledWith("cash", "");
+    });
+
+    it("edits the personal-use jewelry amount", async () => {
+      const state = await renderCalc();
+      await fireEvent.changeText(screen.getByLabelText("Personal-use jewelry"), "900");
+      expect(state.setField).toHaveBeenCalledWith("personalJewellery", "900");
+    });
+
+    it("shows livestock value fields without a currency affix", async () => {
+      const state = await renderCalc({ currency: undefined } as Partial<Props>);
+      await fireEvent.press(screen.getByText("Optional cash values (per head)"));
+      const field = screen.getByLabelText("Value per sheep/goat");
+      await fireEvent.changeText(field, "100");
+      expect(state.setSheepValue).toHaveBeenCalledWith("100");
+      expect(screen.queryByText("$")).toBeNull();
+    });
+
+    it("hides the silver purity chips and pure-metal line without a purity", async () => {
+      await renderCalc({ silverPurity: undefined, silverWeight: "100" } as Partial<Props>);
+      expect(screen.queryByText("925")).toBeNull();
+      expect(screen.getAllByText(/g pure metal/)).toHaveLength(1);
+    });
+
+    it("says the school basis is not set and that a custom basis is saved", async () => {
+      await renderCalc({
+        schoolNisabBasis: null,
+        customNisabBasis: "silver",
+        nisabBasisCustom: true,
+      } as Partial<Props>);
+      expect(screen.getByText("Not chosen")).toBeTruthy();
+      expect(
+        screen.getByText("Saved as your custom nisab basis. Choose the school default to undo."),
+      ).toBeTruthy();
+    });
+
+    it("shows zero prices and an empty source when the market omits them", async () => {
+      const { market } = buildZakatCalculatorState();
+      await renderCalc({
+        market: {
+          ...market,
+          data: { metals: {} },
+        },
+      } as unknown as Partial<Props>);
+      expect(screen.getAllByText("$0").length).toBeGreaterThanOrEqual(2);
+      expect(screen.getByText(" · FX ")).toBeTruthy();
+    });
+
+    it("lists animals due without a cash estimate when none is given", async () => {
+      await renderCalc({
+        result: buildZakatResult({
+          livestockAnimals: {
+            sheep: 1,
+            cattleTabi: 0,
+            cattleMusinnah: 0,
+            camelSheep: 0,
+            camelBintMakhad: 0,
+            camelBintLabun: 0,
+            camelHiqqah: 0,
+            camelJadhah: 0,
+          },
+          livestockCashEstimate: 0,
+        }),
+      } as Partial<Props>);
+      expect(screen.getByText("1 sheep/goat")).toBeTruthy();
+      expect(screen.queryByText(/Cash estimate:/)).toBeNull();
+    });
+
+    it("shows only the gold nisab when silver has none", async () => {
+      await renderCalc({ silverNisab: 0, suggestedNisab: 7000 } as Partial<Props>);
+      expect(screen.getByText("Gold nisab (~87.5 g): $7000")).toBeTruthy();
+      expect(screen.queryByText(/Silver nisab/)).toBeNull();
+    });
+  });
+
+  describe("on TV with manual prices", () => {
+    usePlatform({ isTV: true });
+
+    it("offers live prices again", async () => {
+      const state = await renderCalc({ pricesManual: true } as Partial<Props>);
+      await fireEvent.press(screen.getByLabelText("Reset to live gold and silver prices"));
+      expect(state.applyLivePrices).toHaveBeenCalled();
+    });
+  });
 });

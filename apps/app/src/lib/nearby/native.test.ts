@@ -105,3 +105,39 @@ describe("phone build with the module", () => {
     expect(native.nearbyErrorCode({ code: "ERR_SOMETHING_ELSE" })).toBe("ERR_UNKNOWN");
   });
 });
+
+describe("native module failures", () => {
+  function throwing() {
+    throw new Error("native crash");
+  }
+
+  it("falls back to safe answers when a sync query throws", () => {
+    const fake = fakeModule();
+    fake.authorizationStatus.mockImplementation(throwing);
+    fake.getState.mockImplementation(throwing);
+    fake.locationServicesEnabled.mockImplementation(throwing);
+    const native = load(fake, { OS: "android" });
+    expect(native.nearbyAuthorizationStatus()).toBe("denied");
+    expect(native.nearbyRadioState()).toBe("unknown");
+    expect(native.nearbyLocationServicesEnabled()).toBe(true);
+  });
+
+  it("forwards the radio state and the authorization prompt answer", async () => {
+    const fake = fakeModule();
+    const native = load(fake, { OS: "ios" });
+    expect(native.nearbyRadioState()).toBe("poweredOn");
+    await expect(native.requestNearbyAuthorization()).resolves.toBe("granted");
+    expect(fake.requestAuthorization).toHaveBeenCalledTimes(1);
+  });
+
+  it("treats a failed authorization prompt as denied", async () => {
+    const fake = fakeModule();
+    fake.requestAuthorization.mockRejectedValue(new Error("prompt failed"));
+    const native = load(fake, { OS: "ios" });
+    await expect(native.requestNearbyAuthorization()).resolves.toBe("denied");
+  });
+
+  it("assumes location services are on without the module", () => {
+    expect(load(null, { OS: "android" }).nearbyLocationServicesEnabled()).toBe(true);
+  });
+});

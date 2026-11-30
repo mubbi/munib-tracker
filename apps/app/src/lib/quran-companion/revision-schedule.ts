@@ -12,9 +12,9 @@ export const LADDER_DAYS = [0, 1, 3, 7, 14, 30] as const;
 export const MARK_MEMORIZED_STREAK = LADDER_DAYS.length - 1 + 2;
 
 function nextRung(intervalDays: number): number {
-  const idx = LADDER_DAYS.indexOf(intervalDays as (typeof LADDER_DAYS)[number]);
-  if (idx < 0) return LADDER_DAYS.find((d) => d > intervalDays) ?? 30;
-  return LADDER_DAYS[Math.min(idx + 1, LADDER_DAYS.length - 1)];
+  // The ladder is strictly increasing, so the next rung (on or between rungs) is
+  // the first one above the current interval; past the top it stays at 30.
+  return LADDER_DAYS.find((d) => d > intervalDays) ?? 30;
 }
 
 /** A new ayah: learning, due today. */

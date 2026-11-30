@@ -11,4 +11,6 @@ export interface AuthAppleOauthSessionBodyDto {
   redirectUri: string;
   /** Web origin URL to redirect after Apple form_post callback */
   returnUrl: string;
+  /** OAuth `state` of the authorization request. When sent, the form_post callback must echo it. */
+  state?: string;
 }

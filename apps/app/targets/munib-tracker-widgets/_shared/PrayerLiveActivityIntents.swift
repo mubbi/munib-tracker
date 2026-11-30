@@ -34,6 +34,10 @@ struct MarkSalahLiveActivityIntent: LiveActivityIntent {
   init() {}
 
   func perform() async throws -> some IntentResult {
+    // MOB-SEC-15 (UNTESTED ON DEVICE): with App Lock on the activity shows a deep
+    // link instead of this button; an activity rendered before App Lock was turned
+    // on must still not mark (or flip to "marked") from the Lock Screen.
+    if ExternalCommandQueue.isAppLockEnabled() { return .result() }
     let payload: [String: Any] = [
       "type": "mark-current-obligatory",
       "source": "live_activity",

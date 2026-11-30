@@ -1,5 +1,6 @@
 import type { DuaItem, JahannamDuaEntry } from "@munib-tracker/shared/types";
 import { type Href, useRouter } from "expo-router";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { ReadingCard } from "@/components/content/reading-card";
@@ -19,6 +20,7 @@ import { Stagger } from "@/components/ui/stagger";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { Radius, Spacing } from "@/constants/theme";
 import { useContentCorpus } from "@/hooks/use-content-corpus";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { DUA_CORPUS } from "@/lib/content-loaders";
@@ -90,12 +92,15 @@ export default function JahannamDuasScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const {
+    version: contentVersion,
     ready: contentReady,
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureJahannamContent, isJahannamContentReady);
-  const entries = getJahannamDuas();
-  const refugeDua = getJahannamRefugeDua();
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const entries = useMemo(() => read(getJahannamDuas), [read]);
+  const refugeDua = useMemo(() => read(getJahannamRefugeDua), [read]);
   // A failed catalog load gets Try again (not a page of silently skipped duas).
   const {
     items: duaItems,

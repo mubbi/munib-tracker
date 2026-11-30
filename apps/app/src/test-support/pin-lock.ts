@@ -22,3 +22,23 @@ export async function requestModalClose(): Promise<void> {
     modal.props.onRequestClose();
   });
 }
+
+type KeypadHandlers = { onDigit: (digit: string) => void; onBackspace: () => void };
+
+/**
+ * The rendered `PinKeypad`'s current `onDigit` / `onBackspace` — for driving a
+ * screen's guards (busy, locked out) that the keypad itself never lets a press
+ * through to (its keys are disabled, or swapped for a spinner while loading).
+ * Call inside `act()` when the handler updates state.
+ */
+export function pinKeypadHandlers(): KeypadHandlers {
+  for (const host of screen.container.queryAll(() => true)) {
+    for (let fiber = host.unstable_fiber; fiber; fiber = fiber.return) {
+      const props = fiber.memoizedProps as Partial<KeypadHandlers> | null;
+      if (typeof props?.onDigit === "function" && typeof props.onBackspace === "function") {
+        return props as KeypadHandlers;
+      }
+    }
+  }
+  throw new Error("No PinKeypad is rendered");
+}

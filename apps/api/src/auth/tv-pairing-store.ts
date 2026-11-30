@@ -1,4 +1,5 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
+import { safeEqual } from "../common/cron-secret";
 import { redisNamespace } from "../redis/cacheKeys";
 import { getRedisClient } from "../redis/redisClient";
 import type { AuthSessionResponseDto } from "./dto/auth.dto";
@@ -7,15 +8,29 @@ const TTL_MS = 10 * 60 * 1000;
 /** Unambiguous alphabet (no 0/O/1/I). */
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const CODE_LENGTH = 8;
+/**
+ * A claimed pairing holds a live session in the store, so it is kept only long
+ * enough for the TV's next few polls (it polls every ~2.5 s).
+ */
+const READY_TTL_MS = 2 * 60 * 1000;
 
-export type TvPairingPending = {
-  status: "pending";
+type TvPairingBase = {
   createdAt: number;
+  /**
+   * SHA-256 hex of the TV-only poll secret. Present for pairings started by a
+   * client that asked for one: only a poll presenting the secret may collect
+   * the session, so the code shown on screen is no longer a credential.
+   * Absent for pairings from older TV builds (code-only polling).
+   */
+  pollSecretHash?: string;
 };
 
-export type TvPairingReady = {
+export type TvPairingPending = TvPairingBase & {
+  status: "pending";
+};
+
+export type TvPairingReady = TvPairingBase & {
   status: "ready";
-  createdAt: number;
   session: AuthSessionResponseDto;
 };
 
@@ -49,6 +64,27 @@ export function generateTvPairingCode(): string {
     }
   }
   return out;
+}
+
+/** 256-bit secret the TV keeps in memory and never displays. */
+export function generateTvPollSecret(): string {
+  return randomBytes(32).toString("base64url");
+}
+
+export function hashTvPollSecret(secret: string): string {
+  return createHash("sha256").update(secret, "utf8").digest("hex");
+}
+
+/**
+ * Whether a poll may read `record`. Secret-protected pairings need the matching
+ * secret (constant-time); legacy pairings are readable by code alone, but only
+ * through the legacy route (a caller that presents a secret expects protection).
+ */
+export function tvPollSecretMatches(record: TvPairingRecord, pollSecret?: string): boolean {
+  const presented = pollSecret?.trim();
+  if (!record.pollSecretHash) return !presented;
+  if (!presented) return false;
+  return safeEqual(hashTvPollSecret(presented), record.pollSecretHash);
 }
 
 export function normalizeTvPairingCode(raw: string): string {
@@ -122,9 +158,38 @@ export async function deleteTvPairing(code: string): Promise<void> {
   }
 }
 
+/**
+ * Atomically removes and returns a pairing so exactly one poller can collect a
+ * ready session. Redis `GETDEL` decides the winner across instances; the
+ * in-memory copy is the authority only when Redis is unavailable.
+ */
+export async function takeTvPairing(code: string): Promise<TvPairingRecord | null> {
+  const normalized = normalizeTvPairingCode(code);
+  if (!normalized) return null;
+
+  pruneMemory();
+  const entry = memory.get(normalized);
+  memory.delete(normalized);
+  const fromMemory = entry && entry.expiresAt > Date.now() ? entry.record : null;
+
+  const redis = getRedisClient();
+  if (redis?.isOpen) {
+    try {
+      const raw = await redis.getDel(redisKey(normalized));
+      return typeof raw === "string" && raw.length > 0
+        ? (JSON.parse(raw) as TvPairingRecord)
+        : null;
+    } catch {
+      // Fall through to the memory copy.
+    }
+  }
+  return fromMemory;
+}
+
 /** Test helper. */
 export function resetTvPairingMemory(): void {
   memory.clear();
 }
 
 export const TV_PAIRING_TTL_MS = TTL_MS;
+export const TV_PAIRING_READY_TTL_MS = READY_TTL_MS;

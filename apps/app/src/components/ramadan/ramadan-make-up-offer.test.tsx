@@ -10,6 +10,7 @@ import { renderWithTheme } from "@/test-support/render";
 
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
 
+const mockAddRoza = jest.fn(async (_by: number, _link?: unknown) => undefined);
 const mockSetRoza = jest.fn(async (_roza: unknown) => undefined);
 
 jest.mock("@/db", () => ({
@@ -18,7 +19,7 @@ jest.mock("@/db", () => ({
 }));
 
 jest.mock("@/stores/tracker-store", () => ({
-  useTrackerActions: () => ({ setRoza: mockSetRoza }),
+  useTrackerActions: () => ({ addRoza: mockAddRoza, setRoza: mockSetRoza }),
 }));
 
 const DATES = ["2026-02-18", "2026-02-19", "2026-02-20", "2026-02-21"];
@@ -41,6 +42,7 @@ async function renderOffer(fastStatus: Record<string, string>, seen: string[] = 
 beforeEach(() => {
   resetExpoRouterMock();
   mockSetRoza.mockClear();
+  mockAddRoza.mockClear();
   jest.mocked(PrayerRepository.getAll).mockResolvedValue([]);
 });
 
@@ -60,17 +62,19 @@ describe("RamadanMakeUpOffer", () => {
     await waitFor(() =>
       expect(screen.getByText(/Days to make up from this Ramadan: 3/)).toBeTruthy(),
     );
-    expect(mockSetRoza).not.toHaveBeenCalled();
+    expect(mockAddRoza).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByRole("button", { name: "Add 3 to fasting Qaza" }));
+    // D78: an add linked to the three days, not a set of the counter's total.
+    // Another device answering the same offer names the same days, so each
+    // counts once; and it sums with whatever that device changed meanwhile.
     await waitFor(() =>
-      expect(mockSetRoza).toHaveBeenCalledWith({
-        remaining: 5,
-        completed: 1,
-        updatedAt: undefined,
+      expect(mockAddRoza).toHaveBeenCalledWith(3, {
+        dates: ["2026-02-18", "2026-02-19", "2026-02-20"],
       }),
     );
-    expect(QazaRepository.getRoza).toHaveBeenCalled();
+    expect(mockSetRoza).not.toHaveBeenCalled();
+    expect(QazaRepository.getRoza).not.toHaveBeenCalled();
     expect(toursStore.getState().seen).toContain(rozaOfferSeenId(1447, 3));
     expect(screen.getByText("Added to your fasting Qaza.")).toBeTruthy();
   });
@@ -79,6 +83,7 @@ describe("RamadanMakeUpOffer", () => {
     await renderOffer({ "2026-02-18": "exempt" });
     await fireEvent.press(screen.getByRole("button", { name: "Already handled" }));
     await waitFor(() => expect(toursStore.getState().seen).toContain(rozaOfferSeenId(1447, 1)));
+    expect(mockAddRoza).not.toHaveBeenCalled();
     expect(mockSetRoza).not.toHaveBeenCalled();
     expect(screen.queryByText("Days to make up")).toBeNull();
   });

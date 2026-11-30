@@ -30,6 +30,9 @@ internal object FocusLockStore {
     val body: String,
     val start: Long,
     val end: Long,
+    // UNTESTED ON DEVICE. Polar regions (D79): the window hangs on an estimated adhan
+    // time. Optional in the payload and in plans saved by older builds (false).
+    val estimated: Boolean = false,
   )
 
   private fun prefs(ctx: Context): SharedPreferences =
@@ -61,7 +64,8 @@ internal object FocusLockStore {
           .put("title", w.title)
           .put("body", w.body)
           .put("start", w.start)
-          .put("end", w.end),
+          .put("end", w.end)
+          .put("estimated", w.estimated),
       )
     }
     val plan = JSONObject().put("windows", array).put("config", config)
@@ -86,6 +90,7 @@ internal object FocusLockStore {
         o.optString("body"),
         o.optLong("start"),
         o.optLong("end"),
+        o.optBoolean("estimated", false),
       ).takeIf { it.id.isNotEmpty() && it.end > it.start }
     }
   }

@@ -14,6 +14,7 @@ import {
 import { absoluteUrl } from "@/config/seo";
 import { useShareSnapshotWidth } from "@/hooks/use-share-snapshot-width";
 import i18n from "@/i18n";
+import { attempt } from "@/lib/attempt";
 import {
   groupScheduleItemsInOrder,
   SCHEDULE_GROUP_LABEL_KEY,
@@ -295,18 +296,16 @@ export function useShareContentCard() {
         activeShareKeyRef.current = shareKey;
         setActiveShareKey(shareKey);
 
-        try {
+        const retried = await attempt(async () => {
           const retry = await sharePreparedWebFile(pending.payloads);
           if (retry.status === "needsUserGesture") {
             pendingWebShareRef.current = pending;
             setGesturePendingKey(shareKey);
           }
-        } catch (error) {
-          if (__DEV__) console.warn("Share failed", error);
-        } finally {
-          activeShareKeyRef.current = null;
-          setActiveShareKey(null);
-        }
+        });
+        if (!retried.ok && __DEV__) console.warn("Share failed", retried.error);
+        activeShareKeyRef.current = null;
+        setActiveShareKey(null);
         return;
       }
 
@@ -319,7 +318,7 @@ export function useShareContentCard() {
       setPayload(next);
       setGeneration((g) => g + 1);
 
-      try {
+      const shared = await attempt(async () => {
         const result = await shareViewSnapshot(captureRef, {
           filename: contentShareFilename(next.filenameSlug ?? "content"),
           dialogTitle: t("share.dialogTitle", { defaultValue: "Share" }),
@@ -342,13 +341,13 @@ export function useShareContentCard() {
           };
           setGesturePendingKey(shareKey);
         }
-      } catch (error) {
+      });
+      if (!shared.ok) {
         setPayload(null);
-        if (__DEV__) console.warn("Share failed", error);
-      } finally {
-        activeShareKeyRef.current = null;
-        setActiveShareKey(null);
+        if (__DEV__) console.warn("Share failed", shared.error);
       }
+      activeShareKeyRef.current = null;
+      setActiveShareKey(null);
     },
     [resetQrReadyGate, t, waitForQrCodes],
   );

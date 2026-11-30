@@ -1,5 +1,6 @@
 import { createPrivateKey, sign } from "node:crypto";
 import * as http2 from "node:http2";
+import { APNS_REQUEST_TIMEOUT_MS } from "./constants.js";
 import type { ApnsCredentials, ApnsEnvironment, ApnsLiveActivityResult } from "./types.js";
 import { LiveActivityDeliveryError } from "./types.js";
 
@@ -188,7 +189,9 @@ export class ApnsLiveActivityClient {
       });
       request.on("end", () => resolve({ status, apnsId, body: responseBody }));
       request.on("error", reject);
-      request.setTimeout(15_000, () => request.destroy(new Error("APNs request timed out")));
+      request.setTimeout(APNS_REQUEST_TIMEOUT_MS, () =>
+        request.destroy(new Error("APNs request timed out")),
+      );
       request.end(body);
     });
   }

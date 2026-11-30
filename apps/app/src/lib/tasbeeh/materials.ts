@@ -287,7 +287,8 @@ export interface MisbahaPreset {
 }
 
 /** The eight v1 presets — every one free (D16). */
-export const PRESETS: readonly MisbahaPreset[] = [
+/** Non-empty: `getPreset` falls back to the first (the default) for an unknown id. */
+export const PRESETS: readonly [MisbahaPreset, ...MisbahaPreset[]] = [
   {
     id: "amberClassic",
     shape: "round",
@@ -418,11 +419,6 @@ export function beadGradient(recipe: MaterialRecipe): string {
     `${withHexAlpha(recipe.shadow, Math.min(1, body + 0.15))} 100%`,
   ];
   return `radial-gradient(circle at 34% 30%, ${stops.join(", ")})`;
-}
-
-/** Flat fallback ("simple beads") for low-end devices or reduced transparency. */
-export function beadFlatColor(recipe: MaterialRecipe): string {
-  return recipe.base;
 }
 
 /**

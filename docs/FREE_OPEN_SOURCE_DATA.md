@@ -220,7 +220,7 @@ resolved URLs; store only the user's chosen reciter/qari in AsyncStorage.
 
 | Need                                        | Source                               | How Munib uses it                                                                                                     |
 | ------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Full ayah (daily, evidence, practice)       | everyayah.com (already wired)        | Play buttons on daily lessons, `JannahQuranEvidence`, memorization, learn-to-read levels                              |
+| Full ayah (daily, evidence, practice)       | everyayah.com (already wired)        | Play buttons on daily lessons, `QuranEvidence`, memorization, learn-to-read levels                                    |
 | Example phrases (tajweed / letter examples) | everyayah + QuranCDN word timings    | `packages/shared/src/content/quran-guide-audio.ts` maps Arabic examples → surah/ayah + optional `clipStart`/`clipEnd` |
 | Qur'anic vocabulary headwords               | everyayah + QuranCDN word timings    | `QURAN_GUIDE_VOCAB_AUDIO` — one timed word clip per vocab id (not full ayah)                                          |
 | Isolated letters                            | **Abjad-Kids** (MIT) on Hugging Face | Stream one curated WAV per letter id; document Telkom Hijaiyah (**CC0**) as preferred if a CDN mirror is hosted       |

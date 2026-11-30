@@ -197,3 +197,71 @@ describe("reduceSession lifecycle events", () => {
     expect(reduceSession(start, { type: "mystery" } as never)).toBe(start);
   });
 });
+
+describe("reduceSession edge cases", () => {
+  it("creates an empty idle session by default", () => {
+    expect(createSessionState()).toEqual({ status: "idle", failure: null, ayahs: {} });
+  });
+
+  it("starts listening when a take begins on an ayah that has no row yet", () => {
+    const s = beginTake(createSessionState(), 9);
+    expect(s).toEqual({ status: "listening", failure: null, ayahs: {} });
+  });
+
+  it("keeps a corrected word corrected when it is heard again", () => {
+    const s = run([
+      { type: "confirmedMismatch", surah: 1, ayah: 2, engineWord: 1, words: 1, reason: "wrong" },
+      pos([1]),
+      pos([1]),
+    ]);
+    expect(s.ayahs[2].states[1]).toBe("corrected");
+  });
+
+  it("a position with no heard words leaves the row as it was, keeping the active word", () => {
+    const first = run([pos([0], 0)]);
+    const s = reduceSession(first, pos([], 99));
+    expect(s.ayahs[2].states).toEqual(["matched", "upcoming", "upcoming", "upcoming"]);
+    expect(s.ayahs[2].activeIndex).toBe(0);
+    expect(s.ayahs[2].reached).toBe(true);
+  });
+
+  it("ignores a confirmed mismatch on a listen-only row", () => {
+    const start = session(null as never);
+    const s = run(
+      [{ type: "confirmedMismatch", surah: 1, ayah: 2, engineWord: 0, words: 1, reason: "wrong" }],
+      start,
+    );
+    expect(s.ayahs[2]).toBe(start.ayahs[2]);
+  });
+
+  it("counts corrected words and ignores idle ones", () => {
+    const row = { ...createAyahState(2, WORDS, identityAlignment(4)) };
+    row.states = ["corrected", "idle", "matched", "upcoming"];
+    expect(countWords(row)).toEqual({
+      matched: 1,
+      uncertain: 0,
+      confirmedMismatch: 0,
+      corrected: 1,
+      notReached: 1,
+    });
+  });
+
+  it("an ayah with no study words succeeds once reached", () => {
+    const row = { ...createAyahState(2, [], identityAlignment(0)), takes: 1, reached: true };
+    expect(ayahOutcome(row)).toBe("success");
+  });
+
+  it("shows raw states for a listen-only row and a corrected word as matched mid-take", () => {
+    const listenOnly = createAyahState(2, WORDS, null);
+    expect(visibleWordStates(listenOnly, "end", true)).toBe(listenOnly.states);
+
+    const row = { ...createAyahState(2, WORDS, identityAlignment(4)) };
+    row.states = ["corrected", "confirmedMismatch", "uncertain", "upcoming"];
+    expect(visibleWordStates(row, "ayah", true)).toEqual([
+      "matched",
+      "upcoming",
+      "uncertain",
+      "upcoming",
+    ]);
+  });
+});

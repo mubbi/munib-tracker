@@ -24,11 +24,15 @@ describe("Qaza fasts — Undo survives sync (B-08)", () => {
   async function renderRoza() {
     const performRoza = jest.fn(async () => {});
     const setRoza = jest.fn(async () => {});
+    const addRoza = jest.fn(async (_by: number) => {});
+    const restoreRoza = jest.fn(async (_by?: number) => {});
     await seedTrackerStore({
       isReady: true,
       roza: { remaining: 5, completed: 2, estimatedMissed: 0, updatedAt: STALE },
       performRoza,
       setRoza,
+      addRoza,
+      restoreRoza,
     } as never);
     await renderWithProviders(
       <>
@@ -36,17 +40,37 @@ describe("Qaza fasts — Undo survives sync (B-08)", () => {
         <ToastHost />
       </>,
     );
-    return { performRoza, setRoza };
+    return { performRoza, setRoza, addRoza, restoreRoza };
   }
 
-  it("restores the snapshot without its old updatedAt, so the write is stamped fresh", async () => {
-    const { performRoza, setRoza } = await renderRoza();
+  it("undoes a made-up fast with the inverse operation, never the old record (D78)", async () => {
+    const { performRoza, setRoza, restoreRoza } = await renderRoza();
 
     await fireEvent.press(screen.getByText("Log a make-up fast"));
     await waitFor(() => expect(performRoza).toHaveBeenCalledTimes(1));
     await fireEvent.press(await screen.findByText("Undo"));
 
-    expect(setRoza).toHaveBeenCalledWith({ remaining: 5, completed: 2, estimatedMissed: 0 });
+    // B-08 wanted the undo stamped fresh so sync could not bring the undone
+    // value back. An operation made now does that, and unlike restoring the
+    // snapshot it keeps what another device changed in the meantime.
+    await waitFor(() => expect(restoreRoza).toHaveBeenCalledWith(1));
+    expect(setRoza).not.toHaveBeenCalled();
+  });
+
+  it("adds the estimate as an add operation and undoes it with the inverse add (D78)", async () => {
+    const { addRoza, setRoza } = await renderRoza();
+
+    await fireEvent.changeText(screen.getByLabelText("Years of missed Ramadan fasts"), "2");
+    await fireEvent.press(screen.getByText("Add to remaining"));
+    // The confirm dialog repeats the label on its confirm button.
+    const confirm = screen.getAllByText("Add to remaining").at(-1);
+    await fireEvent.press(confirm as never);
+
+    await waitFor(() => expect(addRoza).toHaveBeenCalledWith(60));
+    await fireEvent.press(await screen.findByText("Undo"));
+    await waitFor(() => expect(addRoza).toHaveBeenLastCalledWith(-60));
+    // Never a set of the total: that would replace another device's changes.
+    expect(setRoza).not.toHaveBeenCalled();
   });
 
   it("steps from the edit sheet without carrying the stale timestamp", async () => {

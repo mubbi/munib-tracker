@@ -44,8 +44,9 @@ export function resolveRoutePath(
     .filter((segment) => !/^\(.*\)$/.test(segment))
     .map((segment) => {
       const match = segment.match(/^\[(?:\.\.\.)?([^\]]+)\]$/);
-      if (!match) return segment;
-      const value = params[match[1]];
+      const paramName = match?.[1];
+      if (paramName === undefined) return segment;
+      const value = params[paramName];
       if (value == null || (Array.isArray(value) && value.length === 0)) {
         unresolved = true;
         return segment;

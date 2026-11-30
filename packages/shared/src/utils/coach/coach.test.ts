@@ -268,6 +268,29 @@ describe("rules", () => {
     expect(ids(short)).not.toContain("improvement");
   });
 
+  it("improvement can celebrate Qur'an, adhkar or rawatib, each with its own micro-goal", () => {
+    const cases = [
+      { metric: "quran", now: { quranDays: 6 }, kind: "quran_days", target: 6 },
+      { metric: "adhkar", now: { adhkarDays: 5 }, kind: "adhkar_days", target: 5 },
+      {
+        metric: "rawatib",
+        now: { rawatib: { done: 34, possible: 35, fajrDays: 7 } },
+        kind: "fajr_sunnah_days",
+        target: 7,
+      },
+    ] as const;
+    for (const { metric, now, kind, target } of cases) {
+      const ctx = makeCoachContext(makeCoachWeek(WEEK, now), {
+        previousWeeks: makePreviousWeeks(WEEK, 3, { quranDays: 1, adhkarDays: 1 }),
+      });
+      const insight = buildCoachReport(ctx, emptyCoachHistory()).find(
+        (i) => i.ruleId === "improvement",
+      );
+      expect(insight?.variant, metric).toBe(metric);
+      expect(insight?.goal, metric).toMatchObject({ kind, target });
+    }
+  });
+
   it("personal_best celebrates a new longest streak only", () => {
     const fresh = makeCoachContext(makeCoachWeek(WEEK), {
       streak: { current: 12, best: 12, bestBeforeWeek: 9 },

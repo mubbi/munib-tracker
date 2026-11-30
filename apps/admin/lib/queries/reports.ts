@@ -5,9 +5,15 @@ import {
   usersTable,
 } from "@munib-tracker/db/schema";
 import type { ContentReportStatus } from "@munib-tracker/shared/types/content-report";
-import { count, desc, eq, ilike, or, type SQL } from "drizzle-orm";
-import { getDb } from "../db";
-import { dateRangeOn, whereAll } from "../query-conditions";
+import { count, desc, eq, ilike, or, type SQL, sql } from "drizzle-orm";
+import { type AdminExecutor, getDb } from "../db";
+import {
+  containsPattern,
+  dateRangeOn,
+  isUuid,
+  normalizeSearchTerm,
+  whereAll,
+} from "../query-conditions";
 
 export type ContentReportFilters = {
   status?: string;
@@ -16,23 +22,37 @@ export type ContentReportFilters = {
   q?: string;
   from?: Date;
   to?: Date;
+  /** Match `q` against the reporter's email too (support + super_admin only). */
+  includeUserIdentity?: boolean;
 };
 
-function reportsWhere(filters: ContentReportFilters): SQL | undefined {
-  const trimmedQ = filters.q?.trim();
+/** Text search: ILIKE on text columns; the uuid `id` only when `q` is a UUID. */
+export function reportsSearchCondition(
+  q: string | undefined,
+  includeUserIdentity = false,
+): SQL | undefined {
+  const term = normalizeSearchTerm(q);
+  if (!term) return undefined;
+  const pattern = containsPattern(term);
+  return or(
+    ilike(contentReportsTable.description, pattern),
+    ilike(contentReportsTable.userReference, pattern),
+    includeUserIdentity ? ilike(usersTable.email, pattern) : undefined,
+    isUuid(term) ? eq(contentReportsTable.id, term.toLowerCase()) : undefined,
+  );
+}
+
+export function reportsWhere(filters: ContentReportFilters): SQL | undefined {
   return whereAll([
     filters.status ? eq(contentReportsTable.status, filters.status) : undefined,
     filters.issueType ? eq(contentReportsTable.issueType, filters.issueType) : undefined,
-    filters.userId ? eq(contentReportsTable.userId, filters.userId) : undefined,
-    dateRangeOn(contentReportsTable.createdAt, filters.from, filters.to),
-    trimmedQ
-      ? or(
-          ilike(contentReportsTable.description, `%${trimmedQ}%`),
-          ilike(contentReportsTable.userReference, `%${trimmedQ}%`),
-          ilike(usersTable.email, `%${trimmedQ}%`),
-          eq(contentReportsTable.id, trimmedQ),
-        )
+    filters.userId
+      ? isUuid(filters.userId)
+        ? eq(contentReportsTable.userId, filters.userId)
+        : sql`false`
       : undefined,
+    dateRangeOn(contentReportsTable.createdAt, filters.from, filters.to),
+    reportsSearchCondition(filters.q, filters.includeUserIdentity),
   ]);
 }
 
@@ -77,6 +97,7 @@ export async function countContentReports(filters: ContentReportFilters = {}): P
 }
 
 export async function getContentReport(id: string) {
+  if (!isUuid(id)) return null;
   const db = getDb();
   const [report] = await db
     .select({
@@ -115,8 +136,9 @@ export async function getContentReport(id: string) {
 export async function updateContentReportStatus(
   id: string,
   input: { status: ContentReportStatus; adminNotes?: string | null },
+  db: AdminExecutor = getDb(),
 ) {
-  const db = getDb();
+  if (!isUuid(id)) return null;
   const resolvedStatuses = new Set(["completed", "cancelled", "spam"]);
   const [row] = await db
     .update(contentReportsTable)

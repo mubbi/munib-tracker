@@ -4,6 +4,7 @@ import {
   createWebPushSender,
   deliverSurfaceJob,
   dispatchDueSurfaceJobs,
+  fetchExpoPushReceipts,
   isValidExpoPushToken,
   MAX_PAYLOAD_BYTES,
   SurfaceDeliveryError,
@@ -13,14 +14,15 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
   UnauthorizedException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
-import { AuthService } from "../auth/auth.service";
+import { Not, Repository } from "typeorm";
+import { AuthService, hashDeviceId } from "../auth/auth.service";
 import { assertWithinRateLimit } from "../common/durable-rate-limit";
 import type { EnvironmentVariables } from "../config/env.schema";
 import { SurfacePushJobEntity, SurfacePushRegistrationEntity } from "../database/entities";
@@ -42,9 +44,29 @@ import { parseWebPushSubscriptionTarget } from "./web-push-endpoint";
  */
 const REGISTRATIONS_PER_HOUR = 30;
 const HOUR_MS = 3_600_000;
+/**
+ * Server-side cap on a registration's lifetime and scheduling horizon (JOB-4),
+ * whatever the client sends: the app precomputes 48 h of phases; one hour of
+ * slack absorbs clock skew. `expiresAt` defaults to (and is clamped at) this;
+ * updates scheduled past the effective expiry are dropped.
+ */
+export const MAX_SURFACE_REGISTRATION_LIFETIME_MS = 49 * HOUR_MS;
+/**
+ * Active registrations per account. One per device/browser is the norm;
+ * registering past the cap ends the oldest (their pending jobs are cancelled).
+ */
+export const MAX_ACTIVE_SURFACE_REGISTRATIONS_PER_USER = 10;
+
+/** Error class + delivery code only: never messages, targets or payloads. */
+export function describeSurfaceError(error: unknown): string {
+  if (error instanceof SurfaceDeliveryError) return `${error.name}(${error.code})`;
+  return error instanceof Error ? error.name : typeof error;
+}
 
 @Injectable()
 export class SurfacePushService {
+  private readonly logger = new Logger(SurfacePushService.name);
+
   constructor(
     @InjectRepository(SurfacePushRegistrationEntity)
     private readonly registrationRepository: Repository<SurfacePushRegistrationEntity>,
@@ -74,6 +96,9 @@ export class SurfacePushService {
     const targetHash = hashTarget(target);
 
     const overdueGraceMs = 30 * 60_000;
+    const horizon = new Date(now.getTime() + MAX_SURFACE_REGISTRATION_LIFETIME_MS);
+    const requestedExpiry = dto.expiresAt ? new Date(dto.expiresAt) : null;
+    const expiresAt = requestedExpiry && requestedExpiry < horizon ? requestedExpiry : horizon;
     // Last write wins per dedupeKey — a duplicate would violate
     // `surface_push_jobs_dedupe_unique` and 500 the whole registration.
     const byDedupeKey = new Map<
@@ -87,10 +112,14 @@ export class SurfacePushService {
     for (const update of dto.updates) {
       const executeDate = new Date(update.executeAt);
       if (executeDate.getTime() < now.getTime() - overdueGraceMs) continue;
+      // Past the registration's (server-capped) expiry the job could only be
+      // cancelled at delivery; don't create it or its QStash message.
+      if (executeDate > expiresAt) continue;
+      const staleDate = update.staleAt ? new Date(update.staleAt) : null;
       byDedupeKey.set(update.dedupeKey, {
         ...update,
         executeDate,
-        staleDate: update.staleAt ? new Date(update.staleAt) : null,
+        staleDate: staleDate && staleDate > expiresAt ? expiresAt : staleDate,
         payloadJson: this.validatePayload(update.payload),
       });
     }
@@ -119,8 +148,11 @@ export class SurfacePushService {
       for (const job of duePending) {
         try {
           await this.deliver(job.id);
-        } catch {
+        } catch (error) {
           // Best-effort; replacement schedule still includes catch-up.
+          this.logger.warn(
+            `surface push catch-up ${job.id} failed: ${describeSurfaceError(error)}`,
+          );
         }
       }
     }
@@ -146,9 +178,11 @@ export class SurfacePushService {
     registration.targetHash = targetHash;
     registration.target = target;
     registration.sessionId = dto.sessionId ?? null;
-    registration.deviceId = dto.deviceId ?? null;
+    // Guest device id = bearer credential (API-SEC-10): stored hashed only.
+    registration.deviceId = dto.deviceId?.trim() ? hashDeviceId(dto.deviceId.trim()) : null;
     registration.status = "active";
-    registration.expiresAt = dto.expiresAt ? new Date(dto.expiresAt) : null;
+    registration.expiresAt = expiresAt;
+    await this.enforceActiveQuota(user.userId, registration.id ?? null);
     registration = await this.registrationRepository.save(registration);
 
     await this.jobRepository.delete({ registrationId: registration.id });
@@ -176,10 +210,19 @@ export class SurfacePushService {
         try {
           const fireAt = job.executeAt.getTime() < Date.now() ? new Date() : job.executeAt;
           job.qstashMessageId = await this.qstash.schedule(job.id, fireAt);
-          if (job.qstashMessageId) await this.jobRepository.save(job);
+          // Only the column that changed (JOB-5): an overdue job can be claimed
+          // and delivered by QStash / cron before publish returns, and a full
+          // `save(job)` would write the stale `pending` status back over it
+          // (then the next tick sends it again: a duplicate visible push).
+          if (job.qstashMessageId) {
+            await this.jobRepository.update(
+              { id: job.id },
+              { qstashMessageId: job.qstashMessageId },
+            );
+          }
         } catch (error) {
           job.lastError = error instanceof Error ? error.message : String(error);
-          await this.jobRepository.save(job);
+          await this.jobRepository.update({ id: job.id }, { lastError: job.lastError });
         }
       }),
     );
@@ -241,11 +284,55 @@ export class SurfacePushService {
   }
 
   async dispatchDue(): Promise<SurfacePushDispatchResponseDto> {
-    return dispatchDueSurfaceJobs({
+    const result = await dispatchDueSurfaceJobs({
       store: this.store,
       senders: this.senders(),
       cancelScheduledMessages: (messageIds) => this.qstash.cancel(messageIds),
+      // JOB-6: prune registrations Expo later reports as DeviceNotRegistered.
+      fetchExpoReceipts: (ticketIds) => fetchExpoPushReceipts(ticketIds),
+      // JOB-7: swallowed errors are logged by job id + error class only.
+      onError: (error, { step, jobId }) =>
+        this.logger.warn(
+          step === "deliver"
+            ? `surface push job ${jobId} failed: ${describeSurfaceError(error)}`
+            : `surface push receipt check failed: ${describeSurfaceError(error)}`,
+        ),
     });
+    const { outcomes, receipts } = result;
+    if (result.processed > 0 || result.deferred > 0 || receipts.checked > 0) {
+      this.logger.log(
+        `surface push dispatch: delivered=${outcomes.delivered} retrying=${outcomes.retrying} ` +
+          `failed=${outcomes.failed} invalidated=${outcomes.invalidated} ` +
+          `cancelled=${outcomes.cancelled} skipped=${outcomes.skipped} deferred=${result.deferred} ` +
+          `receipts=${receipts.checked} receiptInvalidated=${receipts.invalidated}`,
+      );
+    }
+    return { processed: result.processed, cleaned: result.cleaned };
+  }
+
+  /**
+   * Keep at most {@link MAX_ACTIVE_SURFACE_REGISTRATIONS_PER_USER} active
+   * registrations per account, counting the one being saved; the oldest others
+   * are ended and their pending jobs + QStash messages cancelled.
+   */
+  private async enforceActiveQuota(userId: string, currentId: number | null): Promise<void> {
+    const others = await this.registrationRepository.find({
+      where: {
+        userId,
+        status: "active",
+        ...(currentId != null ? { id: Not(currentId) } : {}),
+      },
+      order: { updatedAt: "DESC", id: "DESC" },
+      select: { id: true },
+    });
+    for (const row of others.slice(MAX_ACTIVE_SURFACE_REGISTRATIONS_PER_USER - 1)) {
+      await this.registrationRepository.update({ id: row.id }, { status: "ended" });
+      const messageIds = await this.store.cancelPendingForRegistration(
+        row.id,
+        "Ended: account registration limit",
+      );
+      await this.qstash.cancel(messageIds);
+    }
   }
 
   private senders(): Partial<Record<"expo" | "web_push", SurfaceSender>> {

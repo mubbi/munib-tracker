@@ -41,4 +41,9 @@ export const webKeyHandlerMock = {
     webKeyHandlerState.handler = handler;
     webKeyHandlerState.enabled = enabled;
   },
+  /** Same capture for the global (non-screen) variant, e.g. the PIN keypad. */
+  useWebKeyHandler: (handler: KeyHandler, enabled = true) => {
+    webKeyHandlerState.handler = handler;
+    webKeyHandlerState.enabled = enabled;
+  },
 };

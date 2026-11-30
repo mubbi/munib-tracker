@@ -3,16 +3,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { BorderWidth, Radius } from "@/constants/theme";
+import { AppLockLimitsIntro } from "@/features/pin-lock/components/app-lock-limits";
 import { PinKeypad } from "@/features/pin-lock/components/pin-keypad";
 import { PinSheet } from "@/features/pin-lock/components/pin-sheet";
 import { PinShell } from "@/features/pin-lock/components/pin-shell";
+import type { AppLockLimit } from "@/features/pin-lock/lib/app-lock-limits";
 import { PIN_LENGTH } from "@/features/pin-lock/lib/pin-crypto";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { triggerHaptic } from "@/lib/haptics";
 
 const SUCCESS_DISMISS_MS = 550;
 
-type Step = "enter" | "confirm";
+type Step = "intro" | "enter" | "confirm";
 type SubmitStatus = "idle" | "saving" | "success";
 
 interface SetPinModalProps {
@@ -21,6 +23,14 @@ interface SetPinModalProps {
   onSetPin: (pin: string) => Promise<boolean>;
   title?: string;
   embedded?: boolean;
+  /**
+   * Turning App Lock on: show what it changes first (`AppLockLimitsIntro`).
+   * Continue goes to the keypad; Cancel closes and nothing is enabled. Empty or
+   * omitted (changing the PIN, forced setup) starts at the keypad.
+   */
+  limitsIntro?: AppLockLimit[];
+  /** Called when the user continues past the intro. */
+  onLimitsContinue?: () => void;
 }
 
 export function SetPinModal({
@@ -29,10 +39,13 @@ export function SetPinModal({
   onSetPin,
   title,
   embedded = false,
+  limitsIntro,
+  onLimitsContinue,
 }: SetPinModalProps) {
   const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
-  const [step, setStep] = useState<Step>("enter");
+  const firstStep: Step = limitsIntro && limitsIntro.length > 0 && !embedded ? "intro" : "enter";
+  const [step, setStep] = useState<Step>(firstStep);
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [submitStatus, setSubmitStatus] = useState<SubmitStatus>("idle");
@@ -45,11 +58,11 @@ export function SetPinModal({
       dismissTimerRef.current = null;
     }
     firstPinRef.current = "";
-    setStep("enter");
+    setStep(firstStep);
     setPin("");
     setError("");
     setSubmitStatus("idle");
-  }, []);
+  }, [firstStep]);
 
   const handleClose = useCallback(() => {
     if (submitStatus === "saving") return;
@@ -147,6 +160,25 @@ export function SetPinModal({
   }, [isBusy]);
 
   if (!visible) return null;
+
+  if (step === "intro" && limitsIntro) {
+    return (
+      <PinSheet
+        visible={visible}
+        onClose={handleClose}
+        accessibilityLabel={t("pinLock.limits.title")}
+      >
+        <AppLockLimitsIntro
+          limits={limitsIntro}
+          onContinue={() => {
+            onLimitsContinue?.();
+            setStep("enter");
+          }}
+          onCancel={handleClose}
+        />
+      </PinSheet>
+    );
+  }
 
   const shell =
     submitStatus === "success" ? (

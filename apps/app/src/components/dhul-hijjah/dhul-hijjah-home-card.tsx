@@ -10,6 +10,7 @@ import { Pill } from "@/components/ui/pill";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Spacing } from "@/constants/theme";
 import { type DhulHijjahSeason, useDhulHijjahSeason } from "@/hooks/use-dhul-hijjah-season";
+import { useNow } from "@/hooks/use-now";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { dhulHijjahStart, hairNailsWindowActive } from "@/lib/dhul-hijjah";
 import { useArrowForward } from "@/lib/rtl";
@@ -55,8 +56,10 @@ export function DhulHijjahHomeCard() {
   const season = useDhulHijjahSeason();
   useEnsureDhulHijjahLoaded();
   const state = useDhulHijjahYear(season.year);
+  // A live clock: the window compares against the moment the intention was made.
+  const now = useNow();
   if (!season.phase) return null;
-  const hairNails = hairNailsWindowActive(state, new Date(), location.timeZone);
+  const hairNails = hairNailsWindowActive(state, now, location.timeZone);
 
   return (
     <Card>

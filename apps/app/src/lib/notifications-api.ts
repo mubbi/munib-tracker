@@ -1,5 +1,6 @@
 import { apiFetch } from "@munib-tracker/api-client";
 import {
+  isAdminBroadcastInternalScreen,
   isAllowedNotificationExternalUrl,
   NOTIFICATION_OPEN_EXTERNAL_ACTION,
 } from "@munib-tracker/shared/admin-broadcasts";
@@ -7,6 +8,7 @@ import {
 import { apiAuthOptions } from "@/api/auth-options";
 import { circleEventHref, parseCircleRouteData } from "@/lib/circles/inbox";
 import type { InAppNotification, InAppNotificationKind } from "@/lib/in-app-notifications/storage";
+import { toInAppPath } from "@/lib/in-app-path";
 
 export type ServerInAppNotification = {
   id: number;
@@ -97,6 +99,21 @@ export async function engageServerInApp(
   );
 }
 
+/**
+ * The device's current IANA time zone (e.g. `Asia/Karachi`), or `undefined`
+ * when the runtime can't tell (old Hermes / Intl without time zone data). Sent
+ * with every push-token registration so admin broadcasts can fire at each
+ * user's local time; the server stores null for anything it doesn't recognise.
+ */
+export function deviceTimeZone(): string | undefined {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return typeof zone === "string" && zone.trim() ? zone.trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function upsertPushToken(
   accessToken: string,
   input: {
@@ -105,13 +122,16 @@ export async function upsertPushToken(
     platform: "expo" | "web";
     locale?: string;
     clientPlatform?: string;
+    /** Defaults to {@link deviceTimeZone}; omitted when unknown. */
+    timeZone?: string;
   },
 ): Promise<void> {
+  const timeZone = input.timeZone ?? deviceTimeZone();
   await apiFetch(
     {
       url: "/notifications/push-token",
       method: "PUT",
-      body: JSON.stringify(input),
+      body: JSON.stringify(timeZone ? { ...input, timeZone } : input),
     },
     apiAuthOptions(accessToken),
   );
@@ -148,8 +168,28 @@ export function resolveInAppOpenTarget(item: InAppNotification): {
     }
     return { type: "none" };
   }
-  if (item.route) return { type: "route", value: item.route };
-  const href = data && typeof data.href === "string" ? data.href.trim() : "";
-  if (href) return { type: "route", value: href };
+  // Server inbox rows carry `route` / `routeData.href`: same in-app path check as
+  // push / local notification taps (`openNotificationRoute`) — an absolute,
+  // protocol-relative or `javascript:` value never reaches `router.push`.
+  // Admin broadcasts may only open the allowlisted screens the console offers,
+  // whatever ended up stored in the row.
+  const broadcast = isBroadcastItem(item);
+  const allowed = (path: string | null): path is string =>
+    path !== null && (!broadcast || isAdminBroadcastInternalScreen(path));
+  if (item.route) {
+    const route = toInAppPath(item.route);
+    return allowed(route) ? { type: "route", value: route } : { type: "none" };
+  }
+  const href = data && typeof data.href === "string" ? toInAppPath(data.href) : null;
+  if (allowed(href)) return { type: "route", value: href };
   return { type: "none" };
+}
+
+/** True for an inbox row that came from an admin broadcast (kind or broadcast id). */
+function isBroadcastItem(item: InAppNotification): boolean {
+  return (
+    item.kind === "admin_announcement" ||
+    item.broadcastId != null ||
+    typeof item.routeData?.broadcastId === "number"
+  );
 }

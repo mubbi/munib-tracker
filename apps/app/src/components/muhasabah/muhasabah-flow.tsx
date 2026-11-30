@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/card";
 import { ContentState } from "@/components/ui/content-state";
 import { SegmentedProgress } from "@/components/ui/progress-bar";
 import { Spacing } from "@/constants/theme";
+import { attempt } from "@/lib/attempt";
 import { adjacentMuhasabahStep, MUHASABAH_STEPS, type MuhasabahStep } from "@/lib/muhasabah/flow";
 import {
   buildMuhasabahEntry,
@@ -38,10 +39,13 @@ export { SAYYID_AL_ISTIGHFAR_ZIKR_ID } from "@/lib/muhasabah/flow";
  * 3–6 prompts, gratitude, repentance + Sayyid al-Istighfar, tomorrow's
  * intention. Everything is private and saved to the encrypted vault.
  */
-export function MuhasabahFlow({ now = new Date() }: { now?: Date }) {
+export function MuhasabahFlow({ now: nowProp }: { now?: Date }) {
   const { t } = useTranslation();
   const toast = useToast();
   const prefs = usePreferences();
+  // The flow edits the Muhasabah day it was opened for — pinned at mount on purpose.
+  const [openedAt] = useState(() => new Date());
+  const now = nowProp ?? openedAt;
   const { config, entries, status, error } = useMuhasabah();
   const date = useMemo(() => muhasabahDayKey(now), [now]);
   const existing = entries.find((entry) => entry.date === date);
@@ -111,7 +115,8 @@ export function MuhasabahFlow({ now = new Date() }: { now?: Date }) {
 
   const save = async () => {
     setSaving(true);
-    try {
+    // `attempt()` instead of try/catch/finally keeps this flow compilable.
+    const saved = await attempt(async () => {
       const entry: MuhasabahEntry = buildMuhasabahEntry({
         date,
         draft,
@@ -124,11 +129,9 @@ export function MuhasabahFlow({ now = new Date() }: { now?: Date }) {
       setEditing(false);
       setStep("salah");
       toast.success(t("muhasabah.saved"), t("muhasabah.savedSub"));
-    } catch {
-      toast.error(t("muhasabah.saveFailed"));
-    } finally {
-      setSaving(false);
-    }
+    });
+    if (!saved.ok) toast.error(t("muhasabah.saveFailed"));
+    setSaving(false);
   };
 
   return (

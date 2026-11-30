@@ -7,6 +7,8 @@ import {
 import {
   BadRequestException,
   ForbiddenException,
+  HttpException,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
@@ -25,7 +27,12 @@ import {
   type LiveActivityScheduledUpdateDto,
   type UpsertLiveActivityDto,
 } from "./dto/live-activity.dto";
-import { LiveActivitiesService } from "./live-activities.service";
+import {
+  describeJobError,
+  LIVE_ACTIVITY_REGISTRATIONS_PER_HOUR,
+  LiveActivitiesService,
+  MAX_ACTIVE_LIVE_ACTIVITIES_PER_USER,
+} from "./live-activities.service";
 import { LiveActivityQStashService } from "./live-activity-qstash.service";
 import { TypeOrmLiveActivityJobStore } from "./typeorm-live-activity-job-store";
 
@@ -118,6 +125,13 @@ async function setup() {
     jobs: dataSource.getRepository(LiveActivityPushJobEntity),
   };
 }
+
+const DISPATCH_RESULT = {
+  processed: 2,
+  cleaned: 1,
+  deferred: 0,
+  outcomes: { delivered: 1, skipped: 0, cancelled: 0, invalidated: 0, failed: 0, retrying: 1 },
+};
 
 describe("LiveActivitiesService", () => {
   describe("upsert", () => {
@@ -282,6 +296,51 @@ describe("LiveActivitiesService", () => {
       expect((await jobs.findOneByOrFail({})).lastError).toBe(lastError);
     });
 
+    it("rate-limits registrations per account (API-SEC-2)", async () => {
+      const { upsert } = await setup();
+      for (let i = 0; i < LIVE_ACTIVITY_REGISTRATIONS_PER_HOUR; i += 1) await upsert();
+
+      const rejection = upsert();
+      await expect(rejection).rejects.toBeInstanceOf(HttpException);
+      await expect(rejection).rejects.toMatchObject({ status: 429 });
+    });
+
+    it("caps active activities per account by ending the oldest (job quota)", async () => {
+      const { upsert, tokens, jobs, qstash } = await setup();
+      const total = MAX_ACTIVE_LIVE_ACTIVITIES_PER_USER + 2;
+      for (let i = 0; i < total; i += 1) {
+        await upsert({ activityId: `activity-${i}`, pushToken: `${i}`.padStart(64, "b") });
+      }
+
+      const rows = await tokens.find({ order: { id: "ASC" } });
+      expect(rows.filter((row) => row.status === "active")).toHaveLength(
+        MAX_ACTIVE_LIVE_ACTIVITIES_PER_USER,
+      );
+      expect(rows.slice(0, 2).map((row) => row.status)).toEqual(["ended", "ended"]);
+      const ended = await jobs.find({ where: { activityTokenId: rows[0]?.id } });
+      expect(ended.every((job) => job.status === "cancelled")).toBe(true);
+      expect(qstash.cancel).toHaveBeenCalledWith(["msg-1"]);
+    });
+
+    it("does not revert a job delivered while QStash scheduling was in flight (JOB-5)", async () => {
+      const { service, upsert, jobs, qstash, sendUpdate } = await setup();
+      // QStash (or a cron tick) claims and delivers the overdue job before
+      // `publishJSON` returns.
+      qstash.schedule.mockImplementation(async (jobId: string) => {
+        await service.deliver(jobId);
+        return "msg-raced";
+      });
+
+      await upsert({ updates: [buildUpdate({ executeAt: inMinutes(-1) })] });
+
+      const job = await jobs.findOneByOrFail({});
+      expect(job).toMatchObject({ status: "delivered", qstashMessageId: "msg-raced" });
+      expect(sendUpdate).toHaveBeenCalledOnce();
+
+      await service.dispatchDue();
+      expect(sendUpdate).toHaveBeenCalledOnce();
+    });
+
     describe("when another account owns the activity", () => {
       async function setupOwnedByGuest() {
         const ctx = await setup();
@@ -346,11 +405,20 @@ describe("LiveActivitiesService", () => {
       expect((await jobs.findOneByOrFail({ id: job.id })).status).toBe("delivered");
     });
 
-    it("maps an unknown job to 404", async () => {
+    it("answers a deleted job with a no-op success so QStash stops retrying (JOB-8)", async () => {
+      const { service, sendUpdate } = await setup();
+      await expect(
+        service.deliver("00000000-0000-4000-8000-000000000000"),
+      ).resolves.toBeUndefined();
+      expect(sendUpdate).not.toHaveBeenCalled();
+    });
+
+    it("still maps a NOT_FOUND delivery error to 404", async () => {
       const { service } = await setup();
-      await expect(service.deliver("00000000-0000-4000-8000-000000000000")).rejects.toBeInstanceOf(
-        NotFoundException,
+      vi.mocked(deliverLiveActivityJob).mockRejectedValueOnce(
+        new LiveActivityDeliveryError("gone after claim", "NOT_FOUND"),
       );
+      await expect(service.deliver("job")).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it("cancels scheduled QStash messages through the delivery callback", async () => {
@@ -386,16 +454,38 @@ describe("LiveActivitiesService", () => {
   });
 
   describe("dispatchDue", () => {
-    it("returns the shared dispatcher result and wires QStash cancellation", async () => {
+    it("returns the shared dispatcher counts and wires QStash cancellation", async () => {
       const { service, qstash } = await setup();
-      const result = { claimed: 0, delivered: 0, failed: 0 };
       vi.mocked(dispatchDueLiveActivityJobs).mockImplementationOnce(async (options) => {
         await options.cancelScheduledMessages?.(["m2"]);
-        return result as never;
+        return DISPATCH_RESULT;
       });
 
-      await expect(service.dispatchDue()).resolves.toEqual(result);
+      await expect(service.dispatchDue()).resolves.toEqual({ processed: 2, cleaned: 1 });
       expect(qstash.cancel).toHaveBeenCalledWith(["m2"]);
+    });
+
+    it("logs a swallowed job error with the job id and error class only (JOB-7)", async () => {
+      const { service, upsert, jobs, sendUpdate } = await setup();
+      await upsert({ updates: [buildUpdate({ executeAt: inMinutes(-1) })] });
+      const job = await jobs.findOneByOrFail({});
+      vi.mocked(deliverLiveActivityJob).mockClear();
+      sendUpdate.mockRejectedValue(new TypeError(`fetch failed for ${PUSH_TOKEN}`));
+      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+      try {
+        await expect(service.dispatchDue()).resolves.toMatchObject({ processed: 1 });
+
+        const lines = warn.mock.calls.map((call) => String(call[0]));
+        expect(lines).toContain(`live activity job ${job.id} failed: TypeError`);
+        expect(lines.join("\n")).not.toContain(PUSH_TOKEN);
+        expect(await jobs.findOneByOrFail({ id: job.id })).toMatchObject({
+          status: "pending",
+          attempts: 1,
+        });
+      } finally {
+        warn.mockRestore();
+      }
     });
 
     it("maps an invalid encryption key to 503", async () => {
@@ -414,5 +504,21 @@ describe("LiveActivitiesService", () => {
       });
       await expect(service.dispatchDue()).rejects.toBe(boom);
     });
+  });
+});
+
+describe("describeJobError (JOB-7)", () => {
+  it.each<[string, unknown, string]>([
+    [
+      "a delivery error by class and code",
+      new LiveActivityDeliveryError("secret", "NOT_FOUND"),
+      "LiveActivityDeliveryError(NOT_FOUND)",
+    ],
+    ["another Error by its class only", new RangeError(`bad token ${PUSH_TOKEN}`), "RangeError"],
+    ["a thrown string by its type only", `token ${PUSH_TOKEN}`, "string"],
+    ["a thrown object by its type only", { token: PUSH_TOKEN }, "object"],
+    ["undefined", undefined, "undefined"],
+  ])("describes %s, never its message", (_label, error, expected) => {
+    expect(describeJobError(error)).toBe(expected);
   });
 });

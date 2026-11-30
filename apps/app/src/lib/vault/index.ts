@@ -12,6 +12,14 @@
  *   / `VaultLockGate` in `components/vault`).
  */
 export {
+  BACKUP_ENVELOPE_VERSION,
+  decryptBackupEnvelope,
+  detectEncryptedBackup,
+  type EncryptedBackupDetection,
+  type EncryptedBackupEnvelope,
+  encryptBackupText,
+} from "./backup-envelope";
+export {
   deleteItem,
   emptyVaultDoc,
   getLiveItem,

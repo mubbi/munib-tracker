@@ -1,3 +1,4 @@
+import { parseLocalDateString } from "@munib-tracker/shared/utils";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,8 +16,10 @@ import { Card } from "@/components/ui/card";
 import { SectionHeader } from "@/components/ui/section-header";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useGuideContentReportRef } from "@/hooks/use-guide-content-report-ref";
+import { useToday } from "@/hooks/use-today";
 import {
   ensureQuranGuideContent,
   getQuranGuideDailyLessonForDate,
@@ -29,11 +32,21 @@ export default function LearnQuranDailyScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const {
+    version: contentVersion,
     ready: contentReady,
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureQuranGuideContent, isQuranGuideContentReady);
-  const lesson = getQuranGuideDailyLessonForDate();
+  // Re-read per locale / overlay pack / corpus load, and when the local date
+  // rolls over while the screen is open (a bare call would be cached for good).
+  const today = useToday();
+  const read = useContentRead(contentVersion);
+  const lesson = useMemo(() => {
+    // Local noon: a midnight anchor can land a day early across a DST change.
+    const day = parseLocalDateString(today);
+    day.setHours(12);
+    return read(() => getQuranGuideDailyLessonForDate(day));
+  }, [read, today]);
   const recitePassage = lesson ? passageFromRef(lesson) : null;
   const dailyTitle = t("learnQuran.dailyTitle");
   const dailySubtitle = t("learnQuran.dailySubtitle");

@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { trackScrollDepth } from "@/lib/analytics";
 import { getGaMeasurementId, trackGtagPageView } from "@/lib/gtag";
@@ -23,14 +23,12 @@ export function scrolledPercent(scrollY: number, viewport: number, pageHeight: n
  */
 export function GoogleAnalyticsPageViews() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   useEffect(() => {
     if (!getGaMeasurementId()) return;
-    const query = searchParams?.toString();
-    const path = query ? `${pathname}?${query}` : pathname;
-    trackGtagPageView(path);
-  }, [pathname, searchParams]);
+    // Pathname only: query strings never go to GA.
+    trackGtagPageView(pathname);
+  }, [pathname]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: restart the milestones on each page
   useEffect(() => {

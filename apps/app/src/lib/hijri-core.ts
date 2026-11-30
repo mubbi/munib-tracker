@@ -67,9 +67,8 @@ export function inUmalquraYearRange(year: number): boolean {
 const UMALQURA_YEAR_STARTS: number[] = (() => {
   const starts = new Array<number>(UMALQURA_MONTH_MASKS.length + 1);
   let days = 0;
-  for (let i = 0; i < UMALQURA_MONTH_MASKS.length; i += 1) {
+  for (const [i, mask] of UMALQURA_MONTH_MASKS.entries()) {
     starts[i] = days;
-    const mask = UMALQURA_MONTH_MASKS[i];
     for (let m = 0; m < 12; m += 1) {
       days += mask & (1 << m) ? 30 : 29;
     }
@@ -78,16 +77,34 @@ const UMALQURA_YEAR_STARTS: number[] = (() => {
   return starts;
 })();
 
+/** Month-length bitmask for a table index; out of range is a caller bug (callers check range). */
+function yearMaskAt(index: number): number {
+  const mask = UMALQURA_MONTH_MASKS[index];
+  if (mask === undefined) {
+    throw new RangeError(`Umm al-Qura year index ${index} is outside the table`);
+  }
+  return mask;
+}
+
+/** Day offset of a table year's start; out of range is a caller bug (callers check range). */
+function yearStartAt(index: number): number {
+  const start = UMALQURA_YEAR_STARTS[index];
+  if (start === undefined) {
+    throw new RangeError(`Umm al-Qura year index ${index} is outside the table`);
+  }
+  return start;
+}
+
 /** Days (29 or 30) in a month of the Umm al-Qura table. Caller checks range. */
 export function umalquraMonthLength(year: number, month: number): number {
-  const mask = UMALQURA_MONTH_MASKS[year - UMALQURA_START_YEAR];
+  const mask = yearMaskAt(year - UMALQURA_START_YEAR);
   return mask & (1 << (month - 1)) ? 30 : 29;
 }
 
 /** Umm al-Qura Islamic date → integer Julian Day Number. Caller checks range. */
 export function umalquraToJDN(hy: number, hm: number, hd: number): number {
-  let days = UMALQURA_YEAR_STARTS[hy - UMALQURA_START_YEAR];
-  const mask = UMALQURA_MONTH_MASKS[hy - UMALQURA_START_YEAR];
+  let days = yearStartAt(hy - UMALQURA_START_YEAR);
+  const mask = yearMaskAt(hy - UMALQURA_START_YEAR);
   for (let m = 0; m < hm - 1; m += 1) {
     days += mask & (1 << m) ? 30 : 29;
   }
@@ -102,15 +119,16 @@ export function jdnToUmalqura(jdn: number): HijriDate {
   let hi = UMALQURA_MONTH_MASKS.length - 1;
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1;
-    if (UMALQURA_YEAR_STARTS[mid] <= offset) {
+    const start = UMALQURA_YEAR_STARTS[mid];
+    if (start !== undefined && start <= offset) {
       lo = mid;
     } else {
       hi = mid - 1;
     }
   }
   const year = UMALQURA_START_YEAR + lo;
-  let rest = offset - UMALQURA_YEAR_STARTS[lo];
-  const mask = UMALQURA_MONTH_MASKS[lo];
+  let rest = offset - yearStartAt(lo);
+  const mask = yearMaskAt(lo);
   let month = 1;
   for (; month < 12; month += 1) {
     const length = mask & (1 << (month - 1)) ? 30 : 29;

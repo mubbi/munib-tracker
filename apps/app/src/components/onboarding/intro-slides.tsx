@@ -388,11 +388,15 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   // ﷽ is a single ligature glyph, so it uses the `display` type size (phone /
-  // web only — the TV column is height-bound) with a taller line so the
-  // ligature's ascenders and descenders are not clipped.
+  // web only — the TV column is height-bound). Its ink is wider and taller
+  // than the glyph's advance box (iOS clips the Text to that box), so the
+  // frame gets side padding and a tall, top-padded line to hold the whole
+  // ligature instead of cutting its first/last letters and alif/lam tops.
   bismillahLarge: {
-    lineHeight: 72,
+    lineHeight: 96,
     letterSpacing: 0,
+    paddingTop: Spacing.two,
+    paddingHorizontal: Spacing.five,
   },
   logoWrap: {
     width: 180,

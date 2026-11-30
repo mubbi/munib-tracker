@@ -1,11 +1,10 @@
-import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import Svg, { Circle, Defs, LinearGradient, Path, Polyline, Stop } from "react-native-svg";
 
 import { Radius, Spacing, withAlpha } from "@/constants/theme";
 import { chartCoordinateStyle } from "@/lib/chart-rtl";
-import { isRTL } from "@/lib/rtl";
+import { useIsRTL } from "@/lib/rtl";
 import { SKY_PALETTES } from "@/lib/sky";
 import { backgroundStars, constellation } from "@/lib/tasbeeh/constellation";
 import { roundSizeFor, roundState } from "@/lib/tasbeeh/rounds";
@@ -34,14 +33,15 @@ export default function StarsFace({
   appearance,
   preview = false,
 }: TasbeehFaceProps) {
-  const rtl = isRTL();
+  const rtl = useIsRTL();
   const roundSize = roundSizeFor("stars", target, appearance) ?? 33;
   const round = roundState(count, roundSize);
   const lit = complete ? round.size : round.done;
 
   const width = size;
   const height = Math.round(size * (preview ? 1 : 0.62));
-  const stars = useMemo(() => constellation(round.size, rtl), [round.size, rtl]);
+  // Left to the compiler (a manual useMemo on `round.size` couldn't be preserved).
+  const stars = constellation(round.size, rtl);
   const points = (n: number) =>
     stars
       .slice(0, n)

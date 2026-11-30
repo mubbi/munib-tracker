@@ -29,8 +29,19 @@ export function normaliseDigits(text: string): string {
   return out;
 }
 
-const MERIDIEM_SUFFIX = /(a\.?\s?m\.?|p\.?\s?m\.?|ص|م)$/i;
-const MERIDIEM_ONLY = /^(a\.?\s?m\.?|p\.?\s?m\.?|ص|م|صباحا|مساء|مساءا)$/i;
+/**
+ * Arabic meridiem words as boards print them: صباح / صباحا / صباحاً ("morning")
+ * and مساء / مساءا / مساءً ("evening"), with optional harakat (tanween) at the end.
+ */
+const ARABIC_MERIDIEM_WORD = "(?:صباح|مساء)ا?[\\u064B-\\u0652]*";
+const MERIDIEM_SUFFIX = new RegExp(
+  `(a\\.?\\s?m\\.?|p\\.?\\s?m\\.?|${ARABIC_MERIDIEM_WORD}|ص|م)$`,
+  "i",
+);
+const MERIDIEM_ONLY = new RegExp(
+  `^(a\\.?\\s?m\\.?|p\\.?\\s?m\\.?|ص|م|${ARABIC_MERIDIEM_WORD})$`,
+  "i",
+);
 /** Punctuation trimmed from either end of a token (plus any whitespace). */
 const EDGE_CHARS = new Set("()[]{}*|,،\"'`“”‘’•·–—_~");
 const WHITESPACE = /\s/;
@@ -178,8 +189,12 @@ export function normaliseLabel(text: string): string {
     .replace(/[^\p{L}\p{N}]/gu, "");
 }
 
-/** "HH:mm" from minutes since midnight (wraps past 24h). */
+/** What {@link formatClock} returns for a non-finite input; {@link clockMinutes} reads it as null. */
+export const INVALID_CLOCK = "--:--";
+
+/** "HH:mm" from minutes since midnight (wraps past 24h); {@link INVALID_CLOCK} for NaN / ±Infinity. */
 export function formatClock(minutes: number): string {
+  if (!Number.isFinite(minutes)) return INVALID_CLOCK;
   const m = ((Math.round(minutes) % 1440) + 1440) % 1440;
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }

@@ -1,9 +1,13 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
+import { useRef } from "react";
+import * as Reanimated from "react-native-reanimated";
 
 import { CustomAdhkarImageGallery } from "@/components/custom-adhkar/custom-adhkar-image-gallery";
 import type { CustomAdhkarImage } from "@/stores/custom-adhkar-store";
+import { ancestorProps } from "@/test-support/fiber";
 import { resetAuthMock, setMockAuth } from "@/test-support/mocks/auth-provider";
 import { mockGestures, resetGestureMocks } from "@/test-support/mocks/gesture-handler";
+import { mockSharedValue } from "@/test-support/mocks/reanimated";
 import { mockToast, resetToastMock } from "@/test-support/mocks/toast-provider";
 import {
   pressWebKey,
@@ -12,6 +16,7 @@ import {
 } from "@/test-support/mocks/web-key-handler";
 import { usePlatform } from "@/test-support/platform";
 import { renderWithTheme } from "@/test-support/render";
+import { flattenStyle } from "@/test-support/style";
 
 let mockMedia: { uri: string | null; failed: boolean } = { uri: "file:///a.jpg", failed: false };
 const mockOpenExternally = jest.fn(async (_args: unknown) => undefined);
@@ -217,6 +222,96 @@ describe("CustomAdhkarImageGallery", () => {
       expect(screen.getByText(/can't be previewed on TV/)).toBeTruthy();
       expect(screen.queryByText("Open PDF")).toBeNull();
       expect(screen.queryByText(/Open PDF to share/)).toBeNull();
+    });
+  });
+});
+
+/**
+ * Stable shared values + every `useAnimatedStyle` worklet, so the zoomable
+ * image's transform can be read back (other animated hosts register too).
+ */
+function captureZoomStyle() {
+  const worklets: (() => Record<string, unknown>)[] = [];
+  jest
+    .spyOn(Reanimated, "useSharedValue")
+    .mockImplementation((initial) => useRef(mockSharedValue(initial)).current as never);
+  jest.spyOn(Reanimated, "useAnimatedStyle").mockImplementation((worklet) => {
+    worklets.push(worklet as () => Record<string, unknown>);
+    return {};
+  });
+  return () => {
+    for (const worklet of [...worklets].reverse()) {
+      const transform = worklet().transform as Record<string, number>[] | undefined;
+      if (transform?.length === 3) return transform;
+    }
+    throw new Error("no zoom transform registered");
+  };
+}
+
+describe("CustomAdhkarImageGallery zoom and fallbacks", () => {
+  beforeEach(() => {
+    mockMedia = { uri: "file:///a.jpg", failed: false };
+    resetAuthMock();
+    resetGestureMocks();
+    resetWebKeyHandlerMock();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("snaps back to fit when a pinch ends at (or below) 1x, and ignores pans at fit", async () => {
+    const zoomTransform = captureZoomStyle();
+    await openViewer(1);
+    await act(async () => {
+      mockGestures.pinch?.onUpdate?.({ scale: 3 });
+      mockGestures.pinch?.onDeactivate?.();
+      mockGestures.pan?.onUpdate?.({ translationX: 10_000, translationY: -10_000 });
+      mockGestures.pan?.onDeactivate?.();
+    });
+    const zoomed = zoomTransform();
+    expect(zoomed[2]).toEqual({ scale: 3 });
+    // Panning is clamped to the zoomed image's edges.
+    expect(zoomed[0]?.translateX).toBeGreaterThan(0);
+    expect(zoomed[1]?.translateY).toBeLessThan(0);
+
+    await act(async () => {
+      mockGestures.pinch?.onUpdate?.({ scale: 0.2 });
+      mockGestures.pinch?.onDeactivate?.();
+      mockGestures.pan?.onUpdate?.({ translationX: 50, translationY: 50 });
+    });
+    expect(zoomTransform()).toEqual([{ translateX: 0 }, { translateY: 0 }, { scale: 1 }]);
+  });
+
+  it("hides the loader when the image fails to load", async () => {
+    await openViewer(1);
+    expect(screen.getByTestId("media-loader")).toBeTruthy();
+    await fireEvent(screen.getByTestId("zoom-image"), "error");
+    expect(screen.queryByTestId("media-loader")).toBeNull();
+  });
+
+  it("uses smaller compact thumbs on a phone", async () => {
+    await renderGallery([jpg], true);
+    const thumb = ancestorProps<{ style: unknown }>(
+      screen.getByLabelText("Open attachment 1"),
+      (p) => p.haptic === "light",
+    );
+    expect(flattenStyle(thumb.style)).toMatchObject({ width: 72, height: 72 });
+  });
+
+  describe("on TV", () => {
+    usePlatform({ isTV: true });
+
+    it.each([
+      [true, 96],
+      [false, 120],
+    ])("sizes thumbs for 10-foot viewing (compact=%s)", async (compact, size) => {
+      await renderGallery([jpg], compact);
+      const thumb = ancestorProps<{ style: unknown }>(
+        screen.getByLabelText("Open attachment 1"),
+        (p) => p.haptic === "light",
+      );
+      expect(flattenStyle(thumb.style)).toMatchObject({ width: size, height: size });
     });
   });
 });

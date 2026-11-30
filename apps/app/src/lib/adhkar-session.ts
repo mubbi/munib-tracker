@@ -128,7 +128,8 @@ export function nextPendingIndex(
   const n = items.length;
   for (let step = 1; step <= n; step += 1) {
     const index = (fromIndex + step) % n;
-    if (isSessionItemPending(items[index], counts, scope)) return index;
+    const item = items[index];
+    if (item !== undefined && isSessionItemPending(item, counts, scope)) return index;
   }
   return -1;
 }
@@ -243,16 +244,9 @@ export function resolveAfterSalahPrayer(
     : [...OBLIGATORY_PRAYERS];
   if (requested && applicable.includes(requested)) return requested;
   if (applicable.includes(current)) return current;
-  return applicable[0];
+  // First applicable salah: the zikr's own first prayer, else Fajr (first fard).
+  return item.prayers?.[0] ?? OBLIGATORY_PRAYERS[0];
 }
-
-/** Categories that run as a daily guided session with a time window. */
-export const DAILY_SESSION_CATEGORIES: ReadonlySet<ZikrCategoryId> = new Set([
-  "morning",
-  "evening",
-  "before_sleep",
-  "after_prayer",
-]);
 
 export type AdhkarScopeState = AdhkarSetProgress & { status: AdhkarSetStatus };
 

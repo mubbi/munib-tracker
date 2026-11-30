@@ -93,6 +93,7 @@ jest.mock("@/lib/audio-lock-screen", () => ({
   activateLockScreenControls: jest.fn(),
   deactivateLockScreenControls: jest.fn(),
   ensureAndroidMediaNotificationPermission: jest.fn(async () => undefined),
+  updateLockScreenControls: jest.fn(),
 }));
 
 jest.mock("@/hooks/use-content-bottom-inset", () => ({

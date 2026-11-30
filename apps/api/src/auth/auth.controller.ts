@@ -14,6 +14,7 @@ import {
   ApiBearerAuth,
   ApiBody,
   ApiCreatedResponse,
+  ApiGoneResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
@@ -41,7 +42,9 @@ import {
   RefreshTokenDto,
   ResetAppDataDto,
   TvPairingClaimBodyDto,
+  TvPairingCreateBodyDto,
   TvPairingCreateResponseDto,
+  TvPairingPollBodyDto,
   TvPairingStatusResponseDto,
   WebAuthSessionResponseDto,
 } from "./dto/auth.dto";
@@ -59,11 +62,21 @@ export class AuthController {
   @ApiOperation({ summary: "Create or resume a guest session" })
   @ApiBody({ type: GuestSessionDto })
   @ApiCreatedResponse({ type: AuthSessionResponseDto })
-  createGuestSession(
+  @ApiOkResponse({ type: WebAuthSessionResponseDto })
+  async createGuestSession(
     @LenientBody() dto: GuestSessionDto,
     @Req() req: Request,
-  ): Promise<AuthSessionResponseDto> {
-    return this.authService.createGuestSession(dto, clientIp(req));
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<AuthSessionResponseDto | WebAuthSessionResponseDto> {
+    const session = await this.authService.createGuestSession(dto, clientIp(req));
+    // Web guests that ask for it get HttpOnly cookies, like every other web
+    // session - never tokens the page could read or store. Opt-in (not the web
+    // header alone) because cached web bundles still expect tokens in the body.
+    if (dto.cookieSession === true && this.authOAuthService.isWebClient(req)) {
+      const user = await this.authService.getCurrentUser(session.accessToken);
+      return this.authOAuthService.issueSessionResponse(req, res, session, user);
+    }
+    return session;
   }
 
   @Post("tv/pairing")
@@ -71,15 +84,40 @@ export class AuthController {
   @ApiOperation({
     summary: "Create a TV companion pairing code",
     description:
-      "The TV displays a QR / short code. The phone opens the claim URL, signs in, and posts the code.",
+      "The TV displays a QR / short code. The phone opens the claim URL, signs in, and posts the code. `pollSecret: true` is required: it returns the TV-only poll credential. A request without it is refused with 410 unless the server runs with AUTH_TV_LEGACY_PAIRING=true.",
   })
+  @ApiGoneResponse({ description: "Code-only pairing is disabled; send `pollSecret: true`" })
+  @ApiBody({ type: TvPairingCreateBodyDto, required: false })
   @ApiCreatedResponse({ type: TvPairingCreateResponseDto })
-  createTvPairing(@Req() req: Request): Promise<TvPairingCreateResponseDto> {
-    return this.authService.createTvPairing(clientIp(req));
+  createTvPairing(
+    @LenientBody() dto: TvPairingCreateBodyDto,
+    @Req() req: Request,
+  ): Promise<TvPairingCreateResponseDto> {
+    return this.authService.createTvPairing(clientIp(req), { pollSecret: dto?.pollSecret });
+  }
+
+  @Post("tv/pairing/poll")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Poll TV companion pairing status with the poll secret (TV client)",
+    description:
+      "For pairings created with `pollSecret: true`. A wrong or missing secret answers `expired` and does not consume the pairing.",
+  })
+  @ApiOkResponse({ type: TvPairingStatusResponseDto })
+  pollTvPairingWithSecret(
+    @Body() dto: TvPairingPollBodyDto,
+    @Req() req: Request,
+  ): Promise<TvPairingStatusResponseDto> {
+    return this.authService.pollTvPairing(dto.code, clientIp(req), dto.pollSecret);
   }
 
   @Get("tv/pairing/:code")
-  @ApiOperation({ summary: "Poll TV companion pairing status (TV client)" })
+  @ApiOperation({
+    summary: "Poll TV companion pairing status by code only (legacy TV builds)",
+    description:
+      "Disabled by default: always answers `expired`. With AUTH_TV_LEGACY_PAIRING=true it serves pairings created without a poll secret; secret-protected pairings answer `expired` here either way.",
+    deprecated: true,
+  })
   @ApiParam({ name: "code", description: "Pairing code from POST /auth/tv/pairing" })
   @ApiOkResponse({ type: TvPairingStatusResponseDto })
   pollTvPairing(
@@ -95,7 +133,7 @@ export class AuthController {
   @ApiOperation({
     summary: "Claim a TV pairing from a signed-in phone",
     description:
-      "Requires a linked (non-guest) account. Issues a fresh session for the TV to poll.",
+      "Requires a linked (non-guest) account. Issues a fresh session for the TV to poll. A pairing created without a poll secret is refused (400) unless AUTH_TV_LEGACY_PAIRING=true.",
   })
   @ApiNoContentResponse({ description: "Pairing claimed; TV can poll for the session" })
   async claimTvPairing(
@@ -185,12 +223,18 @@ export class AuthController {
   @ApiParam({ name: "provider", enum: AuthProvider })
   @ApiBody({ type: OAuthCallbackDto })
   @ApiCreatedResponse({ type: AuthSessionResponseDto })
-  completeOAuth(
+  @ApiOkResponse({ type: WebAuthSessionResponseDto })
+  async completeOAuth(
     @Param("provider") provider: AuthProvider,
     @LenientBody() dto: OAuthCallbackDto,
     @Req() req: Request,
-  ): Promise<AuthSessionResponseDto> {
-    return this.authService.completeOAuth(provider, dto, clientIp(req));
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const session = await this.authService.completeOAuth(provider, dto, clientIp(req));
+    // Web clients get HttpOnly cookies here too (Facebook sign-in uses this
+    // route), never raw tokens in a JSON body the page could read and store.
+    const user = await this.authService.getCurrentUser(session.accessToken);
+    return this.authOAuthService.issueSessionResponse(req, res, session, user);
   }
 
   @Post("refresh")
@@ -260,6 +304,25 @@ export class AuthController {
       await this.authOAuthService.revokeCookieRefreshSession(req);
       this.authOAuthService.clearAuthCookies(res);
     }
+  }
+
+  @Post("logout-all")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Sign out everywhere",
+    description:
+      "Revokes every session of the current account (other devices, browsers and paired TVs included).",
+  })
+  @ApiNoContentResponse({ description: "All sessions revoked" })
+  async logoutAll(
+    @Headers("authorization") authorization: string | undefined,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    const accessToken = this.authOAuthService.resolveAccessToken(req, authorization);
+    await this.authService.revokeAllSessions(accessToken);
+    this.authOAuthService.clearAuthCookies(res);
   }
 
   @Post("reset-app-data")

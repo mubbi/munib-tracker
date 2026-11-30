@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   trackCtaClick,
+  trackDownloadClick,
   trackFileDownload,
   trackOutboundClick,
   trackSelectContent,
@@ -26,6 +27,17 @@ describe("TrackedLink", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it.each<[string, LinkProps, () => void]>([
+    [
+      "download",
+      {
+        track: "download",
+        href: "https://apps.apple.com/app/id6787222180",
+        platform: "ios",
+        placement: "feature_hero",
+        feature: "salah-tracker",
+      },
+      () => expect(trackDownloadClick).toHaveBeenCalledWith("ios", "feature_hero", "salah-tracker"),
+    ],
     [
       "cta",
       { track: "cta", href: "/download", cta: "get_app", placement: "hero" },

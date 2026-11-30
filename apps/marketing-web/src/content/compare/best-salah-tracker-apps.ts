@@ -19,7 +19,7 @@ export const bestSalahTrackerApps: ComparePage = {
   ],
   cluster: "comparison",
   published: "2026-11-23",
-  updated: "2026-11-23",
+  updated: "2026-11-30",
   eyebrow: "Roundup",
   intro: [
     "A Salah tracker helps you log each of the five daily prayers and see your consistency over time. Some apps stop there; others add missed-prayer (Qaza) tracking, adhkar, the Qur'an or learning content. Business models differ too: some show ads, some charge a subscription, some are free.",
@@ -46,7 +46,7 @@ export const bestSalahTrackerApps: ComparePage = {
     },
     {
       title: "For learning to pray",
-      text: "Just Pray and 5te5 include learn-to-pray guides and videos. Munib Tracker has a 24-lesson Salah guide in its learning library.",
+      text: "Just Pray and 5te5 include learn-to-pray guides and videos. Munib Tracker has a 25-lesson Salah guide in its learning library.",
     },
     {
       title: "For blocking distractions",

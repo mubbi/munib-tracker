@@ -16,6 +16,8 @@ struct FocusWindowRecord: Record {
   @Field var body: String = ""
   @Field var start: String = ""
   @Field var end: String = ""
+  // UNTESTED ON DEVICE. Optional in the payload (older JS omits it → false).
+  @Field var estimated: Bool = false
 }
 
 struct FocusLabelsRecord: Record {
@@ -29,6 +31,8 @@ struct FocusLabelsRecord: Record {
   @Field var ongoingBody: String = ""
   @Field var channelName: String = ""
   @Field var done: String = ""
+  // UNTESTED ON DEVICE. Optional in the payload (older JS omits it → "").
+  @Field var estimatedNote: String = ""
 }
 
 struct FocusThemeRecord: Record {
@@ -75,7 +79,8 @@ extension FocusConfigRecord {
         ongoingTitle: labels.ongoingTitle,
         ongoingBody: labels.ongoingBody,
         channelName: labels.channelName,
-        done: labels.done
+        done: labels.done,
+        estimatedNote: labels.estimatedNote.isEmpty ? nil : labels.estimatedNote
       ),
       theme: FocusLockTheme(
         accent: theme.accent,
@@ -227,7 +232,10 @@ public class MunibFocusLockModule: Module {
     AsyncFunction("setPlan") { (windows: [FocusWindowRecord], cfg: FocusConfigRecord) in
       let parsed: [FocusLockWindow] = windows.compactMap { w in
         guard let start = parseDate(w.start), let end = parseDate(w.end), end > start else { return nil }
-        return FocusLockWindow(id: w.id, prayer: w.prayer, title: w.title, body: w.body, start: start, end: end)
+        return FocusLockWindow(
+          id: w.id, prayer: w.prayer, title: w.title, body: w.body, start: start, end: end,
+          estimated: w.estimated ? true : nil
+        )
       }
       FocusLockShared.savePlan(FocusLockPlan(windows: parsed, config: cfg.toConfig()))
       FocusLockScheduling.rearm()

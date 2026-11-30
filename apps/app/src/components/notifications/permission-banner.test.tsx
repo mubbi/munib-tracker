@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
 
 import { NotificationPermissionBanner } from "@/components/notifications/permission-banner";
+import { locationStore } from "@/stores/location-store";
 import { preferencesStore } from "@/stores/preferences-store";
 import { resetAuthMock, setMockAuth } from "@/test-support/mocks/auth-provider";
 import {
@@ -86,6 +87,9 @@ describe("NotificationPermissionBanner", () => {
     mockBeginResult = null;
     mockCanRequestWeb = true;
     await resetPreferences();
+    // Reminders only reschedule from hydrated stores (MOB-Q-19), as on a booted device.
+    preferencesStore.setState({ isReady: true });
+    locationStore.setState({ isReady: true });
     mockReschedule.mockClear();
     mockRegisterWebPush.mockClear();
     resetAuthMock();

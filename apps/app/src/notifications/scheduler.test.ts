@@ -45,11 +45,18 @@ jest.mock("@/lib/notifications/permissions", () => ({
   requestNotificationPermission: jest.fn(),
 }));
 
+const mockTracker = {
+  date: "2026-07-03",
+  prayerStatus: {} as Record<string, string>,
+};
+
 jest.mock("@/stores/tracker-store", () => ({
   trackerStore: {
     getState: () => ({
       qazaCounters: [],
       roza: { remaining: 0, completed: 0 },
+      date: mockTracker.date,
+      prayerStatus: mockTracker.prayerStatus,
     }),
   },
 }));
@@ -65,6 +72,7 @@ import { readNotificationPermissionUiState } from "@/lib/notifications/permissio
 import { isLocalNotificationSupported } from "@/lib/notifications/platform";
 
 import {
+  cancelAll,
   configureNotifications,
   getPermissionStatus,
   listScheduled,
@@ -72,6 +80,7 @@ import {
   markFromNotification,
   osTriggerForReminder,
   rescheduleAll,
+  setReminderMarkActionOpensApp,
   shouldArmReminder,
   snoozeNotification,
   syncAdhanChannel,
@@ -114,6 +123,8 @@ beforeEach(() => {
   mockGetPresented.mockResolvedValue([]);
   mockSupported.mockReturnValue(true);
   mockPermission.mockResolvedValue("granted");
+  mockTracker.date = "2026-07-03";
+  mockTracker.prayerStatus = {};
 });
 
 describe("rescheduleAll", () => {
@@ -325,6 +336,92 @@ describe("rescheduleAll", () => {
 
     await expect(rescheduleAll(makePrefs(), SET_LOCATION)).rejects.toThrow("cancel failed");
     await expect(rescheduleAll(makePrefs(), SET_LOCATION)).resolves.toBeUndefined();
+  });
+});
+
+describe("rescheduleAll snooze restore gates (MOB-Q-18)", () => {
+  const asrSnooze = {
+    identifier: "snooze:prayer:asr:2026-07-03",
+    content: {
+      title: "Asr",
+      body: "Time for Asr",
+      data: { channelId: "prayer", prayerId: "asr", prayerDate: "2026-07-03" },
+    },
+    trigger: { type: "timeInterval", seconds: 300 },
+  };
+
+  const restored = () =>
+    mockSchedule.mock.calls.some(
+      ([arg]) => (arg as { identifier?: string }).identifier === asrSnooze.identifier,
+    );
+
+  beforeEach(() => {
+    mockGetAll.mockResolvedValue([asrSnooze] as never);
+  });
+
+  it("restores a pending Salah snooze while reminders are on", async () => {
+    await rescheduleAll(makePrefs(), SET_LOCATION);
+    expect(restored()).toBe(true);
+  });
+
+  it("drops it once the master switch is turned off", async () => {
+    await rescheduleAll(makePrefs({ masterEnabled: false }), SET_LOCATION);
+    expect(mockCancelAll).toHaveBeenCalledTimes(1);
+    expect(restored()).toBe(false);
+  });
+
+  it("drops it once notification permission is revoked", async () => {
+    mockPermission.mockResolvedValue("denied");
+    await rescheduleAll(makePrefs(), SET_LOCATION);
+    expect(restored()).toBe(false);
+  });
+
+  it("drops it once an excused period starts", async () => {
+    const prefs = { ...makePrefs(), activeExcusedReason: "hayd" } as UserPreferences;
+    await rescheduleAll(prefs, SET_LOCATION);
+    expect(restored()).toBe(false);
+  });
+
+  it("drops it once that Salah is marked", async () => {
+    mockTracker.prayerStatus = { asr: "completed" };
+    await rescheduleAll(makePrefs(), SET_LOCATION);
+    expect(restored()).toBe(false);
+  });
+
+  it("keeps it when another Salah, or the same Salah on another day, is marked", async () => {
+    mockTracker.prayerStatus = { dhuhr: "completed" };
+    await rescheduleAll(makePrefs(), SET_LOCATION);
+    expect(restored()).toBe(true);
+
+    mockSchedule.mockClear();
+    mockTracker.date = "2026-07-04";
+    mockTracker.prayerStatus = { asr: "completed" };
+    await rescheduleAll(makePrefs(), SET_LOCATION);
+    expect(restored()).toBe(true);
+  });
+});
+
+describe("cancelAll (local data wipe)", () => {
+  it("runs after a reschedule pass already in flight, so nothing is re-armed after it", async () => {
+    const ops: string[] = [];
+    mockCancelAll.mockImplementation(async () => {
+      ops.push("cancel");
+    });
+    mockSchedule.mockImplementation(async () => {
+      ops.push("schedule");
+      return "id";
+    });
+
+    await Promise.all([rescheduleAll(makePrefs(), SET_LOCATION), cancelAll()]);
+
+    expect(ops.at(-1)).toBe("cancel");
+    expect(ops.filter((op) => op === "schedule").length).toBeGreaterThan(0);
+  });
+
+  it("does nothing where local notifications are unsupported", async () => {
+    mockSupported.mockReturnValue(false);
+    await cancelAll();
+    expect(mockCancelAll).not.toHaveBeenCalled();
   });
 });
 
@@ -615,6 +712,49 @@ describe("configureNotifications", () => {
     const actions = mockCategory.mock.calls[0]?.[1] as { identifier: string }[];
     expect(actions?.[0]?.identifier).toBe(MARK_ACTION_IDENTIFIER);
     expect(actions?.[1]?.identifier).toBe("snooze");
+  });
+});
+
+describe("Mark prayed while App Lock is on (MOB-SEC-15)", () => {
+  const mockCategory = Notifications.setNotificationCategoryAsync as jest.Mock;
+  const markOptions = () => {
+    const actions = mockCategory.mock.calls.at(-1)?.[1] as {
+      identifier: string;
+      options: Record<string, unknown>;
+    }[];
+    return {
+      mark: actions.find((a) => a.identifier === MARK_ACTION_IDENTIFIER)?.options,
+      snooze: actions.find((a) => a.identifier === "snooze")?.options,
+    };
+  };
+  afterEach(() => setReminderMarkActionOpensApp(false));
+
+  it("re-registers the category so Mark opens the app (and asks for the device unlock on iOS)", async () => {
+    mockCategory.mockClear();
+    await setReminderMarkActionOpensApp(true);
+    expect(mockCategory).toHaveBeenCalledTimes(1);
+    expect(markOptions()).toEqual({
+      mark: { opensAppToForeground: true, isAuthenticationRequired: true },
+      snooze: { opensAppToForeground: false },
+    });
+  });
+
+  it("keeps the choice across a locale re-registration, and turns it back off", async () => {
+    await setReminderMarkActionOpensApp(true);
+    await configureNotifications();
+    expect(markOptions().mark).toEqual({
+      opensAppToForeground: true,
+      isAuthenticationRequired: true,
+    });
+    mockCategory.mockClear();
+    await setReminderMarkActionOpensApp(false);
+    expect(markOptions().mark).toEqual({ opensAppToForeground: false });
+  });
+
+  it("does nothing when the state didn't change", async () => {
+    mockCategory.mockClear();
+    await setReminderMarkActionOpensApp(false);
+    expect(mockCategory).not.toHaveBeenCalled();
   });
 });
 

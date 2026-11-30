@@ -10,6 +10,12 @@ export const DB_KEYS = {
   qazaSchedule: `${PREFIX}/qaza_schedule`,
   qazaDailyProgress: `${PREFIX}/qaza_daily_progress`,
   qazaRoza: `${PREFIX}/qaza_roza`,
+  // D78: operation log behind the Qaza + fasting-debt counters (cloud-synced as
+  // `qaza_ops`); the counters above are derived from it.
+  qazaOps: `${PREFIX}/qaza_ops`,
+  // Device-only companion of the log: this install's random sync id and the
+  // counter numbers last derived (to notice a write from outside the log).
+  qazaOpsLocal: `${PREFIX}/qaza_ops_local`,
   userPreferences: `${PREFIX}/user_preferences`,
   location: `${PREFIX}/location`,
   syncMetadata: `${PREFIX}/sync_metadata`,
@@ -41,6 +47,8 @@ export const DB_KEYS = {
   fasting: `${PREFIX}/fasting`,
   // ISO datetime the last weekly worship report was delivered (NF-1.6).
   weeklyReportAt: `${PREFIX}/weekly_report_at`,
+  // ISO datetime up to which ended Salah windows were checked for auto-qaza.
+  autoQazaCheckedAt: `${PREFIX}/auto_qaza_checked_at`,
   // Khatm (complete-the-Qur'an) reading plan + progress (NF-1.8).
   khatm: `${PREFIX}/khatm`,
   // Hifz (memorization) status per ayah (NF-1.9).
@@ -107,6 +115,8 @@ export const DB_KEYS = {
   reviewPendingTrigger: `${PREFIX}/review_pending_trigger_v1`,
   /** Deferred invite (install referrer / clipboard) already checked on this install. */
   deferredInviteChecked: `${PREFIX}/deferred_invite_checked_v1`,
+  /** "What App Lock changes" one-time notice shown (or the enable flow's disclosure passed) on this device. */
+  appLockLimitsNoticeSeen: `${PREFIX}/app_lock_limits_notice_seen_v1`,
   reviewReactivationDedupe: `${PREFIX}/review_reactivation_dedupe_v1`,
   // Per-entity content-hash + last-synced timestamp for blob-synced userData
   // (fasting, khatm, learning progress, …). Drives change/deletion detection for
@@ -189,6 +199,11 @@ export const DB_KEYS = {
   // docs are mirrors written only while vault sync is on (`lib/private-sync`).
   vaultExcused: `${PREFIX}/vault/excused`,
   vaultKhushu: `${PREFIX}/vault/khushu`,
+  // D78 (amended): which Ramadan days were added to the fasting debt, and by
+  // which operation. Private (it includes excused days): the local store below
+  // syncs only as this vault document, never in the plaintext `qaza_ops` log.
+  vaultFastingDebt: `${PREFIX}/vault/fastingdebt`,
+  fastingDayClaims: `${PREFIX}/fasting_day_claims`,
   // Last agreed fingerprint per mirrored item (3-way reconcile base). Device-local.
   vaultMirrorBase: `${PREFIX}/vault_mirror_base`,
   // Opt-in sync keyring: the DEK wrapped under the passphrase + recovery code.
@@ -241,6 +256,8 @@ const KEY_PERSISTENCE: Record<keyof typeof DB_KEYS, KeyPersistence> = {
   qazaSchedule: "userData",
   qazaDailyProgress: "userData",
   qazaRoza: "userData",
+  qazaOps: "userData",
+  qazaOpsLocal: "deviceLocal",
   userPreferences: "userData",
   location: "userData",
   syncMetadata: "deviceLocal",
@@ -262,6 +279,7 @@ const KEY_PERSISTENCE: Record<keyof typeof DB_KEYS, KeyPersistence> = {
   customTasbeeh: "userData",
   fasting: "userData",
   weeklyReportAt: "deviceLocal",
+  autoQazaCheckedAt: "deviceLocal",
   khatm: "userData",
   hifz: "userData",
   customAdhkar: "userData",
@@ -300,6 +318,7 @@ const KEY_PERSISTENCE: Record<keyof typeof DB_KEYS, KeyPersistence> = {
   reviewGating: "deviceLocal",
   reviewPendingTrigger: "deviceLocal",
   deferredInviteChecked: "deviceLocal",
+  appLockLimitsNoticeSeen: "deviceLocal",
   reviewReactivationDedupe: "deviceLocal",
   blobSyncState: "deviceLocal",
   zakatCalculator: "userData",
@@ -331,6 +350,8 @@ const KEY_PERSISTENCE: Record<keyof typeof DB_KEYS, KeyPersistence> = {
   vaultRelatives: "userData",
   vaultExcused: "userData",
   vaultKhushu: "userData",
+  vaultFastingDebt: "userData",
+  fastingDayClaims: "userData",
   vaultMirrorBase: "deviceLocal",
   vaultKeyring: "userData",
   vaultSyncState: "deviceLocal",
@@ -364,6 +385,110 @@ export const BACKUP_KEYS: string[] = keysMatching(["userData", "watermark"]);
 export const RESET_KEYS: string[] = keysMatching(["userData", "watermark", "cache", "deviceLocal"]);
 
 /** Composite key for one prayer on one day. */
+/**
+ * Keys whose local writes should reach the cloud soon (debounced push + flush on
+ * background, see `onTrackingChanged` in the auth provider) instead of waiting
+ * for the next foreground sync. `db/store` signals a change after every write to
+ * one of these (or a `${key}/…` shard). `sync-prompt-keys.test.ts` keeps it in
+ * step with the typed + blob sync entities (or {@link PROMPT_SYNC_EXCLUDED}).
+ */
+export const PROMPT_SYNC_KEYS: readonly string[] = [
+  // Typed entities (`sync/records.ts`).
+  DB_KEYS.prayerLogs,
+  DB_KEYS.zikrProgress,
+  DB_KEYS.qazaCounters,
+  DB_KEYS.qazaRoza,
+  DB_KEYS.qazaOps,
+  DB_KEYS.duaFavorites,
+  DB_KEYS.duaFavoritesUpdatedAt,
+  DB_KEYS.duroodFavorites,
+  DB_KEYS.duroodFavoritesUpdatedAt,
+  DB_KEYS.nameFavorites,
+  DB_KEYS.nameFavoritesUpdatedAt,
+  DB_KEYS.quranBookmarks,
+  DB_KEYS.quranBookmarksUpdatedAt,
+  DB_KEYS.quranLastRead,
+  DB_KEYS.hadithBookmarks,
+  DB_KEYS.hadithBookmarksUpdatedAt,
+  DB_KEYS.customTasbeeh,
+  DB_KEYS.customTasbeehUpdatedAt,
+  // Deletions waiting to be pushed.
+  DB_KEYS.tombstones,
+  // Blob entities (`sync/blob-sync.ts` BLOB_ENTITIES).
+  DB_KEYS.fasting,
+  DB_KEYS.khatm,
+  DB_KEYS.hifz,
+  DB_KEYS.customAdhkar,
+  DB_KEYS.hajjChecklist,
+  DB_KEYS.umrahChecklist,
+  DB_KEYS.fridayChecklist,
+  DB_KEYS.homeMasjidTimes,
+  DB_KEYS.sunnahHabits,
+  DB_KEYS.dhulHijjah,
+  DB_KEYS.jannahIntentions,
+  DB_KEYS.jahannamIntentions,
+  DB_KEYS.salahGuideProgress,
+  DB_KEYS.battlesProgress,
+  DB_KEYS.quranGuideProgress,
+  DB_KEYS.taharahProgress,
+  DB_KEYS.prophetsProgress,
+  DB_KEYS.aqeedahProgress,
+  DB_KEYS.lastDayProgress,
+  DB_KEYS.learnDuaProgress,
+  DB_KEYS.quranPrefs,
+  DB_KEYS.hadithPrefs,
+  DB_KEYS.quranReadingProgress,
+  DB_KEYS.qazaSchedule,
+  DB_KEYS.qazaDailyProgress,
+  DB_KEYS.qazaDailyPlans,
+  DB_KEYS.zakatCalculator,
+  DB_KEYS.fidyahCalculator,
+  DB_KEYS.sadaqahGoals,
+  DB_KEYS.toursSeen,
+  DB_KEYS.quranCompanionPrefs,
+  DB_KEYS.quranPracticeSessions,
+  DB_KEYS.quranMemorization,
+  DB_KEYS.tajweedCoaching,
+  DB_KEYS.quranNotes,
+  DB_KEYS.voluntaryFasting,
+  DB_KEYS.coachHistory,
+  DB_KEYS.quranReadingLog,
+  DB_KEYS.umrahSessions,
+  // Vault documents + keyring (ciphertext blob entities).
+  DB_KEYS.vaultKeyring,
+  DB_KEYS.vaultMuhasabah,
+  DB_KEYS.vaultDebts,
+  DB_KEYS.vaultWasiyyah,
+  DB_KEYS.vaultRelatives,
+  DB_KEYS.vaultExcused,
+  DB_KEYS.vaultKhushu,
+  DB_KEYS.vaultFastingDebt,
+  // D78 plaintext source mirrored into `vault_fastingdebt` at sync time.
+  DB_KEYS.fastingDayClaims,
+  // D46 plaintext source mirrored into `vault_khushu` at sync time.
+  DB_KEYS.khushuJournal,
+];
+
+/**
+ * Synced keys deliberately left out of {@link PROMPT_SYNC_KEYS}, with the reason.
+ * Their changes still go up on the next foreground / manual sync.
+ */
+export const PROMPT_SYNC_EXCLUDED: Readonly<Record<string, string>> = {
+  [DB_KEYS.userPreferences]:
+    "Own debounced push (`schedulePreferencesCloudSync`); zikr favorites signal explicitly.",
+  [DB_KEYS.location]: "Rewritten on every location refresh; next foreground sync is enough.",
+};
+
+const PROMPT_SYNC_KEY_SET = new Set(PROMPT_SYNC_KEYS);
+
+/** True for a {@link PROMPT_SYNC_KEYS} key or one of its `${key}/…` shards. */
+export function isPromptSyncKey(key: string): boolean {
+  if (PROMPT_SYNC_KEY_SET.has(key)) return true;
+  const slash = key.lastIndexOf("/");
+  // Shards: `${base}/${encodeURIComponent(id)}` — the id never contains "/".
+  return slash > 0 && PROMPT_SYNC_KEY_SET.has(key.slice(0, slash));
+}
+
 export function prayerLogKey(prayerId: string, date: string): string {
   return `${prayerId}::${date}`;
 }

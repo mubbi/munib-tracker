@@ -1,12 +1,20 @@
 import type { PrayerId, PrayerStatus } from "@munib-tracker/shared/types";
 import { getLocalDateString } from "@munib-tracker/shared/utils";
-import { type ReactNode, type RefObject, useCallback, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 
 import { PrayerStatusSheet } from "@/components/prayer-status-sheet";
 import { PrayerRepository } from "@/db";
 import { trackReviewInteraction } from "@/features/reviews/lib/reviewEngagementBridge";
 import { useAfterSalahAdhkarReminder } from "@/hooks/use-after-salah-adhkar-reminder";
+import { useToday } from "@/hooks/use-today";
 import { useUndoToast } from "@/hooks/use-undo-toast";
 import {
   type SetPrayerStatusOptions,
@@ -58,18 +66,20 @@ export function usePrayerStatusController(): PrayerStatusController {
   const remindAfterSalahAdhkar = useAfterSalahAdhkarReminder();
   const undoToast = useUndoToast();
   const [activePrayer, setActivePrayer] = useState<PrayerId | null>(null);
-  const returnFocusRef = useRef<FocusableRef | undefined>(undefined);
-  // Read the latest status inside async handlers without re-binding them.
-  const statusRef = useRef(status);
-  statusRef.current = status;
-  // Whether a one-tap "prayed" unwound a Qaza debt, so its undo can restore it.
-  const unwoundDebtRef = useRef<Partial<Record<PrayerId, boolean>>>({});
-
   // Keep the sheet mounted with a valid prayer id after it first opens so it can
   // play its close animation with stable content instead of unmounting instantly.
-  const lastActivePrayer = useRef<PrayerId | null>(activePrayer);
-  if (activePrayer) lastActivePrayer.current = activePrayer;
-  const sheetPrayer = activePrayer ?? lastActivePrayer.current;
+  // State set by `open` (not a ref cached during render, which made the compiler
+  // skip this hook).
+  const [sheetPrayer, setSheetPrayer] = useState<PrayerId | null>(null);
+  const [returnFocusRef, setReturnFocusRef] = useState<FocusableRef | undefined>(undefined);
+  // Read the latest status inside async handlers without re-binding them
+  // (synced after commit, before any handler can run).
+  const statusRef = useRef(status);
+  useLayoutEffect(() => {
+    statusRef.current = status;
+  }, [status]);
+  // Whether a one-tap "prayed" unwound a Qaza debt, so its undo can restore it.
+  const unwoundDebtRef = useRef<Partial<Record<PrayerId, boolean>>>({});
 
   const markPrayerStatus = useCallback(
     async (prayerId: PrayerId, next: PrayerStatus, options?: SetPrayerStatusOptions) => {
@@ -127,11 +137,12 @@ export function usePrayerStatusController(): PrayerStatusController {
   );
 
   const open = useCallback((prayerId: PrayerId, focusRef?: FocusableRef) => {
-    returnFocusRef.current = focusRef;
+    setReturnFocusRef(focusRef);
+    setSheetPrayer(prayerId);
     setActivePrayer(prayerId);
   }, []);
 
-  const today = getLocalDateString();
+  const today = useToday();
   const sheet = sheetPrayer ? (
     <PrayerStatusSheet
       visible={activePrayer != null}
@@ -148,7 +159,7 @@ export function usePrayerStatusController(): PrayerStatusController {
       onSelect={(next, options) => void selectFromSheet(sheetPrayer, next, options)}
       onSaveNotes={(text) => setPrayerNotes(sheetPrayer, text)}
       onClose={() => setActivePrayer(null)}
-      returnFocusRef={returnFocusRef.current}
+      returnFocusRef={returnFocusRef}
       undo={undoToast}
     />
   ) : null;

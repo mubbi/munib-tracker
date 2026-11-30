@@ -47,7 +47,13 @@ export default function QazaRozaScreen() {
   const ready = useTrackerReady();
   const loadError = useTrackerLoadError();
   const roza = useRoza();
-  const { setRoza: storeSetRoza, performRoza, resetRoza } = useTrackerActions();
+  const {
+    setRoza: storeSetRoza,
+    performRoza,
+    addRoza,
+    restoreRoza,
+    resetRoza,
+  } = useTrackerActions();
   /**
    * Every local roza write is a new edit: drop the snapshot's `updatedAt` so the
    * repository stamps it now. Restoring a snapshot (Undo) with its old timestamp
@@ -83,7 +89,9 @@ export default function QazaRozaScreen() {
     triggerHaptic("success");
     void undoToast.run({
       do: () => performRoza(),
-      undo: () => setRoza(before),
+      // The inverse operation, not the old numbers: another device's changes
+      // made meanwhile are kept (D78). Nothing was moved when nothing was owed.
+      undo: () => (before.remaining > 0 ? restoreRoza(1) : Promise.resolve()),
       messageKey: "qazaRoza.toastMadeUp",
     });
   };
@@ -123,12 +131,13 @@ export default function QazaRozaScreen() {
   const handleConfirm = useCallback(() => {
     if (!pending) return;
     if (pending.kind === "addEstimate") {
-      const before = roza;
       const count = pending.count;
       setYears(undefined);
       void undoToast.run({
-        do: () => setRoza({ ...before, remaining: before.remaining + count }),
-        undo: () => setRoza(before),
+        // An add (and its inverse), not a set: it sums with what another
+        // device adds or makes up at the same time (D78).
+        do: () => addRoza(count),
+        undo: () => addRoza(-count),
         messageKey: "qazaRoza.toastAdded",
         messageOptions: { value: formatCount(count) },
       });
@@ -136,7 +145,7 @@ export default function QazaRozaScreen() {
       triggerHaptic("warning");
       void resetRoza();
     }
-  }, [formatCount, pending, resetRoza, roza, setRoza, undoToast]);
+  }, [addRoza, formatCount, pending, resetRoza, undoToast]);
 
   const counterCard = (
     <Card style={styles.progressCard}>

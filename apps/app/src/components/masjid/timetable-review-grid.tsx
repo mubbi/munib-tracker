@@ -176,6 +176,11 @@ type Editing = { day: number | null; monthOffset: number; prayer: IqamahPrayer; 
 const rowKey = (row: Pick<DraftRow, "day" | "monthOffset">) =>
   `${row.monthOffset ?? 0}-${row.day ?? "d"}`;
 
+/** Month, then day (a module-level comparator: inline, its `||` stopped the React Compiler). */
+function compareRowsByDate(a: DraftRow, b: DraftRow): number {
+  return (a.monthOffset ?? 0) - (b.monthOffset ?? 0) || (a.day ?? 0) - (b.day ?? 0);
+}
+
 export function TimetableReviewGrid({ draft, dayLabel, onEdit }: Props) {
   const { t } = useTranslation();
   const { flagged, rest } = rowsForReview(draft);
@@ -205,9 +210,7 @@ export function TimetableReviewGrid({ draft, dayLabel, onEdit }: Props) {
   // "Use for the rest": the same time in this prayer's column for every later day.
   const fillDown = () => {
     if (!editing || !currentCell) return;
-    const ordered = [...draft.rows].sort(
-      (a, b) => (a.monthOffset ?? 0) - (b.monthOffset ?? 0) || (a.day ?? 0) - (b.day ?? 0),
-    );
+    const ordered = [...draft.rows].sort(compareRowsByDate);
     const start = ordered.findIndex(
       (r) => rowKey(r) === rowKey({ day: editing.day, monthOffset: editing.monthOffset }),
     );

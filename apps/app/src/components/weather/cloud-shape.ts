@@ -182,7 +182,12 @@ type CloudSlotTemplate = Omit<CloudPlacement, "opacity"> & {
 };
 
 /** Fixed sky slots — large cumulus at the shoulders; centre stays clear for text. */
-const CLOUD_SLOTS: CloudSlotTemplate[] = [
+const CLOUD_SLOTS: readonly [
+  CloudSlotTemplate,
+  CloudSlotTemplate,
+  CloudSlotTemplate,
+  CloudSlotTemplate,
+] = [
   {
     id: 11,
     top: "1%",

@@ -29,9 +29,10 @@ import {
   detectNightPrayerBounds,
   formatDuration,
   formatPrayerTime,
+  PRAYER_TIME_UNAVAILABLE,
   resolveNightBoundsForNow,
 } from "@/lib/prayer-times";
-import { arrowForward } from "@/lib/rtl";
+import { useArrowForward } from "@/lib/rtl";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { formatDisplayHhMm } from "@/lib/time";
 import { useLocation } from "@/stores/location-store";
@@ -41,6 +42,9 @@ const LAST_THIRD_HADITH_ID = "bukhari:1145";
 
 type EditField = "maghrib" | "fajr";
 
+/** Picker start for a time that was not detected — never stored or shown on its own. */
+const PICKER_START: WallClockValue = { hour: 0, minute: 0 };
+
 type DetectedNight = {
   maghrib: WallClockValue;
   fajr: WallClockValue;
@@ -48,7 +52,8 @@ type DetectedNight = {
   fajrAt: Date;
 };
 
-function detectTimes(location: StoredLocation): DetectedNight {
+/** `null` when tonight has no Maghrib or no Fajr here (polar day / night). */
+function detectTimes(location: StoredLocation): DetectedNight | null {
   return detectNightPrayerBounds(
     { latitude: location.latitude, longitude: location.longitude },
     new Date(),
@@ -66,25 +71,27 @@ export default function LastThirdNightScreen() {
   const timeFormat = useTimeFormat();
   const location = useLocation();
   const now = useNow();
+  const forwardIcon = useArrowForward();
   const { width } = useWindowDimensions();
   /** Desktop / wide web: night timeline + hadith as main column, time controls aside. */
   const twoPane = !isTV() && width >= Breakpoints.wide;
 
   const [seed] = useState(() => detectTimes(location));
-  const [maghrib, setMaghrib] = useState<WallClockValue>(seed.maghrib);
-  const [fajr, setFajr] = useState<WallClockValue>(seed.fajr);
+  // `null` = not detected (no Maghrib / Fajr here tonight) and not entered yet:
+  // shown as unavailable, never seeded with a made-up time.
+  const [maghrib, setMaghrib] = useState<WallClockValue | null>(seed?.maghrib ?? null);
+  const [fajr, setFajr] = useState<WallClockValue | null>(seed?.fajr ?? null);
   /** Absolute Maghrib→Fajr from prayer calc; cleared when the user edits wall clocks. */
-  const [prayerBounds, setPrayerBounds] = useState<{ maghribAt: Date; fajrAt: Date } | null>({
-    maghribAt: seed.maghribAt,
-    fajrAt: seed.fajrAt,
-  });
+  const [prayerBounds, setPrayerBounds] = useState<{ maghribAt: Date; fajrAt: Date } | null>(
+    seed ? { maghribAt: seed.maghribAt, fajrAt: seed.fajrAt } : null,
+  );
   const [editField, setEditField] = useState<EditField | null>(null);
 
   const autoDetect = useCallback(() => {
     const detected = detectTimes(location);
-    setMaghrib(detected.maghrib);
-    setFajr(detected.fajr);
-    setPrayerBounds({ maghribAt: detected.maghribAt, fajrAt: detected.fajrAt });
+    setMaghrib(detected?.maghrib ?? null);
+    setFajr(detected?.fajr ?? null);
+    setPrayerBounds(detected ? { maghribAt: detected.maghribAt, fajrAt: detected.fajrAt } : null);
   }, [location]);
 
   const setEditingValue = useCallback(
@@ -97,7 +104,11 @@ export default function LastThirdNightScreen() {
   );
 
   const result = useMemo(() => {
-    const bounds = prayerBounds ?? resolveNightBoundsForNow(maghrib, fajr, now, location.timeZone);
+    const bounds =
+      prayerBounds ??
+      (maghrib && fajr
+        ? resolveNightBoundsForNow(maghrib, fajr, now, location.timeZone)
+        : undefined);
     if (!bounds) return undefined;
     return {
       ...computeNightDividers(bounds.maghribAt, bounds.fajrAt),
@@ -120,8 +131,8 @@ export default function LastThirdNightScreen() {
     return undefined;
   }, [now, result, t]);
 
-  const formatWall = (value: WallClockValue) =>
-    formatDisplayHhMm(value.hour, value.minute, timeFormat);
+  const formatWall = (value: WallClockValue | null) =>
+    value ? formatDisplayHhMm(value.hour, value.minute, timeFormat) : PRAYER_TIME_UNAVAILABLE;
 
   const editingValue = editField === "fajr" ? fajr : maghrib;
 
@@ -205,7 +216,7 @@ export default function LastThirdNightScreen() {
           editLabel={t("lastThirdNight.editTime", { prayer: t("prayers.maghrib") })}
           preferredFocus
         />
-        <SymbolView name={arrowForward()} size={16} tintColor={colors.mutedForeground} />
+        <SymbolView name={forwardIcon} size={16} tintColor={colors.mutedForeground} />
         <TimeChip
           label={t("lastThirdNight.fajrLabel")}
           value={formatWall(fajr)}
@@ -290,7 +301,14 @@ export default function LastThirdNightScreen() {
           <ThemedText type="caption" themeColor="mutedForeground">
             {t("lastThirdNight.editHint")}
           </ThemedText>
-          {editField ? <WallClockPicker value={editingValue} onChange={setEditingValue} /> : null}
+          {editField ? (
+            <WallClockPicker
+              // Nothing detected to start from (polar day / night): the picker
+              // opens at midnight; nothing is stored until the user picks a time.
+              value={editingValue ?? PICKER_START}
+              onChange={setEditingValue}
+            />
+          ) : null}
           <Button
             label={t("common.done")}
             fullWidth

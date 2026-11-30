@@ -34,8 +34,23 @@ export type LiveActivityJobRecord = {
   lastError: string | null;
   deliveredAt: Date | null;
   qstashMessageId?: string | null;
+  /** Earliest time the cron path may retry this job (backoff); `null` = as soon as due. */
+  nextAttemptAt?: Date | null;
   activityToken: LiveActivityTokenRecord;
 };
+
+/** Outcome of one delivery attempt (for dispatch counters and logs). */
+export type LiveActivityDeliveryOutcome =
+  /** Sent and accepted by APNs. */
+  | "delivered"
+  /** Nothing to do: missing (deleted on re-registration) or terminal job. */
+  | "skipped"
+  /** Not sent on purpose: activity ended/expired, or superseded by a newer phase. */
+  | "cancelled"
+  /** APNs (or an undecryptable stored token) invalidated the activity token. */
+  | "invalidated"
+  /** Permanent APNs error, or retries exhausted. */
+  | "failed";
 
 /**
  * Persistence adapter for claim/deliver. Nest TypeORM and a future Fly worker

@@ -1,9 +1,14 @@
 import { act, renderHook } from "@testing-library/react-native";
 
-import { activateLockScreenControls } from "@/lib/audio-lock-screen";
+import { activateLockScreenControls, updateLockScreenControls } from "@/lib/audio-lock-screen";
 import { buildAudioTrack, buildTtsTrack } from "@/test-support/fixtures/audio";
 
-import { lockScreenQueueContext, syncLockScreenForTrack } from "./lock-screen-sync";
+import {
+  forgetLockScreenTimeline,
+  lockScreenQueueContext,
+  refreshLockScreenTimeline,
+  syncLockScreenForTrack,
+} from "./lock-screen-sync";
 import { looksLikeRefusedPlayback } from "./use-android-focus-reconcile";
 import { hasReachedClipEnd } from "./use-loaded-track-sync";
 import { pausedStateFromStatusEvent } from "./use-platform-audio-session";
@@ -26,6 +31,7 @@ jest.mock("@/lib/audio-lock-screen", () => ({
   activateLockScreenControls: jest.fn(),
   deactivateLockScreenControls: jest.fn(),
   ensureAndroidMediaNotificationPermission: jest.fn(async () => undefined),
+  updateLockScreenControls: jest.fn(),
 }));
 
 const ayah = (id: string) => buildAudioTrack({ id });
@@ -137,6 +143,59 @@ describe("lock-screen sync", () => {
       queuePosition: 10,
       queueDuration: 15,
     });
+  });
+});
+
+describe("refreshLockScreenTimeline", () => {
+  const queue = [ayah("2:1"), ayah("2:2"), ayah("2:3")];
+  const newPlayer = () => ({}) as Parameters<typeof refreshLockScreenTimeline>[0];
+
+  beforeEach(() => jest.mocked(updateLockScreenControls).mockClear());
+
+  it("does nothing before the track was synced to the lock screen", () => {
+    const player = newPlayer();
+    expect(refreshLockScreenTimeline(player, queue[1], 1, queue, { "2:1": 5 })).toBe(false);
+    expect(updateLockScreenControls).not.toHaveBeenCalled();
+  });
+
+  it("re-sends the timeline once newer durations move it", () => {
+    const player = newPlayer();
+    syncLockScreenForTrack(player, queue[1], 1, queue, { "2:1": 5 });
+    const durations = { "2:1": 5, "2:2": 7, "2:3": 9 };
+    expect(refreshLockScreenTimeline(player, queue[1], 1, queue, durations)).toBe(true);
+    expect(updateLockScreenControls).toHaveBeenCalledWith(player, queue[1], {
+      queueIndex: 1,
+      queueLength: 3,
+      queuePosition: 5,
+      queueDuration: 21,
+    });
+    // Same timeline again: nothing to send.
+    expect(refreshLockScreenTimeline(player, queue[1], 1, queue, durations)).toBe(false);
+    expect(updateLockScreenControls).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores sub-second drift", () => {
+    const player = newPlayer();
+    syncLockScreenForTrack(player, queue[1], 1, queue, { "2:1": 5, "2:2": 7, "2:3": 9 });
+    const drifted = { "2:1": 5.2, "2:2": 7.1, "2:3": 9.3 };
+    expect(refreshLockScreenTimeline(player, queue[1], 1, queue, drifted)).toBe(false);
+  });
+
+  it("leaves a player that has moved on to another track alone", () => {
+    const player = newPlayer();
+    syncLockScreenForTrack(player, queue[0], 0, queue, { "2:1": 5 });
+    expect(refreshLockScreenTimeline(player, queue[1], 1, queue, { "2:1": 5, "2:2": 7 })).toBe(
+      false,
+    );
+  });
+
+  it("stops after the controls are forgotten", () => {
+    const player = newPlayer();
+    syncLockScreenForTrack(player, queue[1], 1, queue, { "2:1": 5 });
+    forgetLockScreenTimeline(player);
+    expect(refreshLockScreenTimeline(player, queue[1], 1, queue, { "2:1": 5, "2:2": 7 })).toBe(
+      false,
+    );
   });
 });
 

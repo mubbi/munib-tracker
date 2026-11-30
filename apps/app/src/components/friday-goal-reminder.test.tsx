@@ -3,7 +3,7 @@ import { getLocalDateString } from "@munib-tracker/shared/utils";
 import { fireEvent, screen } from "@testing-library/react-native";
 
 import { FridayGoalReminder } from "@/components/friday-goal-reminder";
-import { fridayChecklistHref, isFriday } from "@/lib/friday";
+import { fridayChecklistHref, isFridayDateString } from "@/lib/friday";
 import { fridayCheckKey, fridayChecklistStore } from "@/stores/friday-checklist-store";
 import { mockRouter, resetExpoRouterMock } from "@/test-support/mocks/expo-router";
 import { usePlatform } from "@/test-support/platform";
@@ -12,7 +12,7 @@ import { renderWithTheme } from "@/test-support/render";
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
 jest.mock("@/lib/friday", () => ({
   ...jest.requireActual("@/lib/friday"),
-  isFriday: jest.fn(() => true),
+  isFridayDateString: jest.fn(() => true),
 }));
 
 const TOTAL = FRIDAY_CHECKLIST.length;
@@ -23,13 +23,13 @@ const markAllDone = () =>
 
 beforeEach(() => {
   resetExpoRouterMock();
-  jest.mocked(isFriday).mockReturnValue(true);
+  jest.mocked(isFridayDateString).mockReturnValue(true);
   fridayChecklistStore.setState({ done: {}, isReady: true });
 });
 
 describe("FridayGoalReminder", () => {
   it("is hidden on other days", async () => {
-    jest.mocked(isFriday).mockReturnValue(false);
+    jest.mocked(isFridayDateString).mockReturnValue(false);
     await renderWithTheme(<FridayGoalReminder />);
 
     expect(screen.toJSON()).toBeNull();

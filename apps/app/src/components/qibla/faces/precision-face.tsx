@@ -21,6 +21,9 @@ import {
 } from "./shared";
 import type { QiblaFaceProps } from "./types";
 
+/** Tick length (× size) for plain / 10° / 30° ticks — indexed by tick kind. */
+const TICK_LENGTH: readonly [number, number, number] = [0.025, 0.045, 0.062];
+
 function geometry(size: number) {
   const half = size / 2;
   const tickOut = half - size * 0.03;
@@ -49,7 +52,7 @@ function PrecisionArt({
   const ticks: ReactElement[] = [];
   for (let a = 0; a < 360; a += step) {
     const kind = a % 30 === 0 ? 2 : a % 10 === 0 ? 1 : 0;
-    const len = size * [0.025, 0.045, 0.062][kind];
+    const len = size * TICK_LENGTH[kind];
     const p1 = polar(g.half, g.tickOut, a);
     const p2 = polar(g.half, g.tickOut - len, a);
     ticks.push(

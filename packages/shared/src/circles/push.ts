@@ -588,3 +588,480 @@ export function familyDigestPushCopy(
       .replace(/\{\{possible\}\}/g, String(Math.max(0, Math.trunc(counts.possible))));
   return { title: fill(template.title), body: fill(template.body) };
 }
+
+// ---------------------------------------------------------------------------
+// Membership events (2026-11-30): removal, role change, ownership transfer
+// ---------------------------------------------------------------------------
+
+/**
+ * Events about the recipient's own membership, sent to the affected member only
+ * (never fanned out to the circle). Inbox rows use `kind: "circle"` with
+ * `routeData.event` set to one of these, like the D33 events.
+ */
+export const CIRCLE_MEMBERSHIP_EVENT_TYPES = [
+  "circle_removed",
+  "circle_role_changed",
+  "circle_ownership_offer",
+  "circle_ownership_changed",
+] as const;
+export type CircleMembershipEventType = (typeof CIRCLE_MEMBERSHIP_EVENT_TYPES)[number];
+
+export function isCircleMembershipEvent(value: unknown): value is CircleMembershipEventType {
+  return (
+    typeof value === "string" &&
+    (CIRCLE_MEMBERSHIP_EVENT_TYPES as readonly string[]).includes(value)
+  );
+}
+
+/** Provider TTL for membership pushes (the inbox row stays regardless). */
+export const CIRCLE_MEMBERSHIP_PUSH_TTL_SECONDS = 24 * 60 * 60;
+
+/**
+ * Where a membership event opens: a removed member goes to their circles list
+ * (they can no longer open that circle); every other event opens the circle's
+ * own screen.
+ */
+export function circleMembershipEventHref(
+  type: CircleMembershipEventType,
+  circleId: string,
+  circleType: "family" | "partner" | "khatm_group",
+): string {
+  if (type === "circle_removed") return "/circles";
+  const id = encodeURIComponent(circleId);
+  if (circleType === "family") return `/family?circleId=${id}`;
+  if (circleType === "partner") return `/partner?circleId=${id}`;
+  return `/khatm-groups?circleId=${id}`;
+}
+
+/**
+ * Membership pushes have no per-kind toggle: they are about the recipient's
+ * own account, so only the master switch (unset ⇒ on) can silence them.
+ */
+export function isCircleMembershipPushEnabled(prefs: CirclePushPrefs | null | undefined): boolean {
+  if (!prefs || typeof prefs !== "object") return true;
+  return prefs.masterEnabled !== false;
+}
+
+/**
+ * Fixed, content-free copy (no circle or member names — shown on the lock
+ * screen), in every app locale. Taken verbatim from the app catalog keys
+ * `circles.inbox.<event>.title|body` (the neutral, content-free keys) so the
+ * push and the inbox row read the same; `push.test.ts` checks the keys and that
+ * no locale carries a placeholder.
+ */
+export const CIRCLE_MEMBERSHIP_PUSH_COPY: Record<
+  CirclePushLocale,
+  Record<CircleMembershipEventType, CirclePushCopy>
+> = {
+  en: {
+    circle_removed: { title: "Circle membership", body: "You were removed from a circle." },
+    circle_role_changed: {
+      title: "Your circle role changed",
+      body: "Your role in one of your circles was changed.",
+    },
+    circle_ownership_offer: {
+      title: "Become a circle owner?",
+      body: "You were asked to become the owner of one of your circles. Open it to accept or decline.",
+    },
+    circle_ownership_changed: {
+      title: "Circle owner changed",
+      body: "The owner of one of your circles has changed.",
+    },
+  },
+  ar: {
+    circle_removed: { title: "أُزلت من حلقة", body: "لم تعد عضوًا في إحدى حلقاتك." },
+    circle_role_changed: { title: "تغيّر دورك", body: "تغيّر دورك في إحدى حلقاتك." },
+    circle_ownership_offer: {
+      title: "عرض ملكية حلقة",
+      body: "عُرضت عليك ملكية إحدى حلقاتك. افتحها لتقبل أو ترفض.",
+    },
+    circle_ownership_changed: { title: "تغيّر مالك حلقة", body: "صار لإحدى حلقاتك مالك جديد." },
+  },
+  ur: {
+    circle_removed: {
+      title: "ایک حلقے سے ہٹا دیا گیا",
+      body: "آپ اب اپنے ایک حلقے کے رکن نہیں رہے۔",
+    },
+    circle_role_changed: {
+      title: "آپ کا کردار بدل گیا",
+      body: "آپ کے ایک حلقے میں آپ کا کردار بدل گیا ہے۔",
+    },
+    circle_ownership_offer: {
+      title: "حلقے کی ملکیت کی پیشکش",
+      body: "آپ کو اپنے ایک حلقے کی ملکیت کی پیشکش کی گئی ہے۔ قبول یا رد کرنے کے لیے اسے کھولیں۔",
+    },
+    circle_ownership_changed: {
+      title: "حلقے کا مالک بدل گیا",
+      body: "آپ کے ایک حلقے کا نیا مالک ہے۔",
+    },
+  },
+  id: {
+    circle_removed: {
+      title: "Dikeluarkan dari lingkaran",
+      body: "Anda bukan lagi anggota salah satu lingkaran Anda.",
+    },
+    circle_role_changed: {
+      title: "Peran Anda berubah",
+      body: "Peran Anda di salah satu lingkaran Anda telah berubah.",
+    },
+    circle_ownership_offer: {
+      title: "Kepemilikan lingkaran ditawarkan",
+      body: "Anda ditawari kepemilikan salah satu lingkaran Anda. Buka untuk menerima atau menolak.",
+    },
+    circle_ownership_changed: {
+      title: "Pemilik lingkaran berganti",
+      body: "Salah satu lingkaran Anda punya pemilik baru.",
+    },
+  },
+  tr: {
+    circle_removed: {
+      title: "Bir halkadan çıkarıldınız",
+      body: "Artık halkalarınızdan birinin üyesi değilsiniz.",
+    },
+    circle_role_changed: {
+      title: "Rolünüz değişti",
+      body: "Halkalarınızdan birindeki rolünüz değişti.",
+    },
+    circle_ownership_offer: {
+      title: "Halka sahipliği teklif edildi",
+      body: "Halkalarınızdan birinin sahipliği size teklif edildi. Kabul etmek veya reddetmek için açın.",
+    },
+    circle_ownership_changed: {
+      title: "Halkanın sahibi değişti",
+      body: "Halkalarınızdan birinin yeni bir sahibi var.",
+    },
+  },
+  bn: {
+    circle_removed: {
+      title: "একটি সার্কেল থেকে সরানো হয়েছে",
+      body: "আপনি আর আপনার একটি সার্কেলের সদস্য নন।",
+    },
+    circle_role_changed: { title: "আপনার ভূমিকা বদলেছে", body: "আপনার একটি সার্কেলে আপনার ভূমিকা বদলেছে।" },
+    circle_ownership_offer: {
+      title: "সার্কেলের মালিকানার প্রস্তাব",
+      body: "আপনাকে আপনার একটি সার্কেলের মালিকানার প্রস্তাব দেওয়া হয়েছে। গ্রহণ বা প্রত্যাখ্যান করতে এটি খুলুন।",
+    },
+    circle_ownership_changed: {
+      title: "সার্কেলের মালিক বদলেছে",
+      body: "আপনার একটি সার্কেলের নতুন মালিক হয়েছে।",
+    },
+  },
+  ms: {
+    circle_removed: {
+      title: "Dikeluarkan daripada kumpulan",
+      body: "Anda bukan lagi ahli salah satu kumpulan anda.",
+    },
+    circle_role_changed: {
+      title: "Peranan anda berubah",
+      body: "Peranan anda dalam salah satu kumpulan anda telah berubah.",
+    },
+    circle_ownership_offer: {
+      title: "Pemilikan kumpulan ditawarkan",
+      body: "Anda ditawarkan pemilikan salah satu kumpulan anda. Bukanya untuk terima atau tolak.",
+    },
+    circle_ownership_changed: {
+      title: "Pemilik kumpulan bertukar",
+      body: "Salah satu kumpulan anda ada pemilik baharu.",
+    },
+  },
+  fa: {
+    circle_removed: { title: "از یک حلقه حذف شدید", body: "دیگر عضو یکی از حلقه‌هایتان نیستید." },
+    circle_role_changed: {
+      title: "نقش شما تغییر کرد",
+      body: "نقش شما در یکی از حلقه‌هایتان تغییر کرد.",
+    },
+    circle_ownership_offer: {
+      title: "پیشنهاد مالکیت حلقه",
+      body: "مالکیت یکی از حلقه‌هایتان به شما پیشنهاد شده است. برای پذیرفتن یا رد کردن آن را باز کنید.",
+    },
+    circle_ownership_changed: {
+      title: "مالک حلقه تغییر کرد",
+      body: "یکی از حلقه‌هایتان مالک تازه‌ای دارد.",
+    },
+  },
+  fr: {
+    circle_removed: {
+      title: "Retiré d'un cercle",
+      body: "Vous n'êtes plus membre de l'un de vos cercles.",
+    },
+    circle_role_changed: {
+      title: "Votre rôle a changé",
+      body: "Votre rôle a changé dans l'un de vos cercles.",
+    },
+    circle_ownership_offer: {
+      title: "Propriété d'un cercle proposée",
+      body: "On vous propose la propriété de l'un de vos cercles. Ouvrez-le pour accepter ou refuser.",
+    },
+    circle_ownership_changed: {
+      title: "Nouveau propriétaire de cercle",
+      body: "L'un de vos cercles a un nouveau propriétaire.",
+    },
+  },
+  ha: {
+    circle_removed: {
+      title: "An cire ka daga da'ira",
+      body: "Ba ka cikin mambobin ɗaya daga cikin da'irorinka yanzu.",
+    },
+    circle_role_changed: {
+      title: "Matsayinka ya canza",
+      body: "Matsayinka a ɗaya daga cikin da'irorinka ya canza.",
+    },
+    circle_ownership_offer: {
+      title: "An ba ka tayin mallakar da'ira",
+      body: "An ba ka tayin mallakar ɗaya daga cikin da'irorinka. Buɗe ta don karɓa ko ƙi.",
+    },
+    circle_ownership_changed: {
+      title: "Mai da'ira ya canza",
+      body: "Ɗaya daga cikin da'irorinka tana da sabon mai shi.",
+    },
+  },
+  sw: {
+    circle_removed: {
+      title: "Umeondolewa kwenye duara",
+      body: "Wewe si mwanachama tena wa mojawapo ya duara zako.",
+    },
+    circle_role_changed: {
+      title: "Jukumu lako limebadilika",
+      body: "Jukumu lako katika mojawapo ya duara zako limebadilika.",
+    },
+    circle_ownership_offer: {
+      title: "Umiliki wa duara umependekezwa",
+      body: "Umependekezewa umiliki wa mojawapo ya duara zako. Lifungue ili ukubali au ukatae.",
+    },
+    circle_ownership_changed: {
+      title: "Mmiliki wa duara amebadilika",
+      body: "Mojawapo ya duara zako lina mmiliki mpya.",
+    },
+  },
+  ru: {
+    circle_removed: {
+      title: "Вас удалили из круга",
+      body: "Вы больше не участник одного из ваших кругов.",
+    },
+    circle_role_changed: {
+      title: "Ваша роль изменилась",
+      body: "Ваша роль в одном из ваших кругов изменилась.",
+    },
+    circle_ownership_offer: {
+      title: "Вам предлагают владение кругом",
+      body: "Вам предложили стать владельцем одного из ваших кругов. Откройте его, чтобы принять или отклонить.",
+    },
+    circle_ownership_changed: {
+      title: "У круга новый владелец",
+      body: "У одного из ваших кругов новый владелец.",
+    },
+  },
+  az: {
+    circle_removed: {
+      title: "Halqadan çıxarıldınız",
+      body: "Artıq halqalarınızdan birinin üzvü deyilsiniz.",
+    },
+    circle_role_changed: {
+      title: "Rolunuz dəyişdi",
+      body: "Halqalarınızdan birində rolunuz dəyişdi.",
+    },
+    circle_ownership_offer: {
+      title: "Halqanın sahibliyi təklif edildi",
+      body: "Halqalarınızdan birinin sahibliyi sizə təklif edildi. Qəbul etmək və ya rədd etmək üçün açın.",
+    },
+    circle_ownership_changed: {
+      title: "Halqanın sahibi dəyişdi",
+      body: "Halqalarınızdan birinin yeni sahibi var.",
+    },
+  },
+  ps: {
+    circle_removed: {
+      title: "له یوې حلقې لرې شوئ",
+      body: "تاسو نور د خپلو حلقو د یوې غړی نه یاست.",
+    },
+    circle_role_changed: {
+      title: "ستاسو رول بدل شو",
+      body: "ستاسو په یوه حلقه کې ستاسو رول بدل شو.",
+    },
+    circle_ownership_offer: {
+      title: "د حلقې د خاوندۍ وړاندیز",
+      body: "تاسو ته د خپلو حلقو د یوې خاوندي وړاندې شوې. د منلو یا ردولو لپاره یې پرانیزئ.",
+    },
+    circle_ownership_changed: {
+      title: "د حلقې خاوند بدل شو",
+      body: "ستاسو د یوې حلقې نوی خاوند دی.",
+    },
+  },
+  so: {
+    circle_removed: {
+      title: "Waa lagaa saaray goobaabin",
+      body: "Hadda xubin kama tihid mid ka mid ah goobaabinnadaada.",
+    },
+    circle_role_changed: {
+      title: "Doorkaaga wuu isbeddelay",
+      body: "Doorkaaga mid ka mid ah goobaabinnadaada wuu isbeddelay.",
+    },
+    circle_ownership_offer: {
+      title: "Lahaanshaha goobaabin ayaa laguu soo bandhigay",
+      body: "Waxaa laguu soo bandhigay lahaanshaha mid ka mid ah goobaabinnadaada. Fur si aad u aqbasho ama u diiddo.",
+    },
+    circle_ownership_changed: {
+      title: "Milkiilaha goobaabinta wuu isbeddelay",
+      body: "Mid ka mid ah goobaabinnadaada wuxuu leeyahay milkiile cusub.",
+    },
+  },
+  uz: {
+    circle_removed: {
+      title: "Halqadan chiqarildingiz",
+      body: "Siz endi halqalaringizdan birining a'zosi emassiz.",
+    },
+    circle_role_changed: {
+      title: "Rolingiz o'zgardi",
+      body: "Halqalaringizdan birida rolingiz o'zgardi.",
+    },
+    circle_ownership_offer: {
+      title: "Halqa egaligi taklif qilindi",
+      body: "Sizga halqalaringizdan birining egaligi taklif qilindi. Qabul qilish yoki rad etish uchun oching.",
+    },
+    circle_ownership_changed: {
+      title: "Halqa egasi o'zgardi",
+      body: "Halqalaringizdan birining yangi egasi bor.",
+    },
+  },
+  kk: {
+    circle_removed: {
+      title: "Шеңберден шығарылдыңыз",
+      body: "Сіз енді шеңберлеріңіздің бірінің мүшесі емессіз.",
+    },
+    circle_role_changed: {
+      title: "Рөліңіз өзгерді",
+      body: "Шеңберлеріңіздің бірінде рөліңіз өзгерді.",
+    },
+    circle_ownership_offer: {
+      title: "Шеңбер иелігі ұсынылды",
+      body: "Сізге шеңберлеріңіздің бірінің иелігі ұсынылды. Қабылдау немесе бас тарту үшін ашыңыз.",
+    },
+    circle_ownership_changed: {
+      title: "Шеңбер иесі өзгерді",
+      body: "Шеңберлеріңіздің бірінің жаңа иесі бар.",
+    },
+  },
+  ku: {
+    circle_removed: { title: "لە بازنەیەک لابرایت", body: "ئیتر ئەندامی یەکێک لە بازنەکانت نیت." },
+    circle_role_changed: { title: "ڕۆڵەکەت گۆڕا", body: "ڕۆڵەکەت لە یەکێک لە بازنەکانتدا گۆڕا." },
+    circle_ownership_offer: {
+      title: "پێشنیاری خاوەندارێتی بازنە",
+      body: "خاوەندارێتی یەکێک لە بازنەکانت پێشنیار کرا بۆت. بیکەرەوە بۆ وەرگرتن یان ڕەتکردنەوە.",
+    },
+    circle_ownership_changed: {
+      title: "خاوەنی بازنە گۆڕا",
+      body: "یەکێک لە بازنەکانت خاوەنێکی نوێی هەیە.",
+    },
+  },
+  bs: {
+    circle_removed: {
+      title: "Uklonjeni ste iz kruga",
+      body: "Više niste član jednog od svojih krugova.",
+    },
+    circle_role_changed: {
+      title: "Vaša uloga se promijenila",
+      body: "Vaša uloga u jednom od vaših krugova se promijenila.",
+    },
+    circle_ownership_offer: {
+      title: "Ponuđeno vam je vlasništvo kruga",
+      body: "Ponuđeno vam je vlasništvo jednog od vaših krugova. Otvorite ga da prihvatite ili odbijete.",
+    },
+    circle_ownership_changed: {
+      title: "Krug ima novog vlasnika",
+      body: "Jedan od vaših krugova ima novog vlasnika.",
+    },
+  },
+  sq: {
+    circle_removed: {
+      title: "U hoqët nga një rreth",
+      body: "Nuk jeni më anëtar i njërit prej rretheve tuaja.",
+    },
+    circle_role_changed: {
+      title: "Roli juaj ndryshoi",
+      body: "Roli juaj në njërin prej rretheve tuaja ndryshoi.",
+    },
+    circle_ownership_offer: {
+      title: "U ofrua pronësia e rrethit",
+      body: "Ju është ofruar pronësia e njërit prej rretheve tuaja. Hapeni për ta pranuar ose refuzuar.",
+    },
+    circle_ownership_changed: {
+      title: "Pronari i rrethit ndryshoi",
+      body: "Njëri prej rretheve tuaja ka pronar të ri.",
+    },
+  },
+  ky: {
+    circle_removed: {
+      title: "Топтон чыгарылдыңыз",
+      body: "Сиз мындан ары топторуңуздун биринин мүчөсү эмессиз.",
+    },
+    circle_role_changed: {
+      title: "Ролуңуз өзгөрдү",
+      body: "Топторуңуздун биринде ролуңуз өзгөрдү.",
+    },
+    circle_ownership_offer: {
+      title: "Топко ээлик сунушталды",
+      body: "Сизге топторуңуздун биринин ээлиги сунушталды. Кабыл алуу же баш тартуу үчүн ачыңыз.",
+    },
+    circle_ownership_changed: {
+      title: "Топтун ээси өзгөрдү",
+      body: "Топторуңуздун биринин жаңы ээси бар.",
+    },
+  },
+  tg: {
+    circle_removed: {
+      title: "Аз ҳалқа хориҷ шудед",
+      body: "Шумо дигар аъзои яке аз ҳалқаҳоятон нестед.",
+    },
+    circle_role_changed: {
+      title: "Нақши шумо иваз шуд",
+      body: "Нақши шумо дар яке аз ҳалқаҳоятон иваз шуд.",
+    },
+    circle_ownership_offer: {
+      title: "Соҳибии ҳалқа пешниҳод шуд",
+      body: "Ба шумо соҳибии яке аз ҳалқаҳоятон пешниҳод шуд. Барои қабул ё рад кардан онро кушоед.",
+    },
+    circle_ownership_changed: {
+      title: "Соҳиби ҳалқа иваз шуд",
+      body: "Яке аз ҳалқаҳоятон соҳиби нав дорад.",
+    },
+  },
+  tk: {
+    circle_removed: {
+      title: "Topardan aýryldyňyz",
+      body: "Siz indi toparlaryňyzyň biriniň agzasy däl.",
+    },
+    circle_role_changed: {
+      title: "Rolyňyz üýtgedi",
+      body: "Toparlaryňyzyň birinde rolyňyz üýtgedi.",
+    },
+    circle_ownership_offer: {
+      title: "Topar eýeçiligi teklip edildi",
+      body: "Size toparlaryňyzyň biriniň eýeçiligi teklip edildi. Kabul etmek ýa-da ret etmek üçin açyň.",
+    },
+    circle_ownership_changed: {
+      title: "Toparyň eýesi üýtgedi",
+      body: "Toparlaryňyzyň biriniň täze eýesi bar.",
+    },
+  },
+  hi: {
+    circle_removed: { title: "एक सर्कल से हटाया गया", body: "आप अब अपने एक सर्कल के सदस्य नहीं हैं।" },
+    circle_role_changed: { title: "आपकी भूमिका बदल गई", body: "आपके एक सर्कल में आपकी भूमिका बदल गई है।" },
+    circle_ownership_offer: {
+      title: "सर्कल के स्वामित्व का प्रस्ताव",
+      body: "आपको अपने एक सर्कल के स्वामित्व का प्रस्ताव मिला है। स्वीकार या अस्वीकार करने के लिए इसे खोलें।",
+    },
+    circle_ownership_changed: {
+      title: "सर्कल का मालिक बदल गया",
+      body: "आपके एक सर्कल का नया मालिक है।",
+    },
+  },
+};
+
+export function circleMembershipPushCopy(
+  locale: string | null | undefined,
+  type: CircleMembershipEventType,
+): CirclePushCopy {
+  const table =
+    CIRCLE_MEMBERSHIP_PUSH_COPY[resolveCirclePushLocale(locale)] ?? CIRCLE_MEMBERSHIP_PUSH_COPY.en;
+  return table[type];
+}

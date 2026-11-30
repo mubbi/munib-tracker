@@ -10,7 +10,7 @@ import { TvLayout } from "@/constants/tv-layout";
 import { useAppSafeAreaInsets } from "@/hooks/use-app-safe-area-insets";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { isTV } from "@/lib/platform/is-tv";
-import { isRTL, mushafPageBackward, mushafPageForward } from "@/lib/rtl";
+import { mushafPageBackward, mushafPageForward, useIsRTL } from "@/lib/rtl";
 
 /** Stack the footer on two rows below this width so nav labels and page chip fit. */
 const COMPACT_FOOTER_WIDTH = 420;
@@ -45,7 +45,7 @@ export function PageReaderFooter({
   const { colors, tokens } = useThemeTokens();
   const insets = useAppSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const layoutRtl = isRTL();
+  const layoutRtl = useIsRTL();
   const tv = isTV();
   const compact = width < COMPACT_FOOTER_WIDTH;
   const pageLabel = compact
@@ -228,7 +228,7 @@ function PageNavButton({
   showLabel?: boolean;
 }) {
   const { colors, tokens } = useThemeTokens();
-  const layoutRtl = isRTL();
+  const layoutRtl = useIsRTL();
   const tv = isTV();
   const contentDirection = iconFirst && layoutRtl ? "row-reverse" : "row";
 

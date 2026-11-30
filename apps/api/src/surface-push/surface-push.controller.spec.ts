@@ -1,5 +1,6 @@
-import { UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, UnauthorizedException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
+import type { CirclePushService } from "../circles/circle-push.service";
 import type { CircleRetentionService } from "../circles/circle-retention.service";
 import type { FamilyDigestService } from "../circles/family-digest.service";
 import { buildRequest, TEST_ACCESS_TOKEN, TEST_BEARER } from "../test-support/http";
@@ -80,6 +81,46 @@ describe("SurfacePushController", () => {
       controller.deliver("bad", buildQStashRequest({ jobId: "j1" }), { jobId: "j1" }),
     ).rejects.toThrow("Invalid QStash signature");
     expect(service.deliver).not.toHaveBeenCalled();
+  });
+
+  it("checks the QStash signature before looking at the body", async () => {
+    const { controller, service, qstash } = setup();
+    qstash.verify.mockResolvedValue(false);
+
+    await expect(
+      controller.deliver("bad", buildQStashRequest({ nope: 1 }), { nope: 1 }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(service.deliver).not.toHaveBeenCalled();
+  });
+
+  it("rejects a signed body without a usable jobId", async () => {
+    const { controller, service } = setup();
+
+    await expect(
+      controller.deliver("sig", buildQStashRequest({ jobId: "" }), { jobId: "" }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(service.deliver).not.toHaveBeenCalled();
+  });
+
+  it("checks circle push receipts (JOB-6) from the same cron, even after a failed dispatch", async () => {
+    const { service, qstash } = setup();
+    service.dispatchDue.mockRejectedValueOnce(new Error("push provider down"));
+    const circlePush = { checkReceipts: vi.fn().mockResolvedValue({ checked: 0, pruned: 0 }) };
+    const controller = new SurfacePushController(
+      service as unknown as SurfacePushService,
+      qstash as unknown as SurfacePushQStashService,
+      buildConfigService({ SURFACE_PUSH_CRON_SECRET: "cron-secret" }),
+      undefined,
+      undefined,
+      circlePush as unknown as CirclePushService,
+    );
+
+    await expect(controller.dispatchDue("Bearer cron-secret")).rejects.toThrow(
+      "push provider down",
+    );
+    expect(circlePush.checkReceipts).toHaveBeenCalledTimes(1);
+    await expect(controller.dispatchDue("Bearer wrong")).rejects.toThrow(UnauthorizedException);
+    expect(circlePush.checkReceipts).toHaveBeenCalledTimes(1);
   });
 
   it("dispatches due jobs with the trimmed cron secret", async () => {

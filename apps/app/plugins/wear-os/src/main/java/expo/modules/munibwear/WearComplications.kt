@@ -77,6 +77,7 @@ abstract class WearSnapshotComplicationService : ComplicationDataSourceService()
 class NextSalahComplicationService : WearSnapshotComplicationService() {
   override fun build(type: ComplicationType, snapshot: WearSnapshot?, nowMs: Long): ComplicationData? {
     val tap = openApp(this)
+    var estimated = false
     val (title, name, time) = when {
       snapshot == null -> Triple(getString(R.string.wear_next_salah), "—", "")
       snapshot.locationDenied -> Triple(snapshot.nextTitle, "—", "")
@@ -85,12 +86,18 @@ class NextSalahComplicationService : WearSnapshotComplicationService() {
         when {
           day.stale -> Triple(snapshot.nextTitle, "—", "")
           day.nextName.isEmpty() && day.allDone -> Triple(snapshot.nextTitle, "✓", snapshot.str("allDone", "All Salah done today"))
-          else -> Triple(snapshot.nextTitle, day.nextName.ifEmpty { "—" }, day.nextTime)
+          else -> {
+            estimated = day.nextEstimated
+            Triple(snapshot.nextTitle, day.nextName.ifEmpty { "—" }, day.nextTime)
+          }
         }
       }
     }
     val heading = title.ifEmpty { getString(R.string.wear_next_salah) }
-    val description = text(listOf(heading, name, time).filter { it.isNotEmpty() }.joinToString(", "))
+    // D79 (UNTESTED ON DEVICE): no room for a caption — "≈" stays on the time and the
+    // description (TalkBack) says "(estimated)" in words.
+    val spoken = if (estimated && snapshot != null) snapshot.spokenTime(time, true) else time
+    val description = text(listOf(heading, name, spoken).filter { it.isNotEmpty() }.joinToString(", "))
     return when (type) {
       ComplicationType.SHORT_TEXT ->
         ShortTextComplicationData.Builder(text(time.ifEmpty { name }), description)

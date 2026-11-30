@@ -33,13 +33,10 @@ export function formatDurationParts(parts: DayDurationParts, t: TFunction): stri
     segments.push(durationPart(t, "durationDays", parts.days));
   }
 
-  if (segments.length === 1) return segments[0];
-  if (segments.length === 2) {
-    return t("qazaPlan.durationTwo", { first: segments[0], second: segments[1] });
-  }
-  return t("qazaPlan.durationThree", {
-    first: segments[0],
-    second: segments[1],
-    third: segments[2],
-  });
+  const [first, second, third] = segments;
+  // Days are always added when nothing else is, so `first` exists.
+  if (first === undefined) return durationPart(t, "durationDays", parts.days);
+  if (second === undefined) return first;
+  if (third === undefined) return t("qazaPlan.durationTwo", { first, second });
+  return t("qazaPlan.durationThree", { first, second, third });
 }

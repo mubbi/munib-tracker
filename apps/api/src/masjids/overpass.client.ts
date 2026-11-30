@@ -1,4 +1,6 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import type { EnvironmentVariables } from "../config/env.schema";
 
 /**
  * Thin Overpass API client (NF-3.11). Follows the public instances' usage
@@ -44,8 +46,8 @@ export class OverpassError extends Error {
  * Endpoints to try in order. `OVERPASS_URL` may hold one URL or a
  * comma-separated list (https only; anything else is ignored).
  */
-export function overpassUrls(): string[] {
-  const configured = (process.env.OVERPASS_URL ?? "")
+export function overpassUrls(raw: string | undefined = process.env.OVERPASS_URL): string[] {
+  const configured = (raw ?? "")
     .split(",")
     .map((url) => url.trim())
     .filter((url) => /^https:\/\//.test(url));
@@ -54,9 +56,17 @@ export function overpassUrls(): string[] {
 
 @Injectable()
 export class OverpassClient {
+  // The app injects the validated config (`OVERPASS_URL` in env.schema.ts).
+  // Optional so the client can be built standalone, reading the env directly.
+  constructor(
+    @Optional() private readonly configService?: ConfigService<EnvironmentVariables, true>,
+  ) {}
+
   async query(ql: string): Promise<unknown> {
     const deadline = Date.now() + TOTAL_DEADLINE_MS;
-    const urls = overpassUrls();
+    const urls = this.configService
+      ? overpassUrls(this.configService.get("OVERPASS_URL", { infer: true }) ?? "")
+      : overpassUrls();
     let lastError: OverpassError | null = null;
     let attempts = 0;
     for (const [index, url] of urls.entries()) {

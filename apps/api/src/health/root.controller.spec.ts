@@ -16,12 +16,7 @@ describe("RootController", () => {
   it("returns ok status", () => {
     const response = controller.getRoot();
 
-    expect(response.status).toBe("ok");
-    expect(response.service).toBe("Munib Tracker");
-    expect(response.timestamp).toBeTruthy();
-    expect(response.redis).toMatchObject({
-      configured: false,
-      connected: false,
-    });
+    // Status only: no Redis telemetry (or anything else) on an unauthenticated probe.
+    expect(response).toEqual({ status: "ok" });
   });
 });

@@ -2,7 +2,7 @@ import type { ContentReportReference } from "@munib-tracker/shared/types/content
 import { accentOnSurface } from "@munib-tracker/theme/color";
 import { type Href, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { type ReactNode, type RefObject, useMemo } from "react";
+import { type ReactNode, type RefObject, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type NativeScrollEvent,
@@ -116,20 +116,31 @@ export function findDuplicateDestinations(
   return [...dupes];
 }
 
+/**
+ * Hue tints per (accent, surface, hue). Module-level so the resolver below is a
+ * pure lookup — a cache created inside the hook and mutated after render made
+ * the compiler skip this file.
+ */
+const hueTintCache = new Map<string, string>();
+
+function hueTint(hue: CategoryHueKey, accent: string, muted: string): string {
+  const key = `${accent}|${muted}|${hue}`;
+  const hit = hueTintCache.get(key);
+  if (hit) return hit;
+  const tint = accentOnSurface(hue === "accent" ? accent : CategoryHues[hue], muted, 3);
+  hueTintCache.set(key, tint);
+  return tint;
+}
+
 /** Resolves a hub-item hue to an icon tint that reads on the muted row surface. */
 function useHueTint(): (hue: CategoryHueKey | undefined) => string {
   const { colors } = useThemeTokens();
-  return useMemo(() => {
-    const cache = new Map<CategoryHueKey, string>();
-    return (hue = "accent") => {
-      const hit = cache.get(hue);
-      if (hit) return hit;
-      const raw = hue === "accent" ? colors.accent : CategoryHues[hue];
-      const tint = accentOnSurface(raw, colors.muted, 3);
-      cache.set(hue, tint);
-      return tint;
-    };
-  }, [colors.accent, colors.muted]);
+  const accent = colors.accent;
+  const muted = colors.muted;
+  return useCallback(
+    (hue: CategoryHueKey | undefined = "accent") => hueTint(hue, accent, muted),
+    [accent, muted],
+  );
 }
 
 function HubRows({

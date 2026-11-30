@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { writeAuditLog } from "@/lib/audit";
+import { clearAuthCookie } from "@/lib/auth/cookie-options";
 import { rejectCrossOrigin } from "@/lib/auth/csrf";
 import { getSession, revokeSession, SESSION_COOKIE } from "@/lib/auth/session";
+import { getAdminEnv } from "@/lib/env";
 
 export async function POST(request: Request): Promise<NextResponse> {
   // Logout CSRF: a foreign page must not be able to end (or probe) an admin session.
@@ -19,10 +21,11 @@ export async function POST(request: Request): Promise<NextResponse> {
     });
   }
   const response = NextResponse.redirect(
-    new URL("/login", process.env.ADMIN_URL ?? "http://localhost:3002"),
+    // The RESOLVED origin (falls back to the production admin origin), never localhost.
+    new URL("/login", getAdminEnv().ADMIN_URL),
     // 303 so the browser follows the POST with a GET.
     303,
   );
-  response.cookies.delete(SESSION_COOKIE);
+  clearAuthCookie(response, SESSION_COOKIE);
   return response;
 }

@@ -163,7 +163,8 @@
       "learn": "Learn",
       "notes": "My notes",
       "roots": "Roots",
-      "library": "Library"
+      "library": "Library",
+      "settings": "Settings"
     },
     "findAnAyah": "Find an ayah",
     "browseLibrary": "Browse the Library"
@@ -371,7 +372,8 @@
       "tapToCount": "Tap to count",
       "sequenceDone": "Tasbeeh complete",
       "undo": "Undo",
-      "markedUndoHint": "Marked — tap Undo to change"
+      "markedUndoHint": "Marked — tap Undo to change",
+      "appLocked": "Open Munib Tracker on your phone to mark"
     },
     "adhkar": "Adhkar",
     "voiceNextSalah": "Next Salah is {{prayer}} at {{time}}.",
@@ -887,7 +889,11 @@
     "moreRemindersHint": "Shows today's other reminders",
     "moreReminders": "+{{count}} more",
     "moreReminders_one": "+{{count}} more",
-    "moreReminders_other": "+{{count}} more"
+    "moreReminders_other": "+{{count}} more",
+    "excusedShortHint": "Hayd, illness or travel? Pause tracking — your streak is held.",
+    "excusedChoose": "Choose",
+    "excusedChooseA11y": "Opens the reasons to pause obligatory tracking",
+    "excusedResume": "Resume"
   },
   "update": {
     "title": "Update available",
@@ -1365,7 +1371,8 @@
       "whiteDaysBody": "Today is one of Ayyām al-Bīḍ — fasting the 13th, 14th or 15th is a beloved Sunnah.",
       "acceptanceHourTitle": "The hour of acceptance",
       "acceptanceHourBodyAsr": "Asr has begun — seek the accepted hour with dua, istighfar, and salawat until Maghrib.",
-      "acceptanceHourBodyMid": "Still time before Maghrib — fill these minutes with sincere dua."
+      "acceptanceHourBodyMid": "Still time before Maghrib — fill these minutes with sincere dua.",
+      "prayerTitleEstimated": "{{prayer}} time (estimated)"
     },
     "items": {
       "prayer": {
@@ -2330,7 +2337,9 @@
       "needCurrentAge": "Enter your current age to estimate missed Salah.",
       "pubertyAfterAge": "Age at puberty cannot be later than your current age.",
       "yearsPrayedExceed": "Years prayed ({{entered}}) cannot exceed years since puberty ({{obligatedYears}}).",
-      "exemptExceedsYear": "Exempt days ({{entered}}) cannot exceed the year length you selected ({{maxDays}})."
+      "exemptExceedsYear": "Exempt days ({{entered}}) cannot exceed the year length you selected ({{maxDays}}).",
+      "invalidNumber": "Enter a valid number.",
+      "negativeNumber": "Enter 0 or more."
     },
     "enterAgePromptTv": "Set your current age above to see an estimate.",
     "confirmTotalsMsg": "This replaces the remaining Qaza for each fard Salah and Witr with the estimate above. Your remaining Qaza changes from {{from}} to {{to}}. Made-up counts are kept.",
@@ -2988,7 +2997,7 @@
     "locationError": "Couldn't determine your location. Try again outdoors.",
     "locating": "Locating…",
     "distanceKm": "{{km}} km to the Kaaba",
-    "webHint": "Compass sensors aren't available in the browser. The arrow shows the qibla bearing from north — use a physical compass to align.",
+    "webHint": "No compass found in this browser. Open this page on your phone to use its compass, or line up the qibla bearing from north with a physical compass.",
     "tvHint": "Live compass isn't available on TV. The arrow shows the qibla bearing from north for your city — use a phone for live alignment.",
     "noCompassHint": "No compass sensor detected. The arrow points to the qibla bearing measured clockwise from true north.",
     "calibrateHint": "For accuracy, hold your device flat and move it in a figure-eight to calibrate the compass, away from metal and magnets.",
@@ -3020,7 +3029,10 @@
       "medium": "medium",
       "low": "low",
       "unreliable": "unreliable"
-    }
+    },
+    "webEnableHint": "Use your phone's compass to face the qibla. Tap Enable compass, then allow motion and orientation access.",
+    "webEnableCompass": "Enable compass",
+    "webCompassDenied": "Compass access was blocked. Allow motion and orientation access for this site in your browser settings, then reload the page."
   },
   "profile": {
     "eyebrow": "Account",
@@ -3040,7 +3052,7 @@
     "dangerTitle": "Danger zone",
     "dangerHint": "Reset your app data without deleting your account, or permanently close your account.",
     "signOutTitle": "Sign out?",
-    "signOutMsg": "You'll return to a guest session on this device. Your account and synced data stay safe — sign in again anytime to continue syncing.",
+    "signOutMsg": "You'll return to a guest session on this device. Your account and synced data stay safe — sign in again anytime to continue syncing. If a different account signs in here, this device's data is removed first.",
     "resetData": "Reset app data",
     "resetDataTitle": "Reset app data?",
     "resetDataMsg": "This permanently erases all app data on this device. Your guest session stays active. This cannot be undone.",
@@ -3092,7 +3104,9 @@
     "eraseFailed": "Couldn't erase your data. Try again.",
     "eraseStep3Title": "Confirm erase",
     "eraseStep3Body": "Type DELETE below to confirm you want to permanently erase all data on this device.",
-    "eraseAcknowledge": "I understand this permanently erases all data on this device."
+    "eraseAcknowledge": "I understand this permanently erases all data on this device.",
+    "handoffTitle": "Started fresh for this account",
+    "handoffBody": "This device held another account's data, so it was removed. Your own synced data is loading."
   },
   "sync": {
     "title": "Cloud sync",
@@ -3295,7 +3309,9 @@
     "error": {
       "invalid_json": "That doesn't look like a valid backup file.",
       "wrong_format": "This file isn't a Munib Tracker backup.",
-      "unsupported_version": "This backup was made by a newer version of the app."
+      "unsupported_version": "This backup was made by a newer version of the app.",
+      "corrupt": "This backup is damaged or incomplete. Nothing was restored.",
+      "wrong_passphrase": "That passphrase doesn't open this backup. Nothing was restored."
     },
     "saveFile": "Save backup file",
     "saveDialogTitle": "Save your backup",
@@ -3327,7 +3343,19 @@
     "chooseAnother": "Choose another",
     "restoreFailed": "Couldn't restore the backup. Try again.",
     "copyFallbackHint": "Couldn't copy to the clipboard. Select the text below and copy it yourself.",
-    "copyFallbackLabel": "Backup text"
+    "copyFallbackLabel": "Backup text",
+    "encrypt": {
+      "label": "Protect with a passphrase",
+      "description": "Encrypts the backup. You'll need this passphrase to restore it — it can't be recovered.",
+      "plainWarning": "Without a passphrase, anyone who opens the file can read it, including your Salah logs, journals, excused-period notes and exact location."
+    },
+    "copyWarningPlain": "The text is readable by anyone. Copied or shared text can reach other apps and synced clipboards — saving a file is safer.",
+    "copyWarningEncrypted": "The text is encrypted, but copied or shared text can reach other apps and synced clipboards. Keep the passphrase somewhere else.",
+    "encryptedTitle": "Encrypted backup",
+    "encryptedHint": "This backup is protected with a passphrase. Enter it to see what's inside — nothing changes until you confirm the restore.",
+    "unlockLabel": "Backup passphrase",
+    "unlockAction": "Unlock backup",
+    "unlockFailed": "Couldn't open the backup on this device. Try again."
   },
   "reminderOffsets": {
     "title": "Reminder timing",
@@ -4329,7 +4357,12 @@
       "recommended": "Recommended"
     },
     "occasionsIntroTv": "Select an occasion to open the lesson or browse the full dua library.",
-    "relatedTitle": "Related guides"
+    "relatedTitle": "Related guides",
+    "occasionsCategory": {
+      "daily": "Daily",
+      "situational": "Situations",
+      "quranic": "From the Qur'an"
+    }
   },
   "learnQuran": {
     "eyebrow": "Learn",
@@ -4541,7 +4574,12 @@
       "quran": "Qur'an",
       "duas": "Duas",
       "janazah": "Janazah",
-      "fidyah": "Fidyah"
+      "fidyah": "Fidyah",
+      "friday": "Jumu'ah",
+      "finance": "Islamic finance",
+      "zikr": "Zikr",
+      "duroods": "Duroods",
+      "zakat": "Zakat"
     },
     "introTv": "Draw from Qur'an, hadith, Names of Allah, and every Learn guide. Select an answer to check yourself, then keep going as long as you like."
   },
@@ -5852,7 +5890,16 @@
     "sayPhraseEnglish": "Say in English: “{{phrase}}”",
     "openShortcuts": "Open the Shortcuts app",
     "markedAsPrayed": "{{salah}} marked as prayed",
-    "marking": "Marking your Salah…"
+    "marking": "Marking your Salah…",
+    "markConfirm": {
+      "title": "Mark {{salah}} as prayed?",
+      "body": "This was opened from a link or another app. Nothing is marked unless you confirm.",
+      "confirm": "Mark {{salah}}",
+      "confirmHint": "Marks {{salah}} as prayed in your checklist",
+      "cancelHint": "Leaves without marking anything",
+      "checking": "Checking which Salah is due…"
+    },
+    "siriLocked": "Munib Tracker is locked. Open the app to mark your Salah."
   },
   "pinLock": {
     "title": "App lock",
@@ -5907,7 +5954,44 @@
     "digitsEntered_one": "{{count}} of {{total}} digits entered",
     "digitsEntered_other": "{{count}} of {{total}} digits entered",
     "wrongPinAttemptsRemaining_one": "Wrong PIN. {{count}} attempt left before lockout.",
-    "wrongPinAttemptsRemaining_other": "Wrong PIN. {{count}} attempts left before lockout."
+    "wrongPinAttemptsRemaining_other": "Wrong PIN. {{count}} attempts left before lockout.",
+    "limits": {
+      "title": "What changes with App lock",
+      "intro": "App lock keeps Munib Tracker private. While it's on:",
+      "pinOnOpen": "Munib Tracker asks for your PIN when you open it.",
+      "hiddenInSwitcher": "The app is hidden in the app switcher.",
+      "hiddenInRecentsNoScreenshots": "The app is hidden in recent apps, and screenshots and screen recordings of it are blocked.",
+      "markOpensAppIos": "Marking a Salah from a widget, the Live Activity, a Salah reminder or the focus lock “I've prayed” button opens the app. After your PIN, you confirm the mark.",
+      "markOpensAppAndroid": "Marking a Salah from a home-screen or lock-screen widget, the ongoing notification, a Salah reminder, the launcher shortcut or the focus lock “I've prayed” button opens the app. After your PIN, you confirm the mark.",
+      "reminderNeedsDeviceUnlock": "A reminder's “Mark prayed” button also asks you to unlock your iPhone first.",
+      "siriCantMark": "Siri and Shortcuts can't mark Salah. They ask you to open the app instead.",
+      "watchCantMark": "Apple Watch can't mark Salah. It shows “Open Munib Tracker on your phone to mark”.",
+      "wearCantMark": "Wear OS watches can't mark Salah. They show “Open Munib Tracker on your phone to mark”.",
+      "heldUntilUnlock": "If a mark arrives while the app is locked, it waits and is added after you enter your PIN.",
+      "continue": "Continue",
+      "continueHint": "Goes on to choosing your PIN",
+      "cancelHint": "Closes without turning on App lock",
+      "gotIt": "Got it",
+      "rowTitle": "What App lock changes",
+      "rowSubtitle": "Widgets, reminders, watch and more",
+      "webPinOnOpenOrReturn": "Munib Tracker asks for your PIN each time you open it, and when you come back to its tab after the lock time you choose.",
+      "webHiddenWhenTabHidden": "While its tab is in the background, the app's content is hidden.",
+      "webThisBrowserOnly": "The PIN works only in this browser on this device.",
+      "webForgotPin": "If you forget your PIN, clearing this site's data in your browser turns App lock off and erases everything Munib Tracker stored in this browser.",
+      "webBrowserLimits": "In a browser, App lock keeps other people who use this computer out. It can't protect against harmful browser extensions or other software on the computer."
+    },
+    "webPrivateTitle": "Not available in a private window",
+    "webPrivateHint": "This private window forgets its encryption key when it closes, so a PIN set now couldn't be checked later. Open Munib Tracker in a normal window to use App lock.",
+    "record": {
+      "title": "App lock can't check your PIN",
+      "unreadable": "Your PIN can't be read on this device any more. Reset App lock to continue.",
+      "unavailable": "Your PIN can't be checked right now. Try again in a moment.",
+      "retry": "Try again",
+      "reset": "Reset App lock",
+      "resetHint": "Shows what resetting erases before anything happens",
+      "resetConfirm": "Resetting erases Munib Tracker's data stored in this browser and turns App lock off. If you're signed in, what you synced to your account comes back when the app syncs.",
+      "resetConfirmCta": "Erase and reset"
+    }
   },
   "sahaba": {
     "eyebrow": "Learn",
@@ -6263,7 +6347,6 @@
       "subtitle": "Recite, hide and reveal, and revise what you are memorizing",
       "continue": "Continue",
       "start": "Start",
-      "listen": "Listen",
       "manage": "Manage",
       "rangeTitle": "Range",
       "modeTitle": "Mode",
@@ -6279,7 +6362,6 @@
       "captionFailed": "The listener did not start. You can still listen.",
       "captionWebUnsupported": "This browser can't run the listener.",
       "captionUnsupported": "The listener isn't available on this device. Listening still works.",
-      "captionManualMode": "Without the listener, this mode shows the text for you to reveal by hand and does not mark words.",
       "downloadListener": "Download listener ({{size}} MB)",
       "passageLabel": "Your passage",
       "change": "Change",
@@ -6287,7 +6369,10 @@
       "ayahCount_other": "{{count}} ayahs",
       "startPassage": "Start {{passage}}",
       "recentTitle": "Recent",
-      "recentHint": "Starts this passage again in the same mode"
+      "recentHint": "Starts this passage again in the same mode",
+      "downloadRequired": "Practice needs the on-device listener to hear your recitation. Download it once ({{size}} MB) to start — after that it works offline.",
+      "practiceUnsupported": "This device can't run the on-device listener, so practice isn't available here. You can still listen in the Qur'an reader.",
+      "downloadToStart": "Download listener · {{size}} MB"
     },
     "session": {
       "loading": "Loading the ayah…",
@@ -6595,9 +6680,9 @@
       "downloading": "Downloading the listener · {{percent}}%",
       "failed": "The download didn't finish",
       "missing": "Follow your voice",
-      "missingSub": "Download the on-device listener ({{size}} MB). You can listen and reveal without it.",
-      "offlineSub": "Connect once to download the listener. Listening works offline.",
-      "stillListen": "You can still listen and reveal the words."
+      "missingSub": "Practice needs the on-device listener ({{size}} MB). Download it once to start.",
+      "offlineSub": "Connect once to download the listener. Practice needs it to hear you.",
+      "neededSub": "Practice needs the listener to hear your recitation."
     },
     "picker": {
       "title": "Choose what to practice",
@@ -6632,11 +6717,22 @@
       "moveOn": "Move on to the next ayah",
       "finish": "Finish and see summary",
       "headNothingHeard": "The listener didn't catch any words",
-      "nothingHeardTip": "Recite a little louder, close to the microphone, and start from the first word."
+      "nothingHeardTip": "Recite a little louder, close to the microphone, and start from the first word.",
+      "pronTitle": "Pronunciation",
+      "pronChecking": "Checking pronunciation…",
+      "pronClear": "No words sounded skipped or unclear.",
+      "pronOpen": "Check pronunciation word by word"
     },
     "view": {
       "title": "View",
       "mushafCoarse": "Word marks in the mushaf need the word list. Connect once to download it — the ayahs still show."
+    },
+    "gate": {
+      "title": "Download the listener to practice",
+      "body": "Practice follows your recitation and marks each word, so it needs the on-device listener ({{size}} MB). Download it once — after that it works offline, and your voice never leaves this device.",
+      "unsupportedTitle": "Practice isn't available on this device",
+      "unsupportedBody": "This device can't run the on-device listener that practice needs to hear you. You can still listen to the recitation in the Qur'an reader.",
+      "openReader": "Open in the reader"
     }
   },
   "zikrSession": {
@@ -7150,6 +7246,13 @@
           "shafii": "Praying it early is preferred (another view in the school prefers delaying it).",
           "maliki": "Praying it early is preferred, especially for congregations.",
           "hanbali": "Delaying it to a third of the night is preferred, if that is not hard on others."
+        },
+        "noTime": {
+          "title": "When the time of Isha never enters",
+          "hanafi": "Two positions, which Ibn 'Abidin calls both authenticated. One: Isha and Witr remain due and a time is estimated for them — the fatwa of al-Burhan al-Kabir, preferred by Ibn al-Humam. The other: they are not due, because their cause (the time) is absent — the fatwa of al-Baqqali, to which al-Halwani returned. Radd al-Muhtar 1/362–366.",
+          "shafii": "Isha is prayed once as much time has passed as twilight takes to disappear in the nearest land (al-Nawawi, Rawdat al-Talibin 1/182). Later commentaries apply this in proportion to the length of the night (Mughni al-Muhtaj 1/302; Tuhfat al-Muhtaj 1/424).",
+          "maliki": "We found no separate ruling in the school's relied-upon books. Al-Hattab likens the case to the estimate in the hadith of the Dajjal and quotes, through al-Qarafi, a Shafi'i view that Isha is not prayed until twilight disappears and that Fajr follows the dawn of the neighboring lands. Mawahib al-Jalil 1/388.",
+          "hanbali": "We found no explicit text for this case. For the long days of the Dajjal, al-Buhuti says the Salah times are estimated by the time they took on ordinary days, and that a long night is treated like a long day. Kashshaf al-Qina' 1/256–257."
         }
       },
       "witr": {
@@ -7627,7 +7730,8 @@
       "wordByWord": "word by word, glosses",
       "readingDisplay": "translation, transliteration, meaning, roman, hide translation",
       "masjidFinder": "masjid, mosque, home masjid, iqamah, jamaat, congregation, jumuah, nearby, directions, walk time, leave now",
-      "tvFinanceTools": "zakat, sadaqah, fidyah, mirath, inheritance, finance, money, calculator"
+      "tvFinanceTools": "zakat, sadaqah, fidyah, mirath, inheritance, finance, money, calculator",
+      "polar": "polar, midnight sun, polar night, arctic, high latitude, estimate, Norway, Sweden, Finland, Iceland"
     },
     "listenerModelsSub": "Downloaded recitation listener models",
     "liveActivitySub": "Next-Salah countdown on the lock screen",
@@ -7944,7 +8048,8 @@
       "ashuraAheadTitle": "Ashura is in two days",
       "ashuraAheadBody": "Plan to fast Ashura, together with the 9th (Tasu'a) or the 11th.",
       "suhoorTitle": "Suhoor time",
-      "suhoorBody": "Fajr is in 45 minutes."
+      "suhoorBody": "Fajr is in 45 minutes.",
+      "suhoorBodyEstimated": "Fajr (estimated) is in 45 minutes."
     },
     "calendar": {
       "recommended": "Recommended fast",
@@ -10065,8 +10170,8 @@
       "done": "Done"
     },
     "confirm": {
-      "title": "Tap to confirm your Salah",
-      "body": "Open Munib Tracker to mark it. The focus window ends when you do."
+      "title": "Your Salah checklist",
+      "body": "Open Munib Tracker to see it. The focus window ends once your Salah is marked."
     },
     "ongoing": {
       "title": "Salah focus on",
@@ -10193,7 +10298,8 @@
         "body": "Start a 1-minute test window to see what happens.",
         "start": "Start a 1-minute test",
         "running": "Test running: open one of your chosen apps.",
-        "callsNote": "Calls and texts still come through during the test, and during every Salah window."
+        "callsNote": "Calls and texts still come through during the test, and during every Salah window.",
+        "failed": "Couldn't start the test. Check the permissions, then try again."
       },
       "confirmAlert": "“Tap to confirm” alert",
       "confirmAlertHint": "After you tap “I've prayed” on the shield, a notification opens Munib Tracker to mark your Salah.",
@@ -10231,6 +10337,27 @@
       "family_digest": {
         "title": "Your family's week",
         "body": "{{prayed}} of {{possible}} Salah logged this week — mashaAllah."
+      },
+      "circle_removed": {
+        "title": "Circle membership",
+        "body": "You were removed from a circle.",
+        "bodyNamed": "You were removed from {{circle}}."
+      },
+      "circle_role_changed": {
+        "title": "Your circle role changed",
+        "body": "Your role in one of your circles was changed.",
+        "bodyNamedRole": "Your new role in {{circle}}: {{role}}.",
+        "bodyNamed": "Your role in {{circle}} was changed."
+      },
+      "circle_ownership_offer": {
+        "title": "Become a circle owner?",
+        "body": "You were asked to become the owner of one of your circles. Open it to accept or decline.",
+        "bodyNamed": "You were asked to become the owner of {{circle}}. Open it to accept or decline."
+      },
+      "circle_ownership_changed": {
+        "title": "Circle owner changed",
+        "body": "The owner of one of your circles has changed.",
+        "bodyNamed": "{{circle}} has a new owner."
       }
     },
     "common": {
@@ -10347,6 +10474,195 @@
         "server": "The server couldn't start your session right now. Please try again in a moment.",
         "rateLimited": "Too many attempts from this device. Please wait a few minutes, then try again."
       }
+    },
+    "manage": {
+      "entry": "Manage circle",
+      "entrySubtitle": "Rename, members and invites",
+      "entrySubtitleKhatm": "Rename, members, invites and khatms",
+      "loading": "Loading circle…",
+      "back": "Go back",
+      "goneTitle": "This circle isn't available",
+      "goneBody": "It may have been deleted, or you're no longer a member.",
+      "notManagerTitle": "Only circle managers can change this",
+      "notManagerBody": "Ask the circle's owner if something needs to change.",
+      "tvTitle": "Manage this circle on your phone",
+      "tvBody": "Renaming, members and invites are managed in the app on your phone or on the web.",
+      "offline": "You're offline. Changes to this circle need an internet connection.",
+      "rename": {
+        "title": "Circle name",
+        "label": "Name",
+        "hint": "Everyone in this circle sees this name.",
+        "save": "Save name",
+        "saveHint": "Renames this circle for everyone in it",
+        "saved": "Circle renamed",
+        "empty": "Enter a name for this circle.",
+        "tooLong": "Use {{max}} characters or fewer."
+      },
+      "roles": {
+        "owner": "Owner",
+        "admin": "Admin",
+        "parent": "Parent",
+        "member": "Member",
+        "child": "Child"
+      },
+      "members": {
+        "title": "Members",
+        "you": "You",
+        "unnamed": "Unnamed member",
+        "empty": "No one else has joined yet. Invite someone from the circle screen.",
+        "note": {
+          "self": "To leave this circle, use Leave on the circle screen.",
+          "owner": "The owner can't be removed.",
+          "child": "Manage this child from their profile.",
+          "ownerOnlyParent": "Only the owner can remove a parent.",
+          "ownerOnlyPartner": "Only the owner can remove someone from this circle.",
+          "ownerOnlyAdmin": "Only the owner can remove an admin or change their role."
+        },
+        "makeRole": {
+          "admin": "Make admin",
+          "parent": "Make parent",
+          "member": "Make member"
+        },
+        "makeRoleHint": "Changes {{name}}'s role in this circle",
+        "remove": "Remove",
+        "removeHint": "Removes {{name}} from this circle",
+        "openChild": "Open profile",
+        "openChildHint": "Opens {{name}}'s profile",
+        "roleChanged": "Role changed",
+        "removed": "Member removed",
+        "confirm": {
+          "roleTitle": {
+            "admin": "Make {{name}} an admin?",
+            "parent": "Make {{name}} a parent?",
+            "member": "Make {{name}} a member?"
+          },
+          "removeTitle": "Remove {{name}}?",
+          "removeButton": "Remove member",
+          "role": {
+            "family": {
+              "parent": "They'll see the Salah of these children: {{children}}. They can also add and manage children and invite members.",
+              "member": "They'll stop seeing the children's Salah. Any children they added pass to another parent, who has 30 days to re-confirm consent.",
+              "parentNoChildren": "There are no children in this family yet. They'll see the Salah of every child added later, and can add and manage children and invite members."
+            },
+            "khatm_group": {
+              "admin": "They'll be able to rename the group, assign parts, invite people, remove members and delete khatms.",
+              "member": "They'll no longer manage the group. Parts they're reading stay with them."
+            }
+          },
+          "remove": {
+            "family": "They'll lose access to this family right away and get a notification that they were removed.",
+            "familyParent": "They'll lose access to this family and the children's Salah right away. Any children they added pass to another parent, who has 30 days to re-confirm consent.",
+            "partner": "They'll stop seeing this circle and what's shared in it, and get a notification that they were removed.",
+            "khatm_group": "They'll leave the group right away. Parts they hadn't finished go back to the group for others to pick."
+          },
+          "typeName": "Type their name, {{name}}, to confirm",
+          "typeFallback": "This member has no name in this circle. Type {{word}} to confirm",
+          "typeFallbackWord": "parent",
+          "typeHint": "The button turns on when it matches. Capital letters and accents don't matter."
+        },
+        "listSeparator": ", "
+      },
+      "invites": {
+        "title": "Pending invites",
+        "subtitle": "Not used yet and not expired",
+        "loading": "Loading invites…",
+        "loadError": "Couldn't load pending invites.",
+        "emptyTitle": "No pending invites",
+        "emptyBody": "Invites you create appear here until they're used or expire.",
+        "role": {
+          "parent": "Parent invite",
+          "member": "Member invite",
+          "admin": "Admin invite"
+        },
+        "uses": "{{used}} of {{max}} uses",
+        "expires": "Expires {{when}}",
+        "revoke": "Revoke",
+        "revokeHint": "Stops this invite's code and link from working",
+        "confirmTitle": "Revoke this invite?",
+        "confirmBody": "Its code and link stop working right away. Anyone who already joined stays in the circle.",
+        "confirmButton": "Revoke invite",
+        "revoked": "Invite revoked"
+      },
+      "khatms": {
+        "title": "Khatms",
+        "loading": "Loading khatms…",
+        "loadError": "Couldn't load this group's khatms.",
+        "emptyTitle": "No khatms yet",
+        "emptyBody": "Khatms started in this group appear here.",
+        "delete": "Delete",
+        "deleteHint": "Deletes {{title}} and all its progress",
+        "confirmTitle": "Delete {{title}}?",
+        "confirmBody": "Every part and all progress in this khatm are deleted for everyone in the group. This can't be undone.",
+        "confirmButton": "Delete khatm",
+        "deleted": "Khatm deleted"
+      },
+      "error": {
+        "forbidden": "Couldn't make this change. Only the circle's owner can do this, or your role in this circle has changed.",
+        "notFound": "Couldn't make this change. Someone may have already changed it.",
+        "rejected": "Couldn't make this change. It isn't allowed in this circle.",
+        "unknown": "Couldn't make this change. Try again."
+      }
+    },
+    "removed": {
+      "title": "You're no longer in this circle",
+      "body": "You were removed from it, or you left it on another device. Nothing is shared with you from it anymore.",
+      "back": "Back to circles"
+    },
+    "ownership": {
+      "title": "Ownership",
+      "intro": "Offer ownership to another adult member. Nothing changes unless they accept within 7 days.",
+      "lastOfferExpired": "Your last offer expired without an answer.",
+      "noCandidates": "There's no other adult member to hand ownership to yet.",
+      "transfer": "Transfer ownership",
+      "transferHint": "Shows the members you can offer ownership to",
+      "pickTitle": "Choose the new owner",
+      "choose": "Choose",
+      "chooseHint": "Offers ownership to {{name}}",
+      "confirmTitle": "Offer ownership to {{name}}?",
+      "confirmButton": "Offer ownership",
+      "offered": "Ownership offered",
+      "consequence": {
+        "family": "If they accept, {{name}} becomes the owner, with full access to the children's data: {{children}}. You become a parent and can no longer remove parents or change roles.",
+        "familyNoChildren": "If they accept, {{name}} becomes the owner, with full access to the data of every child added to this family. You become a parent and can no longer remove parents or change roles.",
+        "khatm_group": "If they accept, {{name}} becomes the owner of this group. You become an admin and can no longer remove admins or change roles.",
+        "partner": "If they accept, {{name}} becomes the owner of this circle. You stay as a member and can no longer remove anyone."
+      },
+      "pendingTitle": "Waiting for {{name}} to answer",
+      "pendingBody": "You've offered them ownership of this circle. Nothing changes unless they accept.",
+      "expiresSoon": "Expires within a day",
+      "cancel": "Cancel transfer",
+      "cancelHint": "Withdraws your ownership offer",
+      "cancelled": "Transfer canceled",
+      "typeFallbackWord": "owner",
+      "offerTitle": "You've been offered ownership",
+      "offerBody": {
+        "family": "{{name}} wants you to become the owner of this family. You'd have full access to the children's data: {{children}}. {{name}} would become a parent.",
+        "familyNoChildren": "{{name}} wants you to become the owner of this family. You'd have full access to the data of every child added to it. {{name}} would become a parent.",
+        "khatm_group": "{{name}} wants you to become the owner of this group. You'd manage its admins, members and khatms. {{name}} would become an admin.",
+        "partner": "{{name}} wants you to become the owner of this circle. You'd decide who stays in it. {{name}} would stay as a member."
+      },
+      "offerExpired": "This ownership offer has expired. Ask the owner to send a new one if you'd like to take over.",
+      "accept": "Accept ownership",
+      "acceptHint": "Asks you to confirm before you become the owner",
+      "decline": "Decline",
+      "declineHint": "Turns the offer down; nothing changes",
+      "acceptTitle": "Become the owner of {{circle}}?",
+      "acceptButton": "Become owner",
+      "accepted": "You're now the owner",
+      "declined": "Offer declined",
+      "ownerFallback": "The current owner",
+      "pendingBlocksLeave": "Couldn't do this yet. Cancel your pending ownership transfer first, or wait for an answer.",
+      "error": {
+        "notOwner": "Only the owner can do this. Ownership may have changed.",
+        "invalidTarget": "Ownership can only go to another adult member.",
+        "noPending": "There's no pending ownership offer anymore.",
+        "notTarget": "This ownership offer is for someone else.",
+        "expired": "This ownership offer has expired.",
+        "notPending": "This offer was just answered or withdrawn.",
+        "tooMany": "You've made too many ownership offers today. Try again tomorrow."
+      },
+      "expiresIn_one": "Expires in {{count}} day",
+      "expiresIn_other": "Expires in {{count}} days"
     }
   },
   "circleMembership": {
@@ -11061,7 +11377,12 @@
       "rateLimited": "Too many tries. Please wait a few minutes.",
       "already": "This device is already linked to a child profile.",
       "open": "Open kids mode",
-      "privacy": "No email or password is used. A parent can unlink this device at any time."
+      "privacy": "No email or password is used. A parent can unlink this device at any time.",
+      "confirmTitle": "Link this device to a child profile?",
+      "confirmBody": "This device will become a child device linked to a family circle. Until it is unlinked, the app opens only in kids mode, and the Salah marked here are shared with that family.",
+      "confirmSignedIn": "You are signed in on this device. You won't be able to use your own account here until this device is unlinked.",
+      "confirmTrust": "Only continue if this link or QR code came from your own family.",
+      "confirmCta": "Link this device"
     },
     "salahPath": {
       "title": "Salah path",
@@ -11232,13 +11553,10 @@
   },
   "quranPronunciation": {
     "title": "Check pronunciation",
-    "intro": "Read the ayah on screen aloud, then tap Done. Each word comes back as Clear, Listen again or Not sure. Everything stays on your device.",
     "start": "Start reading",
     "again": "Read again",
     "done": "Done",
     "previous": "Previous ayah",
-    "listening": "Listening… read at your own pace, then tap Done.",
-    "assessing": "Going through your reading…",
     "unavailable": "Pronunciation checks aren't available on this device.",
     "micDenied": "The microphone is off for this app. Turn it on in Settings to check your reading.",
     "openSettings": "Open Settings",
@@ -11259,13 +11577,19 @@
       "notSureNote": "Words marked Not sure couldn't be judged either way — that's not a problem.",
       "announceListen_one": "{{count}} word to listen to again",
       "announceListen_other": "{{count}} words to listen to again",
-      "announceDone": "Reading checked"
+      "announceDone": "Reading checked",
+      "headMostly": "Most words were hard to hear",
+      "mostlyHint": "Read the ayah again a little slower, somewhere quieter and closer to the phone. Tap a marked word to hear the reciter.",
+      "headPartial": "You stopped at word {{n}} of {{total}}",
+      "partialHint": "Words you didn't reach stay gray. Read the whole ayah to check them too."
     },
     "noFit": {
       "too-short": "That was too short to follow. Read the whole ayah, then tap Done.",
       "different-passage": "Couldn't follow this ayah. Make sure it's the ayah on screen and try again.",
       "too-many-flags": "Couldn't follow this ayah clearly. Try again somewhere quieter, a little closer to the phone.",
-      "no-text": "This ayah can't be checked with the installed listener yet."
+      "no-text": "This ayah can't be checked with the installed listener yet.",
+      "no-speech": "No recitation was heard. Check that the microphone isn't blocked or muted, then read the ayah aloud.",
+      "not-heard": "None of this ayah's words were heard. Make sure it's the ayah on screen, then read it aloud from its first word."
     },
     "calibrate": {
       "cta": "Read one ayah to calibrate for your voice",
@@ -11316,7 +11640,18 @@
       "calibrationSub": "Forget the voice calibration saved on this device.",
       "calibrationResetConfirm": "Reset the pronunciation calibration on this device?"
     },
-    "introSkipped": "Read the ayah on screen aloud, then tap Done. Words that seem skipped or unclear are marked so you can listen to them again. Everything stays on your device."
+    "live": {
+      "intro": "Read the ayah aloud. Each word is checked as you read it, and the check finishes on its own when you pause at the end. Everything stays on your device.",
+      "introSkipped": "Read the ayah aloud. As you read, words that seem skipped or unclear are marked, and the check finishes on its own when you pause at the end. Everything stays on your device.",
+      "preparing": "Getting the listener ready…",
+      "listening": "Listening — read at your own pace",
+      "checking": "Checking the whole ayah…",
+      "autoDone": "You reached the end — checking the whole ayah…",
+      "progress": "Word {{n}} of {{total}}",
+      "progressA11y": "Words read so far",
+      "lost": "Can't find this ayah's words yet. Make sure it's the ayah on screen and start from its first word.",
+      "doneHint": "Pause at the end of the ayah to finish, or tap Done."
+    }
   },
   "settingsWiring": {
     "section": {
@@ -11974,5 +12309,126 @@
     "paste": "Paste invite link",
     "notNow": "Not now",
     "notALink": "That isn't a Munib Tracker invite link."
+  },
+  "autoQaza": {
+    "setting": {
+      "title": "Auto-add missed Salah to Qaza",
+      "subtitle": "When a Salah's time ends and it isn't marked, it's marked missed and added to your Qaza count, and you get a notification."
+    },
+    "notice": {
+      "title": "{{prayer}} added to Qaza",
+      "body": "{{prayer}} wasn't marked before {{next}}, so it was marked missed and added to your Qaza count. If you prayed it, change it in the Tracker.",
+      "titleWithWitr": "{{prayer}} and Witr added to Qaza",
+      "bodyWithWitr": "{{prayer}} and Witr weren't marked before {{next}}, so they were marked missed and added to your Qaza count. If you prayed them, change them in the Tracker."
+    },
+    "rowLabel": "Added to Qaza automatically",
+    "witr": {
+      "title": "Include Witr",
+      "subtitle": "Also add an unmarked Witr when Fajr begins. \"Follow my madhhab\" uses your Witr Qaza choice or your madhhab (on for Hanafi). With neither, you'll be asked.",
+      "askTitle": "Should auto-Qaza include Witr?",
+      "askBody": "Witr wasn't marked before Fajr. Your madhhab isn't set, so it wasn't added to Qaza. Tap to choose whether auto-Qaza includes Witr."
+    }
+  },
+  "polar": {
+    "estimated": "Estimated",
+    "timeEstimated": "{{time}} (estimated)",
+    "listSeparator": ", ",
+    "kind": {
+      "normal": "All times occur",
+      "noTrueNight": "No true night",
+      "midnightSun": "Midnight sun",
+      "polarNight": "Polar night"
+    },
+    "note": {
+      "noTrueNight": "Twilight lasts all night here today, so the sign of Isha or Fajr does not appear. Those times follow your high-latitude rule.",
+      "midnightSun": "The sun does not set here today, so some Salah times do not occur. Times marked ≈ are estimates from the method you chose.",
+      "midnightSunUnavailable": "The sun does not set here today, so some Salah times do not occur and show as —. The councils cited in the guide hold that the five daily Salah remain due.",
+      "polarNight": "The sun does not rise here today, or only just, so some Salah times do not occur. Times marked ≈ are estimates from the method you chose.",
+      "polarNightUnavailable": "The sun does not rise here today, or only just, so some Salah times do not occur and show as —. The councils cited in the guide hold that the five daily Salah remain due.",
+      "link": "How these times are worked out"
+    },
+    "setting": {
+      "title": "Polar regions",
+      "subtitle": "How Salah times are estimated on days when the sun does not set or does not rise.",
+      "guideTitle": "Salah times at high latitudes",
+      "guideSub": "What is happening where you are, the evidence, and the methods"
+    },
+    "method": {
+      "latitude45": "Latitude 45°",
+      "nearestLatitude": "Nearest latitude",
+      "nearestDay": "Nearest day",
+      "unavailable": "No estimate"
+    },
+    "methodDesc": {
+      "latitude45": "The clock times of latitude 45° on your own meridian. The Islamic Fiqh Council of the Muslim World League names this reference for places above 66° (decision 6, 1406 AH), and the European Council for Fatwa and Research confirms it.",
+      "nearestLatitude": "The times of the nearest latitude on your meridian where all the times occur today — \"the nearest land\" in the decisions of the Saudi Council of Senior Scholars (decision 61, 1398 AH) and the Islamic Fiqh Council (decision 3, 1402 AH). Close to that limit the night is very short, so Maghrib, Isha and Fajr fall close together.",
+      "nearestDay": "The clock times of the nearest date on which all the times occurred at your own place. It follows the reading of the hadith by the ordinary days of the same land; no council decision we found names it for a sun that does not set.",
+      "unavailable": "A time that does not occur shows as —. Use this if you follow a local timetable instead."
+    },
+    "guide": {
+      "eyebrow": "Salah times",
+      "title": "Polar regions",
+      "subtitle": "When the sun does not set, does not rise, or twilight never ends",
+      "today": {
+        "title": "Where you are today",
+        "normal": "Every Salah time occurs here today, each with its own sign in the sky. Nothing is estimated.",
+        "noTrueNight": "The sun rises and sets here today, but it never goes far enough below the horizon for twilight to end. The sign of Isha, of Fajr, or of both does not appear. Sunrise, Dhuhr, Asr and Maghrib occur as usual; Isha and Fajr are placed by your high-latitude rule.",
+        "midnightSun": "The sun does not set here today, or sets so briefly that there is no night to speak of. There is no Maghrib to begin the night and no dawn to end it, so several Salah times do not occur at all.",
+        "polarNight": "The sun does not rise here today, or rises so briefly and so low that the shadow used for Asr cannot be read. Several Salah times do not occur at all.",
+        "missing": "Without a time of its own today: {{list}}.",
+        "usingMethod": "The app shows estimates from the method you chose ({{method}}), marked ≈ or \"Estimated\".",
+        "usingNone": "You chose no estimate, so these times show as —.",
+        "upcoming": "This will change within the next 30 days as the season turns.",
+        "noLocation": "Set your location to see what applies where you are.",
+        "highLatitudeRule": "High-latitude rule"
+      },
+      "hadith": {
+        "title": "The hadith the estimate rests on",
+        "intro": "Scholars take the instruction to estimate the Salah times from this hadith about the long days of the Dajjal. It speaks of those days, not of latitudes; applying it to polar regions is an analogy made by the scholars and councils below.",
+        "reference": "Sahih Muslim {{number}}, the Book of Tribulations",
+        "open": "Read the full hadith",
+        "unavailable": "The passage could not be shown here. Open the full hadith in the library."
+      },
+      "schools": {
+        "title": "The four schools",
+        "intro": "The classical books discuss a land where twilight does not disappear before dawn, so the time of Isha never enters. None of the passages below rules on a sun that stays up for weeks; the councils further down address that case."
+      },
+      "councils": {
+        "title": "Contemporary councils",
+        "intro": "These bodies address the modern question directly. Each summary states only what the decision says.",
+        "mwl1406": {
+          "title": "Islamic Fiqh Council, Muslim World League — decision 6, 9th session (1406 AH)",
+          "body": "Between 45° and 48°: Salah at its own times. Between 48° and 66°, on days when a sign is absent: Isha and Fajr by proportion to the night of the nearest place where both signs appear, for which the Council proposes latitude 45°. Above 66°: all times by the clock times of latitude 45°, by analogy with the estimate in the hadith of the Dajjal."
+        },
+        "mwl1402": {
+          "title": "Islamic Fiqh Council, Muslim World League — decision 3, 5th session (1402 AH / 1982)",
+          "body": "Where day or night lasts 24 hours or more: the times of Salah and fasting follow the nearest region that has a distinct day and night within 24 hours. Where twilight does not disappear before dawn: Isha, Fajr and the start of the fast follow the last period in which the two twilights were distinct. Where day and night are distinct: Salah at its own times."
+        },
+        "saudi61": {
+          "title": "Council of Senior Scholars, Saudi Arabia — decision 61 (1398 AH), restated in Permanent Committee fatwa 2769",
+          "body": "Where day and night are distinct by dawn and sunset, the five Salah are prayed at their own times, however long the day. Where the sun does not set in summer or does not rise in winter, the five Salah are prayed in every 24 hours, their times set by the nearest land in which the times of the five Salah can be told apart. Fasting follows the same rule."
+        },
+        "ecfr": {
+          "title": "European Council for Fatwa and Research — decision 2/12 (Dublin, 1424 AH) and decision 3/3 (Cologne, 1420 AH / 1999)",
+          "body": "Confirms the Fiqh Council's decision 6 and advises following it, while seeing no harm in other estimates issued by recognized fatwa bodies, since the matter is one of ijtihad. Separately allows combining Maghrib and Isha in summer when Isha is very late or its sign is absent, only when there is a need."
+        }
+      },
+      "methods": {
+        "title": "The methods, with today's times",
+        "intro": "Each method shows the times it gives where you are today. Times marked ≈ are estimates. Choose the one your community follows.",
+        "introNormal": "Every time occurs here today, so all methods show the same times. They differ on a midnight-sun or polar-night day.",
+        "selected": "Selected",
+        "select": "Use this method",
+        "selectA11y": "Use {{method}}",
+        "noTimeA11y": "{{name}}: does not occur",
+        "fasting": "Suhoor and iftar follow the same method: the Saudi Council of Senior Scholars and the Islamic Fiqh Council apply the estimate to fasting as well.",
+        "autoQaza": "On a day with a missing or an estimated time, the app never marks a Salah as missed automatically."
+      },
+      "masjid": {
+        "title": "Follow your local masjid",
+        "body": "If a masjid or a trusted scholar where you live has set a timetable, follow it. This guide presents the evidence, the positions and the method you chose; it is not a fatwa."
+      }
+    },
+    "basedOnEstimate": "Based on an estimated Salah time."
   }
 }

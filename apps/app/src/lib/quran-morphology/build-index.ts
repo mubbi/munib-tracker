@@ -87,8 +87,7 @@ export function decodeAlignment(encoded: string): number[][] {
 
 function isIdentity(mapping: number[][], studyCount: number): boolean {
   if (mapping.length !== studyCount) return false;
-  for (let i = 0; i < mapping.length; i++) {
-    const m = mapping[i];
+  for (const [i, m] of mapping.entries()) {
     if (m.length !== 1 || m[0] !== i) return false;
   }
   return true;
@@ -125,8 +124,9 @@ export async function buildRootIndex(
   let ayahWords: QacWord[] = [];
 
   const flushAyah = async () => {
-    if (!ayahWords.length) return;
-    const { surah, ayah } = ayahWords[0];
+    const firstWord = ayahWords[0];
+    if (!firstWord) return;
+    const { surah, ayah } = firstWord;
     if (surah !== arabicSurah) {
       arabic = await options.loadSurahArabic(surah);
       arabicSurah = surah;
@@ -178,8 +178,8 @@ export async function buildRootIndex(
 
   for (let start = 0; start < lines.length; start += chunk) {
     const end = Math.min(lines.length, start + chunk);
-    for (let i = start; i < end; i++) {
-      const done = assembler.push(lines[i]);
+    for (const line of lines.slice(start, end)) {
+      const done = assembler.push(line);
       if (done) await addWord(done);
     }
     options.onProgress?.({ phase: "parse", done: end, total: lines.length });

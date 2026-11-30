@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/react-native";
 import { useState } from "react";
 
 import { asciiNumberInput, isNumberInRange, NumberField } from "@/components/ui/number-field";
+import i18n from "@/i18n";
 import { usePlatform } from "@/test-support/platform";
 import { renderWithTheme } from "@/test-support/render";
 
@@ -219,6 +220,85 @@ describe("NumberField", () => {
       expect(order.findIndex((l) => /increase/i.test(l))).toBeGreaterThan(
         order.findIndex((l) => /decrease/i.test(l)),
       );
+    });
+  });
+});
+
+describe("NumberField — edge cases", () => {
+  it("shows a negative seed value as empty", async () => {
+    await renderWithTheme(<Harness value={-3} />);
+    expect(screen.getByLabelText("Amount").props.value).toBe("");
+  });
+
+  it("shows a zero seed as 0 only when zero is allowed", async () => {
+    const view = await renderWithTheme(<Harness value={0} allowZero />);
+    expect(screen.getByLabelText("Amount").props.value).toBe("0");
+    await view.unmount();
+    await renderWithTheme(<Harness value={0} />);
+    expect(screen.getByLabelText("Amount").props.value).toBe("");
+  });
+
+  it("reports undefined when the text is cleared", async () => {
+    const onValue = jest.fn();
+    await renderWithTheme(<Harness onValue={onValue} value={12} />);
+    await fireEvent.changeText(screen.getByLabelText("Amount"), "");
+    expect(onValue).toHaveBeenLastCalledWith(undefined);
+    expect(screen.getByLabelText("Amount").props.value).toBe("");
+  });
+
+  it("shows an at-least error when only min is set", async () => {
+    await renderWithTheme(<Harness min={5} maxFractionDigits={0} />);
+    await fireEvent.changeText(screen.getByLabelText("Amount"), "2");
+    expect(screen.getByText(i18n.t("uiFeedback.numberAtLeast", { min: "5" }))).toBeTruthy();
+  });
+
+  it("formats a zero bound as 0 in the range error", async () => {
+    await renderWithTheme(<Harness max={0} maxFractionDigits={0} />);
+    await fireEvent.changeText(screen.getByLabelText("Amount"), "4");
+    expect(screen.getByText(i18n.t("uiFeedback.numberAtMost", { max: "0" }))).toBeTruthy();
+  });
+
+  describe("tv steps", () => {
+    usePlatform({ OS: "android", isTV: true });
+
+    it("steps up from an empty field to the min", async () => {
+      const onValue = jest.fn();
+      await renderWithTheme(<Harness onValue={onValue} min={3} />);
+      await fireEvent.press(screen.getByLabelText(/increase/i));
+      expect(onValue).toHaveBeenLastCalledWith(3);
+    });
+
+    it("ignores − at the implicit 0 floor", async () => {
+      const onValue = jest.fn();
+      await renderWithTheme(<Harness onValue={onValue} />);
+      const minus = screen.getByLabelText(/decrease/i);
+      expect(minus.props.accessibilityState).toMatchObject({ disabled: true });
+      await fireEvent.press(minus);
+      expect(onValue).not.toHaveBeenCalled();
+    });
+
+    it("clears the field when − reaches 0 and zero is not allowed", async () => {
+      const onValue = jest.fn();
+      await renderWithTheme(<Harness onValue={onValue} value={1} />);
+      await fireEvent.press(screen.getByLabelText(/decrease/i));
+      expect(onValue).toHaveBeenLastCalledWith(undefined);
+      expect(screen.getByLabelText("Amount").props.value).toBe("");
+    });
+
+    it("shows 0 for a below-zero step when zero is allowed", async () => {
+      const onValue = jest.fn();
+      await renderWithTheme(<Harness onValue={onValue} value={0} min={-5} allowZero />);
+      await fireEvent.press(screen.getByLabelText(/decrease/i));
+      expect(screen.getByLabelText("Amount").props.value).toBe("0");
+      expect(onValue).toHaveBeenLastCalledWith(0);
+    });
+
+    it("clears a below-zero step when zero is not allowed", async () => {
+      const onValue = jest.fn();
+      await renderWithTheme(<Harness onValue={onValue} value={0} min={-5} />);
+      await fireEvent.press(screen.getByLabelText(/decrease/i));
+      expect(screen.getByLabelText("Amount").props.value).toBe("");
+      expect(onValue).toHaveBeenLastCalledWith(undefined);
     });
   });
 });

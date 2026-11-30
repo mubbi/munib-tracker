@@ -58,6 +58,34 @@ describe("umrahChecklistStore", () => {
     expect(umrahChecklistStore.getState().done).toEqual({});
     expect(Object.keys(await readJSON(DB_KEYS.umrahChecklist, {}))).toEqual(["stray"]);
   });
+
+  it("keeps both ticks when two rites are ticked before either write lands (MOB-Q-21)", async () => {
+    const { toggle } = umrahChecklistStore.getState();
+    await Promise.all([toggle("umrah-ihram"), toggle("umrah-tawaf")]);
+
+    expect(umrahChecklistStore.getState().done).toEqual({
+      "umrah-ihram": true,
+      "umrah-tawaf": true,
+    });
+    expect(Object.keys(await readJSON(DB_KEYS.umrahChecklist, {})).sort()).toEqual([
+      "umrah-ihram",
+      "umrah-tawaf",
+    ]);
+  });
+
+  it("a quick double tap on one rite ends unticked, in the UI and on disk", async () => {
+    const { toggle } = umrahChecklistStore.getState();
+    await Promise.all([toggle("umrah-tawaf"), toggle("umrah-tawaf")]);
+
+    expect(umrahChecklistStore.getState().done).toEqual({});
+    expect(await readJSON(DB_KEYS.umrahChecklist, {})).toEqual({});
+  });
+
+  it("rolls the tick back when the write fails", async () => {
+    jest.spyOn(AsyncStorage, "setItem").mockRejectedValueOnce(new Error("disk full"));
+    await expect(umrahChecklistStore.getState().toggle("umrah-tawaf")).rejects.toThrow();
+    expect(umrahChecklistStore.getState().done).toEqual({});
+  });
 });
 
 describe("umrah checklist hooks", () => {

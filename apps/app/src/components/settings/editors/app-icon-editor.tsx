@@ -10,6 +10,7 @@ import { ThemedText } from "@/components/themed-text";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { BorderWidth, Radius, Spacing } from "@/constants/theme";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { useToday } from "@/hooks/use-today";
 import {
   APP_ICON_PREFERENCES,
   type AppIconPreference,
@@ -46,11 +47,13 @@ export function AppIconEditor() {
   const [rowWidth, setRowWidth] = useState(0);
   const width = rowWidth ? cardWidth(rowWidth) : CARD_MIN;
 
-  // Recomputed per render on purpose: cheap, and the day may roll over while open.
-  const today = resolveAppIcon("seasonal", new Date(), location.timeZone);
+  // Follows the local day (noon: clear of a midnight edge in the location zone).
+  const localDay = useToday();
+  const day = useMemo(() => new Date(`${localDay}T12:00:00`), [localDay]);
+  const today = resolveAppIcon("seasonal", day, location.timeZone);
   const upcoming = useMemo(
-    () => (value === "seasonal" ? nextSeasonalAppIcon(new Date(), location.timeZone) : null),
-    [value, location.timeZone],
+    () => (value === "seasonal" ? nextSeasonalAppIcon(day, location.timeZone) : null),
+    [value, day, location.timeZone],
   );
 
   const status =

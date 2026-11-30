@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  clockMinutes,
+  formatClock,
+  INVALID_CLOCK,
   parseClockText,
   parseIntegerText,
   parseMeridiemToken,
@@ -33,5 +36,31 @@ describe.concurrent("stripEdgePunctuation", () => {
     expect(parseClockText("5 . 30")).toEqual({ hour: 5, minute: 30, meridiem: null });
     expect(parseClockText("13h05")).toEqual({ hour: 13, minute: 5, meridiem: null });
     expect(parseClockText("٥٫٣٠")).toEqual({ hour: 5, minute: 30, meridiem: null });
+  });
+});
+
+describe("Arabic meridiem words and invalid clocks (PKG-17)", () => {
+  it.each([
+    ["5:30 مساء", { hour: 5, minute: 30, meridiem: "pm" }],
+    ["5:30مساءً", { hour: 5, minute: 30, meridiem: "pm" }],
+    ["5:30 مساءا", { hour: 5, minute: 30, meridiem: "pm" }],
+    ["5:30صباحا", { hour: 5, minute: 30, meridiem: "am" }],
+    ["٥:٣٠ صباحاً", { hour: 5, minute: 30, meridiem: "am" }],
+    ["5:30 م", { hour: 5, minute: 30, meridiem: "pm" }],
+  ])("parses %j", (text, expected) => {
+    expect(parseClockText(text)).toEqual(expected);
+  });
+
+  it("reads the full words as stand-alone meridiem tokens", () => {
+    expect(parseMeridiemToken("مساءً")).toBe("pm");
+    expect(parseMeridiemToken("صباح")).toBe("am");
+    expect(parseMeridiemToken("مسا")).toBeNull();
+  });
+
+  it("formats a non-finite minute count as an invalid clock, never NaN:NaN", () => {
+    expect(formatClock(Number.NaN)).toBe(INVALID_CLOCK);
+    expect(formatClock(Number.POSITIVE_INFINITY)).toBe(INVALID_CLOCK);
+    expect(clockMinutes(formatClock(Number.NaN))).toBeNull();
+    expect(formatClock(-30)).toBe("23:30");
   });
 });

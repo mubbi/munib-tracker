@@ -5,7 +5,11 @@ export type SurfaceJobStatus = "pending" | "processing" | "delivered" | "failed"
 export type SurfaceRegistrationStatus = "active" | "ended" | "invalid" | "expired";
 
 export type SurfaceSendResult =
-  | { ok: true }
+  | {
+      ok: true;
+      /** Expo push ticket id, for the later receipt check (Expo only). */
+      ticketId?: string;
+    }
   | {
       ok: false;
       status?: number;
@@ -37,8 +41,33 @@ export type SurfaceJobRecord = {
   lastError: string | null;
   deliveredAt: Date | null;
   qstashMessageId?: string | null;
+  /** Earliest time the cron path may retry this job (backoff); `null` = as soon as due. */
+  nextAttemptAt?: Date | null;
+  /** Expo ticket id of the delivered push, cleared once its receipt was checked. */
+  expoTicketId?: string | null;
   registration: SurfaceRegistrationRecord;
 };
+
+/** A delivered Expo job whose push receipt has not been checked yet. */
+export type ExpoTicketRecord = {
+  jobId: string;
+  registrationId: number;
+  ticketId: string;
+  deliveredAt: Date;
+};
+
+/**
+ * Optional store capability for the Expo receipt check (JOB-6). Stores that
+ * don't implement it simply skip receipts.
+ */
+export interface SurfaceReceiptStore {
+  /** Delivered Expo jobs with an unchecked ticket, delivered at or before `deliveredBefore`, oldest first. */
+  listUncheckedExpoTickets(deliveredBefore: Date, limit: number): Promise<ExpoTicketRecord[]>;
+  /** Clear the ticket ids of these jobs (receipt seen, or too old to fetch). */
+  markExpoTicketsChecked(jobIds: string[]): Promise<void>;
+  /** Mark a registration `invalid` (Expo reported `DeviceNotRegistered`). */
+  invalidateRegistration(registrationId: number): Promise<void>;
+}
 
 export interface SurfaceJobStore {
   claimJob(jobId: string): Promise<boolean>;
@@ -63,6 +92,19 @@ export interface SurfaceJobStore {
   /** Delete non-active registrations (and cascaded jobs) last touched before `cutoff`. */
   deleteOldInactiveRegistrations(cutoff: Date): Promise<number>;
 }
+
+/** Outcome of one delivery attempt (for dispatch counters and logs). */
+export type SurfaceDeliveryOutcome =
+  /** Sent and accepted by the provider. */
+  | "delivered"
+  /** Nothing to do: missing / terminal job. */
+  | "skipped"
+  /** Not sent on purpose: stale, superseded, registration ended/expired. */
+  | "cancelled"
+  /** Provider rejected the target; registration invalidated. */
+  | "invalidated"
+  /** Permanent failure, or retries exhausted. */
+  | "failed";
 
 export type SurfaceSendOptions = {
   /** Provider-side TTL; past this the phase is stale and must not be shown. */

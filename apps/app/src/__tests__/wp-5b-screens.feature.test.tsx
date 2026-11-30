@@ -93,14 +93,16 @@ describe("Calendar", () => {
 });
 
 describe("Qaza fasts", () => {
-  it("logs a make-up fast in one tap and Undo restores the previous counter", async () => {
+  it("logs a make-up fast in one tap and Undo takes it back", async () => {
     const performRoza = jest.fn(async () => {});
     const setRoza = jest.fn(async () => {});
+    const restoreRoza = jest.fn(async (_by?: number) => {});
     await seedTrackerStore({
       isReady: true,
       roza: { remaining: 5, completed: 2, estimatedMissed: 0 },
       performRoza,
       setRoza,
+      restoreRoza,
     } as never);
     await renderWithProviders(
       <>
@@ -114,7 +116,10 @@ describe("Qaza fasts", () => {
     await waitFor(() => expect(performRoza).toHaveBeenCalledTimes(1));
     expect(screen.queryByText("Confirm")).toBeNull();
     await fireEvent.press(await screen.findByText("Undo"));
-    expect(setRoza).toHaveBeenCalledWith({ remaining: 5, completed: 2, estimatedMissed: 0 });
+    // D78: the inverse operation (one more owed, one fewer made up), not a set
+    // of the earlier numbers.
+    await waitFor(() => expect(restoreRoza).toHaveBeenCalledWith(1));
+    expect(setRoza).not.toHaveBeenCalled();
   });
 });
 

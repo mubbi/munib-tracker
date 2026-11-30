@@ -265,3 +265,77 @@ describe("beacons", () => {
     expect(nearbyListItems(beacons, {}, "member")).toEqual([]);
   });
 });
+
+describe("state machine edges", () => {
+  const session = makeNearbySession();
+  const confirming: NearbyJoinState = { kind: "confirming", sessionId: NEARBY_SESSION_ID };
+  const scanning: NearbyJoinState = { kind: "scanning" };
+
+  it("has no active session unless visible", () => {
+    expect(activeHostSession({ kind: "starting" })).toBeNull();
+  });
+
+  it("counts minutes left from the current clock by default", () => {
+    jest.useFakeTimers({ now: Date.parse("2026-11-24T10:00:00Z") });
+    try {
+      expect(minutesLeft("2026-11-24T10:05:00Z")).toBe(5);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("re-selects from the confirm step and ignores a select while idle", () => {
+    expect(nearbyJoinReducer(confirming, { type: "select", sessionId: "other" })).toEqual({
+      kind: "confirming",
+      sessionId: "other",
+    });
+    expect(nearbyJoinReducer(scanning, { type: "select", sessionId: "s" })).toEqual({
+      kind: "confirming",
+      sessionId: "s",
+    });
+    expect(nearbyJoinReducer(NEARBY_JOIN_IDLE, { type: "select", sessionId: "s" })).toBe(
+      NEARBY_JOIN_IDLE,
+    );
+  });
+
+  it("ignores back, requesting, failed and waiting outside their steps", () => {
+    expect(nearbyJoinReducer(scanning, { type: "back" })).toBe(scanning);
+    expect(nearbyJoinReducer(scanning, { type: "requesting" })).toBe(scanning);
+    expect(nearbyJoinReducer(confirming, { type: "failed", error: "busy" })).toBe(confirming);
+    expect(
+      nearbyJoinReducer(confirming, { type: "waiting", requestId: "r", requestToken: "t" }),
+    ).toBe(confirming);
+  });
+
+  it("blocks and resets the joiner from any state", () => {
+    expect(nearbyJoinReducer(scanning, { type: "blocked", reason: "bluetoothOff" })).toEqual({
+      kind: "blocked",
+      reason: "bluetoothOff",
+    });
+    expect(nearbyJoinReducer(scanning, { type: "reset" })).toBe(NEARBY_JOIN_IDLE);
+    expect(
+      nearbyJoinReducer(NEARBY_JOIN_IDLE, { type: "preflight", result: { kind: "rationale" } }),
+    ).toEqual({ kind: "rationale" });
+    expect(
+      nearbyJoinReducer(NEARBY_JOIN_IDLE, {
+        type: "preflight",
+        result: { kind: "blocked", reason: "unsupported" },
+      }),
+    ).toEqual({ kind: "blocked", reason: "unsupported" });
+  });
+
+  it("blocks the host from any state", () => {
+    expect(
+      nearbyHostReducer({ kind: "visible", session }, { type: "blocked", reason: "bluetoothOff" }),
+    ).toEqual({ kind: "blocked", reason: "bluetoothOff" });
+  });
+
+  it("orders equally strong beacons by session id", () => {
+    const a = "aaaaaaaaaaaaaaaa";
+    const b = "bbbbbbbbbbbbbbbb";
+    let beacons = recordBeacon({}, { serviceUuid: nearbyServiceUuid(b), rssi: -50 }, 0);
+    beacons = recordBeacon(beacons, { serviceUuid: nearbyServiceUuid(a), rssi: -50 }, 0);
+    const previews = { [a]: makeNearbyPreview(), [b]: makeNearbyPreview() };
+    expect(nearbyListItems(beacons, previews, "member").map((i) => i.sessionId)).toEqual([a, b]);
+  });
+});

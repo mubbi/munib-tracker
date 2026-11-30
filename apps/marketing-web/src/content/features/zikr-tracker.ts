@@ -21,7 +21,7 @@ export const zikrTracker: FeaturePage = {
   ],
   cluster: "zikr",
   published: "2026-11-23",
-  updated: "2026-11-27",
+  updated: "2026-11-30",
   eyebrow: "Zikr tracker",
   intro:
     "Remember Allah throughout the day with the adhkar the Prophet ﷺ taught, each shown with its source. Follow a guided session after Salah, count with a tactile tasbeeh, and keep track of what you've said today.",
@@ -68,7 +68,7 @@ export const zikrTracker: FeaturePage = {
         title: "Duas and more",
         items: [
           `${DUA_COUNT} duas from Hisnul Muslim in 16 categories`,
-          "Nine duroods (salawat) and the 99 Names of Allah with audio",
+          "Seven durood (salawat) wordings with their sources, and the 99 Names of Allah with audio",
           "A custom adhkar builder with speech-to-text",
           "Optional reminders for morning, evening and before-sleep adhkar",
         ],

@@ -1,4 +1,4 @@
-import { getLocalDateString, parseLocalDateString } from "@munib-tracker/shared/utils";
+import { parseLocalDateString } from "@munib-tracker/shared/utils";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,6 +19,7 @@ import { PressableScale } from "@/components/ui/pressable-scale";
 import { Sheet } from "@/components/ui/sheet";
 import { BorderWidth, IconSize, Radius, Spacing } from "@/constants/theme";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { useToday } from "@/hooks/use-today";
 import { localeToBcp47 } from "@/lib/locale-bcp47";
 import { isTV } from "@/lib/platform/is-tv";
 import { useChevronBackward, useChevronForward } from "@/lib/rtl";
@@ -164,16 +165,24 @@ export function parseTypedDate(text: string, order: DateOrder): TypedDateResult 
   return { ok: true, day: toDay(year, month - 1, day) };
 }
 
+/**
+ * Whether the primary pointer is fine (mouse / trackpad). A module-level helper so
+ * the `try` stays out of the hook (the React Compiler can't compile it there).
+ */
+function prefersFinePointer(): boolean {
+  try {
+    return window.matchMedia?.("(pointer: fine)")?.matches ?? false;
+  } catch {
+    return false;
+  }
+}
+
 /** Desktop web with a mouse / trackpad: typing is the faster path than the calendar. */
 function useDesktopWeb(): boolean {
   const [desktop, setDesktop] = useState(false);
   useEffect(() => {
     if (Platform.OS !== "web" || isTV()) return;
-    try {
-      setDesktop(window.matchMedia?.("(pointer: fine)")?.matches ?? false);
-    } catch {
-      setDesktop(false);
-    }
+    setDesktop(prefersFinePointer());
   }, []);
   return desktop;
 }
@@ -207,7 +216,7 @@ export function DateField({
   const bcp47 = localeToBcp47(i18n.language || "en");
   const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState(false);
-  const today = getLocalDateString();
+  const today = useToday();
   const current = value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "";
   const seed = parseLocalDateString(current || today);
   const [view, setView] = useState({ y: seed.getFullYear(), m: seed.getMonth() });

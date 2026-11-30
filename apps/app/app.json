@@ -119,9 +119,10 @@
         "expo-secure-store",
         {
           "faceIDPermission": "Munib Tracker uses Face ID so you can unlock the app when App Lock is enabled.",
-          "configureAndroidBackup": true
+          "configureAndroidBackup": false
         }
       ],
+      "./plugins/withBackupRules.cjs",
       [
         "expo-location",
         {

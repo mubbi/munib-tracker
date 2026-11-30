@@ -297,9 +297,9 @@ export function myParts(detail: Pick<KhatmDetail, "parts">, myMemberId: string):
 /** Up to two letters for a grid cell, from the per-circle display name. */
 export function memberInitials(displayName: string | null | undefined): string {
   const words = (displayName ?? "").trim().split(/\s+/u).filter(Boolean);
-  if (!words.length) return "";
-  const letters =
-    words.length === 1 ? [...words[0]].slice(0, 2) : [[...words[0]][0], [...words[1]][0]];
+  const [first, second] = words;
+  if (first === undefined) return "";
+  const letters = second === undefined ? [...first].slice(0, 2) : [[...first][0], [...second][0]];
   return letters.join("").toLocaleUpperCase();
 }
 
@@ -404,9 +404,4 @@ export function partStartAyah(
         ? HIZB_STARTS[partNo - 1]
         : [partNo, 1];
   return start ? { surah: start[0], ayah: start[1] } : null;
-}
-
-/** i18n key + params for a part's short label ("Juz 3", "Hizb 12", "Surah 18"). */
-export function partLabel(unit: KhatmUnit, partNo: number): { key: string; no: number } {
-  return { key: `khatmGroups.unitPart.${unit}`, no: partNo };
 }

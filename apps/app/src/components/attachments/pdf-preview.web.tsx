@@ -6,6 +6,14 @@ import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Radius, Spacing } from "@/constants/theme";
 import { buildPdfJsViewerHtml, readAttachmentAsBase64 } from "@/lib/attachments/pdf-preview-source";
+import { attempt, attemptSync } from "@/lib/attempt";
+
+/** Blob URL of the PDF.js viewer page for a base64 PDF (revoke it when done). */
+function viewerObjectUrl(base64: string): string {
+  const html = buildPdfJsViewerHtml(base64);
+  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+  return URL.createObjectURL(blob);
+}
 
 type PdfPreviewProps = {
   uri: string;
@@ -33,23 +41,17 @@ export function PdfPreview({ uri, fileName, headers, style, onOpenExternally }: 
     setSrc(null);
 
     void (async () => {
-      try {
-        const base64 = await readAttachmentAsBase64({ uri, headers, fileName });
-        if (cancelled) return;
-        const html = buildPdfJsViewerHtml(base64);
-        const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        if (cancelled) {
-          URL.revokeObjectURL(url);
-          return;
-        }
-        objectUrl = url;
-        setSrc(url);
-      } catch {
-        if (!cancelled) setFailed(true);
-      } finally {
-        if (!cancelled) setLoading(false);
+      const read = await attempt(() => readAttachmentAsBase64({ uri, headers, fileName }));
+      if (cancelled) return;
+      const created = read.ok ? attemptSync(() => viewerObjectUrl(read.value)) : read;
+      if (!created.ok) {
+        setFailed(true);
+        setLoading(false);
+        return;
       }
+      objectUrl = created.value;
+      setSrc(created.value);
+      setLoading(false);
     })();
 
     return () => {

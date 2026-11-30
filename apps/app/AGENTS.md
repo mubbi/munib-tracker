@@ -18,6 +18,40 @@ Stack: Expo `~58.1.0` on `react-native-tvos@0.88.1-0`, React 19.3, TypeScript 6 
 - **iOS QuranLabCore:** TajweedFormer SDK 4 ships a dynamic `QuranLabCore.xcframework` that React Native's `spm_dependency` links but never embeds — `modules/munib-tajweedformer/app.plugin.js` adds an "Embed Quran Lab Frameworks" phase to the app target. Without it every launch dies in dyld ("Library not loaded: @rpath/QuranLabCore.framework"). Check `MunibTracker.app/Frameworks/` after any SDK bump.
 - **iOS watch privacy manifest:** `plugins/withWatchPrivacyManifestDedup.cjs` stops RN's CocoaPods privacy aggregation from also copying the app's `PrivacyInfo.xcprivacy` into the watchOS app (duplicate-output archive failure).
 
+### React Compiler (memo keys)
+
+The compiler (`app.json` `experiments.reactCompiler`) runs under **Metro only — never in Jest**, so tests can't catch these. It infers `useMemo`/`useCallback` deps from what the callback _references_ and drops every other listed dep. It also caches a zero-argument call in render (`getTopics()`, `getHijriObserver()`) for the component's lifetime.
+
+- **Never list an invalidation key as a bare dep** (`useMemo(() => getTopics(), [i18n.language, version])`): the memo then never recomputes. Route module-state reads through a keyed reader, so the key is a real input:
+  - `const read = useContentRead(content.version)` (`hooks/use-content-read.ts`) covers Learn/guide accessors. It re-keys on the app language, on overlay packs landing (`useContentOverlayEpoch`) and on the versions you pass. Use it as `useMemo(() => read(getJannahHubTopics), [read])`.
+  - `const readHijri = useHijriRead()` covers `lib/hijri.ts` conversions (the D14 adjustment plus the sighting observer).
+  - `useKeyedRead(...parts)` (`hooks/use-keyed-read.ts`) covers any other module state, e.g. a corpus-ready flag.
+- An effect's dep array is kept as written, so a key that should _re-run work_ can live there.
+- **Never read the clock or module state in render** (a component / hook body or a `useMemo` callback). `getLocalDateString()`, `new Date()`, `Date.now()`, `isFriday()` and a zero-argument Learn accessor like `getQuranGuideThemes()` are all cached at mount and never update.
+  - For the day, use `useToday()` (`hooks/use-today.ts`). It rolls over at midnight and on foreground, re-renders once a day, and renders the fixed anchor day during web hydration.
+  - For minute-level time, use `useNow()` (`hooks/use-now.ts`).
+  - For a check that takes a date, use its string variant: `isFridayDateString(today)`, `isWhiteDayDateString(today)`.
+  - For RTL, use `useIsRTL()` / `useChevronForward()` etc. (`lib/rtl.ts`), not `isRTL()`.
+  - Handlers, effects and `useState` initializers may still read the clock.
+- Never read `getContentOverlaysReadyVersion()` in render; use the reader.
+- **Keep components compilable.** The constructs below make the compiler skip the _whole_ function (nested callbacks count):
+  - **`try`:** no `try … finally`, no `try` without `catch`, and no conditional / `?.` / `??` / `&&` inside a `try`. Use `attempt()` / `attemptSync()` (`lib/attempt.ts`), then run the old `finally` code and re-throw if needed.
+  - **`import()`:** no dynamic `import()` in a component or hook. Hoist `const loadX = () => import("…")` to module scope.
+  - **Reanimated writes:** use `sv.set(x)`, not `sv.value = x`.
+  - **Refs during render:** don't read or write `ref.current` there.
+    - Sync a "latest value" ref in a `useLayoutEffect`.
+    - Pass ref-reading callbacks to long-lived objects (PanResponder, subscriptions, hook options) as `useStableEvent(fn)` (`hooks/use-stable-event.ts`: stable identity, always the latest).
+    - Replace render-time caches with state ("information from previous renders": `if (prev !== x) setPrev(x)`).
+  - **Hook names:** never name a non-hook `use*`.
+  - **Check a file:** with `node scripts/react-compiler-bailouts.cjs [files…]` (whole `src/` without arguments) or the guard below. A deliberate bailout gets a one-line `// React Compiler bails out here: <why>` comment.
+- Enforced by `src/__tests__/memo-deps-guard.test.ts`. It flags:
+  - an unreferenced or module-scope memo dep;
+  - a bare overlay-version read;
+  - render-scope reads of the clock / module-state getters in its `RENDER_READ_DENYLIST`, or of zero-argument localized `lib/` accessors (detected automatically);
+  - the bailout patterns above: `try`, `import()` and render-time ref writes in components and hooks.
+
+  Exceptions go in its `ALLOW` map with a reason.
+
 ### Web (React Native Web) pitfalls
 
 - `role="button"` / every pressable renders as a real `<button>` — never nest a pressable inside another (invalid HTML, broken clicks). Draw the inner action as a sibling or overlay.
@@ -66,6 +100,8 @@ Guest-first sessions with optional Google / Apple / Facebook sign-in for cloud s
 | **Android** | Same as iOS                                            | Services ID PKCE → HTTPS App Link → `POST /auth/apple/oauth` | Same as iOS                                  |
 | **Web**     | PKCE → `POST /auth/google/oauth` (HttpOnly cookies)    | Apple `form_post` via API callback → cookies                 | PKCE → `POST /auth/oauth/facebook` (cookies) |
 
+Web sessions — guest and signed-in — live in HttpOnly cookies set by the API; `SessionStore` keeps only the `"cookie"` marker and never writes a token to `sessionStorage` / `localStorage` (a token session on web is page-memory only). The guest device id (`munib.deviceId`) is the resume credential and stays in storage.
+
 Key files: `src/hooks/use-social-auth.ts`, `src/lib/auth/oauth-config.ts`, `src/lib/auth/appleAuth.ios.ts`, `src/providers/auth-provider.tsx`, `src/auth/session-store.ts`. Social buttons only render when the matching `EXPO_PUBLIC_*` client env is set.
 
 ## Admin broadcasts (product side)
@@ -83,7 +119,7 @@ Every user-facing persisted option is declared once in `src/lib/settings/` — o
 ## Private data (E2E vault)
 
 - Encrypted per-feature documents live in `src/lib/vault` — feature code imports only the barrel and uses `createVaultStore<T>(docId)`. The server stores ciphertext only (`apps/api/src/sync/dto/vault-payload.validator.ts`); a new doc = a `DB_KEYS.vault*` key, a row in `vault-docs.ts`, and `vault_<id>` in the API's `SYNC_ENTITIES` + `VAULT_DOC_ENTITIES`.
-- **D46 private mirrors** (`src/lib/private-sync/`): private data that keeps a plaintext local store (excused periods, khushu) syncs **only** through a vault document — never add it to plaintext sync. Register new mirrors in `PRIVATE_VAULT_MIRRORS`.
+- **D46 private mirrors** (`src/lib/private-sync/`): private data that keeps a plaintext local store (excused periods, khushu) syncs **only** through a vault document — never add it to plaintext sync. Register new mirrors in `PRIVATE_VAULT_MIRRORS`, and add their local key to `SEALED_KEYS` in `src/db/device-seal.ts` (encrypted at rest with the device key, `src/lib/storage/device-key.ts`, so OS backups never hold it in plaintext).
 
 ## Tests
 

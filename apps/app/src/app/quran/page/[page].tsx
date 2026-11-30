@@ -40,8 +40,10 @@ import { Spacing } from "@/constants/theme";
 import { useContentBottomInset } from "@/hooks/use-content-bottom-inset";
 import { useQuranReadingRecorder } from "@/hooks/use-quran-reading-recorder";
 import { useShareContentCard } from "@/hooks/use-share-content-card";
+import { useStableEvent } from "@/hooks/use-stable-event";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { isTvKeyDown, type TvHwEvent } from "@/hooks/use-tv-event-handler";
+import { attempt } from "@/lib/attempt";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { runAfterSheetDismiss } from "@/lib/platform/run-after-sheet-dismiss";
@@ -54,8 +56,6 @@ import {
 import {
   getAyahsOnPage,
   getBundledEdition,
-  getBundledEditions,
-  getEditionById,
   getPageCount,
   getPageForAyah,
   getPageLayout,
@@ -69,7 +69,13 @@ import { ayahTracks, RECITERS } from "@/lib/quran-audio";
 import { isPracticeAvailable } from "@/lib/quran-companion/availability";
 import { isPronunciationCheckPlatformAvailable } from "@/lib/quran-pronunciation/availability";
 import { pronunciationCheckHref } from "@/lib/quran-pronunciation/entry";
+import { resolvePrimaryEditionId } from "@/lib/quran-surah-reader";
 import { resolvePreferredTafsirId } from "@/lib/quran-tafsir-options";
+import {
+  resolveTranslationEdition,
+  translationEditionDirection,
+} from "@/lib/quran-translation-edition";
+import { ALL_QURAN_TRANSLATIONS } from "@/lib/quran-translation-options";
 import { resolveReadingFontSizes } from "@/lib/reading-typography";
 import { mushafPageBackward, mushafPageForward } from "@/lib/rtl";
 import { routeMetadata } from "@/lib/seo/route-metadata";
@@ -228,12 +234,20 @@ export default function QuranPageReaderScreen() {
     [currentPage],
   );
 
-  const primaryEditionId = prefs.preferredTranslationIds[0] ?? defaultEditionId;
-  const fallbackEdition =
-    getBundledEditions().find((e) => e.kind === "translation") ?? getBundledEditions()[0];
-  const selectedEdition = getEditionById(primaryEditionId) ?? fallbackEdition;
+  // Same resolution as the surah reader (`useSurahEditions`): bundled AND remote
+  // editions; an unknown id falls back to the locale default.
+  // A template literal marks this string as a primitive for the React Compiler
+  // (an opaque call result passed on to other calls counts as mutable and broke the memos).
+  const primaryEditionId = `${resolvePrimaryEditionId(
+    prefs.preferredTranslationIds[0],
+    defaultEditionId,
+  )}`;
+  // Undefined only when the translation registry is empty (no name, LTR).
+  const selectedEdition = resolveTranslationEdition(primaryEditionId);
   const secondaryId = prefs.secondaryTranslationId;
-  const secondaryEdition = secondaryId ? getEditionById(secondaryId) : undefined;
+  const secondaryEdition = secondaryId
+    ? ALL_QURAN_TRANSLATIONS.find((e) => e.id === secondaryId)
+    : undefined;
   const activeTafsirId = resolvePreferredTafsirId(
     prefs.preferredTafsirId,
     translationLocale,
@@ -257,7 +271,9 @@ export default function QuranPageReaderScreen() {
     return [...surahs].sort((a, b) => a - b);
   }, [currentPage]);
 
-  const remoteActive = isRemoteEdition(primaryEditionId);
+  // `=== true` makes this a known primitive for the React Compiler — an opaque call
+  // result passed into `useQueries` counts as "may be mutated later" and broke the memos below.
+  const remoteActive = isRemoteEdition(primaryEditionId) === true;
   const secondaryRemoteActive = secondaryId ? isRemoteEdition(secondaryId) : false;
 
   const remoteQueries = useQueries({
@@ -341,8 +357,10 @@ export default function QuranPageReaderScreen() {
       if (query.isError) void query.refetch();
     }
   };
-  const translationDir = selectedEdition.direction;
-  const secondaryDir = secondaryEdition?.direction ?? "ltr";
+  // The text shown is the selected edition's (a remote edition's own text, never
+  // a stand-in), so it reads in that edition's direction.
+  const translationDir = translationEditionDirection(primaryEditionId);
+  const secondaryDir = secondaryId ? translationEditionDirection(secondaryId) : "ltr";
 
   const { share, SnapshotHost } = useShareContentCard();
 
@@ -451,7 +469,8 @@ export default function QuranPageReaderScreen() {
       const ready = isMushafPageFontReady(clamped, needsBsml);
 
       navigatingRef.current = true;
-      try {
+      // `attempt()` + re-throw instead of try/finally keeps this reader compilable by the React Compiler.
+      const outcome = await attempt(async () => {
         if (!ready) {
           setMushafFontLoading(true);
           await new Promise<void>((resolve) => {
@@ -459,19 +478,16 @@ export default function QuranPageReaderScreen() {
           });
         }
 
-        try {
-          await ensureMushafPageFonts(clamped, needsBsml);
-        } catch {
-          // Fall through — show the page even if the font failed.
-        }
+        // A failed font load falls through — show the page anyway.
+        await attempt(() => ensureMushafPageFonts(clamped, needsBsml));
 
         jumpToPage(clamped);
-      } finally {
-        navigatingRef.current = false;
-        if (!ready) {
-          setMushafFontLoading(false);
-        }
+      });
+      navigatingRef.current = false;
+      if (!ready) {
+        setMushafFontLoading(false);
       }
+      if (!outcome.ok) throw outcome.error;
     },
     [jumpToPage, layout],
   );
@@ -480,13 +496,12 @@ export default function QuranPageReaderScreen() {
   // body is a vertical stack, so there is no horizontal focus move to steal).
   // A mushaf is bound right-to-left: Left = next page, Right = previous —
   // matching the footer, which puts "Next" on the left in every UI direction.
-  const turnPageRef = useRef<(delta: 1 | -1) => void>(() => {});
-  turnPageRef.current = (delta) => {
+  const turnPage = useStableEvent((delta: 1 | -1) => {
     const target = currentPage + delta;
     if (target < 1 || target > getPageCount()) return;
     setTvFocus({ page: target, target: "first" });
     void navigateToPage(target);
-  };
+  });
   useEffect(() => {
     if (!tv) return;
     // Listener only — never toggle the Menu key here (TvRemoteBridge owns Back).
@@ -497,11 +512,11 @@ export default function QuranPageReaderScreen() {
     };
     const subscription = RN.TVEventHandler?.addListener?.((event) => {
       if (!pageBodyFocusedRef.current || !isTvKeyDown(event)) return;
-      if (event.eventType === "left") turnPageRef.current(1);
-      else if (event.eventType === "right") turnPageRef.current(-1);
+      if (event.eventType === "left") turnPage(1);
+      else if (event.eventType === "right") turnPage(-1);
     });
     return () => subscription?.remove();
-  }, [tv]);
+  }, [tv, turnPage]);
 
   /** Pause/resume page audio, or start this page. */
   const playPausePage = () => {
@@ -643,6 +658,7 @@ export default function QuranPageReaderScreen() {
     const id = audio.current?.id;
     if (!id?.includes(":")) return undefined;
     const [surah, ayah] = id.split(":").map(Number);
+    if (surah === undefined || ayah === undefined) return undefined;
     if (!Number.isFinite(surah) || !Number.isFinite(ayah)) return undefined;
     return { surah, ayah };
   }, [audio.current?.id]);
@@ -772,7 +788,7 @@ export default function QuranPageReaderScreen() {
             showBackToTop={layout === "mushaf"}
             onBackToTop={() => void navigateToPage(1)}
             reciterName={RECITERS.find((r) => r.dir === prefs.preferredReciterDir)?.name ?? ""}
-            translationName={selectedEdition.name}
+            translationName={selectedEdition?.name ?? ""}
             secondTranslationName={secondaryEdition?.name ?? t("quran.secondTranslationNone")}
             tafsirName={tafsirEdition?.name ?? t("quran.tafsirNone")}
             showTransliteration={showTransliteration}

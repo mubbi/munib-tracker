@@ -4,16 +4,13 @@ import { Pressable, Text } from "react-native";
 import {
   HadithEvidence,
   HadithQuote,
-  JannahActionRow,
   JannahActionSteps,
   JannahBody,
   JannahCallout,
   JannahDisclaimer,
   JannahDuaBlock,
-  JannahHadithEvidence,
   JannahNavRow,
   JannahQuickLinkGrid,
-  JannahQuranEvidence,
   JannahTakeaway,
   LearnActionRow,
   QuranEvidence,
@@ -106,11 +103,11 @@ describe("JannahNavRow", () => {
   });
 });
 
-describe("JannahActionRow", () => {
+describe("LearnActionRow", () => {
   async function renderActionRow() {
     const onPress = jest.fn();
     await renderWithTheme(
-      <JannahActionRow
+      <LearnActionRow
         onPress={onPress}
         accessibilityLabel="Row"
         style={{ gap: 4, alignItems: "flex-start" }}
@@ -118,7 +115,7 @@ describe("JannahActionRow", () => {
         trailing={<Text>chevron</Text>}
       >
         <Text>body</Text>
-      </JannahActionRow>,
+      </LearnActionRow>,
     );
     return onPress;
   }
@@ -141,9 +138,9 @@ describe("JannahActionRow", () => {
   it("keeps a single pressable when there are no actions", async () => {
     const onPress = jest.fn();
     await renderWithTheme(
-      <JannahActionRow onPress={onPress} accessibilityLabel="Row" trailing={<Text>chevron</Text>}>
+      <LearnActionRow onPress={onPress} accessibilityLabel="Row" trailing={<Text>chevron</Text>}>
         <Text>body</Text>
-      </JannahActionRow>,
+      </LearnActionRow>,
     );
     expect(within(screen.getByLabelText("Row")).getByText("chevron")).toBeTruthy();
   });
@@ -187,20 +184,20 @@ describe("JannahTakeaway and JannahBody", () => {
   });
 });
 
-describe("JannahQuranEvidence", () => {
+describe("QuranEvidence", () => {
   beforeEach(resetAudioPlayerMock);
   afterEach(() => setMockAyahRange(undefined));
 
   it("shows the reference, loaded Arabic and translation", async () => {
     setMockAyahRange({ arabic: "وَسَارِعُوا", transliteration: "Wa saari'oo" });
-    await renderWithTheme(<JannahQuranEvidence refs={[buildJannahQuranRef()]} />);
+    await renderWithTheme(<QuranEvidence refs={[buildJannahQuranRef()]} />);
     expect(screen.getByText("وَسَارِعُوا")).toBeTruthy();
     expect(screen.getByText(/And hasten to forgiveness/)).toBeTruthy();
   });
 
   it("plays the ayah range", async () => {
     await renderWithTheme(
-      <JannahQuranEvidence refs={[buildJannahQuranRef({ ayahFrom: 133, ayahTo: 134 })]} />,
+      <QuranEvidence refs={[buildJannahQuranRef({ ayahFrom: 133, ayahTo: 134 })]} />,
     );
     await fireEvent.press(screen.getByLabelText(/3:133-134/));
     expect(mockAudioPlayer.play).toHaveBeenCalled();
@@ -213,7 +210,7 @@ describe("JannahQuranEvidence", () => {
 
     it("opens the quoted ayahs in a Follow session beside Play", async () => {
       await renderWithTheme(
-        <JannahQuranEvidence refs={[buildJannahQuranRef({ ayahFrom: 133, ayahTo: 134 })]} />,
+        <QuranEvidence refs={[buildJannahQuranRef({ ayahFrom: 133, ayahTo: 134 })]} />,
       );
       const label = screen
         .getAllByRole("button")
@@ -229,7 +226,7 @@ describe("JannahQuranEvidence", () => {
 
     it("skips long quotes", async () => {
       await renderWithTheme(
-        <JannahQuranEvidence refs={[buildJannahQuranRef({ surah: 2, ayahFrom: 1, ayahTo: 40 })]} />,
+        <QuranEvidence refs={[buildJannahQuranRef({ surah: 2, ayahFrom: 1, ayahTo: 40 })]} />,
       );
       expect(screen.queryByText(iconLabel())).toBeNull();
     });
@@ -237,7 +234,7 @@ describe("JannahQuranEvidence", () => {
     it("stays out of screens that already show a recite-along card", async () => {
       await renderWithTheme(
         <ReciteAlongInlineScope enabled={false}>
-          <JannahQuranEvidence refs={[buildJannahQuranRef()]} />
+          <QuranEvidence refs={[buildJannahQuranRef()]} />
         </ReciteAlongInlineScope>,
       );
       expect(screen.queryByText(iconLabel())).toBeNull();
@@ -245,10 +242,10 @@ describe("JannahQuranEvidence", () => {
   });
 });
 
-describe("JannahHadithEvidence", () => {
+describe("HadithEvidence", () => {
   it("shows the citation, grade and excerpt", async () => {
     await renderWithTheme(
-      <JannahHadithEvidence
+      <HadithEvidence
         refs={[buildJannahHadithRef(), buildJannahHadithRef({ citation: "1", grade: undefined })]}
       />,
     );

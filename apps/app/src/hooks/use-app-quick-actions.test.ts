@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react-native";
 import type { Action } from "expo-quick-actions";
 
 import { syncAppQuickActions } from "@/lib/appSurfaces/quickActions/syncQuickActions";
+import { nativeEnqueueCommand } from "@/lib/external-commands/native-bridge";
 import { mockRouter, resetExpoRouterMock } from "@/test-support/mocks/expo-router";
 import { setPlatform } from "@/test-support/platform";
 
@@ -27,6 +28,12 @@ jest.mock("@/lib/appSurfaces/quickActions/syncQuickActions", () => ({
   syncAppQuickActions: jest.fn(async () => undefined),
 }));
 
+jest.mock("@/lib/external-commands/native-bridge", () => ({
+  nativeEnqueueCommand: jest.fn(async () => undefined),
+}));
+
+const MARK_COMMAND = { type: "mark-current-obligatory", source: "quick_action" };
+
 const mockQuickActions: {
   initial: Action | undefined;
   listener?: (action: Action) => void;
@@ -45,6 +52,8 @@ async function runTimers() {
   await act(async () => {
     jest.runOnlyPendingTimers();
   });
+  // Let the quick-action enqueue settle before its navigation.
+  await act(async () => {});
 }
 
 beforeEach(() => {
@@ -68,15 +77,29 @@ describe("useAppQuickActions", () => {
     expect(syncAppQuickActions).toHaveBeenCalledWith(expect.any(Function));
   });
 
-  it("navigates to the cold-start action once", async () => {
+  // MOB-SEC-5: Mark my Salah used to open the `/mark-current` URL route, which
+  // now asks for confirmation (any page can open that URL). The OS-delivered
+  // quick action stays one tap through the native command queue instead.
+  it("marks from the cold-start quick action once, via the command queue", async () => {
     mockQuickActions.initial = MARK;
     const first = await setup();
     await runTimers();
-    expect(mockRouter.navigate).toHaveBeenCalledWith("/mark-current", { withAnchor: true });
+    expect(nativeEnqueueCommand).toHaveBeenCalledWith(MARK_COMMAND);
+    expect(mockRouter.navigate).toHaveBeenCalledWith("/(tabs)/tracker");
+    expect(mockRouter.navigate).not.toHaveBeenCalledWith("/mark-current", expect.anything());
     await first.unmount();
     await setup();
     await runTimers();
+    expect(nativeEnqueueCommand).toHaveBeenCalledTimes(1);
     expect(mockRouter.navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it("navigates to the cold-start route of any other quick action", async () => {
+    mockQuickActions.initial = { id: "qibla", title: "Qibla", params: { href: "/qibla" } };
+    await setup();
+    await runTimers();
+    expect(mockRouter.navigate).toHaveBeenCalledWith("/qibla", { withAnchor: true });
+    expect(nativeEnqueueCommand).not.toHaveBeenCalled();
   });
 
   it("navigates to an initial action without an id", async () => {
@@ -97,6 +120,7 @@ describe("useAppQuickActions", () => {
       mockQuickActions.listener?.(MARK);
     });
     await runTimers();
+    expect(nativeEnqueueCommand).toHaveBeenCalledTimes(2);
     expect(mockRouter.navigate).toHaveBeenCalledTimes(2);
   });
 
@@ -119,6 +143,7 @@ describe("useAppQuickActions", () => {
     await act(async () => listener?.(MARK));
     await runTimers();
     expect(mockRouter.navigate).not.toHaveBeenCalled();
+    expect(nativeEnqueueCommand).not.toHaveBeenCalled();
   });
 
   it("does nothing when disabled", async () => {

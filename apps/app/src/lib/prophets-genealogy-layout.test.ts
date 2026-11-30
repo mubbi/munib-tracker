@@ -3,11 +3,17 @@ import {
   PROPHETS_GENEALOGY_BRANCH_ORDER,
   PROPHETS_GENEALOGY_NODES,
 } from "@munib-tracker/shared/content/prophets-genealogy";
+import type { ProphetsGenealogyNode } from "@munib-tracker/shared/types";
 import {
+  GENEALOGY_COMPONENT_GAP,
+  GENEALOGY_NODE_WIDTH,
+  GENEALOGY_PAD,
+  genealogyAncestorIds,
   genealogyLineageIds,
   genealogyMonogram,
   layoutProphetsGenealogy,
   parentEdgePath,
+  siblingEdgePath,
 } from "@/lib/prophets-genealogy-layout";
 
 describe("prophets genealogy layout", () => {
@@ -93,5 +99,62 @@ describe("prophets genealogy layout", () => {
   it("builds monograms from the first letter", () => {
     expect(genealogyMonogram("Ibrahim")).toBe("I");
     expect(genealogyMonogram("  yaqub")).toBe("Y");
+  });
+});
+
+describe("prophets genealogy layout (defensive data)", () => {
+  const node = (id: string, extra: Partial<ProphetsGenealogyNode> = {}): ProphetsGenealogyNode => ({
+    id,
+    name: id,
+    certainty: "quran",
+    relationNote: "",
+    sources: [],
+    branch: "ibrahim",
+    ...extra,
+  });
+
+  it("places a node whose parent is missing after the rooted trees", () => {
+    const layout = layoutProphetsGenealogy(
+      [node("root"), node("orphan", { parentId: "missing" })],
+      PROPHETS_GENEALOGY_BRANCH_ORDER,
+    );
+    expect(layout.positions.map((p) => p.id)).toEqual(["root", "orphan"]);
+    expect(layout.byId.orphan).toMatchObject({
+      x: GENEALOGY_PAD + GENEALOGY_NODE_WIDTH + GENEALOGY_COMPONENT_GAP,
+      depth: 0,
+    });
+    expect(layout.edges).toEqual([]);
+  });
+
+  it("places a duplicated root only once", () => {
+    const layout = layoutProphetsGenealogy(
+      [node("adam"), node("adam")],
+      PROPHETS_GENEALOGY_BRANCH_ORDER,
+    );
+    expect(layout.positions.map((p) => p.id)).toEqual(["adam"]);
+  });
+
+  it("stops the ancestor walk at a missing parent", () => {
+    const nodes = [node("child", { parentId: "ghost" })];
+    expect([...genealogyAncestorIds("child", nodes)]).toEqual(["child"]);
+    expect([...genealogyAncestorIds("unknown", nodes)]).toEqual([]);
+  });
+
+  it("arches a sibling edge between the facing sides, capped at 14", () => {
+    const at = (x: number) => ({
+      id: String(x),
+      x,
+      y: 10,
+      width: 100,
+      height: 40,
+      depth: 0,
+      branch: "ibrahim" as const,
+    });
+    expect(siblingEdgePath(at(0), at(150))).toBe("M 100 30 Q 125 24, 150 30");
+    expect(siblingEdgePath(at(0), at(400))).toBe("M 100 30 Q 250 16, 400 30");
+  });
+
+  it("uses '?' for a name without letters or digits", () => {
+    expect(genealogyMonogram(" ... ")).toBe("?");
   });
 });

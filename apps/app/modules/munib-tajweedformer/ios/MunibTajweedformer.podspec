@@ -1,6 +1,6 @@
 # Quran Lab TajweedFormer bridge (Phase 6 pronunciation drills).
 #
-# The Apple SDK is a Swift package (`Quran-Lab/tajweedformer-apple`, from 4.0.3,
+# The Apple SDK is a Swift package (`Quran-Lab/tajweedformer-apple`, from 4.0.5,
 # product `TajweedFormer`), iOS 15+ on Apple silicon (arm64 devices / arm64
 # simulator only — no x86_64 simulator), Xcode 16. SDK 4 brings the closed
 # `QuranLabCore.xcframework` with it: never post-process it (a changed Core gets
@@ -29,7 +29,7 @@ Pod::Spec.new do |s|
   if defined?(spm_dependency)
     spm_dependency(s,
       url: 'https://github.com/Quran-Lab/tajweedformer-apple',
-      requirement: { kind: 'upToNextMinorVersion', minimumVersion: '4.0.3' },
+      requirement: { kind: 'upToNextMinorVersion', minimumVersion: '4.0.5' },
       products: ['TajweedFormer']
     )
   else

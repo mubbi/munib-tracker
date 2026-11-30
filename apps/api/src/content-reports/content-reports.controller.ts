@@ -12,6 +12,7 @@ import {
   Query,
   Req,
   UploadedFiles,
+  UseGuards,
   UseInterceptors,
 } from "@nestjs/common";
 import { FilesInterceptor } from "@nestjs/platform-express";
@@ -28,6 +29,7 @@ import { plainToInstance } from "class-transformer";
 import { validateSync } from "class-validator";
 import type { Request } from "express";
 import { memoryStorage } from "multer";
+import { AccessTokenGuard } from "../auth/access-token.guard";
 import { resolveAccessToken } from "../auth/resolve-access-token";
 import { ContentReportsService, type UploadedAttachment } from "./content-reports.service";
 import {
@@ -36,6 +38,16 @@ import {
   ContentReportListResponseDto,
   CreateContentReportDto,
 } from "./dto/content-report.dto";
+
+export const CONTENT_REPORT_MAX_ATTACHMENTS = 3;
+export const CONTENT_REPORT_MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024;
+/** `payload` plus headroom for a stray field from an older client. */
+export const CONTENT_REPORT_MAX_FIELDS = 4;
+/**
+ * The JSON `payload` field: its text limits add up to ~26k characters, which
+ * can be up to ~4 bytes each (Arabic / Urdu) plus JSON escaping.
+ */
+export const CONTENT_REPORT_MAX_FIELD_BYTES = 256 * 1024;
 
 @ApiTags("content-reports")
 @Controller("content-reports")
@@ -59,16 +71,25 @@ export class ContentReportsController {
         attachments: {
           type: "array",
           items: { type: "string", format: "binary" },
-          maxItems: 3,
+          maxItems: CONTENT_REPORT_MAX_ATTACHMENTS,
         },
       },
     },
   })
   @ApiCreatedResponse({ type: ContentReportDetailDto })
+  // Guards run before interceptors: the caller is authenticated before multer
+  // reads (and buffers) a single byte of the multipart body.
+  @UseGuards(AccessTokenGuard)
   @UseInterceptors(
-    FilesInterceptor("attachments", 3, {
+    FilesInterceptor("attachments", CONTENT_REPORT_MAX_ATTACHMENTS, {
       storage: memoryStorage(),
-      limits: { fileSize: 2 * 1024 * 1024 },
+      limits: {
+        fileSize: CONTENT_REPORT_MAX_ATTACHMENT_BYTES,
+        files: CONTENT_REPORT_MAX_ATTACHMENTS,
+        fields: CONTENT_REPORT_MAX_FIELDS,
+        fieldSize: CONTENT_REPORT_MAX_FIELD_BYTES,
+        parts: CONTENT_REPORT_MAX_ATTACHMENTS + CONTENT_REPORT_MAX_FIELDS,
+      },
     }),
   )
   create(

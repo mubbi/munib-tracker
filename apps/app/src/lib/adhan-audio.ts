@@ -121,14 +121,17 @@ export const ADHAN_PHRASES: readonly AdhanPhrase[] = [
   },
 ];
 
+/** The bundled adhan — always playable offline, and the fallback for an unknown style id. */
+const CLASSIC_ADHAN_STYLE: AdhanStyle = {
+  id: "default",
+  name: "Classic adhan",
+  location: "Bundled preview",
+  source: ADHAN_DEFAULT,
+  credit: "itsnavee/prayeraudio",
+};
+
 export const ADHAN_STYLES: AdhanStyle[] = [
-  {
-    id: "default",
-    name: "Classic adhan",
-    location: "Bundled preview",
-    source: ADHAN_DEFAULT,
-    credit: "itsnavee/prayeraudio",
-  },
+  CLASSIC_ADHAN_STYLE,
   {
     id: "mecca-fajr",
     name: "Mecca — Fajr",
@@ -171,7 +174,7 @@ export const DEFAULT_ADHAN_STYLE = "default";
 
 /** Build an `AudioTrack` for a bundled or remote adhan style. */
 export function adhanTrack(styleId: string = DEFAULT_ADHAN_STYLE): AudioTrack {
-  const style = ADHAN_STYLES.find((s) => s.id === styleId) ?? ADHAN_STYLES[0];
+  const style = ADHAN_STYLES.find((s) => s.id === styleId) ?? CLASSIC_ADHAN_STYLE;
   return {
     id: `adhan:${style.id}`,
     title: style.name,

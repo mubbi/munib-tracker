@@ -44,8 +44,9 @@ export default function TvPairScreen() {
   const tv = isTV();
   const { isWide } = useLargeScreenLayout();
 
+  const accessToken = session?.accessToken;
   const claim = useCallback(async () => {
-    if (!code || !session?.accessToken || claimedRef.current) return;
+    if (!code || !accessToken || claimedRef.current) return;
     if (isGuest) {
       setError(t("tv.qrNeedLinkedAccount"));
       setStatus("error");
@@ -55,7 +56,7 @@ export default function TvPairScreen() {
     setStatus("claiming");
     setError(null);
     try {
-      await claimTvPairing(session.accessToken, code);
+      await claimTvPairing(accessToken, code);
       setStatus("done");
     } catch (claimError) {
       claimedRef.current = false;
@@ -63,7 +64,7 @@ export default function TvPairScreen() {
       setError(requestFailureMessage(t, claimError, { fallback: t("tv.qrClaimError") }));
       setStatus("error");
     }
-  }, [code, session?.accessToken, isGuest, t]);
+  }, [code, accessToken, isGuest, t]);
 
   // TV should not host the phone claim flow.
   if (tv) {

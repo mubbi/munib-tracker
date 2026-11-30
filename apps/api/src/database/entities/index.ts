@@ -9,7 +9,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from "typeorm";
-import { JSON_COLUMN_TYPE, TIMESTAMP_TYPE } from "./column-types";
+import { JSON_COLUMN_TYPE, TIMESTAMP_TYPE, usingSqlite } from "./column-types";
 
 export * from "./circles";
 
@@ -41,8 +41,22 @@ export class UserEntity {
   @Column({ type: "varchar", length: 120, nullable: true })
   displayName?: string | null;
 
+  /**
+   * Legacy plaintext guest device id - dead column. Never read or written by
+   * the API (see `deviceIdHash`); migration `NullLegacyUserDeviceId` erased
+   * every value. Kept nullable for one release so the schema still matches the
+   * previous build; follow-up: drop the column and this property.
+   */
   @Column({ type: "varchar", length: 128, nullable: true })
   deviceId?: string | null;
+
+  /**
+   * SHA-256 hex of the guest device id. The device id is a bearer credential
+   * for the guest account, so only its hash is stored at rest.
+   */
+  @Index("IDX_users_deviceIdHash")
+  @Column({ type: "varchar", length: 64, nullable: true })
+  deviceIdHash?: string | null;
 
   /** Dedupe bucket for server-side review-reactivation push (60-day windows). */
   @Column({ type: "varchar", length: 32, nullable: true })
@@ -60,6 +74,8 @@ export class AuthSessionEntity {
   @PrimaryColumn("uuid")
   id!: string;
 
+  /** Indexed for logout-all / account deletion (`DELETE … WHERE "userId"`), migration 1720000017000. */
+  @Index("IDX_auth_sessions_userId")
   @Column("uuid")
   userId!: string;
 
@@ -78,12 +94,35 @@ export class AuthSessionEntity {
   @Column({ type: TIMESTAMP_TYPE })
   refreshExpiresAt!: Date;
 
+  /**
+   * SHA-256 hex of the refresh token this session rotated away from. Presenting
+   * it again is either a retry whose response was lost (inside the grace
+   * window) or reuse of a stolen token (outside it -> the session is revoked).
+   */
+  @Index("IDX_auth_sessions_previousRefreshToken")
+  @Column({ type: "varchar", length: 64, nullable: true })
+  previousRefreshToken?: string | null;
+
+  /** When the last rotation happened (start of the retry grace window). */
+  @Column({ type: TIMESTAMP_TYPE, nullable: true })
+  rotatedAt?: Date | null;
+
+  /**
+   * The current refresh token, AES-256-GCM sealed with a key derived from the
+   * *previous* token. Lets a retry inside the grace window receive the same
+   * rotated token again; unreadable without the previous token itself.
+   */
+  @Column({ type: "varchar", length: 255, nullable: true })
+  rotatedTokenSealed?: string | null;
+
   @CreateDateColumn()
   createdAt!: Date;
 }
 
 @Entity("sync_records")
 @Index(["userId", "entity", "recordId"], { unique: true })
+// Delta pull: filter + keyset-order on the server change cursor per user.
+@Index("IDX_sync_records_user_serverUpdatedAt", ["userId", "serverUpdatedAt", "id"])
 export class SyncRecordEntity {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
@@ -100,11 +139,29 @@ export class SyncRecordEntity {
   @Column({ type: "simple-json" })
   data!: Record<string, unknown>;
 
+  /**
+   * The editing device's clock. Last-write-wins only: never a pull cursor,
+   * because a device can push an edit long after it was made.
+   */
   @Column({ type: TIMESTAMP_TYPE })
   updatedAt!: Date;
 
   @Column({ type: TIMESTAMP_TYPE, nullable: true })
   deletedAt?: Date | null;
+
+  /**
+   * Server change cursor: when this row was last written on the server. Pull
+   * filters and orders on it (`SyncService.pull`); clients never send it.
+   *
+   * Stamped on every write. On Postgres a trigger sets `clock_timestamp()`
+   * (migration `SyncServerCursor`), so writers that don't know the column are
+   * covered too. `@UpdateDateColumn` gives the same for SQLite test runs and
+   * for `manager.update()` / `save()` callers such as "Reset app data".
+   * `timestamptz(3)`: an instant, in the millisecond precision a JS `Date`
+   * round-trips (the keyset cursor compares it for equality).
+   */
+  @UpdateDateColumn(usingSqlite ? { type: "datetime" } : { type: "timestamptz", precision: 3 })
+  serverUpdatedAt!: Date;
 }
 
 @Entity("content_reports")
@@ -384,6 +441,8 @@ export class UserMediaEntity {
 @Index("in_app_notifications_user_read_idx", ["userId", "readAt"])
 @Index("in_app_notifications_broadcastId_idx", ["broadcastId"])
 @Index("in_app_notifications_user_dedupe", ["userId", "dedupeKey"], { unique: true })
+/** Partial index (unpushed digest rows) from migration 1720000025000. */
+@Index("in_app_notifications_digest_unpushed_idx", { synchronize: false })
 export class InAppNotificationEntity {
   @PrimaryGeneratedColumn()
   id!: number;
@@ -422,6 +481,14 @@ export class InAppNotificationEntity {
   @Column({ type: TIMESTAMP_TYPE, nullable: true })
   clickedAt?: Date | null;
 
+  /**
+   * When the OS push for this row went out. Set by the weekly family digest
+   * only (a NULL digest row is retried by a later pass); other rows leave it
+   * NULL. Migration 1720000025000.
+   */
+  @Column({ type: TIMESTAMP_TYPE, nullable: true })
+  pushedAt?: Date | null;
+
   @CreateDateColumn({ type: TIMESTAMP_TYPE })
   createdAt!: Date;
 }
@@ -455,6 +522,20 @@ export class DeletedAccountEntity {
 @Entity("push_tokens")
 @Index("push_tokens_userId_idx", ["userId"])
 @Index("push_tokens_user_device", ["userId", "deviceId"], { unique: true })
+/**
+ * One row per token (a token identifies one device). Postgres enforces it with
+ * a unique index on `md5("token")` (web tokens can exceed the btree entry
+ * limit) plus a hash index for `token = …` lookups — both hand-written in
+ * migration 1720000017000, so TypeORM must not sync them there. SQLite (tests)
+ * gets a plain unique index on the column with the same name.
+ */
+@(
+  usingSqlite
+    ? Index("push_tokens_token_unique", ["token"], { unique: true })
+    : Index("push_tokens_token_unique", { synchronize: false })
+)
+@Index("push_tokens_token_lookup_idx", { synchronize: false })
+@Index("push_tokens_expo_ticket_idx", { synchronize: false })
 export class PushTokenEntity {
   @PrimaryGeneratedColumn()
   id!: number;
@@ -480,6 +561,25 @@ export class PushTokenEntity {
 
   @Column({ type: "text", nullable: true })
   clientPlatform?: string | null;
+
+  /**
+   * Device IANA time zone (e.g. `Asia/Karachi`) reported at registration, for
+   * per-user local-time admin broadcasts. NULL for older app builds or an
+   * unrecognised value (migration 1720000021000).
+   */
+  @Index("push_tokens_timeZone_idx")
+  @Column({ type: "varchar", length: 64, nullable: true })
+  timeZone?: string | null;
+
+  /**
+   * Expo ticket id of the last circle/digest push to this token, checked
+   * against Expo receipts by the surface-push cron (JOB-6) and then cleared.
+   */
+  @Column({ type: "varchar", length: 64, nullable: true })
+  expoTicketId?: string | null;
+
+  @Column({ type: TIMESTAMP_TYPE, nullable: true })
+  expoTicketAt?: Date | null;
 
   @CreateDateColumn({ type: TIMESTAMP_TYPE })
   createdAt!: Date;
@@ -578,6 +678,10 @@ export class LiveActivityPushJobEntity {
   @Column({ type: TIMESTAMP_TYPE, nullable: true })
   deliveredAt?: Date | null;
 
+  /** Backoff: the cron path skips this job until then (JOB-4). */
+  @Column({ type: TIMESTAMP_TYPE, nullable: true })
+  nextAttemptAt?: Date | null;
+
   @CreateDateColumn({ type: TIMESTAMP_TYPE })
   createdAt!: Date;
 
@@ -639,6 +743,8 @@ export class SurfacePushRegistrationEntity {
 @Index("surface_push_jobs_due_idx", ["status", "executeAt"])
 @Index("surface_push_jobs_registration_idx", ["registrationId"])
 @Index("surface_push_jobs_dedupe_unique", ["registrationId", "dedupeKey"], { unique: true })
+/** Partial index (`WHERE "expoTicketId" IS NOT NULL`) from migration 1720000017000. */
+@Index("surface_push_jobs_expo_ticket_idx", { synchronize: false })
 export class SurfacePushJobEntity {
   @PrimaryColumn("uuid")
   id!: string;
@@ -682,6 +788,14 @@ export class SurfacePushJobEntity {
 
   @Column({ type: TIMESTAMP_TYPE, nullable: true })
   deliveredAt?: Date | null;
+
+  /** Backoff: the cron path skips this job until then (JOB-4). */
+  @Column({ type: TIMESTAMP_TYPE, nullable: true })
+  nextAttemptAt?: Date | null;
+
+  /** Expo ticket id of the delivered push; cleared once its receipt is checked (JOB-6). */
+  @Column({ type: "varchar", length: 64, nullable: true })
+  expoTicketId?: string | null;
 
   @CreateDateColumn({ type: TIMESTAMP_TYPE })
   createdAt!: Date;

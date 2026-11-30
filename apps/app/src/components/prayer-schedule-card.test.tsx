@@ -6,9 +6,13 @@ import {
   ScheduleContextHeader,
 } from "@/components/prayer-schedule-card";
 import type { ScheduleItem } from "@/hooks/use-home-hero";
+import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { defined } from "@/test-support/assert";
+import { ancestorProps } from "@/test-support/fiber";
 import { buildScheduleItem } from "@/test-support/fixtures/prayer";
 import { usePlatform } from "@/test-support/platform";
 import { renderWithTheme } from "@/test-support/render";
+import { flattenStyle } from "@/test-support/style";
 
 jest.mock("@/components/prayer-info-button", () => ({ PrayerInfoButton: () => null }));
 jest.mock("@/components/default-location-banner", () => ({
@@ -196,5 +200,91 @@ describe("ScheduleContextHeader (P5-06)", () => {
 
     expect(screen.getByText("Default city")).toBeTruthy();
     expect(screen.getByText("default-city-callout")).toBeTruthy();
+  });
+});
+
+let themeColors: ReturnType<typeof useThemeTokens>["colors"] | null = null;
+/** Captures the real theme colours for assertions. */
+function ColorsProbe() {
+  themeColors = useThemeTokens().colors;
+  return null;
+}
+
+describe("PrayerScheduleCard edge cases", () => {
+  /** Tint of the icon well inside a timeline row (the SymbolView's `tintColor`). */
+  const rowIconTint = (label: RegExp) =>
+    screen.getByLabelText(label).queryAll((node) => typeof node.props.tintColor === "string")[0]
+      ?.props.tintColor;
+
+  const MORNING: ScheduleItem[] = [
+    buildScheduleItem({ id: "fajr", status: "active", active: true, atMs: hour(5), time: "05:00" }),
+    buildScheduleItem({ id: "sunrise", kind: "marker", atMs: hour(6), time: "06:15" }),
+    buildScheduleItem({
+      id: "dhuhr",
+      atMs: hour(12),
+      time: "12:30",
+      preferred: "Best before 13:00",
+    }),
+    buildScheduleItem({ id: "asr", atMs: hour(16), time: "16:00" }),
+  ];
+
+  it("draws an upcoming marker row in the muted tone", async () => {
+    await renderWithTheme(
+      <>
+        <ColorsProbe />
+        <PrayerScheduleCard schedule={MORNING} nextIn="in 1h" nextScheduleId="sunrise" />
+      </>,
+    );
+    expect(rowIconTint(/^Sunrise at 06:15/)).toBe(defined(themeColors, "colors").mutedForeground);
+  });
+
+  it("shows the preferred-time hint on rows that are still ahead", async () => {
+    await renderWithTheme(
+      <PrayerScheduleCard schedule={MORNING} nextIn="in 1h" nextScheduleId="sunrise" />,
+    );
+    expect(screen.getByLabelText("Dhuhr at 12:30. Best before 13:00")).toBeTruthy();
+    expect(screen.getByText("Best before 13:00")).toBeTruthy();
+  });
+
+  it("drops the preferred-time hint once the prayer is past", async () => {
+    const pastDay = [
+      buildScheduleItem({
+        id: "fajr",
+        status: "past",
+        atMs: hour(5),
+        time: "05:00",
+        preferred: "Best before 05:30",
+      }),
+      buildScheduleItem({ id: "dhuhr", status: "active", active: true, atMs: hour(12) }),
+      buildScheduleItem({ id: "asr", atMs: hour(16), time: "16:00" }),
+    ];
+    await renderWithTheme(
+      <PrayerScheduleCard schedule={pastDay} nextIn="in 3h" nextScheduleId="asr" />,
+    );
+    expect(screen.getByLabelText("Fajr at 05:00")).toBeTruthy();
+    expect(screen.queryByText("Best before 05:30")).toBeNull();
+  });
+
+  it("puts the flexible block beside the timeline in the split layout", async () => {
+    await renderCard({ layout: "split" });
+    const duha = defined(row("Duha"), "Duha row");
+    const pane = ancestorProps<{ style: unknown }>(
+      duha,
+      (props) => flattenStyle(props.style as never).flex === 1 && !("accessibilityLabel" in props),
+    );
+    expect(flattenStyle(pane.style as never).minWidth).toBe(0);
+  });
+
+  it("omits the Hijri line when no secondary date is given", async () => {
+    await renderWithTheme(
+      <ScheduleContextHeader
+        dateLabel="Monday 6 July"
+        locationLabel="London"
+        isDefaultLocation={false}
+        onChangeLocation={jest.fn()}
+      />,
+    );
+    expect(screen.getByText("Monday 6 July")).toBeTruthy();
+    expect(screen.queryByText("21 Muharram 1448")).toBeNull();
   });
 });

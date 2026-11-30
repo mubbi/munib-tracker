@@ -16,6 +16,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { Spacing } from "@/constants/theme";
 import { useMadhhab } from "@/hooks/use-madhhab";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { attempt } from "@/lib/attempt";
 import { canEnableLocalReminders } from "@/lib/notifications/permissions";
 import { isWeb } from "@/lib/notifications/platform";
 import { beginWebNotificationPermissionRequest } from "@/lib/notifications/web-environment";
@@ -67,7 +68,7 @@ const canSkipPermissionPrompt = () => isTV() || Platform.OS !== "ios";
 
 /** A registered setting rendered through its own control (single write path). */
 function RegisteredSetting({ id }: { id: SettingId }) {
-  const ctx = useMemo(getPlatformCtx, []);
+  const ctx = useMemo(() => getPlatformCtx(), []);
   const def = getSetting(id);
   if (!def || !isSettingAvailable(def, ctx)) return null;
   return <SettingRow def={def} />;
@@ -141,13 +142,13 @@ export function LocationStep({ chrome, onNext }: SetupStepProps) {
   const onAllow = async () => {
     if (busy) return;
     setBusy(true);
-    try {
+    const result = await attempt(async () => {
       await requestDeviceLocation();
       await runSideEffects(["refresh-prayer-times"]);
-    } finally {
-      setBusy(false);
-      setAsked(true);
-    }
+    });
+    setBusy(false);
+    setAsked(true);
+    if (!result.ok) throw result.error;
   };
 
   if (ask) {
@@ -269,14 +270,14 @@ export function RemindersStep({ chrome, onNext }: SetupStepProps) {
     // Web: the permission prompt must start synchronously inside the tap.
     const webPermissionRequest = isWeb ? beginWebNotificationPermissionRequest() : null;
     setBusy(true);
-    try {
+    const result = await attempt(async () => {
       if (isWeb || canEnableLocalReminders()) {
         await enableNotifications({ webPermissionRequest, accessToken: session?.accessToken });
       }
-    } finally {
-      setBusy(false);
-      setAsked(true);
-    }
+    });
+    setBusy(false);
+    setAsked(true);
+    if (!result.ok) throw result.error;
   };
 
   if (master) {

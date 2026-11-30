@@ -6,14 +6,13 @@ import { formatGregorianDay } from "@/components/hijri/hijri-format";
 import { ThemedText } from "@/components/themed-text";
 import { IconButton } from "@/components/ui/icon-button";
 import { Radius, Spacing } from "@/constants/theme";
-import { useHijriAdjustment } from "@/hooks/use-hijri-adjustment";
+import { useHijriAdjustment, useHijriRead } from "@/hooks/use-hijri-adjustment";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { hijriBaseCalendar, hijriMonthLabel } from "@/lib/hijri";
 import { createAdjustedCalendar, isoDateToJDN } from "@/lib/hijri-adjustment";
 import { setHijriMonthStart } from "@/lib/hijri-adjustment-actions";
 import { toAppLocale } from "@/lib/locale-bcp47";
 import { isTV } from "@/lib/platform/is-tv";
-import { useLocation } from "@/stores/location-store";
 
 /**
  * The per-month corrections the user made (with an optional heading; nothing
@@ -26,14 +25,18 @@ export function HijriCorrectionsList({ title }: { title?: string } = {}) {
   const { colors } = useThemeTokens();
   const locale = toAppLocale(i18n.language ?? "en");
   const adjustment = useHijriAdjustment();
-  const location = useLocation();
+  // Re-keys when the sighting observer (from the location) moves the base starts.
+  const readHijri = useHijriRead();
   const tv = isTV();
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the observer (from location) changes the base starts.
-  const { corrections, affected } = useMemo(() => {
-    const calendar = createAdjustedCalendar(hijriBaseCalendar(), adjustment);
-    return { corrections: calendar.corrections(), affected: calendar.affectedMonths() };
-  }, [adjustment, location]);
+  const { corrections, affected } = useMemo(
+    () =>
+      readHijri(() => {
+        const calendar = createAdjustedCalendar(hijriBaseCalendar(), adjustment);
+        return { corrections: calendar.corrections(), affected: calendar.affectedMonths() };
+      }),
+    [readHijri, adjustment],
+  );
 
   // No corrections: nothing to list (Settings offers "This month started on…" right above).
   if (corrections.length === 0) return null;

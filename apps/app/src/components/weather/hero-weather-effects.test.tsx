@@ -8,7 +8,11 @@ import {
   IOS_WEATHER_EFFECTS_SETTLE_MS,
   weatherEffectsMountDelayMs,
 } from "@/components/weather/hero-weather-effects";
+import { captureAnimationFrames } from "@/test-support/animation-frames";
+import { isolateWithSharedReact } from "@/test-support/isolate";
 import { setPlatform, usePlatform } from "@/test-support/platform";
+import { queryHostsByType } from "@/test-support/queries";
+import { flattenStyle } from "@/test-support/style";
 
 let mockReducedMotion = false;
 
@@ -155,5 +159,81 @@ describe("HeroWeatherEffects", () => {
       await runTimers();
       expect(screen.queryByTestId(ROOT)).toBeNull();
     });
+  });
+
+  describe("frames that still fire after unmount", () => {
+    it.each(["web", "ios"] as const)("never mount on %s", async (os) => {
+      // Some hosts run an already-queued frame even after it is cancelled.
+      const { frames, flush } = captureAnimationFrames();
+      const restore = setPlatform({ OS: os });
+      try {
+        const utils = await renderEffects(["rain"]);
+        await runTimers();
+        expect(frames).toHaveLength(1);
+        await utils.unmount();
+        await flush(16, 32);
+        await runTimers();
+        expect(frames).toHaveLength(0);
+        expect(screen.queryByTestId(ROOT)).toBeNull();
+      } finally {
+        restore();
+      }
+    });
+  });
+
+  it("is enabled by default", async () => {
+    const restore = setPlatform({ OS: "web" });
+    try {
+      await render(<HeroWeatherEffects effects={["clear"]} />);
+      await runTimers();
+      expect(screen.getByTestId(ROOT)).toBeTruthy();
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe("HeroWeatherEffects particle budget per platform", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockReducedMotion = false;
+    Object.defineProperty(AppState, "currentState", { configurable: true, value: "active" });
+    jest
+      .spyOn(global, "requestAnimationFrame")
+      .mockImplementation((cb) => setTimeout(() => cb(Date.now()), 0) as unknown as number);
+  });
+
+  afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  /** Snow flakes drawn when the module is loaded on `os`. */
+  async function flakesOn(os: "web" | "android" | "ios") {
+    const mod = isolateWithSharedReact(() => {
+      (require("@/test-support/platform") as typeof import("@/test-support/platform")).setPlatform({
+        OS: os,
+      });
+      return require("@/components/weather/hero-weather-effects") as typeof import("@/components/weather/hero-weather-effects");
+    });
+    const restore = setPlatform({ OS: os });
+    try {
+      await render(<mod.HeroWeatherEffects effects={["snow"]} />);
+      await runTimers();
+      return queryHostsByType("View").filter(
+        (node) => flattenStyle(node.props.style).backgroundColor === "rgba(255, 255, 255, 0.55)",
+      );
+    } finally {
+      restore();
+    }
+  }
+
+  it.each([
+    ["web", 26],
+    ["ios", 14],
+    ["android", 10],
+  ] as const)("draws a %s-sized snowfall", async (os, count) => {
+    expect(await flakesOn(os)).toHaveLength(count);
   });
 });

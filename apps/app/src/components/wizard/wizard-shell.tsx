@@ -193,9 +193,8 @@ export function WizardShell({
     footerExtra,
   };
   const publish = useContext(FooterSlotContext);
-  const storeRef = useRef<FooterStore | null>(null);
-  if (!storeRef.current) storeRef.current = createFooterStore(footerProps);
-  const store = storeRef.current;
+  // Created once, from the first render's props (the layout effect keeps it current).
+  const [store] = useState<FooterStore>(() => createFooterStore(footerProps));
 
   // Keep the published footer on the latest step / handlers.
   useLayoutEffect(() => {

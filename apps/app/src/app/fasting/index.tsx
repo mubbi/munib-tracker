@@ -11,12 +11,7 @@ import type {
   VoluntaryFastKind,
   VoluntaryFastStatus,
 } from "@munib-tracker/shared/types";
-import {
-  addDays,
-  getLocalDateString,
-  isLiveFastEntry,
-  needsAshuraCompanion,
-} from "@munib-tracker/shared/utils";
+import { addDays, isLiveFastEntry, needsAshuraCompanion } from "@munib-tracker/shared/utils";
 import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
@@ -54,10 +49,12 @@ import { StatCard } from "@/components/ui/stat-card";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { TvUndoButton } from "@/components/ui/tv-undo-button";
 import { Breakpoints, Spacing } from "@/constants/theme";
-import { useHijriAdjustment } from "@/hooks/use-hijri-adjustment";
+import { useHijriRead } from "@/hooks/use-hijri-adjustment";
 import { useMadhhabPrompt } from "@/hooks/use-madhhab-prompt";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { useToday } from "@/hooks/use-today";
 import { useUndoToast } from "@/hooks/use-undo-toast";
+import { attempt } from "@/lib/attempt";
 import { formatCalendarDateFromIso } from "@/lib/calendar-format";
 import { triggerHaptic } from "@/lib/haptics";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -120,7 +117,7 @@ export default function VoluntaryFastingScreen() {
   const kinds = useSetting<VoluntaryFastKind[]>("fiqh.fasting.kinds");
   const intentTime = useSetting<FastingIntentTime>("notifications.fasting.intentTime");
   const intentOptions = useIntentTimeOptions().map((o) => ({ id: o.value, label: o.label }));
-  const hijriAdjustment = useHijriAdjustment();
+  const readHijri = useHijriRead();
   const roza = useRoza();
   const undoToast = useUndoToast();
   const ready = useVoluntaryFastingReady();
@@ -132,13 +129,14 @@ export default function VoluntaryFastingScreen() {
   const twoPane = !tv && width >= Breakpoints.wide;
   const locale = prefs.locale as AppLocale;
   const calendar = prefs.defaultCalendar;
-  const today = getLocalDateString();
+  const today = useToday();
   const tomorrow = addDays(today, 1);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: hijriAdjustment changes hijri.ts output.
+  // D14: the reader re-keys on a Hijri correction / new sighting observer, so the
+  // context (and the day classifications built from it) are recomputed.
   const ctx = useMemo(
-    () => fastingCalendarContext(prefs, entries),
-    [prefs, entries, hijriAdjustment],
+    () => readHijri(() => fastingCalendarContext(prefs, entries)),
+    [readHijri, prefs, entries],
   );
   const fastingPrefs = ctx.prefs as VoluntaryFastingPrefs;
   const days = useMemo(() => upcomingFastingDays(STRIP_DAYS, today, ctx), [ctx, today]);
@@ -217,8 +215,9 @@ export default function VoluntaryFastingScreen() {
       });
       if (!result.ok) setBlockedMessage(t(`voluntaryFasting.blocked.${result.reason}`));
     };
-    try {
-      await undoToast.run({
+    // `attempt()` instead of try/catch keeps this screen compilable by the React Compiler.
+    const outcome = await attempt(() =>
+      undoToast.run({
         do: async () => {
           if (status === null) {
             await clearFast(date);
@@ -234,8 +233,10 @@ export default function VoluntaryFastingScreen() {
         messageKey:
           status === null ? "voluntaryFasting.toast.cleared" : `voluntaryFasting.toast.${status}`,
         type: status === null ? "info" : "success",
-      });
-    } catch (error) {
+      }),
+    );
+    if (!outcome.ok) {
+      const error = outcome.error;
       if (error instanceof FastBlockedError) {
         setBlockedMessage(t(`voluntaryFasting.blocked.${error.reason}`));
         return false;

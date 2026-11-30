@@ -13,10 +13,6 @@ export const REVIEW_INTERVAL_OPTIONS = [3, 6, 12, 24] as const;
 export const DEBTS_CHANGE_THRESHOLD = 0.2;
 export const REVIEW_REPEAT_DAYS = 7;
 
-export function defaultWasiyyahSettings(): WasiyyahSettings {
-  return { reviewIntervalMonths: DEFAULT_REVIEW_INTERVAL_MONTHS };
-}
-
 export function clampReviewInterval(months: number | undefined): number {
   if (months == null || !Number.isFinite(months)) return DEFAULT_REVIEW_INTERVAL_MONTHS;
   return Math.min(60, Math.max(1, Math.round(months)));

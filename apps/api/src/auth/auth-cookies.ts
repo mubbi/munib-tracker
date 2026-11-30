@@ -11,6 +11,14 @@ const AUTH_COOKIE_PATH = "/api/v1/auth";
 const API_COOKIE_PATH = "/api/v1";
 /** Matches typical JWT access token lifetime. */
 const ACCESS_TOKEN_MAX_AGE_MS = 15 * 60 * 1000;
+const DEFAULT_REFRESH_TTL_DAYS = 30;
+
+/** Refresh cookie lifetime follows `JWT_REFRESH_TTL_DAYS` (1-365, default 30). */
+function refreshCookieMaxAgeMs(): number {
+  const days = Number(process.env.JWT_REFRESH_TTL_DAYS);
+  const valid = Number.isInteger(days) && days >= 1 && days <= 365;
+  return (valid ? days : DEFAULT_REFRESH_TTL_DAYS) * 24 * 60 * 60 * 1000;
+}
 
 export function isWebAuthClient(req: Request): boolean {
   const client = req.headers[WEB_CLIENT_HEADER];
@@ -77,7 +85,7 @@ export function setRefreshTokenCookie(res: Response, refreshToken: string): void
     secure: true,
     sameSite: "lax",
     path: AUTH_COOKIE_PATH,
-    maxAge: 30 * 24 * 60 * 60 * 1000,
+    maxAge: refreshCookieMaxAgeMs(),
   });
 }
 

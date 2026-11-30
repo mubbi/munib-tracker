@@ -9,5 +9,8 @@ import type { SyncRecordDto } from './syncRecordDto';
 
 export interface SyncPullResponseDto {
   changes: SyncRecordDto[];
+  /** Store this once the pull (every page of it) is applied and send it as the next `since`. */
   serverTime: string;
+  /** Paged pulls only: more records remain, request the next page with this cursor. */
+  nextCursor?: string;
 }

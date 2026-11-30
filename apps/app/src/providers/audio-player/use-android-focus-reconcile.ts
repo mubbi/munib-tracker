@@ -33,6 +33,22 @@ export function looksLikeRefusedPlayback(s: FocusRefusalInput): boolean {
 }
 
 /**
+ * Whether the native player is loaded but neither playing nor buffering (false
+ * when it is missing or its getters throw, e.g. released). Module-level so the
+ * `try` stays out of the hook (React Compiler).
+ */
+function isLoadedButIdle(
+  player: { isLoaded: boolean; playing: boolean; isBuffering: boolean } | undefined,
+): boolean {
+  if (!player) return false;
+  try {
+    return player.isLoaded && !player.playing && !player.isBuffering;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * expo-audio 58 on Android refuses to start playback when audio focus is
  * denied (an ongoing call, another app holding exclusive focus). The refused
  * `play()` usually lands inside a seamless hand-off, whose status events are
@@ -96,12 +112,7 @@ export function useAndroidFocusReconcile({
     const timer = setTimeout(() => {
       if (transitionRef.current || userPausedRef.current) return;
       if (queueRef.current[indexRef.current]?.id !== trackId) return;
-      const active = playersRef.current[activeSlotRef.current];
-      try {
-        if (!active.isLoaded || active.playing || active.isBuffering) return;
-      } catch {
-        return;
-      }
+      if (!isLoadedButIdle(playersRef.current[activeSlotRef.current])) return;
       userPausedRef.current = true;
       setUserPaused(true);
     }, FOCUS_REFUSED_RECONCILE_MS);

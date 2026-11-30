@@ -211,7 +211,6 @@ export const PWA_THEME_COLOR = pwaWebManifest.theme_color;
 export const PWA_THEME_COLOR_LIGHT = themeColorLight;
 export const PWA_THEME_COLOR_DARK = themeColorDark;
 export const PWA_SHORT_NAME = pwaWebManifest.short_name;
-export const PWA_DESCRIPTION = pwaWebManifest.description;
 export const PWA_APPLE_TOUCH_ICON = PWA_ICON_PATHS.appleTouch180;
 
 /** Locale-aware manifest fields for runtime web shell (defaults to English LTR). */

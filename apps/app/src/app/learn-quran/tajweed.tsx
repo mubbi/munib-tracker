@@ -18,6 +18,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Stagger } from "@/components/ui/stagger";
 import { Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { goBackOrReplace } from "@/lib/navigation";
 import {
@@ -32,7 +33,7 @@ type TajweedTab = "lessons" | "coaching";
 export default function LearnQuranTajweedScreen() {
   const router = useRouter();
   const { maxContentWidth } = useLearnWideLayout();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   // NF-3.15: "Lessons" | "Coaching" (deep link: ?tab=coaching from the practice summary).
   const params = useLocalSearchParams<{ tab?: string }>();
   const paramTab: TajweedTab = params.tab === "coaching" ? "coaching" : "lessons";
@@ -50,10 +51,11 @@ export default function LearnQuranTajweedScreen() {
     isQuranGuideContentReady,
   );
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when language or corpus is ready
+  // Re-read per locale / overlay pack.
+  const read = useContentRead();
   const lessons = useMemo(
-    () => (contentReady ? getQuranGuideTajweedLessons() : []),
-    [i18n.language, contentReady],
+    () => (contentReady ? read(getQuranGuideTajweedLessons) : []),
+    [contentReady, read],
   );
 
   return (

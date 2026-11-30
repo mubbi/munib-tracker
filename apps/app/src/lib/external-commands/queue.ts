@@ -50,20 +50,39 @@ export function drainCommandQueue(queue: QueuedCommand[]): {
   return { commands: [...queue], remaining: [] };
 }
 
+/** Two "mark current" taps closer than this are one tap delivered twice. */
+export const MARK_CURRENT_COALESCE_WINDOW_MS = 60_000;
+
 /**
  * Collapse duplicate `mark-current-obligatory` entries in one drain pass.
  * Launcher shortcuts / quick actions can enqueue the same command twice
  * (deep link + broadcast); processing both would mark more than the current Salah.
+ *
+ * With native `enqueuedAt` stamps, only taps within `MARK_CURRENT_COALESCE_WINDOW_MS`
+ * of a kept one merge: a 23:55 tap and a 06:30 tap are two Salah (each resolved
+ * as of its own stamp). When either side has no stamp (older native builds),
+ * they merge as before.
  */
 export function coalesceMarkCurrentCommands(commands: ExternalCommand[]): ExternalCommand[] {
-  let seenMarkCurrent = false;
+  const kept: (number | undefined)[] = [];
   const out: ExternalCommand[] = [];
   for (const command of commands) {
     if (command.type === "mark-current-obligatory") {
-      if (seenMarkCurrent) continue;
-      seenMarkCurrent = true;
+      const stamp = finiteStamp(command.enqueuedAt);
+      const duplicate = kept.some(
+        (other) =>
+          other === undefined ||
+          stamp === undefined ||
+          Math.abs(other - stamp) <= MARK_CURRENT_COALESCE_WINDOW_MS,
+      );
+      if (duplicate) continue;
+      kept.push(stamp);
     }
     out.push(command);
   }
   return out;
+}
+
+function finiteStamp(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }

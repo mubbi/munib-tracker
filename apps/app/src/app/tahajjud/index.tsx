@@ -2,7 +2,6 @@ import type { AppLocale, PrayerLog } from "@munib-tracker/shared/types";
 import {
   addDays,
   computePrayerStreak,
-  getLocalDateString,
   longestPrayerStreak,
   prayerCompletionDates,
 } from "@munib-tracker/shared/utils";
@@ -30,6 +29,7 @@ import { useDefaultCalendar } from "@/hooks/use-calendar-format";
 import { useNow } from "@/hooks/use-now";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { useTimeFormat } from "@/hooks/use-time-format";
+import { useToday } from "@/hooks/use-today";
 import { useUndoToast } from "@/hooks/use-undo-toast";
 import { localizedWeekdayInitials } from "@/lib/calendar";
 import { formatCalendarDateFromIso } from "@/lib/calendar-format";
@@ -46,7 +46,7 @@ import {
   formatDuration,
   formatPrayerTime,
 } from "@/lib/prayer-times";
-import { chevronForward } from "@/lib/rtl";
+import { useChevronForward } from "@/lib/rtl";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { useLocation } from "@/stores/location-store";
 import { usePreferences } from "@/stores/preferences-store";
@@ -69,9 +69,10 @@ export default function TahajjudScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
+  const forwardChevron = useChevronForward();
   const { setPrayerStatus } = useTrackerActions();
   const todayStatus = usePrayerStatus("tahajjud");
-  const today = getLocalDateString();
+  const today = useToday();
   const defaultCalendar = useDefaultCalendar();
   const locale = usePreferences().locale as AppLocale;
   const timeFormat = useTimeFormat();
@@ -115,7 +116,8 @@ export default function TahajjudScreen() {
       locationCalcExtras(location),
       location.timeZone,
     );
-    if (bounds.fajrAt.getTime() <= bounds.maghribAt.getTime()) return undefined;
+    // No Maghrib or no Fajr tonight (polar day / night): no night to show.
+    if (!bounds || bounds.fajrAt.getTime() <= bounds.maghribAt.getTime()) return undefined;
     return { ...computeNightDividers(bounds.maghribAt, bounds.fajrAt), ...bounds };
   }, [location, now]);
 
@@ -309,7 +311,7 @@ export default function TahajjudScreen() {
         <ThemedText type="caption" style={[styles.flexCopy, { color: info.text }]}>
           {t("tahajjud.calculatorCta")}
         </ThemedText>
-        <SymbolView name={chevronForward()} size={12} tintColor={info.text} />
+        <SymbolView name={forwardChevron} size={12} tintColor={info.text} />
       </PressableScale>
     </Card>
   );

@@ -18,4 +18,6 @@ export interface LinkAccountDto {
   codeVerifier?: string;
   redirectUri?: string;
   displayName?: string;
+  /** Raw OIDC nonce. The client gives the provider its hex SHA-256 and sends the raw value here; an id_token that carries a nonce is only accepted with the matching value. */
+  nonce?: string;
 }

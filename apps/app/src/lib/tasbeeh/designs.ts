@@ -17,7 +17,7 @@ import type {
 } from "@munib-tracker/shared/types";
 
 import { buildStrand, resolveStrand, type StrandModel } from "./bead-layout";
-import { applyPreset, DEFAULT_PRESET_ID, PRESETS } from "./materials";
+import { applyPreset, DEFAULT_PRESET_ID } from "./materials";
 import { DEFAULT_TASBEEH_VOLUME, isSoundPackId, type TasbeehSoundPackId } from "./sound-packs";
 
 /** Delivery slice from the plan: P1 = v1, P2 = v1.1, P3 = v2. */
@@ -280,9 +280,6 @@ export function misbahaLayoutFor(
   if (stored) return stored;
   return context.tabletop || context.landscape ? "horizontal" : "arc";
 }
-
-/** Preset ids, for pickers and tests. */
-export const PRESET_IDS = PRESETS.map((preset) => preset.id);
 
 /** The misbaha strand for a target — shared by the face (drawing) and the shell (spacer / lap feedback). */
 export function strandModelFor(

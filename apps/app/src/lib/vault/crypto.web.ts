@@ -90,7 +90,8 @@ async function importAesKey(raw: Uint8Array): Promise<CryptoKey> {
   return subtle().importKey("raw", buf(raw), { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
 }
 
-async function gcmEncryptWithKey(
+/** AES-256-GCM under a `CryptoKey` (also the device key of `lib/storage/device-key.web.ts`). */
+export async function gcmEncryptWithKey(
   key: CryptoKey,
   iv: Uint8Array,
   plaintext: Uint8Array,
@@ -104,7 +105,7 @@ async function gcmEncryptWithKey(
   return new Uint8Array(out);
 }
 
-async function gcmDecryptWithKey(
+export async function gcmDecryptWithKey(
   key: CryptoKey,
   iv: Uint8Array,
   ciphertext: Uint8Array,

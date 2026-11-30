@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { type SharedValue, useSharedValue } from "react-native-reanimated";
 
+import { attemptSync } from "@/lib/attempt";
 import { isTV } from "@/lib/platform/is-tv";
 import { enterRecordMode, restorePlaybackMode } from "@/lib/quran-companion/audio/audio-mode";
 import { useRecitationCapture } from "@/lib/quran-companion/audio/capture";
@@ -122,7 +123,7 @@ export type UseReciteToFindResult = {
 export function chunkLevel(pcm: Float32Array): number {
   if (!pcm.length) return 0;
   let sum = 0;
-  for (let i = 0; i < pcm.length; i++) sum += pcm[i] * pcm[i];
+  for (const sample of pcm) sum += sample * sample;
   const rms = Math.sqrt(sum / pcm.length);
   return Math.min(1, Math.sqrt(rms) * 2);
 }
@@ -163,14 +164,16 @@ export function useReciteToFind(
   const listener = useListenerState();
   const usable = enabled && !isTV() && isListenerUsable(listener);
   const capture = useRecitationCapture();
+  // Latest capture / engine factory for the async start/stop paths (synced
+  // after commit: a ref written during render makes the compiler skip the hook).
   const captureRef = useRef<RecitationCapture>(capture);
-  captureRef.current = capture;
   const createEngineRef = useRef(createEngine);
-  createEngineRef.current = createEngine;
+  useLayoutEffect(() => {
+    captureRef.current = capture;
+    createEngineRef.current = createEngine;
+  }, [capture, createEngine]);
 
   const [state, dispatch] = useReducer(reciteReducer, undefined, createReciteState);
-  const stateRef = useRef(state);
-  stateRef.current = state;
   const level = useSharedValue(0);
 
   // ── Engine ────────────────────────────────────────────────────────────────
@@ -268,7 +271,7 @@ export function useReciteToFind(
           captureRef.current.stop().catch(() => {}),
           RECITE_STOP_FLUSH_MS,
         );
-        level.value = 0;
+        level.set(0);
         await settleWithin(
           restorePlaybackMode().catch(() => {}),
           RECITE_STOP_FLUSH_MS,
@@ -306,7 +309,9 @@ export function useReciteToFind(
     },
     [level, onMicPreempted, setMic],
   );
-  stopRef.current = stopTake;
+  useLayoutEffect(() => {
+    stopRef.current = stopTake;
+  }, [stopTake]);
 
   // Engine events → reducer, tagged with the accepting take (a stale tail drops).
   // A failure also closes the mic.
@@ -318,7 +323,7 @@ export function useReciteToFind(
         releaseMicrophone(onMicPreempted);
         void captureRef.current.stop().catch(() => {});
         void restorePlaybackMode();
-        level.value = 0;
+        level.set(0);
         acceptingTakeRef.current = null;
         setMic("idle");
         dispatch({ type: "event", event });
@@ -375,7 +380,7 @@ export function useReciteToFind(
             engine.feed(pcm);
             const chunk = chunkLevel(pcm);
             if (chunk >= RECITE_SILENCE_LEVEL) lastVoiceAtRef.current = Date.now();
-            level.value = level.value * 0.6 + chunk * 0.4;
+            level.set(level.value * 0.6 + chunk * 0.4);
           },
           (status) => {
             if (status.interrupted) void stopRef.current("interrupted");
@@ -394,7 +399,7 @@ export function useReciteToFind(
         acceptingTakeRef.current = null;
         await cap.stop().catch(() => {});
         await restorePlaybackMode();
-        level.value = 0;
+        level.set(0);
         dispatch({ type: "fail", code });
         setMic("idle");
       }
@@ -480,11 +485,8 @@ export function useReciteToFind(
   }, [onMicPreempted]);
 
   const engineWords = useCallback((surah: number, ayah: number): string[] => {
-    try {
-      return engineRef.current?.engineWords(surah, ayah) ?? [];
-    } catch {
-      return [];
-    }
+    const words = attemptSync(() => engineRef.current?.engineWords(surah, ayah) ?? []);
+    return words.ok ? words.value : [];
   }, []);
 
   return {

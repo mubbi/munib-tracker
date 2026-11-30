@@ -10,6 +10,7 @@ import type { AnySettingDef, SettingId, SettingsSnapshot } from "./types";
  * selected value changes (structural compare), so a long settings screen doesn't
  * repaint every row on each write.
  */
+// React Compiler bails out here: getSnapshot runs during render and must apply this render's selector (a ref synced after commit would select with the previous one).
 export function useSettingsSelector<T>(selector: (snapshot: SettingsSnapshot) => T): T {
   "use no memo";
   const selectorRef = useRef(selector);

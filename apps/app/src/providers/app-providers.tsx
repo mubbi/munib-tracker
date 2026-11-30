@@ -17,6 +17,9 @@ import { weatherStore } from "@/stores/weather-store";
 /** setTimeout clamps above ~24.8d; midnight is always sooner, but keep a ceiling. */
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
+/** Module-level loader: an `import()` inside the provider stops the React Compiler. */
+const loadMuhasabahRetention = () => import("@/lib/muhasabah/retention-on-start");
+
 function refreshTrackerForCurrentDay(): void {
   const tracker = trackerStore.getState();
   if (tracker.date !== getLocalDateString()) {
@@ -64,7 +67,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       void weatherStore.getState().load();
       // NF-3.6: muhasabah retention on app start (no-op unless the vault holds
       // muhasabah entries and can open them). Lazy so the vault stays off the boot graph.
-      void import("@/lib/muhasabah/retention-on-start")
+      void loadMuhasabahRetention()
         .then((m) => m.runMuhasabahRetentionOnStart())
         .catch(() => {});
     });

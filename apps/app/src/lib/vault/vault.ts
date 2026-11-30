@@ -66,19 +66,13 @@ import "./register-merges";
  * `subscribe`) or, better, `createVaultStore` in `vault-store.ts`.
  */
 
-let backend: VaultCryptoBackend = vaultCrypto;
+const backend: VaultCryptoBackend = vaultCrypto;
 /**
  * The DEK once read. Only a real key is cached. "No key" and read errors are
  * re-checked on every access, because a locked Keychain (transient) must never
  * stick as "no key" for the rest of the process (M5).
  */
 let cachedDek: Uint8Array | undefined;
-
-/** Jest: swap in another backend (e.g. the web one) and drop cached key state. */
-export function __setVaultBackendForTests(next: VaultCryptoBackend): void {
-  backend = next;
-  cachedDek = undefined;
-}
 
 export function getVaultBackend(): VaultCryptoBackend {
   return backend;

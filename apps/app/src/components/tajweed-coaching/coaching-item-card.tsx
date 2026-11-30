@@ -1,6 +1,6 @@
 import { TAJWEED_COACHING_GUIDE } from "@munib-tracker/shared/content/tajweed-coaching-guide";
 import type { TajweedCoachingState, TajweedPlanItem } from "@munib-tracker/shared/types";
-import { diffInDays, getLocalDateString } from "@munib-tracker/shared/utils";
+import { diffInDays } from "@munib-tracker/shared/utils";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -10,10 +10,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { Spacing } from "@/constants/theme";
+import { useToday } from "@/hooks/use-today";
 import { isDrillHead, planItemCategory } from "@/lib/tajweed-coaching/categories";
 import { categoryNameKey, planItemCopyKey } from "@/lib/tajweed-coaching/copy";
 import { itemNextDue } from "@/lib/tajweed-coaching/progress";
-
 import { ExampleWords } from "./example-words";
 import { RuleExplanation } from "./rule-explanation";
 
@@ -25,7 +25,7 @@ export function coachHref(category: string) {
 export function useDueLabel(state: TajweedCoachingState, key: string): string {
   const { t } = useTranslation();
   const next = itemNextDue(state, key);
-  const today = getLocalDateString();
+  const today = useToday();
   if (next == null || next <= today) return t("tajweedCoaching.card.dueToday");
   return t("tajweedCoaching.card.dueIn", { count: diffInDays(next, today) });
 }

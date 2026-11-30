@@ -130,6 +130,12 @@ describe("ContentReportAttachments", () => {
     expect(onChange).toHaveBeenCalledWith([proof(2)]);
   });
 
+  it("removes an attachment on long press too", async () => {
+    const onChange = await renderAttachments([proof(1), proof(2)]);
+    await fireEvent(screen.getAllByLabelText("Remove screenshot")[1], "longPress");
+    expect(onChange).toHaveBeenCalledWith([proof(1)]);
+  });
+
   it("hides the add button at the limit", async () => {
     await renderAttachments([proof(1), proof(2), proof(3)]);
     expect(screen.queryByLabelText("Add photo")).toBeNull();

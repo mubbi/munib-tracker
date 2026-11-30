@@ -1,6 +1,8 @@
-import { describe, expect, it } from "@jest/globals";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it, jest } from "@jest/globals";
 import { TRAVEL_RAKATS } from "@munib-tracker/shared/content/travel-guide";
-import { getQuestionsForSection, LEARN_QUIZ_SECTIONS } from "@/lib/flash-cards";
+import { getQuestionsForSection, LEARN_QUIZ_SECTIONS, SECTION_QUIZ_SIZE } from "@/lib/flash-cards";
 import {
   advanceAfterAnswer,
   advanceAfterSkip,
@@ -21,6 +23,10 @@ import {
 import type { StudyMcq } from "@/lib/flash-cards/types";
 import { getSurahMeta } from "@/lib/quran-meta";
 import { condenseText } from "./mcq-helpers";
+
+const APP_DIR = join(__dirname, "../../app");
+/** Hubs whose quiz screen plays their own authored curriculum (not a bank sample). */
+const AUTHORED_QUIZ_SECTIONS = new Set(["lastDay", "learnQuran"]);
 
 function fakeCard(id: string): StudyMcq {
   return {
@@ -196,13 +202,56 @@ describe("learn quiz section registry", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("keeps janazah/fidyah flash-bank-only (no dedicated quiz route)", () => {
-    const janazah = LEARN_QUIZ_SECTIONS.find((s) => s.id === "janazah");
-    const fidyah = LEARN_QUIZ_SECTIONS.find((s) => s.id === "fidyah");
-    expect(janazah?.quizPath).toBeUndefined();
-    expect(fidyah?.quizPath).toBeUndefined();
-    expect(janazah?.collect().length).toBeGreaterThan(0);
-    expect(fidyah?.collect().length).toBeGreaterThan(0);
+  it("gives every Learn hub a `<hub>/quiz` route file", () => {
+    for (const section of LEARN_QUIZ_SECTIONS) {
+      expect(section.quizPath).toBe(`${String(section.route)}/quiz`);
+      const file = join(APP_DIR, String(section.route), "quiz.tsx");
+      expect({ section: section.id, exists: existsSync(file) }).toEqual({
+        section: section.id,
+        exists: true,
+      });
+      const source = readFileSync(file, "utf8");
+      // Shared bank-sampled quiz, or (Last Day / Learn Qur'an) an authored curriculum
+      // with ordering + reflection questions, played through the same QuizPlayer.
+      const shared = source.includes(`sectionId="${section.id}"`);
+      const authored = AUTHORED_QUIZ_SECTIONS.has(section.id) && source.includes("<QuizPlayer");
+      expect({ section: section.id, quiz: shared || authored }).toEqual({
+        section: section.id,
+        quiz: true,
+      });
+    }
+  });
+
+  it("links the quiz from every hub screen", () => {
+    for (const section of LEARN_QUIZ_SECTIONS) {
+      const hub = readFileSync(join(APP_DIR, String(section.route), "index.tsx"), "utf8");
+      // Shared hubs pass `quiz` / `showQuiz`; custom hubs render a LearnQuizNavRow.
+      const linked =
+        /\bshowQuiz\b/.test(hub) ||
+        /^\s+quiz(=|$)/m.test(hub) ||
+        hub.includes(`quizPath={"${String(section.quizPath)}"`);
+      expect({ section: section.id, linked }).toEqual({ section: section.id, linked: true });
+    }
+  });
+
+  it("can fill a full quiz for every Learn hub", async () => {
+    for (const section of LEARN_QUIZ_SECTIONS) await section.ensure();
+    const en = jest.requireActual<Record<string, unknown>>("@/i18n/en.json");
+    const t = (key: string) => {
+      const value = key.split(".").reduce<unknown>((node, part) => {
+        return node && typeof node === "object"
+          ? (node as Record<string, unknown>)[part]
+          : undefined;
+      }, en);
+      return typeof value === "string" ? value : key;
+    };
+    for (const section of LEARN_QUIZ_SECTIONS) {
+      const questions = getQuestionsForSection(section.id, t, () => "hanafi");
+      expect({ section: section.id, size: questions.length }).toEqual({
+        section: section.id,
+        size: SECTION_QUIZ_SIZE,
+      });
+    }
   });
 
   it("exposes a White Days quiz path backed by guide topics", () => {

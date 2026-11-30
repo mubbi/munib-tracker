@@ -1,4 +1,4 @@
-import { DUA_COUNT } from "@munib-tracker/shared/constants";
+import { ADHKAR_COUNT, DUA_COUNT, QURAN_TRANSLATION_COUNT } from "@munib-tracker/shared/constants";
 import { MUNIB_FEATURE_INVENTORY } from "@/content/munib-features";
 import type { CompareApp, CompareCell } from "@/content/types";
 
@@ -37,11 +37,11 @@ export const MUNIB_CELLS = {
   qibla: yes(),
   salahLog: yes("Completed, delayed, missed, Qaza; Witr and Sunnah"),
   qaza: yes("Calculator, daily-pace planner, history, missed fasts"),
-  zikr: yes("60 adhkar with source hadith, guided sessions"),
+  zikr: yes(`${ADHKAR_COUNT} adhkar with source hadith, guided sessions`),
   tasbeeh: yes("33/99/100/unlimited/custom"),
   duas: yes(`${DUA_COUNT} duas from Hisnul Muslim`),
   quranReader: yes("Surah, juz, 604-page mushaf"),
-  translations: yes("25 editions, side by side"),
+  translations: yes(`${QURAN_TRANSLATION_COUNT} editions, side by side`),
   tafsir: yes("On demand"),
   wordByWord: yes(),
   tajweedColours: yes(),
@@ -55,7 +55,7 @@ export const MUNIB_CELLS = {
   learning: yes("Cited lessons on aqeedah, seerah, fiqh guides"),
   statistics: yes("Week/month/year, weekly report"),
   widgets: yes("Home and lock screen; Live Activities"),
-  watch: yes("Apple Watch app; Wear OS tiles"),
+  watch: yes("Watch apps, tiles and complications on Apple Watch and Wear OS"),
   openSource: yes("Source available on GitHub (non-commercial licence)"),
   // Shipped features not covered above
   verseDetector: yes("Verse Detector: by voice or typed Arabic/English"),

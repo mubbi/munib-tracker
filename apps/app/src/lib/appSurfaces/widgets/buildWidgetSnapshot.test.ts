@@ -292,6 +292,23 @@ describe("watch / Wear companion contract", () => {
     expect(snapshot.strings.markedUndoHint).toBe("Marked — tap Undo to change");
   });
 
+  it("carries the App Lock flag and its watch string for Apple Watch / Wear (MOB-SEC-15)", () => {
+    const build = (extra: { appLocked?: boolean; denied?: boolean }) =>
+      buildWidgetSnapshot({
+        ...baseInput,
+        location: extra.denied ? null : DEFAULT_LOCATION,
+        locationDenied: extra.denied === true,
+        appLocked: extra.appLocked,
+        now: new Date("2026-07-06T09:00:00.000Z"),
+      });
+    expect(build({ appLocked: true }).appLocked).toBe(true);
+    expect(build({ appLocked: true, denied: true }).appLocked).toBe(true);
+    expect(build({ appLocked: false }).appLocked).toBe(false);
+    expect(build({}).appLocked).toBe(false);
+    expect(build({}).strings.appLocked).toBe("Open Munib Tracker on your phone to mark");
+    expect(JSON.parse(JSON.stringify(build({ appLocked: true }))).appLocked).toBe(true);
+  });
+
   it("carries the after-Salah tasbeeh only when every phrase resolves", () => {
     const item = (id: string) => ({
       id,

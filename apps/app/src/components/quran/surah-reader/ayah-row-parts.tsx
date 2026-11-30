@@ -19,8 +19,18 @@ import { PAUSE_CIRCLE_ICON, PLAY_CIRCLE_ICON } from "@/constants/media-icons";
 import { BorderWidth, Control, Radius, Spacing, withAlpha } from "@/constants/theme";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import type { HifzStatus } from "@/stores/hifz-store";
-import { AyahFocusTrackerContext } from "./ayah-focus-tracker";
+import { type AyahFocusTracker, AyahFocusTrackerContext } from "./ayah-focus-tracker";
 import { FOCUS_HIGHLIGHT_FADE_MS, FOCUS_HIGHLIGHT_HOLD_MS } from "./constants";
+
+// The tracker is a shared mutable object (from context): write it from
+// module-level helpers so the card component itself never mutates a hook value.
+function noteAyahFocused(focus: AyahFocusTracker | null | undefined, ayahNumber: number): void {
+  if (focus) focus.focused = ayahNumber;
+}
+
+function noteAyahBlurred(focus: AyahFocusTracker | null | undefined, ayahNumber: number): void {
+  if (focus && focus.focused === ayahNumber) focus.focused = null;
+}
 
 /** Deep-link focus ring — only mounted for the target ayah, not every row. */
 function AyahFocusRing({ color }: { color: string }) {
@@ -28,10 +38,9 @@ function AyahFocusRing({ color }: { color: string }) {
 
   useEffect(() => {
     cancelAnimation(opacity);
-    opacity.value = 1;
-    opacity.value = withDelay(
-      FOCUS_HIGHLIGHT_HOLD_MS,
-      withTiming(0, { duration: FOCUS_HIGHLIGHT_FADE_MS }),
+    opacity.set(1);
+    opacity.set(
+      withDelay(FOCUS_HIGHLIGHT_HOLD_MS, withTiming(0, { duration: FOCUS_HIGHLIGHT_FADE_MS })),
     );
   }, [opacity]);
 
@@ -104,11 +113,11 @@ export function AyahStudyCard({
         accessibilityState={{ selected: isActive }}
         onPress={onSelect}
         onFocus={() => {
-          if (focus) focus.focused = ayahNumber;
+          noteAyahFocused(focus, ayahNumber);
           if (noteLabel) setTvFocused(true);
         }}
         onBlur={() => {
-          if (focus && focus.focused === ayahNumber) focus.focused = null;
+          noteAyahBlurred(focus, ayahNumber);
           setTvFocused(false);
         }}
         {...(preferredFocus || follow ? { hasTVPreferredFocus: true } : {})}

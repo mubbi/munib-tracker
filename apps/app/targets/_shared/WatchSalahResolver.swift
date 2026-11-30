@@ -21,6 +21,8 @@ struct WatchSalahRow: Identifiable, Equatable {
   let at: Date?
   let state: WatchSalahState
   let statusLabel: String?
+  /// D79 polar-region estimate (`time` starts with "≈"). UNTESTED ON DEVICE.
+  var estimated: Bool = false
 }
 
 /// The next Salah the watch counts down to.
@@ -29,6 +31,8 @@ struct WatchNextSalah: Equatable {
   let name: String
   let time: String
   let at: Date?
+  /// D79 polar-region estimate. UNTESTED ON DEVICE.
+  var estimated: Bool = false
 }
 
 /// Pure resolver shared by the watch app and the face complications. The phone's
@@ -89,7 +93,7 @@ enum WatchSalahResolver {
         }
         return WatchSalahRow(
           id: row.id, name: row.name, time: row.time, at: at, state: state,
-          statusLabel: phoneLabel(row, matching: state)
+          statusLabel: phoneLabel(row, matching: state), estimated: row.estimated == true
         )
       }
     }
@@ -111,7 +115,7 @@ enum WatchSalahResolver {
       }
       return WatchSalahRow(
         id: row.id, name: row.name, time: row.time, at: instant(row.atMs), state: state,
-        statusLabel: row.statusLabel
+        statusLabel: row.statusLabel, estimated: row.estimated == true
       )
     }
   }
@@ -123,7 +127,9 @@ enum WatchSalahResolver {
        let row = rows(snapshot, now: now).first(where: { $0.state == .next }) {
       // Older snapshots carry the instant only on the next-prayer section.
       let at = row.at ?? (snapshot?.nextPrayer?.prayerId == row.id ? instant(snapshot?.nextPrayer?.targetTimeMs) : nil)
-      return WatchNextSalah(id: row.id, name: row.name, time: row.time, at: at)
+      return WatchNextSalah(
+        id: row.id, name: row.name, time: row.time, at: at, estimated: row.estimated == true
+      )
     }
     guard let section = snapshot?.nextPrayer, let name = section.prayerName, !name.isEmpty else {
       return nil
@@ -135,7 +141,8 @@ enum WatchSalahResolver {
       return nil
     }
     return WatchNextSalah(
-      id: section.prayerId ?? "", name: name, time: section.prayerTime ?? "", at: at
+      id: section.prayerId ?? "", name: name, time: section.prayerTime ?? "", at: at,
+      estimated: section.estimated == true
     )
   }
 

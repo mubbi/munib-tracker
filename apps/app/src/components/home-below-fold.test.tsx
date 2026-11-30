@@ -13,11 +13,11 @@ import type { GoalReminderModel } from "@/components/tracker/goal-reminder-banne
 import { useWhiteDaysGoalReminder } from "@/components/white-days-goal-reminder";
 import { useShareContentCard } from "@/hooks/use-share-content-card";
 import en from "@/i18n/en.json";
-import { isFriday } from "@/lib/friday";
+import { isFridayDateString } from "@/lib/friday";
 import { useOnboardingPending } from "@/lib/onboarding/deferred-onboarding";
 import { getRamadanInfo } from "@/lib/ramadan";
 import { currentSeasonalBanner } from "@/lib/seasonal-themes";
-import { isWhiteDay } from "@/lib/white-days";
+import { isWhiteDayDateString } from "@/lib/white-days";
 import { continueStore } from "@/stores/continue-store";
 import { locationStore } from "@/stores/location-store";
 import { preferencesStore } from "@/stores/preferences-store";
@@ -68,7 +68,7 @@ jest.mock("@/lib/onboarding/deferred-onboarding", () => ({
 jest.mock("@/components/devotion-achievement-summary", () => ({
   DevotionAchievementSummary: () => null,
 }));
-jest.mock("@/components/excused-day-picker", () => ({ ExcusedDayPicker: () => null }));
+jest.mock("@/components/excused-day-picker", () => ({ ExcusedDayCompact: () => null }));
 jest.mock("@/components/friday-goal-reminder", () => ({
   useFridayGoalReminder: jest.fn(() => null),
 }));
@@ -119,11 +119,11 @@ jest.mock("@/hooks/use-share-content-card", () => ({
 }));
 jest.mock("@/lib/friday", () => ({
   ...jest.requireActual("@/lib/friday"),
-  isFriday: jest.fn(() => false),
+  isFridayDateString: jest.fn(() => false),
 }));
 jest.mock("@/lib/white-days", () => ({
   ...jest.requireActual("@/lib/white-days"),
-  isWhiteDay: jest.fn(() => false),
+  isWhiteDayDateString: jest.fn(() => false),
 }));
 jest.mock("@/lib/ramadan", () => ({
   ...jest.requireActual("@/lib/ramadan"),
@@ -192,8 +192,8 @@ afterEach(async () => {
   ]) {
     jest.mocked(hook).mockReturnValue(null);
   }
-  jest.mocked(isFriday).mockReturnValue(false);
-  jest.mocked(isWhiteDay).mockReturnValue(false);
+  jest.mocked(isFridayDateString).mockReturnValue(false);
+  jest.mocked(isWhiteDayDateString).mockReturnValue(false);
   jest.mocked(getRamadanInfo).mockReturnValue({ isRamadan: false } as never);
   jest.mocked(currentSeasonalBanner).mockReturnValue(null);
   restoreTrackerStore();
@@ -252,8 +252,8 @@ describe("HomeBelowFold daily goal", () => {
       () => jest.mocked(useAcceptanceHourActive).mockReturnValue(true),
       "Hour of dua",
     ],
-    ["Friday", () => jest.mocked(isFriday).mockReturnValue(true), "Friday"],
-    ["White Day", () => jest.mocked(isWhiteDay).mockReturnValue(true), "White Days"],
+    ["Friday", () => jest.mocked(isFridayDateString).mockReturnValue(true), "Friday"],
+    ["White Day", () => jest.mocked(isWhiteDayDateString).mockReturnValue(true), "White Days"],
   ])("badges the goal on a %s", async (_case, arrange, badge) => {
     arrange();
     await renderFold();

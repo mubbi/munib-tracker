@@ -6,11 +6,11 @@ import { ReligiousTextStack } from "@/components/content/religious-text-stack";
 import { GuideMadhhabNotes } from "@/components/fiqh/guide-madhhab-notes";
 import { GuideTopicFooter } from "@/components/guide-topic-footer";
 import {
+  HadithEvidence,
   JannahActionSteps,
   JannahBody,
-  JannahHadithEvidence,
-  JannahQuranEvidence,
   JannahTakeaway,
+  QuranEvidence,
 } from "@/components/jannah/primitives";
 import { LearnGrid } from "@/components/learn-guide/learn-wide-layout";
 import { useReadingTypography } from "@/components/reading-typography-context";
@@ -252,8 +252,8 @@ export function SalahGuideTopicContent({
       <JannahTakeaway text={topic.summary} />
       <JannahBody paragraphs={topic.body} />
 
-      {topic.quran?.length ? <JannahQuranEvidence refs={topic.quran} /> : null}
-      {topic.hadith?.length ? <JannahHadithEvidence refs={topic.hadith} /> : null}
+      {topic.quran?.length ? <QuranEvidence refs={topic.quran} /> : null}
+      {topic.hadith?.length ? <HadithEvidence refs={topic.hadith} /> : null}
       {topic.steps?.length ? <SalahGuideSteps steps={topic.steps} audio={stepsAudio} /> : null}
       {topic.actions?.length ? <JannahActionSteps steps={topic.actions} /> : null}
       <GuideMadhhabNotes ids={topic.differenceIds} />

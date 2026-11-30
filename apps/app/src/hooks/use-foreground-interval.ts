@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { AppState } from "react-native";
 
 export type ForegroundIntervalOptions = {
@@ -28,7 +28,10 @@ export function useForegroundInterval(
   { immediate = true, enabled = true }: ForegroundIntervalOptions = {},
 ): void {
   const callbackRef = useRef(callback);
-  callbackRef.current = callback;
+  // Synced after commit, before the effect below runs (layout effects go first).
+  useLayoutEffect(() => {
+    callbackRef.current = callback;
+  });
 
   useEffect(() => {
     if (!enabled) return;

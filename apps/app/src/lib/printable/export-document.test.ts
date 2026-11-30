@@ -194,3 +194,47 @@ describe("clearPrintableExports (reset / account deletion)", () => {
     expect(mockDeletePath).not.toHaveBeenCalled();
   });
 });
+
+describe("edge cases", () => {
+  it("defaults to share mode when no options are passed", async () => {
+    await expect(exportPrintableDocument(HTML, "debts 2026-11-24", "Statement")).resolves.toBe(
+      "shared",
+    );
+    expect(printAsync).not.toHaveBeenCalled();
+    expect(shareAsync).toHaveBeenCalledWith(PDF, expect.objectContaining({ UTI: "com.adobe.pdf" }));
+  });
+
+  it("names the export 'document' when the file name has no safe characters", async () => {
+    await expect(exportPrintableDocument(HTML, "", "Statement")).resolves.toBe("shared");
+    expect(shareAsync).toHaveBeenCalledWith(
+      "file:///cache/printable/document.pdf",
+      expect.anything(),
+    );
+  });
+
+  it("deletes the rendered PDF when moving it into place fails, then shares the HTML", async () => {
+    const store = require("@/lib/native-file-store") as { moveFile: () => Promise<void> };
+    const move = jest.spyOn(store, "moveFile").mockRejectedValueOnce(new Error("disk full"));
+    try {
+      await expect(exportDoc()).resolves.toBe("shared");
+    } finally {
+      move.mockRestore();
+    }
+    expect(mockDeletePath).toHaveBeenCalledWith(RENDERED);
+    expect(capture).toHaveBeenCalledWith(expect.any(Error), {
+      tags: { area: "printable", phase: "pdf" },
+    });
+    expect(shareAsync).toHaveBeenCalledWith(HTML_FILE, expect.anything());
+  });
+
+  it("reports a non-Error print failure and falls back to the share sheet", async () => {
+    printAsync.mockRejectedValue("boom");
+    await expect(exportDoc("print")).resolves.toBe("shared");
+    expect(capture).toHaveBeenCalledWith("boom", { tags: { area: "printable", phase: "print" } });
+  });
+
+  it("treats an unavailable-check rejection as no share sheet", async () => {
+    isAvailable.mockRejectedValue(new Error("no activity"));
+    await expect(exportDoc()).resolves.toBe("unavailable");
+  });
+});

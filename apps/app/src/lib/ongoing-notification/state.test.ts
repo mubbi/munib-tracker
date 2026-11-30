@@ -1,8 +1,15 @@
 import { buildWidgetSnapshot } from "@/lib/appSurfaces/widgets/buildWidgetSnapshot";
 import { DEFAULT_LOCATION } from "@/lib/location";
 import { buildOngoingNotificationState } from "@/lib/ongoing-notification/state";
+import { resolveSalahPhase } from "@/lib/salah-phase";
 import { buildSalahPhaseBoundary } from "@/test-support/fixtures/salah-phase";
 import { buildWidgetSnapshot as buildFixtureSnapshot } from "@/test-support/fixtures/widgets";
+
+// The real phase resolver, replaceable per test (it never yields "ended" itself).
+jest.mock("@/lib/salah-phase", () => {
+  const actual = jest.requireActual("@/lib/salah-phase");
+  return { ...actual, resolveSalahPhase: jest.fn(actual.resolveSalahPhase) };
+});
 
 const t = (_key: string, fallback: string, options?: Record<string, unknown>) => {
   if (options) {
@@ -175,5 +182,21 @@ describe("buildOngoingNotificationState phases", () => {
       executeAtMs: Date.parse(boundary.executeAt),
       phase: "upcoming",
     });
+  });
+
+  it("shows an ended session with the next Salah and the after-Salah adhkar action", () => {
+    jest.mocked(resolveSalahPhase).mockReturnValueOnce("ended");
+    const snapshot = snapshotAt(180, 5);
+    const state = buildOngoingNotificationState({ snapshot, now: NOW });
+    expect(state).toMatchObject({
+      phase: "ended",
+      prayerId: "asr",
+      title: "Next Salah",
+      actionLabel: snapshot.strings.afterSalahAdhkar,
+      shortCriticalText: "Done",
+      progressPercent: 100,
+      markedActionLabel: "",
+    });
+    expect(state.actionDeepLink).toContain("zikr/after_prayer?prayer=dhuhr");
   });
 });

@@ -188,28 +188,17 @@ overrides:
   '@types/node': ^24
   postcss@<=8.5.22: '>=8.5.23'
   uuid@<11.1.1: '>=11.1.1'
-  tar@<7.5.7: '>=7.5.7'
   diff@>=6.0.0 <8.0.3: '>=8.0.3'
-  tar@<=7.5.2: '>=7.5.3'
-  tar@<7.5.8: '>=7.5.8'
-  minimatch@>=5.0.0 <5.1.7: '>=5.1.7'
   minimatch@>=5.0.0 <5.1.8: '>=5.1.8'
   ajv@>=7.0.0-alpha.0 <8.18.0: '>=8.18.0'
-  tar@<=7.5.9: '>=7.5.10'
-  tar@<=7.5.10: '>=7.5.11'
-  tar@<=7.5.3: '>=7.5.4'
   node-forge@<1.4.3: ^1.4.3
   yaml@>=2.0.0 <2.8.3: '>=2.8.3'
-  lodash@>=4.0.0 <=4.17.23: '>=4.18.0'
   lodash@<=4.17.23: '>=4.18.0'
   '@fastify/static@>=8.0.0 <=9.1.0': '>=9.1.1'
   '@xmldom/xmldom': 0.8.15
   '@tootallnate/once@<2.0.1': '>=2.0.1'
-  joi@<17.13.6: '>=17.13.6'
-  tar@<=7.5.15: '>=7.5.16'
   tar@<=7.5.20: '>=7.5.21'
-  multer@>=1.0.0 <2.3.0: '>=2.3.0'
-  multer@>=2.0.0-alpha.1 <2.3.0: '>=2.3.0'
+  multer@<2.3.0: '>=2.3.0'
   ts-deepmerge@<8.0.0: '>=8.0.0'
   js-yaml@>=3.0.0 <4.0.0: 3.15.2
   js-yaml@>=4.0.0: 4.3.2
@@ -223,7 +212,6 @@ overrides:
   '@react-native/metro-config': 0.88.1
   browserslist@<=4.28.6: '>=4.28.7'
   qs@>=2.2.5 <6.16.1: ^6.16.1
-  decode-uri-component@<=0.4.2: '>=0.4.3'
   ip-address@<10.7.4: ^10.7.4
   moment@<2.31.0: ^2.31.0
   source-map-js@<1.2.2: ^1.2.2
@@ -238,6 +226,7 @@ patchedDependencies:
   '@react-native-async-storage/async-storage@3.1.1': 2d2dcdc0d8b9f87df90ffe9461fe527458bbc4ef7093aa4e4c8dba42d745618b
   '@tilawa/core@0.4.0': 23a04920f07f8b94da0ac09f383618d02443d65efd419a4c00693d3aecd6da1f
   brace-expansion@5.0.13: 39c99f030f20e77726778cf683c9beaaf92c3f7f4cf7450f2b3eb5d5bcae3521
+  expo-audio@58.0.12: b85624a8912d95e9225b64cb10e240de7f8c76cb58f33fcf3caf6ef000cbf1fa
   expo-file-system@58.0.15: f9d0091f2d7ae80fd90da42190991fbb2d0a7b6cf2bbd63d70b793748c956173
   expo-image-picker@58.0.10: 00e74816969e598b4d1b89cbd275ca5483a4b6b8f8c210c2760d9213cefc1e56
   expo-location@58.0.23: 56f6e65204e63986780f9f9a0e4c885bf7e83a21e396c1759d795e5568ae00dc
@@ -539,8 +528,8 @@ importers:
         specifier: 2.4.0
         version: 2.4.0
       '@quran-lab/tajweedformer':
-        specifier: 4.0.2
-        version: 4.0.2
+        specifier: 4.0.3
+        version: 4.0.3
       '@react-native-async-storage/async-storage':
         specifier: 3.1.1
         version: 3.1.1(patch_hash=2d2dcdc0d8b9f87df90ffe9461fe527458bbc4ef7093aa4e4c8dba42d745618b)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
@@ -579,7 +568,7 @@ importers:
         version: 58.1.2(expo@58.1.0)
       expo-audio:
         specifier: ~58.0.12
-        version: 58.0.12(expo-asset@58.0.21(@typescript/typescript6@6.0.2)(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+        version: 58.0.12(patch_hash=b85624a8912d95e9225b64cb10e240de7f8c76cb58f33fcf3caf6ef000cbf1fa)(expo-asset@58.0.21(@typescript/typescript6@6.0.2)(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       expo-auth-session:
         specifier: ~58.0.20
         version: 58.0.20(@typescript/typescript6@6.0.2)(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)
@@ -797,9 +786,6 @@ importers:
       expo-dev-client:
         specifier: ~58.0.22
         version: 58.0.22(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))
-      expo-device-hub:
-        specifier: ^0.26.1
-        version: 0.26.1(@types/node@24.19.2)(@types/react@19.3.1)(react@19.3.1)
       googleapis:
         specifier: ^190.0.0
         version: 190.0.0(supports-color@8.1.1)
@@ -888,9 +874,6 @@ importers:
       '@typescript/native':
         specifier: npm:typescript@^7.0.2
         version: typescript@7.0.2
-      '@vitejs/plugin-react':
-        specifier: ^6.3.0
-        version: 6.3.0(babel-plugin-react-compiler@1.0.0)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
       '@vitest/coverage-v8':
         specifier: ^5.1.1
         version: 5.1.1(jsdom@31.0.1(@noble/hashes@1.8.0))(vitest@5.1.1)
@@ -931,18 +914,27 @@ importers:
       '@munib-tracker/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
+      '@munib-tracker/vitest-config':
+        specifier: workspace:*
+        version: link:../vitest-config
       '@types/node':
         specifier: ^24
         version: 24.19.2
       '@typescript/native':
         specifier: npm:typescript@^7.0.2
         version: typescript@7.0.2
+      '@vitest/coverage-v8':
+        specifier: ^5.1.1
+        version: 5.1.1(jsdom@31.0.1(@noble/hashes@2.4.0))(vitest@5.1.1)
       orval:
         specifier: ^8.49.0
         version: 8.49.0(@tanstack/react-query@5.108.4(@types/react@19.3.1)(react@19.3.1))(typedoc-plugin-markdown@4.12.0(typedoc@0.28.19(@typescript/typescript6@6.0.2)))(typedoc@0.28.19(@typescript/typescript6@6.0.2))(zod@4.6.7)
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
+      vitest:
+        specifier: ^5.1.1
+        version: 5.1.1(@types/node@24.19.2)(@vitest/coverage-v8@5.1.1)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/api-contract: {}
 
@@ -1008,6 +1000,10 @@ importers:
         version: 5.1.1(@types/node@24.19.2)(@vitest/coverage-v8@5.1.1)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/shared:
+    dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@munib-tracker/typescript-config':
         specifier: workspace:*
@@ -1048,6 +1044,9 @@ importers:
 
   packages/surface-push-delivery:
     dependencies:
+      '@munib-tracker/shared':
+        specifier: workspace:*
+        version: link:../shared
       web-push:
         specifier: ^4.0.0
         version: 4.0.0(supports-color@8.1.1)
@@ -2417,9 +2416,6 @@ packages:
     resolution: {integrity: sha512-EbxYllZ7/ozONVZd425cm4XnolfW+AmSFT5aP7Jdno6oc3WrYQcHz2CO20z/2rwWwYgztmV2PXvYH+BQ8YFjqg==}
     hasBin: true
 
-  '@fastify/busboy@3.2.6':
-    resolution: {integrity: sha512-UPXdyAMbz/gNvjS8HONpJR2TDaHM3wQKMtSRPFkoh2LTeRRtnm+ICVYKgBYkTwlPOVzDNynOd34EH8qapwfelQ==}
-
   '@formatjs/fast-memoize@3.1.7':
     resolution: {integrity: sha512-zXfhLpvA6T7+efdt9JLbBwZ00tT7NsBMDVnDu8rpHeNNv8KfRZAMo2gkG0k9lK/Nzc//3kJ9pImsfuJxk3KhUA==}
 
@@ -3155,55 +3151,6 @@ packages:
     resolution: {integrity: sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA==}
     engines: {node: '>= 20.19.0'}
 
-  '@node-datachannel/android-arm64@0.33.6':
-    resolution: {integrity: sha512-UzSnd1vSN//3pqyvuufbaIQemvRfIHn/7DAy7wjoYk9tzkJp4SMk1FrNhkhmev89SH/h7yTac6PlGxGe5oHcKw==}
-    cpu: [arm64]
-    os: [android]
-
-  '@node-datachannel/darwin-arm64@0.33.6':
-    resolution: {integrity: sha512-vE2fN6D0BJJ3yZo5guJo2j1q7JeQbl+VyIs6vbkjEp654tQtTo3y7a4l3xB0bwDD27TOlkOlaSLJQRj6ZXqQdQ==}
-    cpu: [arm64]
-    os: [darwin]
-
-  '@node-datachannel/darwin-x64@0.33.6':
-    resolution: {integrity: sha512-EtRB2THMR11XMzbNhMEwaZtipaUxFz+PgeVx7hE+er6Ai1Fzzv7XexrMWDG11ahdpEZ8fAxlxuyELs33/WH1Cg==}
-    cpu: [x64]
-    os: [darwin]
-
-  '@node-datachannel/linux-arm64-gnu@0.33.6':
-    resolution: {integrity: sha512-phMRjx8NEfW70i768LCQDEF2C6Q2vtYsS4DPXv/zbb2cJClaU5fjKFQfQ1XBCNIi1ClfpSd3Cl/rn/7SS+paTQ==}
-    cpu: [arm64]
-    os: [linux]
-    libc: [glibc]
-
-  '@node-datachannel/linux-arm64-musl@0.33.6':
-    resolution: {integrity: sha512-T9bqllJ9YkpgqgRFEfsPpfgfMDXdA7CIiJ4c1XXGPLSeqVFgDbf/WCewkE7q4xA+tKRLoOOtc2XgMGwVnlxXVQ==}
-    cpu: [arm64]
-    os: [linux]
-    libc: [musl]
-
-  '@node-datachannel/linux-x64-gnu@0.33.6':
-    resolution: {integrity: sha512-NUTbne64++ZxwEJ9uppAAmYnFAfJAggf7gboioPdhr13P17GTQRCUgmipYrh1V0D4333x6NCBZyQaNv0n4WmpQ==}
-    cpu: [x64]
-    os: [linux]
-    libc: [glibc]
-
-  '@node-datachannel/linux-x64-musl@0.33.6':
-    resolution: {integrity: sha512-dlWP4ycOJrTAl9UvxGofq0zwPhl6iAr1b0ZcBUgDfb2CXmbcJWCvg6OsJ6u8BVSV41eNXALmaRpU0wttas/f1g==}
-    cpu: [x64]
-    os: [linux]
-    libc: [musl]
-
-  '@node-datachannel/win32-arm64-msvc@0.33.6':
-    resolution: {integrity: sha512-ttly7XRUrSOcOOGJvtm9gh2beAPUNOBOUc3Hk82LfMHHP7jJMkXNDns/ML+UVGommAcNyPhoZkRH62O7tSVQYw==}
-    cpu: [arm64]
-    os: [win32]
-
-  '@node-datachannel/win32-x64-msvc@0.33.6':
-    resolution: {integrity: sha512-N5GW6XH11Iuu+kyHLTiCMcCHdwWwpKqvtYril0LzQm6xBgmGQN3JXxFmgi4g4usw1nLy6WhBWADjbhSXJiiEMA==}
-    cpu: [x64]
-    os: [win32]
-
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
     engines: {node: '>= 8'}
@@ -3643,8 +3590,8 @@ packages:
   '@protobufjs/utf8@1.1.2':
     resolution: {integrity: sha512-b1UQwcEZ4yCnMCD8DAL1VlbvBJE9/IX4FTIp7BG1xYpf29SLazLSrqUkj4w7Y5y7cCVP6E5tcqqcI0xemPkHug==}
 
-  '@quran-lab/tajweedformer@4.0.2':
-    resolution: {integrity: sha512-fht/GVrh7iLzgtSj8QBNU9Vy9ilIus6PXE4fPPLalTJR0H+wRK+uPAaVIcRJo4GHp0uJNmslyHcnSlKI5E8GsQ==}
+  '@quran-lab/tajweedformer@4.0.3':
+    resolution: {integrity: sha512-NJ/zntwFtEj3Iu054xuf+jEMQylFD9ZD/GA27i+q4gyMaMdtOho3JvLuC9aI+YyWCXgLDQxdHH6CAPISo5hj0Q==}
     engines: {node: '>=20'}
 
   '@radix-ui/primitive@1.2.0':
@@ -4995,12 +4942,6 @@ packages:
 
   '@types/deep-eql@4.0.2':
     resolution: {integrity: sha512-c9h9dVVMigMPc4bwTvC5dxqtqJZwQPePsWjPlpSOnojbor6pGqdk541lfA7AqFQr5pB1BRdq0juY9db81BwyFw==}
-
-  '@types/dom-mediacapture-transform@0.1.12':
-    resolution: {integrity: sha512-d7/QsLRwF864A5mgIM/YrfiglHoYn7zgCcAoJgW404r+2DwnNr7EBbLnCWpmOMgH8y0te73L1AV6H1bmauaWFw==}
-
-  '@types/dom-webcodecs@0.1.13':
-    resolution: {integrity: sha512-O5hkiFIcjjszPIYyUSyvScyvrBoV3NOEEZx/pMlsu44TKzWNkLVBBxnxJz42in5n3QIolYOcBYFCPZZ0h8SkwQ==}
 
   '@types/eslint-scope@3.7.7':
     resolution: {integrity: sha512-MzMFlSLBqNF2gcHWO0G1vP/YQyfvrxZ0bF+u7mzUdZ1/xK4A4sru+nraZz5i3iEIk1l1uyicaDVTB4QbbEkAYg==}
@@ -6935,10 +6876,6 @@ packages:
       expo: '*'
       react-native: '*'
 
-  expo-device-hub@0.26.1:
-    resolution: {integrity: sha512-TpGCGXt8iOpAI0JJ1kiMGiYjy9pc06LrytZDJx+toQF7qy/utTGUblCUgr5wLr8PN11fQ7c9ZSQzMqP5Ff7OOg==}
-    hasBin: true
-
   expo-document-picker@58.0.5:
     resolution: {integrity: sha512-DHv8GhjDwu2BbDWhV2j52iaqwWsA9P7n5nAwreiKRGQSxv0wpF/C0Cqpqj1B72io8E2KXddwxxKPWVPlV/kgtA==}
     peerDependencies:
@@ -8579,9 +8516,6 @@ packages:
     resolution: {integrity: sha512-yz3xRaG20c6/BOzvYoDaGtPmGscs7YivItZEEqe6GbwNfHuxu9YNmvnEkMzKldAGY4/80pRcQRZSEnhquk9XuQ==}
     engines: {node: '>= 0.8'}
 
-  mediabunny@1.55.3:
-    resolution: {integrity: sha512-kpBhMiJHGmerizzObAT1XLZDyImO4ZEKXaxjjfxGVkycQ0U5of/xlLepm1Izp3P+3jlaedFSRI5fJnv3Q5xV6A==}
-
   memfs@3.5.3:
     resolution: {integrity: sha512-UERzLsxzllchadvbPs5aolHh65ISpKpM+ccLbOJ8/vvpBKmAWf+la7dXFy7Mr0ySHbdHrFv5kGFCUHHe6GFEmw==}
     engines: {node: '>= 4.0.0'}
@@ -8977,10 +8911,6 @@ packages:
   node-addon-api@8.9.2:
     resolution: {integrity: sha512-VijLXbi3UACN69I0JVXJsX4tjACjNoQDgv2gTF6sx2wWEi8tkSg2eX8p5gSIFi8z2+DL3oHmY6OyKce38SDolg==}
     engines: {node: ^18 || ^20 || >= 21}
-
-  node-datachannel@0.33.6:
-    resolution: {integrity: sha512-n7RzImzysrOVFx/lXfkQQ4fL0wsuPXBFc8KM69V29iyIor/UX7Ej+edzNGWJm+3mApZG9nkLi7FsGAZhQCDA4w==}
-    engines: {node: '>=18.20.0'}
 
   node-domexception@1.0.0:
     resolution: {integrity: sha512-/jKZoMpw0F8GRwl4/eLROPA3cfcXtLApP0QzLmUT/HuPCZWyB7IY9ZrMeKw2O/nFIqPQB3PVM9aYm0F312AXDQ==}
@@ -11239,24 +11169,6 @@ packages:
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
-  zustand@5.1.0:
-    resolution: {integrity: sha512-ciJZlP48M1PTQbVQq81CGVFxHTLpZNrFjKqwjtCU34AWuXTZT/jrF3p9+fI84Cf1eSCMLapxqBy/SNTfwOBuqA==}
-    engines: {node: '>=12.20.0'}
-    peerDependencies:
-      '@types/react': '>=18.0.0'
-      immer: '>=9.0.6'
-      react: 19.3.1
-      use-sync-external-store: '>=1.2.0'
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-      immer:
-        optional: true
-      react:
-        optional: true
-      use-sync-external-store:
-        optional: true
-
 snapshots:
 
   2g@1.0.1(@typescript/typescript6@6.0.2):
@@ -13000,8 +12912,6 @@ snapshots:
       chalk: 4.1.2
       js-yaml: 4.3.2
 
-  '@fastify/busboy@3.2.6': {}
-
   '@formatjs/fast-memoize@3.1.7': {}
 
   '@formatjs/fast-memoize@3.1.8': {}
@@ -13772,33 +13682,6 @@ snapshots:
 
   '@noble/hashes@2.4.0': {}
 
-  '@node-datachannel/android-arm64@0.33.6':
-    optional: true
-
-  '@node-datachannel/darwin-arm64@0.33.6':
-    optional: true
-
-  '@node-datachannel/darwin-x64@0.33.6':
-    optional: true
-
-  '@node-datachannel/linux-arm64-gnu@0.33.6':
-    optional: true
-
-  '@node-datachannel/linux-arm64-musl@0.33.6':
-    optional: true
-
-  '@node-datachannel/linux-x64-gnu@0.33.6':
-    optional: true
-
-  '@node-datachannel/linux-x64-musl@0.33.6':
-    optional: true
-
-  '@node-datachannel/win32-arm64-msvc@0.33.6':
-    optional: true
-
-  '@node-datachannel/win32-x64-msvc@0.33.6':
-    optional: true
-
   '@nodelib/fs.scandir@2.1.5':
     dependencies:
       '@nodelib/fs.stat': 2.0.5
@@ -14176,7 +14059,7 @@ snapshots:
 
   '@protobufjs/utf8@1.1.2': {}
 
-  '@quran-lab/tajweedformer@4.0.2': {}
+  '@quran-lab/tajweedformer@4.0.3': {}
 
   '@radix-ui/primitive@1.2.0': {}
 
@@ -15366,12 +15249,6 @@ snapshots:
   '@types/cookiejar@2.1.5': {}
 
   '@types/deep-eql@4.0.2': {}
-
-  '@types/dom-mediacapture-transform@0.1.12':
-    dependencies:
-      '@types/dom-webcodecs': 0.1.13
-
-  '@types/dom-webcodecs@0.1.13': {}
 
   '@types/eslint-scope@3.7.7':
     dependencies:
@@ -17312,7 +17189,7 @@ snapshots:
       - supports-color
       - typescript
 
-  expo-audio@58.0.12(expo-asset@58.0.21(@typescript/typescript6@6.0.2)(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1):
+  expo-audio@58.0.12(patch_hash=b85624a8912d95e9225b64cb10e240de7f8c76cb58f33fcf3caf6ef000cbf1fa)(expo-asset@58.0.21(@typescript/typescript6@6.0.2)(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1):
     dependencies:
       expo: 58.1.0(60bab57584ac10abd73217db3a7bcaf8)
       expo-asset: 58.0.21(@typescript/typescript6@6.0.2)(expo@58.1.0)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)
@@ -17395,23 +17272,6 @@ snapshots:
       expo: 58.1.0(60bab57584ac10abd73217db3a7bcaf8)
       expo-dev-menu-interface: 58.0.2(expo@58.1.0)
       react-native: react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.1)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1)
-
-  expo-device-hub@0.26.1(@types/node@24.19.2)(@types/react@19.3.1)(react@19.3.1):
-    dependencies:
-      '@fastify/busboy': 3.2.6
-      mediabunny: 1.55.3
-      node-datachannel: 0.33.6
-      sharp: 0.35.5(@types/node@24.19.2)
-      ws: 8.23.0
-      zustand: 5.1.0(@types/react@19.3.1)(react@19.3.1)
-    transitivePeerDependencies:
-      - '@types/node'
-      - '@types/react'
-      - bufferutil
-      - immer
-      - react
-      - use-sync-external-store
-      - utf-8-validate
 
   expo-document-picker@58.0.5(expo@58.1.0):
     dependencies:
@@ -19465,11 +19325,6 @@ snapshots:
 
   media-typer@1.1.1: {}
 
-  mediabunny@1.55.3:
-    dependencies:
-      '@types/dom-mediacapture-transform': 0.1.12
-      '@types/dom-webcodecs': 0.1.13
-
   memfs@3.5.3:
     dependencies:
       fs-monkey: 1.1.0
@@ -20057,20 +19912,6 @@ snapshots:
   node-addon-api@7.1.1: {}
 
   node-addon-api@8.9.2: {}
-
-  node-datachannel@0.33.6:
-    dependencies:
-      detect-libc: 2.1.2
-    optionalDependencies:
-      '@node-datachannel/android-arm64': 0.33.6
-      '@node-datachannel/darwin-arm64': 0.33.6
-      '@node-datachannel/darwin-x64': 0.33.6
-      '@node-datachannel/linux-arm64-gnu': 0.33.6
-      '@node-datachannel/linux-arm64-musl': 0.33.6
-      '@node-datachannel/linux-x64-gnu': 0.33.6
-      '@node-datachannel/linux-x64-musl': 0.33.6
-      '@node-datachannel/win32-arm64-msvc': 0.33.6
-      '@node-datachannel/win32-x64-msvc': 0.33.6
 
   node-domexception@1.0.0: {}
 
@@ -22572,8 +22413,3 @@ snapshots:
   zlibjs@0.3.1: {}
 
   zod@4.6.7: {}
-
-  zustand@5.1.0(@types/react@19.3.1)(react@19.3.1):
-    optionalDependencies:
-      '@types/react': 19.3.1
-      react: 19.3.1

@@ -124,6 +124,13 @@ const TV_BLOCKED_ANDROID_PERMISSIONS = [
   "android.permission.SEND_SMS",
   "android.permission.WRITE_SMS",
   "android.permission.SET_WALLPAPER",
+  // Not hardware, just unused on TV (MOB-SEC-12): the Expo template keeps these in
+  // the main manifest. The overlay is for phone focus lock (not shipped on TV), and
+  // the legacy storage pair (maxSdk 32 — still live on most TVs) has no caller:
+  // `expo-image-picker` / media access is stubbed on TV (`src/lib/tv-stubs`).
+  "android.permission.SYSTEM_ALERT_WINDOW",
+  "android.permission.READ_EXTERNAL_STORAGE",
+  "android.permission.WRITE_EXTERNAL_STORAGE",
 ];
 
 /**

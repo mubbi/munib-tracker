@@ -21,7 +21,7 @@ export const widgetsAndDevices: FeaturePage = {
   ],
   cluster: "devices",
   published: "2026-11-23",
-  updated: "2026-11-27",
+  updated: "2026-11-30",
   eyebrow: "Every device",
   intro:
     "Check the next Salah on your lock screen, mark it from your wrist, read the Qur'an on the big screen, and pick up on your laptop where you left off on your phone.",
@@ -43,7 +43,7 @@ export const widgetsAndDevices: FeaturePage = {
       {
         title: "Home screen and lock screen",
         items: [
-          "Widgets for the next Salah, the day's schedule, progress, streaks, Qaza, Tasbeeh, khatm and more",
+          "14 widgets for the next Salah, the day's schedule, progress, streaks, Qaza, Ramadan, khatm, a daily hadith, the Hijri date, Qibla, Tasbeeh, Jumu'ah, adhkar and Islamic events",
           "Mark a Salah straight from a widget",
           "Live Activities and the Dynamic Island on iOS; Live Updates and an ongoing notification on Android",
           "App-icon quick actions and Siri / Google Assistant shortcuts",
@@ -55,7 +55,7 @@ export const widgetsAndDevices: FeaturePage = {
         items: [
           "An Apple Watch app with Now, Today, Tasbeeh and Overview pages: view the schedule, mark Salah and count tasbeeh with the Digital Crown",
           "Eight Apple Watch face complications, including the next Salah, the Islamic date and Tasbeeh",
-          "A Wear OS app with Next Salah, Today and Tasbeeh tiles and two watch-face complications",
+          "A Wear OS app with the next Salah, today's Salah and a rotary tasbeeh counter, plus Next Salah, Today and Tasbeeh tiles and two watch-face complications",
           "Watch apps are companions to the phone app",
         ],
       },
@@ -90,7 +90,7 @@ export const widgetsAndDevices: FeaturePage = {
       },
       {
         title: "Pair your watch",
-        text: "The Apple Watch app and Wear OS tiles read from the phone app and send your marks back to it.",
+        text: "The Apple Watch and Wear OS apps read from the phone app and send your marks back to it.",
       },
       {
         title: "Sign in to sync (optional)",
@@ -167,7 +167,7 @@ export const widgetsAndDevices: FeaturePage = {
     {
       question: "Does it work on Wear OS?",
       answer:
-        "Yes. There are Wear OS tiles for the next Salah and for Tasbeeh, paired with the Android phone app.",
+        "Yes. The Wear OS app shows the next Salah and today's Salah and has a tasbeeh counter, and there are tiles for the next Salah, today and Tasbeeh, paired with the Android phone app.",
     },
     {
       question: "Can I use it on a computer?",

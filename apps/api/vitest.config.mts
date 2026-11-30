@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { ciReporting, NO_NETWORK_SETUP } from "@munib-tracker/vitest-config/ci";
+import { COVERAGE_REPORTERS, ciReporting, NO_NETWORK_SETUP } from "@munib-tracker/vitest-config/ci";
 import swc from "unplugin-swc";
 import { defineConfig } from "vitest/config";
 
@@ -17,7 +17,7 @@ export default defineConfig({
     },
     coverage: {
       provider: "v8",
-      reporter: ["text", "html", "clover"],
+      reporter: COVERAGE_REPORTERS,
       reportsDirectory: "./coverage",
       include: ["src/**/*.{ts,tsx}"],
       exclude: [

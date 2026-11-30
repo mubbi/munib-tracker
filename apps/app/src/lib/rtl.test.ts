@@ -6,9 +6,13 @@ import i18n from "@/i18n";
 import {
   arabicTextAlign,
   arrowForward,
+  backChevronIcon,
+  chevronBack,
   chevronBackward,
+  chevronForward,
   containsArabicScript,
   filterValueTextStyle,
+  forwardChevronIcon,
   horizontalSafeAreaInsets,
   horizontalSafeAreaPadding,
   isRTL,
@@ -19,6 +23,7 @@ import {
   skipNextIcon,
   skipPreviousIcon,
   uiTextAlign,
+  uiTextStyle,
   useArrowForward,
   useChevronBack,
   useChevronBackward,
@@ -254,5 +259,59 @@ describe("horizontalSafeAreaInsets", () => {
   it("defaults to the native layout direction", () => {
     setup({ nativeRtl: true });
     expect(horizontalSafeAreaInsets({ left: 1, right: 2 })).toEqual({ start: 2, end: 1 });
+  });
+});
+
+describe("web direction when i18n reports no language", () => {
+  usePlatform({ OS: "web" });
+
+  /** `setup()` defaults an undefined language to "en", so clear it explicitly. */
+  function setLanguages(language: string | undefined, resolved: string | undefined) {
+    setup();
+    jest.replaceProperty(i18n, "language", language as string);
+    jest.replaceProperty(i18n, "resolvedLanguage", resolved);
+  }
+
+  it("isRTL is LTR when neither language is set (and no document)", () => {
+    setLanguages(undefined, undefined);
+    expect(isRTL()).toBe(false);
+  });
+
+  it("isRTL is LTR when only an LTR resolved language is set", () => {
+    setLanguages(undefined, "en");
+    expect(isRTL()).toBe(false);
+  });
+
+  it("useIsRTL falls back to i18n.language when nothing is resolved yet", async () => {
+    setLanguages("ar", undefined);
+    const { result } = await renderHook(() => useIsRTL());
+    expect(result.current).toBe(true);
+  });
+
+  it("useIsRTL is LTR with no language at all", async () => {
+    setLanguages(undefined, undefined);
+    const { result } = await renderHook(() => useIsRTL());
+    expect(result.current).toBe(false);
+  });
+});
+
+describe("non-reactive helpers", () => {
+  it.each([
+    [false, "ltr"],
+    [true, "rtl"],
+  ] as const)("uiTextStyle defaults to the native direction (rtl=%p)", (nativeRtl, dir) => {
+    setup({ nativeRtl });
+    expect(uiTextStyle()).toEqual({ writingDirection: dir, textAlign: "left" });
+  });
+
+  it.each([
+    [false, "chevron.right", "chevron.left"],
+    [true, "chevron.left", "chevron.right"],
+  ])("rtl=%p → forward %s, back %s", (nativeRtl, forward, back) => {
+    setup({ nativeRtl });
+    expect(chevronForward()).toMatchObject({ ios: forward });
+    expect(chevronBack()).toMatchObject({ ios: back });
+    expect(forwardChevronIcon(nativeRtl)).toEqual(chevronForward());
+    expect(backChevronIcon(nativeRtl)).toEqual(chevronBack());
   });
 });

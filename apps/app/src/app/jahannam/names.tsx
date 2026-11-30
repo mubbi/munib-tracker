@@ -1,5 +1,6 @@
 import type { JahannamNameEntry } from "@munib-tracker/shared/types";
 import { type Href, useRouter } from "expo-router";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { ReferenceLine } from "@/components/content/reference-line";
@@ -23,6 +24,7 @@ import { Stagger } from "@/components/ui/stagger";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { useCategoryHue } from "@/components/ui/use-category-hue";
 import { BorderWidth, Radius, Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { ensureJahannamContent, getJahannamNames, isJahannamContentReady } from "@/lib/jahannam";
@@ -109,11 +111,14 @@ export default function JahannamNamesScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const {
+    version: contentVersion,
     ready: contentReady,
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureJahannamContent, isJahannamContentReady);
-  const names = getJahannamNames();
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const names = useMemo(() => read(getJahannamNames), [read]);
   const wide = useLearnHubLayout();
   const columns = learnColumnsFor(wide.contentWidth - Spacing.three * 2, { minCell: 360, max: 3 });
 

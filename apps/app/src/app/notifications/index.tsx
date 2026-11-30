@@ -18,7 +18,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Stagger } from "@/components/ui/stagger";
 import { Spacing } from "@/constants/theme";
 import { useLargeScreenLayout } from "@/hooks/use-large-screen-layout";
-import { localizeCircleInboxItem } from "@/lib/circles/inbox";
+import { useNow } from "@/hooks/use-now";
+import { attempt } from "@/lib/attempt";
+import { localizeCircleInboxItem, parseCircleRouteData } from "@/lib/circles/inbox";
 import { goBackOrReplace } from "@/lib/navigation";
 import { extractReminderKey } from "@/lib/notifications/notification-visuals";
 import { isWeb } from "@/lib/notifications/platform";
@@ -50,6 +52,7 @@ function mapInboxItems(
       inboxId: item.id,
       kind: item.kind,
       reminderKey: extractReminderKey(`inbox:${item.id}`, item.id),
+      circleEvent: item.kind === "circle" ? parseCircleRouteData(item.routeData)?.event : undefined,
     };
   });
 }
@@ -62,6 +65,8 @@ export default function NotificationCenterScreen() {
   const toast = useToast();
   const { items, unreadCount, open, markAllRead, clearAll } = useInAppNotifications();
   const { isWide, isTv } = useLargeScreenLayout();
+  // One clock for the whole list; rows read it to tell "upcoming" from due.
+  const now = useNow();
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [confirmClear, setConfirmClear] = useState(false);
   const [markingAllRead, setMarkingAllRead] = useState(false);
@@ -69,11 +74,10 @@ export default function NotificationCenterScreen() {
   const handleMarkAllRead = async () => {
     if (markingAllRead) return;
     setMarkingAllRead(true);
-    try {
-      await markAllRead();
-    } finally {
-      setMarkingAllRead(false);
-    }
+    // `attempt()` + re-throw instead of try/finally keeps this screen compilable.
+    const result = await attempt(() => markAllRead());
+    setMarkingAllRead(false);
+    if (!result.ok) throw result.error;
   };
 
   const handleClearAll = async () => {
@@ -131,6 +135,7 @@ export default function NotificationCenterScreen() {
                   key={item.id}
                   item={item}
                   formattedWhen={formatWhen(item.at)}
+                  now={now}
                   onPress={item.inboxId ? () => void open(item.inboxId as string) : undefined}
                 />
               ))}

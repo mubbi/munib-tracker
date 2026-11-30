@@ -11,9 +11,12 @@ import {
 } from "./logic";
 import {
   buildMuhasabahEntry,
+  customPromptKey,
   DEFAULT_MUHASABAH_CONFIG,
+  draftFromEntry,
   emptyMuhasabahDraft,
   entriesWithRepentText,
+  isCustomPromptId,
   muhasabahDayKey,
   normalizeMuhasabahConfig,
   togglePrompt,
@@ -202,5 +205,86 @@ describe("muhasabah logic", () => {
     expect(
       muhasabahCardState({ afterIsha: false, today: undefined, yesterday: entry("2026-11-22") }),
     ).toBeNull();
+  });
+});
+
+describe("muhasabah model — edge cases", () => {
+  it("recognises custom prompt ids", () => {
+    expect(isCustomPromptId(customPromptKey({ id: "smile", text: "Did I smile?" }))).toBe(true);
+    expect(isCustomPromptId("tongue")).toBe(false);
+  });
+
+  it("does not duplicate a selected catalog prompt while topping up", () => {
+    expect(normalizeMuhasabahConfig({ prompts: ["gaze"] }).prompts).toEqual([
+      "gaze",
+      "tongue",
+      "family",
+    ]);
+  });
+
+  it("keeps the first-completion stamp and the answered reminder offer", () => {
+    const config = normalizeMuhasabahConfig({
+      firstCompletedAt: "2026-11-01T20:00:00.000Z",
+      reminderOfferAnswered: true,
+    });
+    expect(config.firstCompletedAt).toBe("2026-11-01T20:00:00.000Z");
+    expect(config.reminderOfferAnswered).toBe(true);
+  });
+
+  it("adds a prompt while below the maximum", () => {
+    expect(togglePrompt(["tongue", "gaze", "family"], "anger")).toEqual([
+      "tongue",
+      "gaze",
+      "family",
+      "anger",
+    ]);
+  });
+
+  it("builds an empty draft without an entry", () => {
+    expect(draftFromEntry(undefined)).toEqual(emptyMuhasabahDraft());
+  });
+
+  it("restores a draft from a saved entry, defaulting missing text", () => {
+    expect(draftFromEntry(entry("2026-11-20", { repentNote: "words", intention: "fast" }))).toEqual(
+      {
+        answers: { tongue: "yes", gaze: "partly", family: "no" },
+        gratitude: "",
+        repented: true,
+        repentNote: "words",
+        readIstighfar: true,
+        intention: "fast",
+      },
+    );
+    expect(draftFromEntry(entry("2026-11-21", { gratitude: "rain" }))).toMatchObject({
+      gratitude: "rain",
+      repented: false,
+      repentNote: "",
+      intention: "",
+    });
+  });
+
+  it("omits empty text and keeps a saved intention", () => {
+    const base = { date: "2026-11-23", prompts: ["tongue"] as const, durationMs: -5 };
+    expect(
+      buildMuhasabahEntry({
+        ...base,
+        draft: { ...emptyMuhasabahDraft(), intention: "  pray Fajr on time " },
+        saveRepentText: true,
+      }),
+    ).toEqual({
+      kind: "entry",
+      date: "2026-11-23",
+      answers: {},
+      readIstighfar: false,
+      intention: "pray Fajr on time",
+      durationMs: 0,
+    });
+    expect(
+      buildMuhasabahEntry({
+        ...base,
+        draft: { ...emptyMuhasabahDraft(), repentNote: "note" },
+        saveRepentText: true,
+      }),
+    ).toMatchObject({ repented: true, repentNote: "note" });
   });
 });

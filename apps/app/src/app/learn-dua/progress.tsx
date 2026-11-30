@@ -9,6 +9,7 @@ import { LearnSplitLayout, useLearnWideLayout } from "@/components/learn-guide/l
 import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
 import { Stagger } from "@/components/ui/stagger";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import {
   ensureLearnDuaContent,
@@ -36,15 +37,15 @@ export default function LearnDuaProgressScreen() {
   const completedCount = useLearnDuaCompletedCount();
 
   const content = useEnsureContent(ensureLearnDuaContent, isLearnDuaContentReady);
-  const contentVersion = content.version;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when content finishes loading
+  // Re-read once the corpus lands.
+  const read = useContentRead(content.version);
   const snapshot = useMemo(
     () =>
       buildLearnDuaProgress({
         lessonsCompleted: completedCount,
-        lessonsTotal: getLearnDuaLessonCount(),
+        lessonsTotal: read(getLearnDuaLessonCount),
       }),
-    [completedCount, contentVersion],
+    [completedCount, read],
   );
 
   return (

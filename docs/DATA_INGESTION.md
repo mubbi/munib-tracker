@@ -146,7 +146,7 @@ QURAN_FAWAZ_CDN = https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions
   # edition catalogue: https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions.json
 
 # Multi-language ayah tafsir (runtime, on-demand) — spa5k/tafsir_api (per-resource licenses via QUL/quran.com)
-QURAN_TAFSIR_CDN = https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir
+QURAN_TAFSIR_CDN = https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@b6d01854b1b2e019e66cdaef6132e25521ee86f2/tafsir   # pinned: v1.2.3 commit (SPA5K_TAFSIR_COMMIT)
   /editions.json
   /{slug}/{surah}.json                       # { ayahs: [{ ayah, surah, text }, ...] }
   /{slug}/{surah}/{ayah}.json                # { surah, ayah, text }
@@ -450,7 +450,8 @@ Acceptance: Zikr/Dua/Names screens show the full sets with **no UI code change**
 - `quran-audio.ts` builds `AudioTrack[]` (`{ id, title, subtitle?, uri }`):
   - `ayahTracks(reciterDir, surah, ayahs)` → one track per ayah via everyayah `SSSAAA.mp3` (D3).
     `title` = surah name, `subtitle` = `Ayah {n}`, `id` = `${surah}:${ayah}`.
-  - `surahTranslationTrack(surah)` → QuranicAudio per-surah English (D4).
+  - D4's QuranicAudio per-surah English translation track is not wired into any screen; its unused
+    builder was removed. Add it back here when a screen plays it.
 - **Continuous recitation:** call `play(ayahTracks(...), startIndex)` — the provider auto-advances
   ayah→ayah on finish. **Highlight the current ayah** by matching `useAudioPlayerContext().current?.id`
   (or `queue[index]`) to the rendered ayah id. Reciter dir comes from `quran-store`/prefs.

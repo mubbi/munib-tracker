@@ -1,6 +1,6 @@
 import { useFocusEffect } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
@@ -176,7 +176,9 @@ export function QuizPlayer({
   // Web keyboard: 1–9 picks an answer, Enter marks a reflection / continues.
   // A ref keeps the listener stable while always reading the latest state.
   const keyStateRef = useRef({ current, answered, finished, selectOption, markReflection, goNext });
-  keyStateRef.current = { current, answered, finished, selectOption, markReflection, goNext };
+  useLayoutEffect(() => {
+    keyStateRef.current = { current, answered, finished, selectOption, markReflection, goNext };
+  });
   useFocusEffect(
     useCallback(() => {
       if (Platform.OS !== "web" || tv || typeof window === "undefined") return;
@@ -252,7 +254,8 @@ export function QuizPlayer({
               </ThemedText>
               <LearnGrid maxColumns={2} gap={Spacing.two}>
                 {questions.map((question, questionIndex) => {
-                  const answer = answers[questionIndex];
+                  // No entry for this question = it was never answered.
+                  const answer = answers[questionIndex] ?? null;
                   const scoredQ = isScoredQuestion(question);
                   const correct = isCorrectAnswer(question, answer);
                   const status: "correct" | "incorrect" | "reflection" | "skipped" = !scoredQ

@@ -22,6 +22,9 @@ export function dayKeyInTimeZone(now: Date, timeZone?: string): string {
 export function prayerDayAnchor(now: Date, timeZone?: string): Date {
   if (!timeZone) return now;
   const [year, month, day] = dayKeyInTimeZone(now, timeZone).split("-").map(Number);
+  // A malformed key stays an Invalid Date (never a guessed day), so the computed
+  // times are NaN and `hasValidPrayerTimes` shows the "unavailable" state.
+  if (year === undefined || month === undefined || day === undefined) return new Date(Number.NaN);
   return new Date(year, month - 1, day);
 }
 

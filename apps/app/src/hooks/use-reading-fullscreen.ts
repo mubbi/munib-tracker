@@ -139,8 +139,3 @@ export function useReadingFullscreen(options?: { exitOnBlur?: boolean }) {
 
   return { supported, active, toggle, exit };
 }
-
-/** @deprecated Prefer `useReadingFullscreen` — kept for existing call sites. */
-export function useWebFullscreen() {
-  return useReadingFullscreen();
-}

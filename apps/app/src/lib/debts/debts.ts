@@ -4,9 +4,8 @@ import type {
   DebtRecord,
   DebtStatus,
   DebtsVaultItem,
-  VowRecord,
 } from "@munib-tracker/shared/types";
-import { addDays, diffInDays } from "@munib-tracker/shared/utils";
+import { addDays } from "@munib-tracker/shared/utils";
 
 import type { VaultRecord } from "@/lib/vault";
 
@@ -153,17 +152,6 @@ export function vowEntries(items: readonly DebtItem[]): VowEntry[] {
   return items.filter((i): i is VowEntry => i.kind === "vow");
 }
 
-/** As the plan's `DebtRecord` (id + updatedAt from the vault item). */
-export function toDebtRecord(entry: DebtEntry): DebtRecord {
-  const { kind: _kind, ...rest } = entry;
-  return rest;
-}
-
-export function toVowRecord(entry: VowEntry): VowRecord {
-  const { kind: _kind, ...rest } = entry;
-  return rest;
-}
-
 /**
  * Records for one tab: open first (soonest due first, undated after), then
  * settled / forgiven, most recently edited first.
@@ -204,11 +192,6 @@ export function outstandingByCurrency(
 
 export function isOverdue(record: Pick<DebtRecord, "status" | "dueOn">, today: string): boolean {
   return record.status === "open" && !!record.dueOn && record.dueOn < today;
-}
-
-/** Days until due (negative when overdue); `null` without a due date. */
-export function daysUntilDue(record: Pick<DebtRecord, "dueOn">, today: string): number | null {
-  return record.dueOn ? diffInDays(record.dueOn, today) : null;
 }
 
 // ── Reminders (NF-3.8: on `dueOn` and 3 days before) ─────────────────────────

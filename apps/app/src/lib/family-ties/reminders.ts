@@ -1,4 +1,4 @@
-import { getLocalDateString } from "@munib-tracker/shared/utils";
+import { getLocalDateString, parseLocalDateString } from "@munib-tracker/shared/utils";
 
 import i18n from "@/i18n";
 import { computeLocationPrayerTimes, type StoredLocation } from "@/lib/location";
@@ -80,8 +80,12 @@ export function buildFamilyTiesReminders(input: {
     );
     const date = [...new Set(reminder.parentNudgeDates)].filter((d) => window.has(d)).sort()[0];
     if (date) {
-      const [y, m, d] = date.split("-").map(Number);
-      const fireAt = wallClockOnDay(new Date(y, m - 1, d), PARENT_NUDGE_TIME, location.timeZone);
+      // `date` is one of the window's own keys, so it is always a valid YYYY-MM-DD.
+      const fireAt = wallClockOnDay(
+        parseLocalDateString(date),
+        PARENT_NUDGE_TIME,
+        location.timeZone,
+      );
       if (!isPastFireTime(fireAt, now)) {
         out.push({
           id: `familyTiesParent:${date}`,

@@ -341,7 +341,7 @@ export default function AchievementsScreen() {
                         key: entry.source,
                         label: `${t(NOOR_SOURCE_KEYS[entry.source])} · ${formatCount(entry.count)} × ${NOOR_WEIGHTS[entry.source]}`,
                         amount: entry.noor,
-                        color: noorPalette[i % noorPalette.length] ?? tokens.status.warning.color,
+                        fill: noorPalette[i % noorPalette.length] ?? tokens.status.warning.color,
                       }))}
                     />
                     <ThemedText type="caption" themeColor="mutedForeground">

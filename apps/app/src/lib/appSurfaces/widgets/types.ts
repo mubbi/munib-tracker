@@ -34,6 +34,11 @@ export type WidgetScheduleRow = {
    * a Salah whose time has begun.
    */
   atMs: number;
+  /**
+   * True when `time` is a polar-region estimate (it then starts with "≈").
+   * Optional and additive: the Swift / Kotlin decoders ignore unknown keys.
+   */
+  estimated?: boolean;
 };
 
 /** One phrase of the after-Salah tasbeeh (text from the bundled adhkar dataset). */
@@ -81,6 +86,8 @@ export type WidgetSurfaceStrings = {
   /** Watch Undo after a mark, and the hint shown beside it (optional natively: the watch falls back to English). */
   undo: string;
   markedUndoHint: string;
+  /** Shown instead of Mark on the watches while App Lock is on (optional natively: English fallback). */
+  appLocked: string;
   /** Row status labels, so native surfaces can re-derive statuses between syncs. */
   statusCompleted: string;
   statusActive: string;
@@ -88,6 +95,14 @@ export type WidgetSurfaceStrings = {
   /** Siri answers ("Next Salah is {{prayer}} at {{time}}."): `{{…}}` filled natively. */
   voiceNextSalah: string;
   voiceSalahTime: string;
+  /**
+   * D79 polar-region estimates: the visible caption ("Estimated", `polar.estimated`)
+   * and the spoken form of an estimated time ("{{time}} (estimated)",
+   * `polar.timeEstimated`, `{{time}}` filled natively without the "≈" mark).
+   * Optional natively: older snapshots lack them (English fallback).
+   */
+  estimated: string;
+  timeEstimated: string;
 };
 
 export type WidgetSectionBase = {
@@ -125,6 +140,11 @@ export type WidgetRamadanSection = WidgetSectionBase & {
   countdownLabel: string;
   minutesUntil: number;
   targetTimeMs: number;
+  /** D79 polar-region estimates (optional, additive; the time strings carry "≈"). */
+  suhoorEstimated?: boolean;
+  iftarEstimated?: boolean;
+  /** The countdown target (`targetTimeMs`) is an estimate. */
+  targetEstimated?: boolean;
 };
 
 export type WidgetKhatmSection = WidgetSectionBase & {
@@ -243,6 +263,12 @@ export type WidgetSnapshot = {
    */
   updatedAgoLabel: string;
   locationDenied: boolean;
+  /**
+   * App Lock (in-app PIN) is on (MOB-SEC-15). Apple Watch / Wear OS then offer no
+   * Mark and show `strings.appLocked`; the phone also refuses watch marks itself.
+   * Optional natively: older snapshots lack it (= off).
+   */
+  appLocked: boolean;
   /** BCP-47-ish app locale used when this snapshot was built. */
   locale: string;
   /** True when the app UI locale is RTL (ar/ur/fa/ps/ku). */
@@ -275,6 +301,17 @@ export type WidgetSnapshot = {
     followingTime: string;
     /** Mark-current action label (iOS Button / Android secondary tap). */
     markLabel: string;
+    /**
+     * True when the next time is a polar-region estimate. Optional and additive:
+     * the Swift / Kotlin decoders ignore unknown keys, and the time strings
+     * already carry the "≈" mark for them. It also marks the countdown toward
+     * that time (`countdownLabel` / `lockScreenDetail` start with "≈ ").
+     */
+    estimated?: boolean;
+    /** `currentPrayerTime` is an estimate (D79; optional). */
+    currentEstimated?: boolean;
+    /** `followingTime` is an estimate (D79; optional). */
+    followingEstimated?: boolean;
   };
   schedule: WidgetSectionBase & {
     rows: WidgetScheduleRow[];
@@ -331,7 +368,8 @@ type WatchStringKey =
   | "tapToCount"
   | "sequenceDone"
   | "undo"
-  | "markedUndoHint";
+  | "markedUndoHint"
+  | "appLocked";
 
 /** Watch / Wear companion labels, shared by the empty and the built snapshot. */
 export function watchSurfaceStrings(
@@ -352,6 +390,7 @@ export function watchSurfaceStrings(
     sequenceDone: t("widgets.watch.sequenceDone", "Tasbeeh complete"),
     undo: t("widgets.watch.undo", "Undo"),
     markedUndoHint: t("widgets.watch.markedUndoHint", "Marked — tap Undo to change"),
+    appLocked: t("widgets.watch.appLocked", "Open Munib Tracker on your phone to mark"),
   };
 }
 
@@ -360,7 +399,9 @@ type NativeStringKey =
   | "statusActive"
   | "statusPending"
   | "voiceNextSalah"
-  | "voiceSalahTime";
+  | "voiceSalahTime"
+  | "estimated"
+  | "timeEstimated";
 
 /**
  * Row status + Siri answer templates, shared by the empty and the built snapshot.
@@ -377,6 +418,8 @@ export function nativeSurfaceStrings(
     statusPending: t("prayerStatus.pending", "Pending"),
     voiceNextSalah: t("widgets.voiceNextSalah", "Next Salah is {{prayer}} at {{time}}.", keep),
     voiceSalahTime: t("widgets.voiceSalahTime", "{{prayer}} is at {{time}} today.", keep),
+    estimated: t("polar.estimated", "Estimated"),
+    timeEstimated: t("polar.timeEstimated", "{{time}} (estimated)", keep),
   };
 }
 
@@ -410,6 +453,7 @@ export function emptyWidgetSnapshot(): WidgetSnapshot {
     date: "",
     updatedAgoLabel: "",
     locationDenied: false,
+    appLocked: false,
     locale: "en",
     isRtl: false,
     strings: {

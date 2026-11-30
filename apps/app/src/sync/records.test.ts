@@ -209,3 +209,138 @@ describe("buildSyncRecords — per-salah adhkar", () => {
     expect(records[1].updatedAt).toBe("2026-11-21T12:31:00.000Z");
   });
 });
+
+describe("buildSyncRecords — blob entities", () => {
+  const NOW = "2026-07-03T12:00:00.000Z";
+  const EDITED = "2026-07-02T09:00:00.000Z";
+  const untouchedPrefs: UserPreferences = {
+    ...DEFAULT_USER_PREFERENCES,
+    favoriteZikrIds: [],
+    favoriteZikrOrder: [],
+    updatedAt: undefined,
+    favoritesUpdatedAt: undefined,
+  };
+
+  function setup(overrides: Partial<Parameters<typeof buildSyncRecords>[0]> = {}) {
+    return buildSyncRecords({
+      nowIso: NOW,
+      prayerLogs: [],
+      zikrProgress: [],
+      qazaCounters: [],
+      roza: { remaining: 0, completed: 0 },
+      preferences: untouchedPrefs,
+      tombstones: [],
+      ...blobFields,
+      ...overrides,
+    });
+  }
+
+  function record(records: ReturnType<typeof buildSyncRecords>, entity: string) {
+    return records.find((r) => r.entity === entity);
+  }
+
+  it("emits nothing for a fresh install", () => {
+    expect(setup()).toEqual([]);
+  });
+
+  it("stamps zikr favorites without a watermark with the sync time", () => {
+    const records = setup({
+      preferences: { ...untouchedPrefs, favoriteZikrIds: [], favoriteZikrOrder: ["z9"] },
+    });
+    expect(record(records, "favorites")).toEqual({
+      entity: "favorites",
+      id: "favorites",
+      data: { ids: [], order: ["z9"] },
+      updatedAt: NOW,
+    });
+    expect(record(records, "preferences")).toBeUndefined();
+  });
+
+  it("emits an emptied zikr favorites list once it has a watermark", () => {
+    const records = setup({ preferences: { ...untouchedPrefs, favoritesUpdatedAt: EDITED } });
+    expect(record(records, "favorites")?.updatedAt).toBe(EDITED);
+  });
+
+  it.each([
+    ["dua_favorites", "duaFavorites"],
+    ["durood_favorites", "duroodFavorites"],
+    ["name_favorites", "nameFavorites"],
+  ] as const)("%s: emits with its own time, or the sync time when unstamped", (entity, field) => {
+    const stamped = setup({ [field]: { order: [], updatedAt: EDITED } });
+    expect(record(stamped, entity)).toEqual({
+      entity,
+      id: entity,
+      data: { order: [] },
+      updatedAt: EDITED,
+    });
+
+    const unstamped = setup({ [field]: { order: ["a", "b"] } });
+    expect(record(unstamped, entity)).toEqual({
+      entity,
+      id: entity,
+      data: { order: ["a", "b"] },
+      updatedAt: NOW,
+    });
+  });
+
+  it("emits emptied Qur'an bookmarks under their watermark", () => {
+    const records = setup({ quranBookmarksUpdatedAt: EDITED });
+    expect(record(records, "quran_bookmarks")).toMatchObject({
+      data: { bookmarks: [] },
+      updatedAt: EDITED,
+    });
+  });
+
+  it("uses the last-read position's own time when present", () => {
+    const records = setup({ quranLastRead: { surah: 2, ayah: 255, updatedAt: EDITED } });
+    expect(record(records, "quran_last_read")?.updatedAt).toBe(EDITED);
+  });
+
+  it("hadith bookmarks: watermark when set, sync time otherwise", () => {
+    const bookmark = {
+      id: "h1",
+      hadithId: "bukhari:1",
+      collection: "bukhari",
+      number: "1",
+      createdAt: EDITED,
+    };
+    expect(record(setup({ hadithBookmarksUpdatedAt: EDITED }), "hadith_bookmarks")).toEqual({
+      entity: "hadith_bookmarks",
+      id: "hadith_bookmarks",
+      data: { bookmarks: [] },
+      updatedAt: EDITED,
+    });
+    expect(record(setup({ hadithBookmarks: [bookmark] }), "hadith_bookmarks")).toEqual({
+      entity: "hadith_bookmarks",
+      id: "hadith_bookmarks",
+      data: { bookmarks: [bookmark] },
+      updatedAt: NOW,
+    });
+  });
+
+  it("custom tasbeeh: watermark when set, sync time otherwise", () => {
+    const item = {
+      id: "t1",
+      title: "Mine",
+      description: "",
+      target: 0,
+      count: 4,
+      createdAt: EDITED,
+      updatedAt: EDITED,
+    };
+    expect(
+      record(setup({ customTasbeeh: { items: [], updatedAt: EDITED } }), "custom_tasbeeh"),
+    ).toEqual({
+      entity: "custom_tasbeeh",
+      id: "custom_tasbeeh",
+      data: { items: [] },
+      updatedAt: EDITED,
+    });
+    expect(record(setup({ customTasbeeh: { items: [item] } }), "custom_tasbeeh")).toEqual({
+      entity: "custom_tasbeeh",
+      id: "custom_tasbeeh",
+      data: { items: [item] },
+      updatedAt: NOW,
+    });
+  });
+});

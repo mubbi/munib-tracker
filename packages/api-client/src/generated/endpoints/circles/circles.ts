@@ -42,6 +42,7 @@ import type {
   CreateNearbyRequestDto,
   CreateNearbySessionDto,
   CreateNudgeDto,
+  CreateOwnershipTransferDto,
   FardStatusSignalDto,
   GoalDoneSignalDto,
   GraduateChildDto,
@@ -887,6 +888,261 @@ export const useCirclesControllerRemoveMember = <TError = unknown,
         TContext
       > => {
       return useMutation(getCirclesControllerRemoveMemberMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Offer ownership to an adult member (owner; replaces a pending offer; expires after 7 days)
+ */
+export const circlesControllerOfferOwnership = (
+    circleId: string,
+    createOwnershipTransferDto: CreateOwnershipTransferDto,
+ options?: SecondParameter<typeof apiFetch>,signal?: AbortSignal
+) => {
+
+
+      return apiFetch<CircleDetailDto>(
+      {url: `/api/v1/circles/${circleId}/ownership-transfer`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createOwnershipTransferDto, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCirclesControllerOfferOwnershipMutationKey = () => ['circlesControllerOfferOwnership'] as const;
+
+export const getCirclesControllerOfferOwnershipMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof circlesControllerOfferOwnership>>, TError,CirclesControllerOfferOwnershipMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof circlesControllerOfferOwnership>>, TError,CirclesControllerOfferOwnershipMutationVariables, TContext> => {
+
+const mutationKey = getCirclesControllerOfferOwnershipMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof circlesControllerOfferOwnership>>, CirclesControllerOfferOwnershipMutationVariables> = (props) => {
+          const {circleId,data} = props ?? {};
+
+          return  circlesControllerOfferOwnership(circleId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CirclesControllerOfferOwnershipMutationResult = NonNullable<Awaited<ReturnType<typeof circlesControllerOfferOwnership>>>
+    export type CirclesControllerOfferOwnershipMutationBody = CreateOwnershipTransferDto
+    export type CirclesControllerOfferOwnershipMutationError = unknown
+    export type CirclesControllerOfferOwnershipMutationVariables = {circleId: string;data: CreateOwnershipTransferDto}
+
+    /** @summary Offer ownership to an adult member (owner; replaces a pending offer; expires after 7 days) */
+export const useCirclesControllerOfferOwnership = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof circlesControllerOfferOwnership>>, TError,CirclesControllerOfferOwnershipMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof circlesControllerOfferOwnership>>,
+        TError,
+        CirclesControllerOfferOwnershipMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCirclesControllerOfferOwnershipMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Cancel the pending ownership offer (owner)
+ */
+export const circlesControllerCancelOwnershipTransfer = (
+    circleId: string,
+ options?: SecondParameter<typeof apiFetch>,signal?: AbortSignal
+) => {
+
+
+      return apiFetch<void>(
+      {url: `/api/v1/circles/${circleId}/ownership-transfer`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getCirclesControllerCancelOwnershipTransferMutationKey = () => ['circlesControllerCancelOwnershipTransfer'] as const;
+
+export const getCirclesControllerCancelOwnershipTransferMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof circlesControllerCancelOwnershipTransfer>>, TError,CirclesControllerCancelOwnershipTransferMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof circlesControllerCancelOwnershipTransfer>>, TError,CirclesControllerCancelOwnershipTransferMutationVariables, TContext> => {
+
+const mutationKey = getCirclesControllerCancelOwnershipTransferMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof circlesControllerCancelOwnershipTransfer>>, CirclesControllerCancelOwnershipTransferMutationVariables> = (props) => {
+          const {circleId} = props ?? {};
+
+          return  circlesControllerCancelOwnershipTransfer(circleId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CirclesControllerCancelOwnershipTransferMutationResult = NonNullable<Awaited<ReturnType<typeof circlesControllerCancelOwnershipTransfer>>>
+
+    export type CirclesControllerCancelOwnershipTransferMutationError = unknown
+    export type CirclesControllerCancelOwnershipTransferMutationVariables = {circleId: string}
+
+    /** @summary Cancel the pending ownership offer (owner) */
+export const useCirclesControllerCancelOwnershipTransfer = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof circlesControllerCancelOwnershipTransfer>>, TError,CirclesControllerCancelOwnershipTransferMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof circlesControllerCancelOwnershipTransfer>>,
+        TError,
+        CirclesControllerCancelOwnershipTransferMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCirclesControllerCancelOwnershipTransferMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Accept the ownership offer (offered member only); the previous owner keeps the highest non-owner role
+ */
+export const circlesControllerAcceptOwnershipTransfer = (
+    circleId: string,
+ options?: SecondParameter<typeof apiFetch>,signal?: AbortSignal
+) => {
+
+
+      return apiFetch<CircleDetailDto>(
+      {url: `/api/v1/circles/${circleId}/ownership-transfer/accept`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getCirclesControllerAcceptOwnershipTransferMutationKey = () => ['circlesControllerAcceptOwnershipTransfer'] as const;
+
+export const getCirclesControllerAcceptOwnershipTransferMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof circlesControllerAcceptOwnershipTransfer>>, TError,CirclesControllerAcceptOwnershipTransferMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof circlesControllerAcceptOwnershipTransfer>>, TError,CirclesControllerAcceptOwnershipTransferMutationVariables, TContext> => {
+
+const mutationKey = getCirclesControllerAcceptOwnershipTransferMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof circlesControllerAcceptOwnershipTransfer>>, CirclesControllerAcceptOwnershipTransferMutationVariables> = (props) => {
+          const {circleId} = props ?? {};
+
+          return  circlesControllerAcceptOwnershipTransfer(circleId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CirclesControllerAcceptOwnershipTransferMutationResult = NonNullable<Awaited<ReturnType<typeof circlesControllerAcceptOwnershipTransfer>>>
+
+    export type CirclesControllerAcceptOwnershipTransferMutationError = unknown
+    export type CirclesControllerAcceptOwnershipTransferMutationVariables = {circleId: string}
+
+    /** @summary Accept the ownership offer (offered member only); the previous owner keeps the highest non-owner role */
+export const useCirclesControllerAcceptOwnershipTransfer = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof circlesControllerAcceptOwnershipTransfer>>, TError,CirclesControllerAcceptOwnershipTransferMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof circlesControllerAcceptOwnershipTransfer>>,
+        TError,
+        CirclesControllerAcceptOwnershipTransferMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCirclesControllerAcceptOwnershipTransferMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Decline the ownership offer (offered member only)
+ */
+export const circlesControllerDeclineOwnershipTransfer = (
+    circleId: string,
+ options?: SecondParameter<typeof apiFetch>,signal?: AbortSignal
+) => {
+
+
+      return apiFetch<void>(
+      {url: `/api/v1/circles/${circleId}/ownership-transfer/decline`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getCirclesControllerDeclineOwnershipTransferMutationKey = () => ['circlesControllerDeclineOwnershipTransfer'] as const;
+
+export const getCirclesControllerDeclineOwnershipTransferMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof circlesControllerDeclineOwnershipTransfer>>, TError,CirclesControllerDeclineOwnershipTransferMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof circlesControllerDeclineOwnershipTransfer>>, TError,CirclesControllerDeclineOwnershipTransferMutationVariables, TContext> => {
+
+const mutationKey = getCirclesControllerDeclineOwnershipTransferMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof circlesControllerDeclineOwnershipTransfer>>, CirclesControllerDeclineOwnershipTransferMutationVariables> = (props) => {
+          const {circleId} = props ?? {};
+
+          return  circlesControllerDeclineOwnershipTransfer(circleId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CirclesControllerDeclineOwnershipTransferMutationResult = NonNullable<Awaited<ReturnType<typeof circlesControllerDeclineOwnershipTransfer>>>
+
+    export type CirclesControllerDeclineOwnershipTransferMutationError = unknown
+    export type CirclesControllerDeclineOwnershipTransferMutationVariables = {circleId: string}
+
+    /** @summary Decline the ownership offer (offered member only) */
+export const useCirclesControllerDeclineOwnershipTransfer = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof circlesControllerDeclineOwnershipTransfer>>, TError,CirclesControllerDeclineOwnershipTransferMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof circlesControllerDeclineOwnershipTransfer>>,
+        TError,
+        CirclesControllerDeclineOwnershipTransferMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCirclesControllerDeclineOwnershipTransferMutationOptions(options), queryClient);
     }
     /**
  * @summary Create an invite (code returned once; 20 per user per day; default 7-day expiry)

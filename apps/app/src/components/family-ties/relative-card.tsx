@@ -1,4 +1,4 @@
-import { diffInDays, getLocalDateString } from "@munib-tracker/shared/utils";
+import { diffInDays } from "@munib-tracker/shared/utils";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,10 +14,10 @@ import { PressableScale } from "@/components/ui/pressable-scale";
 import { Sheet } from "@/components/ui/sheet";
 import { Spacing } from "@/constants/theme";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { useToday } from "@/hooks/use-today";
 import type { RelativeRecord } from "@/lib/family-ties/family-ties-store";
 import { normalizePhone } from "@/lib/family-ties/model";
 import { useChevronForward } from "@/lib/rtl";
-
 import type { ContactChannel } from "./use-contact-actions";
 
 /**
@@ -35,7 +35,7 @@ export function RelativeCard({
   onContact,
   onLog,
   onDua,
-  today = getLocalDateString(),
+  today: todayProp,
 }: {
   relative: RelativeRecord;
   due: boolean;
@@ -49,6 +49,8 @@ export function RelativeCard({
   const { colors } = useThemeTokens();
   const [moreOpen, setMoreOpen] = useState(false);
   const chevronForward = useChevronForward();
+  const currentDay = useToday();
+  const today = todayProp ?? currentDay;
   const hasPhone = normalizePhone(relative.phone) != null;
   const daysSince = relative.lastContact ? diffInDays(today, relative.lastContact.date) : null;
 

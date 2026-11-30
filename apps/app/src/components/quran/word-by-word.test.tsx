@@ -1,5 +1,5 @@
 import type { QuranWord } from "@munib-tracker/shared/types";
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { Text } from "react-native";
 
@@ -8,6 +8,7 @@ import {
   useQuranPlayback,
   WordByWord,
 } from "@/components/quran/word-by-word";
+import { ancestorProps } from "@/test-support/fiber";
 import { setPlatform } from "@/test-support/platform";
 import { renderWithTheme } from "@/test-support/render";
 
@@ -202,6 +203,30 @@ describe("WordByWord", () => {
     );
 
     await fireEvent.press(screen.getByLabelText("بِسْمِ. bismi. In the name"));
+    expect(mockPlayer.replace).not.toHaveBeenCalled();
+    expect(mockPlayer.play).not.toHaveBeenCalled();
+  });
+
+  it("ignores a forced press on a word tile without audio", async () => {
+    await renderStudy(
+      <WordByWord
+        ayahNumber={1}
+        words={[{ arabic: "بِسْمِ", translit: "bismi", gloss: "In the name" }]}
+        arabicSize={22}
+        translitSize={14}
+        glossSize={13}
+      />,
+      { wordAudioEnabled: true },
+    );
+
+    const tile = screen.getByLabelText("بِسْمِ. bismi. In the name");
+    // The tile is disabled; call its handler directly to exercise the guard.
+    const { onPress, disabled } = ancestorProps<{ onPress: () => void; disabled: boolean }>(
+      tile,
+      (props) => typeof props.onPress === "function",
+    );
+    expect(disabled).toBe(true);
+    await act(async () => onPress());
     expect(mockPlayer.replace).not.toHaveBeenCalled();
     expect(mockPlayer.play).not.toHaveBeenCalled();
   });

@@ -18,6 +18,8 @@ internal data class WearRow(
   val statusLabel: String,
   /** Adhan instant (epoch ms); 0 in snapshots from phone builds before the watch contract. */
   val atMs: Long,
+  /** D79 polar-region estimate (`time` starts with "≈"). UNTESTED ON DEVICE. */
+  val estimated: Boolean = false,
 )
 
 /** One after-Salah tasbeeh phrase (text from the phone's adhkar dataset). */
@@ -47,6 +49,29 @@ internal class WearSnapshot private constructor(private val root: JSONObject) {
   val locale: String = root.text("locale").ifEmpty { "en" }
   val isRtl: Boolean = root.optBoolean("isRtl", false)
   val locationDenied: Boolean = root.optBoolean("locationDenied", false)
+  /**
+   * MOB-SEC-15 (UNTESTED ON DEVICE): App Lock is on on the phone. The watch can't ask
+   * for the phone PIN, so it offers no Mark (the phone also refuses wrist marks).
+   * Missing on older phone builds = off.
+   */
+  val appLocked: Boolean = root.optBoolean("appLocked", false)
+  /** Shown instead of Mark while [appLocked]. */
+  val appLockedMessage: String
+    get() = str("appLocked", "Open Munib Tracker on your phone to mark")
+
+  /**
+   * D79 (UNTESTED ON DEVICE): the "Estimated" caption. Rule as on every surface:
+   * "≈" stays on the time, the caption only where there is room.
+   */
+  val estimatedCaption: String
+    get() = str("estimated", "Estimated")
+
+  /** Spoken form for TalkBack: "20:34 (estimated)" for "≈20:34"; other times unchanged. */
+  fun spokenTime(time: String, estimated: Boolean): String {
+    if (!estimated && !time.startsWith(ESTIMATED_MARK)) return time
+    val bare = time.replace(ESTIMATED_MARK, "").trim()
+    return str("timeEstimated", "{{time}} (estimated)").replace("{{time}}", bare)
+  }
 
   val rows: List<WearRow> = root.optJSONObject("schedule")?.optJSONArray("rows").objects().map {
     WearRow(
@@ -56,6 +81,7 @@ internal class WearSnapshot private constructor(private val root: JSONObject) {
       status = it.text("status"),
       statusLabel = it.text("statusLabel"),
       atMs = it.optDouble("atMs", 0.0).toLong(),
+      estimated = it.optBoolean("estimated", false),
     )
   }.filter { it.id.isNotEmpty() }
 
@@ -63,6 +89,8 @@ internal class WearSnapshot private constructor(private val root: JSONObject) {
   val nextPrayerId: String = nextPrayer.text("prayerId")
   val nextPrayerName: String = nextPrayer.text("prayerName")
   val nextPrayerTime: String = nextPrayer.text("prayerTime")
+  /** D79: the snapshot's next time is an estimate (missing on older phones = no). */
+  val nextPrayerEstimated: Boolean = nextPrayer?.optBoolean("estimated", false) ?: false
   val nextPrayerAtMs: Long = nextPrayer?.optDouble("targetTimeMs", 0.0)?.toLong() ?: 0L
   val currentPrayerId: String = nextPrayer.text("currentPrayerId")
 
@@ -93,6 +121,9 @@ internal class WearSnapshot private constructor(private val root: JSONObject) {
   fun str(key: String, fallback: String): String = strings.text(key).ifEmpty { fallback }
 
   companion object {
+    /** The D79 estimate mark the phone puts on estimated time strings. */
+    const val ESTIMATED_MARK = "≈"
+
     fun parse(json: String?): WearSnapshot? {
       if (json.isNullOrBlank()) return null
       return try {
@@ -136,13 +167,17 @@ internal data class DayState(
   val markable: RowState?,
   val completed: Int,
   val total: Int,
+  /** App Lock is on (MOB-SEC-15): nothing is markable from the watch. */
+  val appLocked: Boolean = false,
+  /** D79: [nextTime] (and the countdown toward it) is a polar-region estimate. */
+  val nextEstimated: Boolean = false,
 ) {
   val allDone: Boolean get() = total > 0 && completed >= total
   val progress: Float get() = if (total > 0) (completed.toFloat() / total).coerceIn(0f, 1f) else 0f
 
-  /** Rows the user may mark: begun and not yet marked (never a future Salah). */
+  /** Rows the user may mark: begun and not yet marked (never a future Salah), App Lock off. */
   fun isMarkable(prayerId: String): Boolean =
-    !stale && rows.any { it.row.id == prayerId && it.phase == RowPhase.BEGUN_PENDING }
+    !stale && !appLocked && rows.any { it.row.id == prayerId && it.phase == RowPhase.BEGUN_PENDING }
 }
 
 internal object WearDayResolver {
@@ -178,7 +213,10 @@ internal object WearDayResolver {
     }
 
     val currentIdx = states.indices.lastOrNull { begun(it, rows[it]) } ?: -1
-    val markable = if (!stale && currentIdx >= 0 && states[currentIdx].phase == RowPhase.BEGUN_PENDING) {
+    // MOB-SEC-15: no Mark chip / button anywhere while App Lock is on.
+    val markable = if (!stale && !snapshot.appLocked && currentIdx >= 0 &&
+      states[currentIdx].phase == RowPhase.BEGUN_PENDING
+    ) {
       states[currentIdx]
     } else {
       null
@@ -188,6 +226,7 @@ internal object WearDayResolver {
     val nextName: String
     val nextTime: String
     val nextAtMs: Long
+    var nextEstimated = false
     when {
       stale -> {
         nextName = ""
@@ -198,12 +237,14 @@ internal object WearDayResolver {
         nextName = nextRow.name
         nextTime = nextRow.time
         nextAtMs = if (timed) nextRow.atMs else snapshot.nextPrayerAtMs
+        nextEstimated = nextRow.estimated
       }
       // After Isha: the phone's next-prayer section already points at tomorrow's Fajr.
       snapshot.nextPrayerAtMs > nowMs -> {
         nextName = snapshot.nextPrayerName
         nextTime = snapshot.nextPrayerTime
         nextAtMs = snapshot.nextPrayerAtMs
+        nextEstimated = snapshot.nextPrayerEstimated
       }
       else -> {
         nextName = ""
@@ -228,6 +269,8 @@ internal object WearDayResolver {
       markable = markable,
       completed = completed,
       total = total,
+      appLocked = snapshot.appLocked,
+      nextEstimated = nextEstimated,
     )
   }
 

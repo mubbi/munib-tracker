@@ -24,6 +24,7 @@ import { Breakpoints, Spacing } from "@/constants/theme";
 import { useFormatCount } from "@/hooks/use-format-count";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { useUndoToast } from "@/hooks/use-undo-toast";
+import { attempt } from "@/lib/attempt";
 import { triggerHaptic } from "@/lib/haptics";
 import { tTv } from "@/lib/i18n/t-tv";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -117,7 +118,8 @@ export default function QazaCalculatorScreen() {
   const applyToCounters = async () => {
     if (applying) return;
     setApplying(true);
-    try {
+    // `attempt()` + re-throw instead of try/finally keeps this screen compilable by the React Compiler.
+    const outcome = await attempt(async () => {
       const previous = Object.fromEntries(
         counters.map((c) => [c.prayerId, { remaining: c.remaining, completed: c.completed }]),
       );
@@ -140,9 +142,9 @@ export default function QazaCalculatorScreen() {
         messageKey: "qazaCalc.toastApplied",
       });
       goBackOrReplace(router, "/qaza");
-    } finally {
-      setApplying(false);
-    }
+    });
+    setApplying(false);
+    if (!outcome.ok) throw outcome.error;
   };
 
   /** Web: Enter in any field opens the apply confirmation (when the result is valid). */

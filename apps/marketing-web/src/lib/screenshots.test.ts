@@ -1,9 +1,11 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { LOCALES } from "@/i18n/routing";
 import { SCREENSHOT_MANIFEST } from "@/lib/screenshot-manifest.generated";
-import { capture, type Device, getScreenshot } from "@/lib/screenshots";
+import { capture, captureAlt, type Device, getScreenshot } from "@/lib/screenshots";
+import en from "@/messages/en";
 
 describe("screenshot registry", () => {
   it("every manifest entry exists in /public", () => {
@@ -39,5 +41,25 @@ describe("screenshot registry", () => {
     // TV has no qaza scene: stays on the key's own device.
     expect(getScreenshot("qaza", "en", "tv").device).toBe("iphone");
     expect(getScreenshot("tv-home", "ar").frame).toBe("tv");
+  });
+});
+
+describe("capture", () => {
+  it("throws for a scene the device never captured", () => {
+    expect(() => capture("watch", "no-such-scene")).toThrow('No watch capture of "no-such-scene"');
+  });
+});
+
+describe("captureAlt", () => {
+  const t = createTranslator({ locale: "en", messages: en, namespace: "screenshots" });
+
+  it("names the device and the translated scene", () => {
+    expect(captureAlt(t, "iphone", "qaza")).toBe("Munib Tracker on iPhone: Qaza planner");
+  });
+
+  it("falls back to the raw scene id when the catalog has no label for it", () => {
+    expect(captureAlt(t, "wear", "custom-scene")).toBe(
+      "Munib Tracker on Wear OS watch: custom-scene",
+    );
   });
 });

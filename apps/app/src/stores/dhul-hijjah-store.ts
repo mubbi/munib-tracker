@@ -65,10 +65,6 @@ export function useDhulHijjahYear(year: number): DhulHijjahState | undefined {
   return useStore(dhulHijjahStore, (s) => s.years[String(year)]);
 }
 
-export function useDhulHijjahReady(): boolean {
-  return useStore(dhulHijjahStore, (s) => s.isReady);
-}
-
 const applyYear = (year: number, fn: (state: DhulHijjahState) => DhulHijjahState) =>
   dhulHijjahStore.getState().applyYear(year, fn);
 

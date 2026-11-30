@@ -1,5 +1,6 @@
 import { UnauthorizedException } from "@nestjs/common";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { RateLimitExceededException } from "../common/durable-rate-limit";
 import type { EnvironmentVariables } from "../config/env.schema";
 import { buildSession } from "../test-support/fixtures/session";
 import { buildAuthUser } from "../test-support/fixtures/user";
@@ -16,10 +17,17 @@ import {
 import { AuthOAuthService } from "./auth-oauth.service";
 import { isAuthOAuthRateLimited } from "./auth-rate-limit";
 import { AuthProvider } from "./dto/auth.dto";
-import { GoogleAccessTokenAudienceError, verifyGoogleAccessToken } from "./google-access-token";
+import {
+  GoogleAccessTokenAudienceError,
+  GoogleAccessTokenConfigError,
+  verifyGoogleAccessToken,
+} from "./google-access-token";
 import type { OAuthProviderService } from "./oauth-provider.service";
 
-vi.mock("./auth-rate-limit", () => ({ isAuthOAuthRateLimited: vi.fn() }));
+vi.mock("./auth-rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./auth-rate-limit")>()),
+  isAuthOAuthRateLimited: vi.fn(),
+}));
 
 vi.mock("./google-access-token", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./google-access-token")>();
@@ -104,6 +112,20 @@ describe("AuthOAuthService", () => {
     });
   });
 
+  describe("OAuth rate limit Retry-After", () => {
+    it("refuses with a 429 that carries the seconds to wait", async () => {
+      const { service, res } = setup();
+      vi.mocked(isAuthOAuthRateLimited).mockResolvedValueOnce(true);
+      const error = await service
+        .completeGoogleNative(buildRequest(), res, { accessToken: "tok" })
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(RateLimitExceededException);
+      expect(error).toMatchObject({ status: 429, message: "Too many OAuth attempts" });
+      // No live bucket here (the limiter is mocked): the full window is reported.
+      expect((error as RateLimitExceededException).retryAfterSeconds).toBe(60 * 60);
+    });
+  });
+
   describe("OAuth rate limit", () => {
     it("responds 429 when the client is over quota", async () => {
       const { service, res } = setup();
@@ -152,15 +174,34 @@ describe("AuthOAuthService", () => {
     });
 
     it.each([
-      ["an audience mismatch", new GoogleAccessTokenAudienceError("other"), 401, "audience"],
-      ["a configuration error", new Error("missing client ids"), 400, "missing client ids"],
-      ["a non-Error failure", "boom", 400, "Google sign-in is not configured on the server"],
-    ])("maps %s to HTTP %i", async (_label, failure, status, message) => {
+      [
+        "an audience mismatch",
+        new GoogleAccessTokenAudienceError("other-client-id"),
+        401,
+        "Invalid Google token",
+      ],
+      [
+        "a configuration error",
+        new GoogleAccessTokenConfigError("GOOGLE_OAUTH_CLIENT_IDS is required"),
+        400,
+        "Google sign-in is not available right now",
+      ],
+      [
+        "a raw fetch failure",
+        new Error("getaddrinfo ENOTFOUND oauth2.googleapis.com"),
+        400,
+        "Google sign-in failed",
+      ],
+      ["a non-Error failure", "boom", 400, "Google sign-in failed"],
+    ])("maps %s to HTTP %i with fixed text", async (_label, failure, status, message) => {
       const { service, res } = setup();
       vi.mocked(verifyGoogleAccessToken).mockRejectedValue(failure);
-      await expect(
-        service.completeGoogleNative(buildRequest(), res, { accessToken: "tok" }),
-      ).rejects.toMatchObject({ status, message: expect.stringContaining(message) });
+      const error = await service
+        .completeGoogleNative(buildRequest(), res, { accessToken: "tok" })
+        .catch((e: Error) => e);
+      expect(error).toMatchObject({ status, message });
+      // No env var names, client ids or provider / network text reach the caller.
+      expect((error as Error).message).not.toMatch(/GOOGLE_OAUTH|other-client-id|ENOTFOUND|boom/);
     });
 
     it("rejects tokens that tokeninfo did not accept", async () => {
@@ -193,6 +234,18 @@ describe("AuthOAuthService", () => {
       await service.completeAppleNative(buildRequest(), res, { identityToken: "id-token" });
       expect(oauthProvider.exchange).toHaveBeenCalledWith(AuthProvider.Apple, {
         idToken: "id-token",
+      });
+    });
+
+    it("forwards the raw nonce so the identity token is checked against it", async () => {
+      const { service, oauthProvider, res } = setup();
+      await service.completeAppleNative(buildRequest(), res, {
+        identityToken: "id-token",
+        nonce: " raw-nonce ",
+      });
+      expect(oauthProvider.exchange).toHaveBeenCalledWith(AuthProvider.Apple, {
+        idToken: "id-token",
+        nonce: "raw-nonce",
       });
     });
 
@@ -254,6 +307,18 @@ describe("AuthOAuthService", () => {
           returnUrl: "https://app.example/login",
         }),
       );
+    });
+
+    it("binds the authorization request's state into the sealed cookie when sent", () => {
+      const { service, res } = setup();
+      service.startAppleOauthSession(buildRequest(JSON_REQUEST), res, {
+        codeVerifier: "v",
+        redirectUri: "https://api.example/cb",
+        returnUrl: "https://app.example/login",
+        state: " st4te ",
+      });
+      const [, sealed] = res.cookie.mock.calls[0] as [string, string];
+      expect(JSON.parse(openAuthCookieValue(sealed) ?? "{}")).toMatchObject({ state: "st4te" });
     });
 
     it.each([
@@ -348,6 +413,49 @@ describe("AuthOAuthService", () => {
         code: "c",
         redirectUri: "https://api.example/cb",
         codeVerifier: "verifier",
+      });
+    });
+
+    describe("state (API-SEC-8)", () => {
+      const STATEFUL_COOKIE = sealAuthCookieValue(
+        JSON.stringify({ ...APPLE_SESSION, state: "expected-state" }),
+      );
+
+      it.each([
+        ["a different state", { code: "c", state: "attacker-state" }],
+        ["no state", { code: "c" }],
+        ["a non-string state", { code: "c", state: ["expected-state"] }],
+      ])("rejects a callback with %s when the session carries one", async (_label, body) => {
+        const { service, oauthProvider, res } = setup();
+        await expect(
+          service.completeAppleOauthCallback(appleCallbackRequest(body, STATEFUL_COOKIE), res),
+        ).rejects.toMatchObject({ status: 400 });
+        expect(oauthProvider.exchange).not.toHaveBeenCalled();
+        expect(res.redirect).not.toHaveBeenCalled();
+        // The one-shot session cookie is spent either way.
+        expect(res.clearCookie).toHaveBeenCalledWith(
+          APPLE_OAUTH_SESSION_COOKIE,
+          expect.any(Object),
+        );
+      });
+
+      it("completes when Apple echoes the session's state", async () => {
+        const { service, oauthProvider, res } = setup();
+        await service.completeAppleOauthCallback(
+          appleCallbackRequest({ code: "c", state: "expected-state" }, STATEFUL_COOKIE),
+          res,
+        );
+        expect(oauthProvider.exchange).toHaveBeenCalledTimes(1);
+        expect(res.redirect).toHaveBeenCalled();
+      });
+
+      it("still completes sessions started without a state (older web bundles)", async () => {
+        const { service, res } = setup();
+        await service.completeAppleOauthCallback(
+          appleCallbackRequest({ code: "c", state: "whatever-apple-sent" }),
+          res,
+        );
+        expect(res.redirect).toHaveBeenCalled();
       });
     });
 
@@ -449,6 +557,168 @@ describe("AuthOAuthService", () => {
         ACCESS_TOKEN_COOKIE,
         REFRESH_TOKEN_COOKIE,
       ]);
+    });
+  });
+
+  describe("form_post callback edge cases (API-SEC-8)", () => {
+    const STATEFUL_COOKIE = sealAuthCookieValue(
+      JSON.stringify({ ...APPLE_SESSION, state: "expected-state" }),
+    );
+
+    it("accepts the session's state with surrounding whitespace", async () => {
+      const { service, oauthProvider, res } = setup();
+      await service.completeAppleOauthCallback(
+        appleCallbackRequest({ code: "c", state: "  expected-state  " }, STATEFUL_COOKIE),
+        res,
+      );
+      expect(oauthProvider.exchange).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["a blank state", "   "],
+      ["a prefix of the state", "expected"],
+      ["a longer state", "expected-state-x"],
+    ])("rejects %s with fixed text", async (_label, state) => {
+      const { service, oauthProvider, res } = setup();
+      const error = await service
+        .completeAppleOauthCallback(
+          appleCallbackRequest({ code: "c", state }, STATEFUL_COOKIE),
+          res,
+        )
+        .catch((e: Error) => e);
+      expect(error).toMatchObject({
+        status: 400,
+        message: "Apple sign-in could not be verified. Try again.",
+      });
+      expect((error as Error).message).not.toContain("expected-state");
+      expect(oauthProvider.exchange).not.toHaveBeenCalled();
+    });
+
+    it("re-validates the stored redirect URI against the current allowlist", async () => {
+      const { service, oauthProvider, res } = setup({
+        OAUTH_REDIRECT_URI_ALLOWLIST: "https://app.example/login",
+      });
+      await expect(
+        service.completeAppleOauthCallback(appleCallbackRequest({ code: "c" }), res),
+      ).rejects.toThrow("Invalid redirect URI");
+      expect(oauthProvider.exchange).not.toHaveBeenCalled();
+      expect(res.redirect).not.toHaveBeenCalled();
+    });
+
+    it("spends the session cookie and sets no auth cookies when the exchange fails", async () => {
+      const { service, oauthProvider, authService, res } = setup();
+      oauthProvider.exchange.mockRejectedValueOnce(
+        new UnauthorizedException("Apple sign-in failed"),
+      );
+
+      await expect(
+        service.completeAppleOauthCallback(appleCallbackRequest({ code: "c" }), res),
+      ).rejects.toMatchObject({ status: 401, message: "Apple sign-in failed" });
+
+      expect(res.clearCookie).toHaveBeenCalledWith(APPLE_OAUTH_SESSION_COOKIE, expect.any(Object));
+      expect(res.cookie).not.toHaveBeenCalled();
+      expect(res.redirect).not.toHaveBeenCalled();
+      expect(authService.completeOAuthFromProfile).not.toHaveBeenCalled();
+    });
+
+    it("never forwards a state or nonce from the form body to the provider", async () => {
+      const { service, oauthProvider, res } = setup();
+      await service.completeAppleOauthCallback(
+        appleCallbackRequest({ code: "c", state: "s", nonce: "n", codeVerifier: "attacker" }),
+        res,
+      );
+      expect(oauthProvider.exchange).toHaveBeenCalledWith(AuthProvider.Apple, {
+        code: "c",
+        redirectUri: APPLE_SESSION.redirectUri,
+        codeVerifier: APPLE_SESSION.codeVerifier,
+      });
+    });
+  });
+
+  describe("Apple session start edge cases", () => {
+    it("accepts a JSON content type in any case", () => {
+      const { service, res } = setup();
+      service.startAppleOauthSession(
+        buildRequest({ headers: { "content-type": "Application/JSON" } }),
+        res,
+        {
+          codeVerifier: "v",
+          redirectUri: "https://api.example/cb",
+          returnUrl: "https://app.example/login",
+        },
+      );
+      expect(res.cookie).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["a JSON-like suffix type", "application/json-patch+json"],
+      ["a repeated header", ["application/json"]],
+    ])("refuses %s", (_label, contentType) => {
+      const { service, res } = setup();
+      expect(() =>
+        service.startAppleOauthSession(
+          buildRequest({ headers: { "content-type": contentType } }),
+          res,
+          {
+            codeVerifier: "v",
+            redirectUri: "https://api.example/cb",
+            returnUrl: "https://app.example/login",
+          },
+        ),
+      ).toThrow("Content-Type must be application/json");
+      expect(res.cookie).not.toHaveBeenCalled();
+    });
+
+    it("omits a blank state from the sealed cookie", () => {
+      const { service, res } = setup();
+      service.startAppleOauthSession(buildRequest(JSON_REQUEST), res, {
+        codeVerifier: "v",
+        redirectUri: "https://api.example/cb",
+        returnUrl: "https://app.example/login",
+        state: "   ",
+      });
+      const [, sealed] = res.cookie.mock.calls[0] as [string, string];
+      expect(JSON.parse(openAuthCookieValue(sealed) ?? "{}")).not.toHaveProperty("state");
+    });
+
+    it("rejects a redirect URI outside the allowlist before setting a cookie", () => {
+      const { service, res } = setup({ OAUTH_REDIRECT_URI_ALLOWLIST: "https://app.example/login" });
+      expect(() =>
+        service.startAppleOauthSession(buildRequest(JSON_REQUEST), res, {
+          codeVerifier: "v",
+          redirectUri: "https://evil.example/cb",
+          returnUrl: "https://app.example/login",
+        }),
+      ).toThrow("Invalid redirect URI");
+      expect(res.cookie).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("native Apple nonce forwarding", () => {
+    it("omits a blank nonce", async () => {
+      const { service, oauthProvider, res } = setup();
+      await service.completeAppleNative(buildRequest(), res, {
+        identityToken: "id-token",
+        nonce: "   ",
+      });
+      expect(oauthProvider.exchange).toHaveBeenCalledWith(AuthProvider.Apple, {
+        idToken: "id-token",
+      });
+    });
+
+    it("lets a nonce mismatch from the provider reach the caller as a 401", async () => {
+      const { service, oauthProvider, authService, res } = setup();
+      oauthProvider.exchange.mockRejectedValueOnce(
+        new UnauthorizedException("Apple id_token nonce mismatch"),
+      );
+      await expect(
+        service.completeAppleNative(buildRequest(), res, {
+          identityToken: "id-token",
+          nonce: "n",
+        }),
+      ).rejects.toMatchObject({ status: 401 });
+      expect(authService.completeOAuthFromProfile).not.toHaveBeenCalled();
+      expect(res.cookie).not.toHaveBeenCalled();
     });
   });
 });

@@ -140,4 +140,75 @@ describe("stt", () => {
     expect(classifySttError("audio-capture")).toBe("unavailable");
     expect(classifySttError("network")).toBe("generic");
   });
+  it("classifies the remaining recognizer codes", () => {
+    expect(classifySttError("speech-timeout")).toBe("noSpeech");
+    expect(classifySttError("language-not-supported")).toBe("unavailable");
+    expect(classifySttError("aborted")).toBe("generic");
+  });
+
+  it("uses region-qualified overrides for bare locale tags", () => {
+    expect(resolveSttLang("ar")).toBe("ar-SA");
+    expect(resolveSttLang("ur")).toBe("ur-PK");
+    expect(resolveSttLang("ku")).toBe("ckb-IQ");
+    expect(resolveSttLang("fr")).toBe("fr-FR");
+    expect(sttLangCandidates("fr")).toEqual(["fr-FR", "fr", "en-US"]);
+    expect(sttLangCandidates("en")).toEqual(["en-US", "en"]);
+  });
+
+  it("reports unavailable when the native availability check throws", () => {
+    mockIsRecognitionAvailable.mockImplementationOnce(() => {
+      throw new Error("no module");
+    });
+    expect(isSttAvailable()).toBe(false);
+  });
+
+  it("denies permissions when the native request throws", async () => {
+    onPlatform({ OS: "android" });
+    mockRequestPermissions.mockRejectedValueOnce(new Error("boom"));
+    await expect(requestSttPermissions()).resolves.toEqual({
+      granted: false,
+      canAskAgain: false,
+    });
+  });
+
+  it("does nothing on TV", async () => {
+    onPlatform({ OS: "android", isTV: true });
+    mockIsRecognitionAvailable.mockClear();
+    mockStart.mockClear();
+    mockStop.mockClear();
+    mockAbort.mockClear();
+    expect(isSttAvailable()).toBe(false);
+    await expect(requestSttPermissions()).resolves.toEqual({
+      granted: false,
+      canAskAgain: false,
+    });
+    startStt({ lang: "en-US" });
+    stopStt();
+    abortStt();
+    expect(mockIsRecognitionAvailable).not.toHaveBeenCalled();
+    expect(mockRequestPermissions).not.toHaveBeenCalled();
+    expect(mockStart).not.toHaveBeenCalled();
+    expect(mockStop).not.toHaveBeenCalled();
+    expect(mockAbort).not.toHaveBeenCalled();
+  });
+
+  it("starts with caller options and swallows stop / abort errors", () => {
+    onPlatform({ OS: "ios" });
+    mockStart.mockClear();
+    startStt({ lang: "ur-PK", continuous: false, interimResults: false });
+    expect(mockStart).toHaveBeenCalledWith({
+      lang: "ur-PK",
+      interimResults: false,
+      continuous: false,
+      maxAlternatives: 1,
+    });
+    mockStop.mockImplementationOnce(() => {
+      throw new Error("not started");
+    });
+    mockAbort.mockImplementationOnce(() => {
+      throw new Error("not started");
+    });
+    expect(() => stopStt()).not.toThrow();
+    expect(() => abortStt()).not.toThrow();
+  });
 });

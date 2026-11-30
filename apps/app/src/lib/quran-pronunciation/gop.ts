@@ -36,17 +36,27 @@ export function emissionGop(
   vocab: SpotterVocabIds,
 ): number {
   const { logprobs, vocabSize: V } = matrix;
+  // An emission outside the matrix is a programming error — never a score.
+  if (
+    emission.startFrame < 0 ||
+    (emission.endFrame + 1) * V > logprobs.length ||
+    emission.pieceId < 0 ||
+    emission.pieceId >= V
+  ) {
+    throw new RangeError("emissionGop: emission is outside the logprob matrix");
+  }
   const fillers = new Set(vocab.fillers);
   let sum = 0;
   let frames = 0;
   for (let t = emission.startFrame; t <= emission.endFrame; t++) {
     const o = t * V;
     const own = logprobs[o + emission.pieceId];
+    if (own === undefined) throw new RangeError("emissionGop: frame outside the logprob matrix");
     let rival = Number.NEGATIVE_INFINITY;
     for (let v = 0; v < V; v++) {
       if (excluded.has(v) || fillers.has(v)) continue;
       const x = logprobs[o + v];
-      if (x > rival) rival = x;
+      if (x !== undefined && x > rival) rival = x;
     }
     sum += clip(own - rival);
     frames += 1;
@@ -60,7 +70,8 @@ function wordOf(lattice: AyahLattice, pos: number): number {
   let hi = lattice.wordStarts.length - 1;
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1;
-    if (lattice.wordStarts[mid] <= pos) lo = mid;
+    const start = lattice.wordStarts[mid];
+    if (start !== undefined && start <= pos) lo = mid;
     else hi = mid - 1;
   }
   return lo;
@@ -75,29 +86,35 @@ export function wordScores(
   vocab: SpotterVocabIds,
   letterCount: (text: string) => number,
 ): WordScore[] {
-  const gops: number[][] = words.map(() => []);
-  const start: number[] = words.map(() => Number.POSITIVE_INFINITY);
-  const end: number[] = words.map(() => -1);
+  type WordAcc = { text: string; gops: number[]; start: number; end: number };
+  const acc: WordAcc[] = words.map((word) => ({
+    text: word.text,
+    gops: [],
+    start: Number.POSITIVE_INFINITY,
+    end: -1,
+  }));
   for (const emission of alignment.emissions) {
-    const w = wordOf(lattice, emission.pos);
-    gops[w].push(emissionGop(matrix, emission, equivalentIds(lattice, emission), vocab));
-    start[w] = Math.min(start[w], emission.startFrame);
-    end[w] = Math.max(end[w], emission.endFrame);
+    const a = acc[wordOf(lattice, emission.pos)];
+    // The lattice has one word start per word, so this only fires for a mismatched lattice.
+    if (a === undefined) throw new RangeError("wordScores: emission outside the ayah's words");
+    a.gops.push(emissionGop(matrix, emission, equivalentIds(lattice, emission), vocab));
+    a.start = Math.min(a.start, emission.startFrame);
+    a.end = Math.max(a.end, emission.endFrame);
   }
-  return words.map((word, w) => {
-    const g = gops[w];
+  return acc.map((a, w) => {
+    const g = a.gops;
     const minGop = g.length ? Math.min(...g) : -GOP_CLIP;
-    const meanGop = g.length ? g.reduce((a, b) => a + b, 0) / g.length : -GOP_CLIP;
+    const meanGop = g.length ? g.reduce((x, y) => x + y, 0) / g.length : -GOP_CLIP;
     // A word with no emission of its own (only possible for an empty fold) borrows its neighbour's time.
-    const startFrame = Number.isFinite(start[w]) ? start[w] : Math.max(0, end[w - 1] ?? 0);
+    const startFrame = Number.isFinite(a.start) ? a.start : Math.max(0, acc[w - 1]?.end ?? 0);
     return {
       word: w,
       gops: g,
       minGop,
       meanGop,
       startFrame,
-      endFrame: Math.max(startFrame, end[w]),
-      chars: letterCount(word.text),
+      endFrame: Math.max(startFrame, a.end),
+      chars: letterCount(a.text),
     };
   });
 }

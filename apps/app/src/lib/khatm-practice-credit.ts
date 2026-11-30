@@ -31,17 +31,18 @@ function isGlobalAyah(n: number): boolean {
 export function encodeAyahRanges(ayahs: Iterable<number>): string {
   const sorted = [...new Set(ayahs)].filter(isGlobalAyah).sort((a, b) => a - b);
   const parts: string[] = [];
-  let i = 0;
-  while (i < sorted.length) {
-    const start = sorted[i];
-    let end = start;
-    while (i + 1 < sorted.length && sorted[i + 1] === end + 1) {
-      i += 1;
-      end = sorted[i];
-    }
+  const pushRun = (start: number, end: number) =>
     parts.push(start === end ? String(start) : `${start}-${end}`);
-    i += 1;
+  let run: { start: number; end: number } | null = null;
+  for (const n of sorted) {
+    if (run && n === run.end + 1) {
+      run.end = n;
+      continue;
+    }
+    if (run) pushRun(run.start, run.end);
+    run = { start: n, end: n };
   }
+  if (run) pushRun(run.start, run.end);
   return parts.join(",");
 }
 

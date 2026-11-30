@@ -2,11 +2,11 @@ import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
+  HadithEvidence,
   JannahActionSteps,
   JannahDisclaimer,
-  JannahHadithEvidence,
-  JannahQuranEvidence,
   JannahTakeaway,
+  QuranEvidence,
 } from "@/components/jannah/primitives";
 import { LearnContentLoading } from "@/components/learn-content-loading";
 import { LearnSplitLayout, useLearnWideLayout } from "@/components/learn-guide/learn-wide-layout";
@@ -116,8 +116,8 @@ export default function LearnQuranThemeDetailScreen() {
                   </View>
                 </Card>
               </TvReadableBlock>
-              {theme.quran?.length ? <JannahQuranEvidence refs={theme.quran} /> : null}
-              {theme.hadith?.length ? <JannahHadithEvidence refs={theme.hadith} /> : null}
+              {theme.quran?.length ? <QuranEvidence refs={theme.quran} /> : null}
+              {theme.hadith?.length ? <HadithEvidence refs={theme.hadith} /> : null}
               {theme.actions?.length ? <JannahActionSteps steps={theme.actions} /> : null}
               {theme.appLinks?.length ? (
                 <View style={styles.links}>

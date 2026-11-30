@@ -31,6 +31,12 @@ export interface NativeFocusWindow {
   /** ISO instants. */
   start: string;
   end: string;
+  /**
+   * The window hangs on an estimated adhan time (polar regions, D79): the
+   * native confirmation and ongoing notification append `labels.estimatedNote`.
+   * Optional — older payloads omit it.
+   */
+  estimated?: boolean;
 }
 
 export interface NativeFocusLabels {
@@ -45,6 +51,8 @@ export interface NativeFocusLabels {
   ongoingBody: string;
   channelName: string;
   done: string;
+  /** "Based on an estimated Salah time." (`polar.basedOnEstimate`). Optional for older payloads. */
+  estimatedNote?: string;
 }
 
 export interface NativeFocusTheme {
@@ -60,7 +68,7 @@ export interface NativeFocusConfig {
   emergencyPerDay: number;
   /** Post "Tap to confirm your salah" when "I've prayed" is tapped on the shield. */
   confirmNotification: boolean;
-  /** Deep link the confirm action opens (`munib-tracker://mark-current`). */
+  /** Deep link the confirm action opens with App Lock on (`munib-tracker://mark-current`). */
   confirmUrl: string;
   labels: NativeFocusLabels;
   theme: NativeFocusTheme;

@@ -1,0 +1,154 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "siri.appLocked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Munib Tracker is locked. Open the app to mark your Salah."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التطبيق مقفل. افتحه لتسجيل صلاتك."
+          }
+        },
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tətbiq kilidlidir. Namazınızı qeyd etmək üçün tətbiqi açın."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "অ্যাপ লক করা আছে। আপনার নামাজ চিহ্নিত করতে অ্যাপ খুলুন।"
+          }
+        },
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikacija je zaključana. Otvorite aplikaciju da označite namaz."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برنامه قفل است. برای ثبت نماز، برنامه را باز کنید."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'application est verrouillée. Ouvrez-la pour marquer votre Salah."
+          }
+        },
+        "ha": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manhajar a kulle take. Buɗe manhajar don yin alamar Sallarka."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ऐप लॉक है। अपनी नमाज़ दर्ज करने के लिए ऐप खोलें।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikasi terkunci. Buka aplikasi untuk menandai salat Anda."
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Қолданба құлыпталған. Намазыңызды белгілеу үшін қолданбаны ашыңыз."
+          }
+        },
+        "ckb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ئەپەکە داخراوە. بۆ نیشانکردنی نوێژەکەت ئەپەکە بکەرەوە."
+          }
+        },
+        "ky": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Колдонмо кулпуланган. Намазыңызды белгилөө үчүн колдонмону ачыңыз."
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikasi dikunci. Buka aplikasi untuk menandakan solat anda."
+          }
+        },
+        "ps": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اپ تړل شوی دی. د خپل لمانځه نښه کولو لپاره اپ پرانیزئ."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложение заблокировано. Откройте его, чтобы отметить намаз."
+          }
+        },
+        "so": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abka waa xiran yahay. Fur abka si aad u calaamadeyso Salaaddaada."
+          }
+        },
+        "sq": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikacioni është i kyçur. Hapni aplikacionin për të shënuar namazin."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Programu imefungwa. Fungua programu ili kuweka alama kwenye Swala yako."
+          }
+        },
+        "tg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Барнома қулф аст. Барои қайд кардани намоз барномаро кушоед."
+          }
+        },
+        "tk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Programma gulply. Namazyňyzy bellemek üçin programmany açyň."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama kilitli. Namazınızı işaretlemek için uygulamayı açın."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ایپ لاک ہے۔ اپنی نماز درج کرنے کے لیے ایپ کھولیں۔"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ilova qulflangan. Namozingizni belgilash uchun ilovani oching."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

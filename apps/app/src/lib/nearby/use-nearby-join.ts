@@ -5,9 +5,17 @@ import {
   type NearbyPurpose,
 } from "@munib-tracker/shared/circles/nearby";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { AppState, Platform } from "react-native";
-
+import { attempt } from "@/lib/attempt";
 import {
   cancelNearbyRequest,
   circleErrorCode,
@@ -108,7 +116,10 @@ export function useNearbyJoin({ purpose }: { purpose: NearbyPurpose }): NearbyJo
   const [previews, setPreviews] = useState<Record<string, NearbySessionPreview | null>>({});
   const fetched = useRef(new Set<string>());
   const stateRef = useRef(state);
-  stateRef.current = state;
+  // Read by the AppState listener and handlers; synced after commit.
+  useLayoutEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   const start = useCallback(async () => {
     const permission = await checkNearbyPermission("scan");
@@ -220,20 +231,21 @@ export function useNearbyJoin({ purpose }: { purpose: NearbyPurpose }): NearbyJo
       const preview = previews[current.sessionId];
       if (!preview) return;
       dispatch({ type: "requesting" });
-      try {
-        const created = await requestNearbyJoin(
-          preview.purpose === "child_link" ? null : auth.token,
-          current.sessionId,
-          { matchCode: preview.matchCode, displayName: displayName?.trim() || undefined },
-        );
-        dispatch({
-          type: "waiting",
-          requestId: created.requestId,
-          requestToken: created.requestToken,
-        });
-      } catch (error) {
-        dispatch({ type: "failed", error: nearbyJoinErrorOf(error) });
+      const result = await attempt(() =>
+        requestNearbyJoin(preview.purpose === "child_link" ? null : auth.token, current.sessionId, {
+          matchCode: preview.matchCode,
+          displayName: displayName?.trim() || undefined,
+        }),
+      );
+      if (!result.ok) {
+        dispatch({ type: "failed", error: nearbyJoinErrorOf(result.error) });
+        return;
       }
+      dispatch({
+        type: "waiting",
+        requestId: result.value.requestId,
+        requestToken: result.value.requestToken,
+      });
     },
     [auth.token, previews],
   );
@@ -245,7 +257,7 @@ export function useNearbyJoin({ purpose }: { purpose: NearbyPurpose }): NearbyJo
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = async () => {
-      try {
+      const result = await attempt(async () => {
         const answer = await nearbyRequestStatus(
           waiting.sessionId,
           waiting.requestId,
@@ -257,24 +269,25 @@ export function useNearbyJoin({ purpose }: { purpose: NearbyPurpose }): NearbyJo
           await saveChildSession(answer.childToken, answer.child);
           childLinked = true;
         }
-        if (cancelled) return;
+        return { answer, childLinked };
+      });
+      if (cancelled) return;
+      if (result.ok) {
+        const { answer, childLinked } = result.value;
         dispatch({ type: "answer", answer: { ...answer, childLinked } });
         if (answer.status === "accepted" && answer.circleId) {
           void queryClient.invalidateQueries({ queryKey: circleKeys.root(auth.userId) });
           return;
         }
         if (answer.status !== "pending" && answer.status !== "accepted") return;
-      } catch (error) {
-        if (cancelled) return;
-        if (circleErrorStatus(error) === 404) {
-          dispatch({
-            type: "answer",
-            answer: { status: "expired", circleType: "family", circleId: null },
-          });
-          return;
-        }
-        // Offline blip: keep waiting.
+      } else if (circleErrorStatus(result.error) === 404) {
+        dispatch({
+          type: "answer",
+          answer: { status: "expired", circleType: "family", circleId: null },
+        });
+        return;
       }
+      // Pending, or an offline blip: keep waiting.
       timer = setTimeout(() => void tick(), NEARBY_LIMITS.pollMs);
     };
     timer = setTimeout(() => void tick(), NEARBY_LIMITS.pollMs);

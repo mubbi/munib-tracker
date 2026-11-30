@@ -48,22 +48,22 @@
     },
     "seerah": {
       "title": "Seerah & battles",
-      "meta": "30-event life + 21 battles",
+      "meta": "30 events + 18 battle lessons",
       "description": "The life of the Prophet ﷺ and the major campaigns, with leadership lessons."
     },
     "jannah": {
       "title": "Jannah",
-      "meta": "45 topics · 8 gates",
+      "meta": "18 topics · 8 gates",
       "description": "The reality of Paradise, its ranks, and the deeds that open its gates."
     },
     "jahannam": {
       "title": "Jahannam",
-      "meta": "16 topics",
+      "meta": "27 topics",
       "description": "A balanced warning — its names, major sins, and the ever-open door of repentance."
     },
     "lastDay": {
       "title": "The Last Day",
-      "meta": "20 lessons + quiz",
+      "meta": "21 lessons + quiz",
       "description": "The signs, the reckoning, the Scale, and the Bridge — with an interactive quiz."
     },
     "readArabic": {
@@ -88,7 +88,7 @@
     },
     "salahGuide": {
       "title": "Salah guide",
-      "meta": "24 lessons",
+      "meta": "25 lessons",
       "description": "From why we pray to khushu' and making up missed prayers, step by step."
     },
     "taharah": {
@@ -143,7 +143,7 @@
     },
     "learnDua": {
       "title": "Learn dua",
-      "meta": "46 topics",
+      "meta": "20 lessons + 16 occasions",
       "description": "When and how to supplicate — with Arabic, transliteration, and evidence for each occasion."
     },
     "newMuslim": {

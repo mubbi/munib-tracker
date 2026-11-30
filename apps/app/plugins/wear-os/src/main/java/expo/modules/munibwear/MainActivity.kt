@@ -101,6 +101,7 @@ class MainActivity : Activity() {
   }
 
   private fun mark(prayerId: String) {
+    if (snapshot?.appLocked == true) return // MOB-SEC-15: the phone would refuse it anyway
     val date = snapshot?.date?.ifEmpty { null } ?: WearDayResolver.localDate(System.currentTimeMillis())
     markingId = prayerId
     confirmingId = null
@@ -153,6 +154,10 @@ class MainActivity : Activity() {
       day.stale -> message(snap.str("staleData", "Open the app to refresh today's times"))
       else -> hero(snap, day, nowMs)
     }
+    // MOB-SEC-15 (UNTESTED ON DEVICE): App Lock is on — no Mark, say where to mark.
+    if (snap.appLocked && !snap.locationDenied && !day.stale) {
+      content.addSpaced(label(snap.appLockedMessage, 12f, WearColors.SECONDARY).inset())
+    }
 
     // Stays on screen while any mark is unconfirmed ("Will sync…"), so nothing is lost silently.
     val outcome = WearMarks.outcomeLabel(this, snap, WearMarks.recentOutcome(this, nowMs))
@@ -177,15 +182,24 @@ class MainActivity : Activity() {
       gravity = Gravity.CENTER
     }
     val markable = day.markable
+    // D79 (UNTESTED ON DEVICE): "≈" stays on the time; the "Estimated" caption under
+    // it, the countdown marked "≈", and TalkBack reads "(estimated)" in words.
     if (markable != null) {
       center.addView(label(markable.row.name, 22f, WearColors.TEXT, bold = true))
-      center.addView(label(markable.row.time, 13f, WearColors.SECONDARY))
+      center.addView(label(markable.row.time, 13f, WearColors.SECONDARY).apply {
+        contentDescription = snap.spokenTime(markable.row.time, markable.row.estimated)
+      })
+      if (markable.row.estimated) center.addView(label(snap.estimatedCaption, 11f, WearColors.SECONDARY))
     } else if (day.nextName.isNotEmpty()) {
       center.addView(label(snap.nextTitle.ifEmpty { getString(R.string.wear_next_salah) }, 12f, WearColors.SECONDARY))
       center.addView(label(day.nextName, 22f, WearColors.TEXT, bold = true))
-      center.addView(label(day.nextTime, 13f, WearColors.SECONDARY))
+      center.addView(label(day.nextTime, 13f, WearColors.SECONDARY).apply {
+        contentDescription = snap.spokenTime(day.nextTime, day.nextEstimated)
+      })
+      if (day.nextEstimated) center.addView(label(snap.estimatedCaption, 11f, WearColors.SECONDARY))
       val until = WearDayResolver.relativeUntil(day.nextAtMs, nowMs, snap.locale)
-      if (until.isNotEmpty()) center.addView(label(until, 12f, WearColors.ACCENT))
+      val untilText = if (day.nextEstimated && until.isNotEmpty()) "${WearSnapshot.ESTIMATED_MARK} $until" else until
+      if (untilText.isNotEmpty()) center.addView(label(untilText, 12f, WearColors.ACCENT))
     } else if (day.allDone) {
       center.addView(label(snap.str("allDone", "All Salah done today"), 14f, WearColors.SUCCESS, bold = true))
     }
@@ -229,7 +243,8 @@ class MainActivity : Activity() {
       gravity = Gravity.CENTER_VERTICAL
       minimumHeight = dpi(48f)
       setPadding(dpi(10f), dpi(4f), dpi(10f), dpi(4f))
-      contentDescription = "${state.row.name}, ${state.row.time}, ${state.row.statusLabel}"
+      contentDescription =
+        "${state.row.name}, ${snap.spokenTime(state.row.time, state.row.estimated)}, ${state.row.statusLabel}"
     }
     val glyphColor = when {
       state.phase == RowPhase.COMPLETED -> WearColors.SUCCESS
@@ -249,7 +264,7 @@ class MainActivity : Activity() {
     rowView.addView(name, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
     if (!confirming) rowView.addView(label(state.row.time, 13f, WearColors.SECONDARY))
 
-    if (state.phase == RowPhase.BEGUN_PENDING) {
+    if (state.phase == RowPhase.BEGUN_PENDING && !snap.appLocked) {
       rowView.background = GradientDrawable().apply {
         cornerRadius = dpPx(20f)
         setColor(if (confirming) WearColors.ACCENT_DARK else 0x22FFFFFF)

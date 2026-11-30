@@ -70,13 +70,13 @@ interface State {
  * so this must stay a class component.
  */
 export class ErrorBoundary extends Component<Props, State> {
-  state: State = { hasError: false, error: undefined };
+  override state: State = { hasError: false, error: undefined };
 
   static getDerivedStateFromError(error: unknown): State {
     return { hasError: true, error };
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo): void {
+  override componentDidCatch(error: Error, info: ErrorInfo): void {
     recordReviewErrorMarker();
     if (__DEV__) {
       console.error("ErrorBoundary caught an error:", error, info.componentStack);
@@ -97,7 +97,7 @@ export class ErrorBoundary extends Component<Props, State> {
     this.setState({ hasError: false, error: undefined });
   };
 
-  render(): ReactNode {
+  override render(): ReactNode {
     if (this.state.hasError) {
       const { error } = this.state;
       return (

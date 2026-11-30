@@ -5,8 +5,14 @@ import {
   contactMessagesTable,
 } from "@munib-tracker/db/schema";
 import { count, desc, eq, ilike, or, type SQL } from "drizzle-orm";
-import { getDb } from "../db";
-import { dateRangeOn, whereAll } from "../query-conditions";
+import { type AdminExecutor, getDb } from "../db";
+import {
+  containsPattern,
+  dateRangeOn,
+  isUuid,
+  normalizeSearchTerm,
+  whereAll,
+} from "../query-conditions";
 
 export type ContactMessageFilters = {
   status?: string;
@@ -15,19 +21,24 @@ export type ContactMessageFilters = {
   to?: Date;
 };
 
+/** Text search: ILIKE on text columns; the uuid `id` only when `q` is a UUID. */
+export function contactSearchCondition(q: string | undefined): SQL | undefined {
+  const term = normalizeSearchTerm(q);
+  if (!term) return undefined;
+  const pattern = containsPattern(term);
+  return or(
+    ilike(contactMessagesTable.name, pattern),
+    ilike(contactMessagesTable.email, pattern),
+    ilike(contactMessagesTable.message, pattern),
+    isUuid(term) ? eq(contactMessagesTable.id, term.toLowerCase()) : undefined,
+  );
+}
+
 function contactWhere(filters: ContactMessageFilters): SQL | undefined {
-  const trimmedQ = filters.q?.trim();
   return whereAll([
     filters.status ? eq(contactMessagesTable.status, filters.status) : undefined,
     dateRangeOn(contactMessagesTable.createdAt, filters.from, filters.to),
-    trimmedQ
-      ? or(
-          ilike(contactMessagesTable.name, `%${trimmedQ}%`),
-          ilike(contactMessagesTable.email, `%${trimmedQ}%`),
-          ilike(contactMessagesTable.message, `%${trimmedQ}%`),
-          eq(contactMessagesTable.id, trimmedQ),
-        )
-      : undefined,
+    contactSearchCondition(filters.q),
   ]);
 }
 
@@ -57,6 +68,7 @@ export async function listContactMessages(
 }
 
 export async function getContactMessage(id: string) {
+  if (!isUuid(id)) return null;
   const db = getDb();
   const [row] = await db
     .select()
@@ -78,8 +90,9 @@ export async function getContactMessageStatusCounts() {
 export async function updateContactMessageTriage(
   id: string,
   input: { status: ContactMessageStatus; adminNotes?: string | null },
+  db: AdminExecutor = getDb(),
 ) {
-  const db = getDb();
+  if (!isUuid(id)) return null;
   const [row] = await db
     .update(contactMessagesTable)
     .set({

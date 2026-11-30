@@ -1,5 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react-native";
-import { Text } from "react-native";
+import { I18nManager, Text } from "react-native";
 
 import { FlashCardPlayer } from "@/components/flash-cards/flash-card-player";
 import type { StudyMcq } from "@/lib/flash-cards";
@@ -158,5 +158,31 @@ describe("FlashCardPlayer", () => {
     expect(screen.getAllByRole("radio").length).toBeGreaterThanOrEqual(3);
     await fireEvent.press(screen.getByLabelText("B. Wrong"));
     expect(screen.getByText("Almost — here's the idea")).toBeTruthy();
+  });
+});
+
+describe("FlashCardPlayer — edge cases", () => {
+  beforeEach(resetWebKeyHandlerMock);
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("numbers options past D", async () => {
+    await renderWithTheme(
+      <FlashCardPlayer
+        pool={[{ ...card("wide"), options: ["Right", "Wrong", "Other", "Fourth", "Fifth"] }]}
+      />,
+    );
+    expect(screen.getByLabelText("D. Fourth")).toBeTruthy();
+    expect(screen.getByLabelText("5. Fifth")).toBeTruthy();
+  });
+
+  it("RTL: ArrowLeft is the forward key and ArrowRight is ignored", async () => {
+    jest.replaceProperty(I18nManager, "isRTL", true);
+    await renderPlayer();
+    expect(await pressWebKey("ArrowRight")).toBeUndefined();
+    await pressWebKey("a");
+    expect(await pressWebKey("ArrowLeft")).toBe(true);
+    expect(screen.getByText("1 cards studied")).toBeTruthy();
   });
 });

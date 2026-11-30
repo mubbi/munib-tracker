@@ -55,6 +55,8 @@ export const SCREEN_DIFFERENCES = {
   "/rawatib#tahiyyat": ["masjid.tahiyyat"],
   // Habits: Qur'an recitation during hayd note on the Qur'an habit row.
   "/habits": ["hayd.quranRecitation"],
+  // Polar-regions guide: the four schools on a land where Isha's time never enters.
+  "/polar-times": ["isha.noTime"],
   // Wasiyyah wizard steps.
   "/wasiyyah/edit#debts": ["wasiyyah.debtsToAllah"],
   "/wasiyyah/edit#bequests": ["wasiyyah.noHeirs"],

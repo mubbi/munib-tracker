@@ -9,6 +9,7 @@ import type { CircleDetailDtoMasjidOsmRef } from './circleDetailDtoMasjidOsmRef'
 import type { CircleDetailDtoMyRole } from './circleDetailDtoMyRole';
 import type { CircleDetailDtoType } from './circleDetailDtoType';
 import type { CircleMemberDto } from './circleMemberDto';
+import type { PendingOwnershipTransferDto } from './pendingOwnershipTransferDto';
 
 export interface CircleDetailDto {
   id: string;
@@ -22,4 +23,6 @@ export interface CircleDetailDto {
   masjidOsmRef?: CircleDetailDtoMasjidOsmRef;
   createdAt: string;
   members: CircleMemberDto[];
+  /** Present only for the owner and the member offered ownership, while an unexpired offer is pending */
+  pendingOwnershipTransfer?: PendingOwnershipTransferDto;
 }

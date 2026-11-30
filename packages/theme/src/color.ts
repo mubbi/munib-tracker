@@ -41,18 +41,42 @@ export function normalizeHex(hex: string): string | null {
   return rgbToHex(rgb.r, rgb.g, rgb.b);
 }
 
+/**
+ * Drops the alpha channel of a `#RRGGBBAA` / `#RGBA` string (other input is
+ * returned trimmed, unchanged). {@link hexToRgb} only reads opaque colours, so
+ * helpers that accept user / picker colours strip alpha first.
+ */
+export function stripHexAlpha(color: string): string {
+  const trimmed = color.trim();
+  const hash = trimmed.startsWith("#") ? "#" : "";
+  const body = hash ? trimmed.slice(1) : trimmed;
+  if (!/^[0-9a-fA-F]+$/.test(body)) return trimmed;
+  if (body.length === 8) return `${hash}${body.slice(0, 6)}`;
+  if (body.length === 4) return `${hash}${body.slice(0, 3)}`;
+  return trimmed;
+}
+
+/** Normalises to #RRGGBB for the colour picker, dropping any alpha channel (black when invalid). */
+export function normalizeHexForPicker(color: string): string {
+  return normalizeHex(stripHexAlpha(color)) ?? "#000000";
+}
+
 function channel(value: number): number {
   const c = value / 255;
   return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
-/** WCAG relative luminance (0 = black, 1 = white). */
+/** WCAG relative luminance (0 = black, 1 = white). An invalid colour reads as black (0). */
 export function relativeLuminance(hex: string): number {
   const rgb = hexToRgb(hex) ?? { r: 0, g: 0, b: 0 };
   return 0.2126 * channel(rgb.r) + 0.7152 * channel(rgb.g) + 0.0722 * channel(rgb.b);
 }
 
-/** Contrast ratio between two colours (1–21). */
+/**
+ * Contrast ratio between two colours (1–21). An invalid colour reads as black
+ * (see {@link relativeLuminance}) — runtime callers rely on that fallback; token
+ * checks go through {@link contrastMatrix}, which reports invalid colours.
+ */
 export function contrastRatio(a: string, b: string): number {
   const la = relativeLuminance(a);
   const lb = relativeLuminance(b);
@@ -105,7 +129,8 @@ export function accentOnSurface(color: string, surface: string, target = 4.5): s
  * colour can't be rescued within the step budget.
  */
 export function ensureContrastAgainst(accent: string, background: string, minRatio = 3): string {
-  const normalized = normalizeHex(accent);
+  // `#RRGGBBAA` / `#RGBA` accents are judged (and returned) as their opaque colour.
+  const normalized = normalizeHex(stripHexAlpha(accent));
   if (!normalized) return accent;
   if (contrastRatio(normalized, background) >= minRatio) return normalized;
 
@@ -146,12 +171,22 @@ export interface ContrastPair {
 
 export interface ContrastFailure extends ContrastPair {
   ratio: number;
+  /** Set when a colour is not a valid hex (a typo would otherwise be measured as black). */
+  invalid?: true;
 }
 
-/** Returns every pair below its minimum — an empty array means the matrix passes. */
+/**
+ * Returns every pair below its minimum — an empty array means the matrix passes.
+ * A pair with an invalid colour always fails (`invalid: true`, ratio 1), so a
+ * typo in a token can't pass as black.
+ */
 export function contrastMatrix(pairs: readonly ContrastPair[]): ContrastFailure[] {
   const failures: ContrastFailure[] = [];
   for (const pair of pairs) {
+    if (!isValidHex(pair.foreground) || !isValidHex(pair.background)) {
+      failures.push({ ...pair, ratio: 1, invalid: true });
+      continue;
+    }
     const ratio = contrastRatio(pair.foreground, pair.background);
     if (ratio < pair.min) failures.push({ ...pair, ratio: Math.round(ratio * 100) / 100 });
   }
@@ -180,8 +215,15 @@ export function hexToHsl(hex: string): { h: number; s: number; l: number } | nul
   return { h, s, l };
 }
 
-/** HSL (h 0–360, s / l 0–1) → #rrggbb. */
-export function hslToHex(h: number, s: number, l: number): string {
+/**
+ * HSL → #rrggbb. Hue is taken modulo 360 (−30 ≡ 330); saturation and lightness
+ * are clamped to 0–1. Non-finite components read as 0.
+ */
+export function hslToHex(hue: number, saturation: number, lightness: number): string {
+  const finite = (n: number) => (Number.isFinite(n) ? n : 0);
+  const h = ((finite(hue) % 360) + 360) % 360;
+  const s = Math.min(1, Math.max(0, finite(saturation)));
+  const l = Math.min(1, Math.max(0, finite(lightness)));
   const c = (1 - Math.abs(2 * l - 1)) * s;
   const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
   const m = l - c / 2;
@@ -215,7 +257,7 @@ export function ensureReadableAccent(
   surfaces: readonly string[],
   minRatio = 3,
 ): string {
-  const normalized = normalizeHex(accent);
+  const normalized = normalizeHex(stripHexAlpha(accent));
   if (!normalized || surfaces.length === 0) return accent;
   const passes = (hex: string) => surfaces.every((s) => contrastRatio(hex, s) >= minRatio);
   if (passes(normalized)) return normalized;
@@ -231,6 +273,7 @@ export function ensureReadableAccent(
     return ensureContrastAgainst(
       normalized,
       surfaces[0] ?? (lightSurfaces ? "#ffffff" : "#000000"),
+      minRatio,
     );
   }
   for (let i = 0; i < 20; i += 1) {

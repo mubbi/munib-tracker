@@ -54,6 +54,6 @@ export const CIRCLE_CONTROLLERS = [
   ],
   // D40: the surface-push cron also ticks the weekly family digest, and (A4)
   // the circles retention sweep so deletions never wait for circle traffic.
-  exports: [FamilyDigestService, CircleRetentionService],
+  exports: [FamilyDigestService, CircleRetentionService, CirclePushService],
 })
 export class CirclesModule {}

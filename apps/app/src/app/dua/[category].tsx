@@ -1,6 +1,6 @@
 import type { DuaCategoryId, DuaItem } from "@munib-tracker/shared/types";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type ListRenderItem, StyleSheet, View } from "react-native";
 import { DuaListRow } from "@/components/dua/dua-list-row";
@@ -34,7 +34,7 @@ import {
   isDuaTopicId,
   shortOccasionLabel,
 } from "@/lib/dua-browse";
-import { goBackOrReplace } from "@/lib/navigation";
+import { firstParam, goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { createDuaSearch } from "@/lib/search";
 import { routeMetadata } from "@/lib/seo/route-metadata";
@@ -42,12 +42,6 @@ import { collectionPageSchema } from "@/lib/seo/structured-data";
 import { resolveTranslationField } from "@/lib/translation-locale";
 import { useEnsureDuaFavoritesLoaded, useFavoriteDuaIds } from "@/stores/dua-favorites-store";
 import { usePreferences } from "@/stores/preferences-store";
-
-/** Expo Router may pass dynamic segments as `string | string[]` on deep links. */
-function paramValue(value: string | string[] | undefined): string | undefined {
-  if (Array.isArray(value)) return value[0];
-  return value;
-}
 
 /** Pre-render a static HTML page for each fixed dua category at web export time. */
 export function generateStaticParams(): Array<{ category: string }> {
@@ -68,12 +62,12 @@ export default function DuaCategoryScreen() {
   // Un-save offers Undo and restores the saved position (P8-07, B-30).
   const { toggleSaved: toggle, undoToast } = useDuaSaveToggle();
   const params = useLocalSearchParams<{ category: string | string[]; topic?: string | string[] }>();
-  const categoryParam = paramValue(params.category);
+  const categoryParam = firstParam(params.category);
   const isKnownCategory = isDuaCategoryId(categoryParam);
   const categoryId: DuaCategoryId = isKnownCategory ? categoryParam : "morning_evening";
   // `?topic=` narrows the category to a curated slice (e.g. Family ties →
   // duas for the deceased); "Show all" drops it.
-  const topicParam = paramValue(params.topic);
+  const topicParam = firstParam(params.topic);
   const topic = isDuaTopicId(topicParam) ? topicParam : null;
   const hue = useCategoryHue(duaCategoryGroup(categoryId).hue);
   const {
@@ -124,10 +118,11 @@ export default function DuaCategoryScreen() {
 
   // TV: the first dua row takes initial D-pad focus (not the search field).
   // Pinned once so search changes never yank focus back into the list.
-  const tvFirstFocusId = useRef<string | null>(null);
-  if (tv && tvFirstFocusId.current == null && sections[0]?.items[0]) {
-    tvFirstFocusId.current = sections[0].items[0].id;
-  }
+  // State (pinned via React's previous-render pattern), not a ref written during
+  // render, which made the compiler skip this screen.
+  const [tvFirstFocusId, setTvFirstFocusId] = useState<string | null>(null);
+  const firstItemId = sections[0]?.items[0]?.id;
+  if (tv && tvFirstFocusId == null && firstItemId) setTvFirstFocusId(firstItemId);
 
   const onOpen = useCallback(
     (id: string) => router.push({ pathname: "/dua/detail/[id]", params: { id } }),
@@ -147,11 +142,11 @@ export default function DuaCategoryScreen() {
         translationOf={translationOf}
         onToggleFavorite={toggle}
         onOpen={onOpen}
-        tvFirstFocusId={tvFirstFocusId.current}
+        tvFirstFocusId={tvFirstFocusId}
         accent={hue.icon}
       />
     ),
-    [columns, favoriteSet, hue.icon, onOpen, toggle, translationOf],
+    [columns, favoriteSet, hue.icon, onOpen, toggle, translationOf, tvFirstFocusId],
   );
   const renderItem = useCallback<ListRenderItem<DuaSection>>(
     ({ item }) => renderSection(item),

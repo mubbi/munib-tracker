@@ -9,7 +9,7 @@ import { LearnTopicArticle } from "@/components/learn-guide/learn-topic-article"
 import { ReciteAlongCard } from "@/components/quran/recite-along-card";
 import { FatihahCheckCard } from "@/components/quran/recite-along-fatihah-card";
 import { ReciteAlongInlineScope } from "@/components/quran/recite-along-inline";
-import { getContentOverlaysReadyVersion } from "@/lib/content-overlay-registry";
+import { useContentRead } from "@/hooks/use-content-read";
 import type { Passage } from "@/lib/quran-companion/types";
 import type { LearnGuideConfig } from "@/lib/sectioned-guide";
 
@@ -34,11 +34,11 @@ export function ReciteAlongGuideTopicScreen<S extends string>({
   fatihahCheck?: (topic: LearnGuideTopic) => boolean;
 }) {
   const { ns, basePath, guide } = config;
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { topic: topicId } = useLocalSearchParams<{ topic: string }>();
-  const overlayVersion = getContentOverlaysReadyVersion();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when language or overlay packs change
-  const topics = useMemo(() => guide.getTopics(), [guide, i18n.language, overlayVersion]);
+  // Re-read when the language changes or a locale pack lands.
+  const read = useContentRead();
+  const topics = useMemo(() => read(() => guide.getTopics()), [guide, read]);
   const topic = topicId ? topics.find((item) => item.id === topicId) : undefined;
   const sectionTitle = t(`${ns}.title`);
 

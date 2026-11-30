@@ -13,6 +13,7 @@ import type {
   CalculationMethodKey,
   HighLatitudeRuleKey,
   MadhabKey,
+  PolarMethodKey,
   PrayerSlotId,
 } from "@/lib/prayer-times";
 
@@ -48,12 +49,25 @@ export interface LocationState {
   setMadhab: (madhab: MadhabKey) => Promise<void>;
   /** High-latitude twilight rule override (NF-2.21). */
   setHighLatitudeRule: (rule: HighLatitudeRuleKey) => Promise<void>;
+  /** How times are estimated on a midnight-sun / polar-night day. */
+  setPolarMethod: (method: PolarMethodKey) => Promise<void>;
   /** Per-prayer manual minute offset (NF-2.20); 0 clears the offset. */
   setPrayerAdjustment: (prayerId: PrayerSlotId, minutes: number) => Promise<void>;
 }
 
 /** The device fix in flight, so a second caller awaits it instead of returning early. */
 let inflightFix: Promise<void> | null = null;
+
+/** Bumped by every `setManualLocation`; an older pick's late geocode result is dropped. */
+let manualPick = 0;
+/** Serializes `setManualLocation`'s repository writes (each is a read-modify-write). */
+let manualWrites: Promise<unknown> = Promise.resolve();
+
+function serializeManualWrite<T>(task: () => Promise<T>): Promise<T> {
+  const run = manualWrites.then(task, task);
+  manualWrites = run.catch(() => undefined);
+  return run;
+}
 
 /**
  * Gets a device fix and stores it. `silent` (background refresh): when no fix
@@ -145,23 +159,37 @@ export const locationStore = createStore<LocationState>((set, get) => ({
   },
 
   async setManualLocation(place) {
+    const pick = ++manualPick;
+    const isLatest = () => pick === manualPick;
     // Apply coords + timezone immediately so prayer times and the hero schedule
     // update before the reverse-geocode round-trip finishes.
-    const optimistic = await LocationRepository.update({
-      latitude: place.latitude,
-      longitude: place.longitude,
-      city: place.name,
-      country: place.country,
-      countryCode: place.countryCode,
-      label: place.label,
-      source: "manual",
-      updatedAt: new Date().toISOString(),
-      // Show the chosen city's prayer times in that city's clock, not the device's.
-      timeZone: place.timeZone,
-    });
+    const optimistic = await serializeManualWrite(() =>
+      LocationRepository.update({
+        latitude: place.latitude,
+        longitude: place.longitude,
+        city: place.name,
+        country: place.country,
+        countryCode: place.countryCode,
+        label: place.label,
+        source: "manual",
+        updatedAt: new Date().toISOString(),
+        // Show the chosen city's prayer times in that city's clock, not the device's.
+        timeZone: place.timeZone,
+      }),
+    );
+    if (!isLatest()) return;
     set({ location: optimistic, status: "ready" });
 
     const resolved = await resolvePlaceFromCoordinates(place.latitude, place.longitude);
+    // A newer pick (or a device fix) replaced this place while the geocoder ran:
+    // its names would label the other city's coordinates (MOB-Q-22).
+    const stillHere = () => {
+      const current = get().location;
+      return (
+        isLatest() && current.latitude === place.latitude && current.longitude === place.longitude
+      );
+    };
+    if (!stillHere()) return;
     const city = resolved.city ?? place.name;
     const country = resolved.country ?? place.country;
     const countryCode = place.countryCode ?? resolved.countryCode;
@@ -176,8 +204,11 @@ export const locationStore = createStore<LocationState>((set, get) => ({
       return;
     }
 
-    const location = await LocationRepository.update({ city, country, countryCode, label });
-    set({ location });
+    // Re-checked inside the write chain: a pick made since must not be relabelled.
+    const location = await serializeManualWrite(async () =>
+      stillHere() ? LocationRepository.update({ city, country, countryCode, label }) : null,
+    );
+    if (location && stillHere()) set({ location });
   },
 
   async setMethod(method) {
@@ -192,6 +223,11 @@ export const locationStore = createStore<LocationState>((set, get) => ({
 
   async setHighLatitudeRule(rule) {
     const location = await LocationRepository.update({ highLatitudeRule: rule });
+    set({ location });
+  },
+
+  async setPolarMethod(method) {
+    const location = await LocationRepository.update({ polarMethod: method });
     set({ location });
   },
 
@@ -243,6 +279,8 @@ const locationActions = {
     locationStore.getState().setMadhab(...args),
   setHighLatitudeRule: (...args: Parameters<LocationState["setHighLatitudeRule"]>) =>
     locationStore.getState().setHighLatitudeRule(...args),
+  setPolarMethod: (...args: Parameters<LocationState["setPolarMethod"]>) =>
+    locationStore.getState().setPolarMethod(...args),
   setPrayerAdjustment: (...args: Parameters<LocationState["setPrayerAdjustment"]>) =>
     locationStore.getState().setPrayerAdjustment(...args),
 } as const;

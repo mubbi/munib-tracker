@@ -6,6 +6,7 @@ import {
   LearnHubScreen,
   type LearnHubSection,
 } from "@/components/learn-guide/learn-hub-screen";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import {
   ensureAqeedahContent,
@@ -39,18 +40,16 @@ const TOPIC_ICONS: Record<string, AppIcon> = {
  * glossary rows (C-16), and the "V1 — Foundations" pill is gone (C-15).
  */
 export default function AqeedahScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   useEnsureAqeedahProgressLoaded();
   const content = useEnsureContent(ensureAqeedahContent, isAqeedahContentReady);
-  const contentVersion = content.version;
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(content.version);
   const completedCount = useAqeedahCompletedCount();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when content finishes loading
-  const lessonTotal = useMemo(() => getAqeedahLessonCount(), [contentVersion]);
+  const lessonTotal = useMemo(() => read(getAqeedahLessonCount), [read]);
 
-  // Recompute per locale so translated topic titles/summaries render on switch.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when the app language changes or content finishes loading
   const sections = useMemo<LearnHubSection[]>(() => {
-    const bySection = getAqeedahTopicsBySection();
+    const bySection = read(getAqeedahTopicsBySection);
     return (Object.keys(bySection) as Array<keyof typeof bySection>).map((section) => ({
       id: String(section),
       title: t(`aqeedah.section.${section}`),
@@ -64,7 +63,7 @@ export default function AqeedahScreen() {
         href: { pathname: "/aqeedah/[topic]", params: { topic: topic.id } } as Href,
       })),
     }));
-  }, [i18n.language, contentVersion, t]);
+  }, [read, t]);
 
   const tools = useMemo<LearnHubItem[]>(
     () => [

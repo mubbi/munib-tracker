@@ -183,58 +183,190 @@ export function adminBroadcastStatusLabel(status: AdminBroadcastStatus | string)
   }
 }
 
-const ALLOWED_EXTERNAL_HOSTS = new Set([
-  new URL(OFFICIAL_SITE_ORIGIN).host,
-  new URL(OFFICIAL_APP_WEB_ORIGIN).host,
-  new URL(OFFICIAL_ADMIN_ORIGIN).host,
-]);
+/** Hosts an external broadcast link may open (built on first use, not at import). */
+let allowedExternalHosts: ReadonlySet<string> | null = null;
+
+function externalHosts(): ReadonlySet<string> {
+  allowedExternalHosts ??= new Set([
+    new URL(OFFICIAL_SITE_ORIGIN).host,
+    new URL(OFFICIAL_APP_WEB_ORIGIN).host,
+    new URL(OFFICIAL_ADMIN_ORIGIN).host,
+  ]);
+  return allowedExternalHosts;
+}
 
 export function isAllowedNotificationExternalUrl(raw: string): boolean {
   try {
     const url = new URL(raw.trim());
     if (url.protocol !== "https:") return false;
-    return ALLOWED_EXTERNAL_HOSTS.has(url.host);
+    return externalHosts().has(url.host);
   } catch {
     return false;
   }
 }
 
-/** True when the user's local wall clock is within ±windowMinutes of the scheduled time. */
+/** True for one of {@link ADMIN_BROADCAST_INTERNAL_SCREENS} (exact match, leading slash). */
+export function isAdminBroadcastInternalScreen(
+  value: unknown,
+): value is AdminBroadcastInternalScreen {
+  return (
+    typeof value === "string" &&
+    (ADMIN_BROADCAST_INTERNAL_SCREENS as readonly string[]).includes(value)
+  );
+}
+
+/**
+ * Checks a broadcast's link fields; throws a message the admin form can show.
+ * Internal links must name an allowlisted screen ({@link ADMIN_BROADCAST_INTERNAL_SCREENS})
+ * so every writer (form action, update, seeds) stores only routes the app will open.
+ */
+export function validateBroadcastLink(
+  linkType: AdminBroadcastLinkType,
+  internalScreen?: string,
+  externalUrl?: string,
+): void {
+  if (linkType === "none") return;
+  if (linkType === "internal") {
+    const screen = internalScreen?.trim();
+    if (!screen) {
+      throw new Error("Select an in-app screen for internal links");
+    }
+    if (!isAdminBroadcastInternalScreen(screen)) {
+      throw new Error("In-app screen must be one of the allowlisted screens");
+    }
+    return;
+  }
+  if (!externalUrl?.trim()) {
+    throw new Error("External URL is required");
+  }
+  if (!isAllowedNotificationExternalUrl(externalUrl)) {
+    throw new Error("External URL must be HTTPS and on an allowlisted domain");
+  }
+}
+
+const WALL_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const WALL_TIME_RE = /^(\d{2}):(\d{2})$/;
+
+/**
+ * Parses an admin `YYYY-MM-DD` + `HH:MM` pair into a wall clock, or `null` when
+ * either part is malformed or names an impossible date/time (`2026-02-31`,
+ * `24:00`). No `Date` rollover, no server-time-zone dependence.
+ */
+export function parseBroadcastWallClock(
+  dateValue: string,
+  timeValue: string,
+): ScheduledWallClock | null {
+  const dateMatch = WALL_DATE_RE.exec(dateValue.trim());
+  const timeMatch = WALL_TIME_RE.exec(timeValue.trim());
+  if (!dateMatch || !timeMatch) return null;
+  const year = Number(dateMatch[1]);
+  const month = Number(dateMatch[2]);
+  const day = Number(dateMatch[3]);
+  const hour = Number(timeMatch[1]);
+  const minute = Number(timeMatch[2]);
+  if (year < 1 || hour > 23 || minute > 59) return null;
+  const check = new Date(0);
+  check.setUTCFullYear(year, month - 1, day);
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return { year, month, day, hour, minute };
+}
+
+/** The wall clock read as a UTC instant (what `fixed_utc` means). */
+export function wallClockToUtcDate(wall: ScheduledWallClock): Date {
+  const date = new Date(0);
+  date.setUTCFullYear(wall.year, wall.month - 1, wall.day);
+  date.setUTCHours(wall.hour, wall.minute, 0, 0);
+  return date;
+}
+
+/**
+ * Turns the admin schedule inputs into the stored columns. `fixed_utc` means the
+ * entered time **is** UTC (independent of the server's zone); `user_local`
+ * keeps the wall clock for per-user matching and stores the same wall clock read
+ * as UTC in `scheduledAt` (the earliest moment any zone can reach it is ±14 h
+ * around that). Throws `"Invalid schedule date or time"` for malformed or
+ * impossible input (e.g. `2026-02-31`, which `Date` would roll into March).
+ */
+export function parseScheduledWallClock(
+  scheduleMode: AdminBroadcastScheduleMode,
+  dateValue: string,
+  timeValue: string,
+): { scheduledAt: Date | null; scheduledWallClock: ScheduledWallClock | null } {
+  if (scheduleMode === "immediate") {
+    return { scheduledAt: null, scheduledWallClock: null };
+  }
+  const wall = parseBroadcastWallClock(dateValue, timeValue);
+  if (!wall) {
+    throw new Error("Invalid schedule date or time");
+  }
+  const scheduledAt = wallClockToUtcDate(wall);
+  if (scheduleMode === "fixed_utc") {
+    return { scheduledAt, scheduledWallClock: null };
+  }
+  return { scheduledAt, scheduledWallClock: wall };
+}
+
+const MINUTE_MS = 60_000;
+
+/** Minutes since the epoch of a wall clock read as UTC (comparable across days). */
+function wallClockEpochMinutes(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+): number {
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  date.setUTCHours(hour, minute, 0, 0);
+  return date.getTime() / MINUTE_MS;
+}
+
+function zonedParts(timeZone: string, now: Date): Intl.DateTimeFormatPart[] {
+  const options: Intl.DateTimeFormatOptions = {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    // `h23`: midnight is 00, never the `24` some engines emit with `hour12: false`.
+    hourCycle: "h23",
+  };
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      ...options,
+      timeZone: timeZone || "UTC",
+    }).formatToParts(now);
+  } catch {
+    return new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).formatToParts(now);
+  }
+}
+
+/**
+ * True when the user's local wall clock is within ±windowMinutes of the
+ * scheduled time. Compared as absolute minutes, so the window works across
+ * local midnight (target 23:50, user at 00:05 the next day → 15 min → due).
+ */
 export function isUserLocalWallClockDue(
   wall: ScheduledWallClock,
   timeZone: string,
   now: Date,
   windowMinutes: number,
 ): boolean {
-  let parts: Intl.DateTimeFormatPart[];
-  try {
-    parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: timeZone || "UTC",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    }).formatToParts(now);
-  } catch {
-    parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: "UTC",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    }).formatToParts(now);
-  }
+  if (!Number.isFinite(windowMinutes) || windowMinutes < 0) return false;
+  const parts = zonedParts(timeZone, now);
   const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? NaN);
-  const localMinutes = get("hour") * 60 + get("minute");
-  const targetMinutes = wall.hour * 60 + wall.minute;
-  const sameDay =
-    get("year") === wall.year && get("month") === wall.month && get("day") === wall.day;
-  if (!sameDay) return false;
-  return Math.abs(localMinutes - targetMinutes) <= windowMinutes;
+  const hour = get("hour") % 24;
+  const local = wallClockEpochMinutes(get("year"), get("month"), get("day"), hour, get("minute"));
+  const target = wallClockEpochMinutes(wall.year, wall.month, wall.day, wall.hour, wall.minute);
+  if (!Number.isFinite(local) || !Number.isFinite(target)) return false;
+  return Math.abs(local - target) <= windowMinutes;
 }
 
 export function isBroadcastScheduleReady(
@@ -247,7 +379,8 @@ export function isBroadcastScheduleReady(
 ): boolean {
   if (broadcast.scheduleMode === "immediate") return true;
   if (broadcast.scheduleMode === "user_local") return true;
-  if (!broadcast.scheduledAt) return true;
+  // A fixed-time schedule without a time is malformed — never send it immediately.
+  if (!broadcast.scheduledAt) return false;
   const at =
     broadcast.scheduledAt instanceof Date ? broadcast.scheduledAt : new Date(broadcast.scheduledAt);
   return !Number.isNaN(at.getTime()) && at.getTime() <= now.getTime();
@@ -482,21 +615,14 @@ export const PUSH_NOTIFICATION_CHANNEL_IDS = {
   DEFAULT: "default",
 } as const;
 
-export type WebPushSubscription = {
-  endpoint: string;
-  keys: { p256dh: string; auth: string };
-};
-
-export function isValidExpoPushToken(token: string): boolean {
-  return /^ExponentPushToken\[.+]$/.test(token.trim()) || /^ExpoPushToken\[.+]$/.test(token.trim());
-}
-
-export function isValidWebPushSubscription(value: unknown): value is WebPushSubscription {
-  if (!value || typeof value !== "object") return false;
-  const v = value as Record<string, unknown>;
-  if (typeof v.endpoint !== "string" || !v.endpoint.startsWith("https://")) return false;
-  const keys = v.keys;
-  if (!keys || typeof keys !== "object") return false;
-  const k = keys as Record<string, unknown>;
-  return typeof k.p256dh === "string" && typeof k.auth === "string";
-}
+// Push validators live in a self-contained module (no relative imports) so the
+// API, which resolves workspace sources with `nodenext`, can import them through
+// `@munib-tracker/surface-push-delivery`. Re-exported here for existing importers.
+export {
+  isAllowedWebPushEndpoint,
+  isValidExpoPushToken,
+  isValidWebPushSubscription,
+  WEB_PUSH_ENDPOINT_MAX_LENGTH,
+  WEB_PUSH_SERVICE_HOSTS,
+  type WebPushSubscription,
+} from "./push-validators";

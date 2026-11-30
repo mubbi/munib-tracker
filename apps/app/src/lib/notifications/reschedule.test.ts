@@ -1,18 +1,31 @@
 const mockRescheduleAll = jest.fn();
-const mockStores = {
-  prefs: { id: "prefs-1" } as Record<string, unknown>,
-  location: { id: "loc-1" } as Record<string, unknown>,
-};
+
+/** A hydrating store: `isReady` + subscribers, like `createStore`. */
+function mockHydratingStore<T extends object>(initial: T) {
+  let state = { isReady: true, ...initial };
+  const listeners = new Set<() => void>();
+  return {
+    getState: () => state,
+    setState(next: Partial<typeof state>) {
+      state = { ...state, ...next };
+      for (const listener of [...listeners]) listener();
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    listenerCount: () => listeners.size,
+  };
+}
+
+const mockPreferences = mockHydratingStore({ prefs: { id: "prefs-1" } as Record<string, unknown> });
+const mockLocation = mockHydratingStore({ location: { id: "loc-1" } as Record<string, unknown> });
 
 jest.mock("@/notifications/scheduler", () => ({
   rescheduleAll: (...args: unknown[]) => mockRescheduleAll(...args),
 }));
-jest.mock("@/stores/preferences-store", () => ({
-  preferencesStore: { getState: () => ({ prefs: mockStores.prefs }) },
-}));
-jest.mock("@/stores/location-store", () => ({
-  locationStore: { getState: () => ({ location: mockStores.location }) },
-}));
+jest.mock("@/stores/preferences-store", () => ({ preferencesStore: mockPreferences }));
+jest.mock("@/stores/location-store", () => ({ locationStore: mockLocation }));
 
 import { requestReminderReschedule, rescheduleReminders } from "./reschedule";
 
@@ -21,15 +34,15 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
 beforeEach(() => {
   mockRescheduleAll.mockReset();
   mockRescheduleAll.mockResolvedValue(undefined);
-  mockStores.prefs = { id: "prefs-1" };
-  mockStores.location = { id: "loc-1" };
+  mockPreferences.setState({ isReady: true, prefs: { id: "prefs-1" } });
+  mockLocation.setState({ isReady: true, location: { id: "loc-1" } });
 });
 
 describe("rescheduleReminders", () => {
   it("reschedules with the prefs and location in the stores when the pass runs", async () => {
     const pass = rescheduleReminders();
     // Written after the request, before the pass reads the stores.
-    mockStores.prefs = { id: "prefs-2" };
+    mockPreferences.setState({ prefs: { id: "prefs-2" } });
     await pass;
     expect(mockRescheduleAll).toHaveBeenCalledWith({ id: "prefs-2" }, { id: "loc-1" });
   });
@@ -53,6 +66,43 @@ describe("rescheduleReminders", () => {
     await expect(rescheduleReminders()).rejects.toThrow("no permission");
     await expect(rescheduleReminders()).resolves.toBeUndefined();
     expect(mockRescheduleAll).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("rescheduleReminders before the stores hydrate (MOB-Q-19)", () => {
+  it.each([
+    ["preferences", mockPreferences],
+    ["location", mockLocation],
+  ])("never builds from default %s — it waits, then runs one pass", async (_label, store) => {
+    store.setState({ isReady: false });
+
+    // e.g. a tracker refresh and a cold-start external command, both before boot.
+    await expect(rescheduleReminders()).resolves.toBeUndefined();
+    await rescheduleReminders();
+    expect(mockRescheduleAll).not.toHaveBeenCalled();
+
+    store.setState({ isReady: true });
+    await flush();
+
+    expect(mockRescheduleAll).toHaveBeenCalledTimes(1);
+    expect(mockRescheduleAll).toHaveBeenCalledWith({ id: "prefs-1" }, { id: "loc-1" });
+    // The hydration wait cleaned up after itself.
+    expect(mockPreferences.listenerCount()).toBe(0);
+    expect(mockLocation.listenerCount()).toBe(0);
+  });
+
+  it("waits until both stores are ready", async () => {
+    mockPreferences.setState({ isReady: false });
+    mockLocation.setState({ isReady: false });
+    await rescheduleReminders();
+
+    mockPreferences.setState({ isReady: true });
+    await flush();
+    expect(mockRescheduleAll).not.toHaveBeenCalled();
+
+    mockLocation.setState({ isReady: true });
+    await flush();
+    expect(mockRescheduleAll).toHaveBeenCalledTimes(1);
   });
 });
 

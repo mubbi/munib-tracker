@@ -8,6 +8,7 @@ import {
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import { captureAppStateListener } from "@/test-support/app-state";
+import { deferred } from "@/test-support/async";
 import { resetAuthMock, setMockAuth } from "@/test-support/mocks/auth-provider";
 import {
   createQueryWrapper,
@@ -337,5 +338,211 @@ describe("nearbyJoinErrorOf", () => {
     [new Error("network"), "offline"],
   ])("%#", (error, expected) => {
     expect(nearbyJoinErrorOf(error)).toBe(expected);
+  });
+});
+
+describe("useNearbyJoin — edge cases", () => {
+  it.each([
+    ["blocked", { kind: "blocked", reason: "permissionBlocked" }],
+    ["denied", { kind: "blocked", reason: "permissionDenied" }],
+  ] as const)("grant: a %s prompt blocks the flow", async (answer, expected) => {
+    mockNearbyPermissions.checkNearbyPermission.mockResolvedValue("notDetermined");
+    mockNearbyPermissions.requestNearbyPermission.mockResolvedValueOnce(answer);
+    const hook = await setup();
+    await act(async () => {
+      await hook.result.current.grant();
+    });
+    expect(hook.result.current.state).toEqual(expected);
+    expect(mockNearbyNative.startNearbyScanning).not.toHaveBeenCalled();
+  });
+
+  it("grant: a granted prompt re-runs preflight and starts scanning", async () => {
+    mockNearbyPermissions.checkNearbyPermission.mockResolvedValueOnce("notDetermined");
+    const hook = await setup();
+    expect(hook.result.current.state).toEqual({ kind: "rationale" });
+    await act(async () => {
+      await hook.result.current.grant();
+    });
+    expect(mockNearbyPermissions.requestNearbyPermission).toHaveBeenCalledWith("scan");
+    expect(hook.result.current.state).toEqual({ kind: "scanning" });
+  });
+
+  it("ignores advertise stop events from the host side", async () => {
+    const hook = await setup();
+    await act(async () => {
+      emitNearby("onStopped", { role: "advertise", reason: "timeout" });
+    });
+    expect(hook.result.current.state).toEqual({ kind: "scanning" });
+  });
+
+  it("ignores a cancelled scan start", async () => {
+    mockNearbyNative.startNearbyScanning.mockRejectedValueOnce(nearbyNativeError("ERR_CANCELLED"));
+    const hook = await setup();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(hook.result.current.state).toEqual({ kind: "scanning" });
+  });
+
+  it("pauses with an error on an unknown scan failure", async () => {
+    mockNearbyNative.startNearbyScanning.mockRejectedValueOnce(nearbyNativeError("ERR_UNKNOWN"));
+    const hook = await setup();
+    await waitFor(() =>
+      expect(hook.result.current.state).toEqual({ kind: "paused", reason: "error" }),
+    );
+  });
+
+  it("ignores a scan failure that arrives after closing", async () => {
+    const scan = deferred<undefined>();
+    mockNearbyNative.startNearbyScanning.mockReturnValueOnce(scan.promise);
+    const hook = await setup();
+    await act(async () => {
+      hook.result.current.close();
+    });
+    await act(async () => {
+      scan.reject(nearbyNativeError("ERR_PERMISSION"));
+      await Promise.resolve();
+    });
+    expect(hook.result.current.state).toEqual({ kind: "idle" });
+  });
+
+  it("does not resume on foreground unless paused by the background", async () => {
+    const hook = await setup();
+    await act(async () => {
+      appState.emit("active");
+    });
+    expect(hook.result.current.state).toEqual({ kind: "scanning" });
+    await act(async () => {
+      emitNearby("onStopped", { role: "scan", reason: "timeout" });
+    });
+    await act(async () => {
+      appState.emit("active");
+    });
+    expect(hook.result.current.state).toEqual({ kind: "paused", reason: "timeout" });
+    await act(async () => {
+      appState.emit("background");
+    });
+    expect(hook.result.current.state).toEqual({ kind: "paused", reason: "timeout" });
+  });
+
+  it("hides a beacon whose preview fails", async () => {
+    jest.mocked(api.previewNearbySession).mockRejectedValueOnce(new Error("gone"));
+    const hook = await setup();
+    await act(async () => {
+      emitNearby("onDiscovered", { serviceUuid: UUID, rssi: -50 });
+    });
+    await waitFor(() => expect(api.previewNearbySession).toHaveBeenCalled());
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(hook.result.current.items).toEqual([]);
+  });
+
+  it("has no selection details and cannot confirm a session without a preview", async () => {
+    const hook = await setup();
+    await act(async () => {
+      await hook.result.current.confirm();
+    });
+    expect(api.requestNearbyJoin).not.toHaveBeenCalled();
+    await act(async () => {
+      hook.result.current.select("ffffffffffffffff");
+    });
+    expect(hook.result.current.state).toEqual({
+      kind: "confirming",
+      sessionId: "ffffffffffffffff",
+    });
+    expect(hook.result.current.selected).toBeNull();
+    await act(async () => {
+      await hook.result.current.confirm();
+    });
+    expect(api.requestNearbyJoin).not.toHaveBeenCalled();
+    expect(hook.result.current.state.kind).toBe("confirming");
+  });
+
+  it("expires the request when the status poll returns 404", async () => {
+    const hook = await setup();
+    await discover(hook);
+    jest.useFakeTimers();
+    await askAndWait(hook);
+    jest.mocked(api.nearbyRequestStatus).mockRejectedValue(new ApiError("x", 404, {}));
+    await pollOnce();
+    expect(hook.result.current.state).toEqual({ kind: "expired" });
+  });
+
+  it("keeps waiting through an offline blip", async () => {
+    const hook = await setup();
+    await discover(hook);
+    jest.useFakeTimers();
+    await askAndWait(hook);
+    jest.mocked(api.nearbyRequestStatus).mockRejectedValueOnce(new Error("offline"));
+    await pollOnce();
+    expect(hook.result.current.state.kind).toBe("waiting");
+    jest
+      .mocked(api.nearbyRequestStatus)
+      .mockResolvedValueOnce({ status: "declined", circleType: "khatm_group", circleId: null });
+    await pollOnce();
+    expect(hook.result.current.state).toEqual({ kind: "declined" });
+  });
+
+  it("drops a poll failure that lands after closing", async () => {
+    const hook = await setup();
+    await discover(hook);
+    jest.useFakeTimers();
+    await askAndWait(hook);
+    const status = deferred<Awaited<ReturnType<typeof api.nearbyRequestStatus>>>();
+    jest.mocked(api.nearbyRequestStatus).mockReturnValueOnce(status.promise);
+    await act(async () => {
+      jest.advanceTimersByTime(NEARBY_LIMITS.pollMs);
+    });
+    await act(async () => {
+      hook.result.current.close();
+    });
+    await act(async () => {
+      status.reject(new ApiError("x", 404, {}));
+      await Promise.resolve();
+    });
+    expect(hook.result.current.state).toEqual({ kind: "idle" });
+  });
+
+  it("stores a child session that arrives after closing, without answering", async () => {
+    jest
+      .mocked(api.previewNearbySession)
+      .mockResolvedValue(makeNearbyPreview({ purpose: "child_link", circleType: "family" }));
+    const saving = deferred<undefined>();
+    jest.mocked(saveChildSession).mockReturnValueOnce(saving.promise);
+    const hook = await setup("child_link");
+    await discover(hook);
+    jest.useFakeTimers();
+    await askAndWait(hook);
+    const child = { id: "child-1", nickname: "Ali" } as never;
+    jest.mocked(api.nearbyRequestStatus).mockResolvedValueOnce({
+      status: "completed",
+      circleType: "family",
+      circleId: null,
+      childToken: "mtc_token",
+      child,
+    });
+    await pollOnce();
+    expect(saveChildSession).toHaveBeenCalledWith("mtc_token", child);
+    await act(async () => {
+      hook.result.current.close();
+    });
+    await act(async () => {
+      saving.resolve(undefined);
+      await Promise.resolve();
+    });
+    expect(hook.result.current.state).toEqual({ kind: "idle" });
+  });
+
+  it("swallows a failed withdrawal on close", async () => {
+    jest.mocked(api.cancelNearbyRequest).mockRejectedValueOnce(new Error("offline"));
+    const hook = await setup();
+    await discover(hook);
+    await askAndWait(hook);
+    await act(async () => {
+      hook.result.current.close();
+    });
+    expect(api.cancelNearbyRequest).toHaveBeenCalled();
+    expect(hook.result.current.state).toEqual({ kind: "idle" });
   });
 });

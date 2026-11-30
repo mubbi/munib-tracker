@@ -124,7 +124,7 @@ class FocusLockService : Service() {
     val notification = NotificationCompat.Builder(this, CHANNEL_ID)
       .setSmallIcon(applicationInfo.icon)
       .setContentTitle(labels?.optString("ongoingTitle")?.ifEmpty { null } ?: "Salah focus")
-      .setContentText(labels?.optString("ongoingBody") ?: "")
+      .setContentText(ongoingBody(labels))
       .setOngoing(true)
       .setOnlyAlertOnce(true)
       .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -133,6 +133,17 @@ class FocusLockService : Service() {
       .build()
     val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
     ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
+  }
+
+  /**
+   * UNTESTED ON DEVICE. The ongoing text, plus "Based on an estimated Salah time."
+   * while the running window hangs on an estimated adhan time (polar regions).
+   */
+  private fun ongoingBody(labels: org.json.JSONObject?): String {
+    val body = labels?.optString("ongoingBody") ?: ""
+    val note = labels?.optString("estimatedNote").orEmpty()
+    val estimated = FocusLockStore.activeWindow(this)?.estimated == true
+    return if (estimated && note.isNotEmpty()) "$body $note".trim() else body
   }
 
   companion object {

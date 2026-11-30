@@ -1,15 +1,30 @@
 /*
- * Structural copies of `HijriAdjustment` & co. from `../types/preferences` —
- * kept local so the API (nodenext resolution) can import this file without
- * pulling the shared type graph. They must stay identical to the originals.
+ * `HijriAdjustment` & co. are declared here, once: this file has no imports so
+ * the API (nodenext resolution) can use it without pulling the shared type
+ * graph, and `../types/preferences` re-exports these declarations.
  */
-type HijriOffsetDays = -2 | -1 | 0 | 1 | 2;
-type HijriMonthKey = `${number}-${string}`;
-interface HijriAdjustment {
+
+/** Whole-calendar Hijri shift in days (D14). +1 = "my months start one day later than predicted". */
+export type HijriOffsetDays = -2 | -1 | 0 | 1 | 2;
+
+/** Hijri month key `"YYYY-MM"`, e.g. `"1448-09"` for Ramadan 1448. */
+export type HijriMonthKey = `${number}-${string}`;
+
+/**
+ * User correction of the computed Hijri calendar (D14, plan §4.5.11). Applied
+ * once inside `apps/app/src/lib/hijri.ts`, so every surface agrees. Months
+ * always stay 29 or 30 days long by construction.
+ */
+export interface HijriAdjustment {
+  /** Whole-calendar shift in days, −2…+2. Default 0. */
   offsetDays: HijriOffsetDays;
+  /** Per-month announced starts: key `"1448-09"` → Gregorian ISO date of day 1 in the user's area. */
   monthStarts?: Record<HijriMonthKey, string>;
+  /** Method fingerprint when the corrections were made (Umm al-Qura / sighting + rounded lat/lon). */
   basis?: string;
+  /** Display-only place name for `basis` ("Your corrections were made for <place>"). */
   basisPlace?: string;
+  /** ISO datetime of the last edit. */
   updatedAt: string;
 }
 
@@ -30,6 +45,12 @@ export const MAX_HIJRI_MONTH_CORRECTIONS = 240;
 const MONTH_KEY_RE = /^(\d{1,4})-(0[1-9]|1[0-2])$/;
 /** `"YYYY-MM-DD"` Gregorian ISO calendar date. */
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+/**
+ * ISO 8601 date-time as `Date#toISOString()` writes it (seconds / fraction and
+ * the zone designator optional), e.g. `2026-11-23T10:00:00.000Z`.
+ */
+const ISO_DATETIME_RE =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})?$/;
 const MAX_BASIS_LENGTH = 64;
 const MAX_PLACE_LENGTH = 120;
 
@@ -38,20 +59,35 @@ export function isHijriOffsetDays(value: unknown): value is HijriOffsetDays {
 }
 
 export function isHijriMonthKey(value: unknown): value is HijriMonthKey {
-  return typeof value === "string" && MONTH_KEY_RE.test(value);
+  if (typeof value !== "string") return false;
+  const match = MONTH_KEY_RE.exec(value);
+  return match !== null && Number(match[1]) >= 1;
 }
 
-/** True for a real Gregorian calendar date in `YYYY-MM-DD` form. */
+/**
+ * True for a real Gregorian calendar date in `YYYY-MM-DD` form, years 0001–9999.
+ * The round trip goes through `setUTCFullYear` because `Date.UTC` maps years
+ * 0–99 onto 1900–1999 (which made e.g. `"0050-01-01"` fail).
+ */
 export function isIsoCalendarDate(value: unknown): value is string {
   if (typeof value !== "string") return false;
   const match = ISO_DATE_RE.exec(value);
   if (!match) return false;
-  const [, y, m, d] = match;
-  const date = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (year < 1) return false;
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
   return (
-    date.getUTCFullYear() === Number(y) &&
-    date.getUTCMonth() === Number(m) - 1 &&
-    date.getUTCDate() === Number(d)
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
+}
+
+/** True for an ISO 8601 date-time string (`toISOString()` form) that parses to a real instant. */
+export function isIsoDateTime(value: unknown): value is string {
+  return (
+    typeof value === "string" && ISO_DATETIME_RE.test(value) && !Number.isNaN(Date.parse(value))
   );
 }
 
@@ -64,9 +100,7 @@ export function sanitizeHijriAdjustment(value: unknown): HijriAdjustment | undef
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
   const raw = value as Record<string, unknown>;
   if (!isHijriOffsetDays(raw.offsetDays)) return undefined;
-  if (typeof raw.updatedAt !== "string" || Number.isNaN(Date.parse(raw.updatedAt))) {
-    return undefined;
-  }
+  if (!isIsoDateTime(raw.updatedAt)) return undefined;
   const result: HijriAdjustment = { offsetDays: raw.offsetDays, updatedAt: raw.updatedAt };
 
   if (raw.monthStarts && typeof raw.monthStarts === "object" && !Array.isArray(raw.monthStarts)) {

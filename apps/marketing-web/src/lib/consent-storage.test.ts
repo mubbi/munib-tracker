@@ -70,4 +70,33 @@ describe("consent-storage", () => {
   it("rejects non-string consent item ids", () => {
     expect(toConsentItemId(42)).toBeNull();
   });
+
+  describe("during server rendering (no window)", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("reads no stored consent", () => {
+      window.localStorage.setItem(
+        CONSENT_STORAGE_KEY,
+        JSON.stringify({
+          preferences: { essential: true, analytics: true },
+          version: CONSENT_VERSION,
+        }),
+      );
+      const storage = window.localStorage;
+      vi.stubGlobal("window", undefined);
+      expect(getStoredConsent()).toBeNull();
+      vi.unstubAllGlobals();
+      expect(storage.getItem(CONSENT_STORAGE_KEY)).not.toBeNull();
+    });
+
+    it("skips writing preferences", () => {
+      const storage = window.localStorage;
+      vi.stubGlobal("window", undefined);
+      setStoredConsent({ essential: true, analytics: true });
+      vi.unstubAllGlobals();
+      expect(storage.getItem(CONSENT_STORAGE_KEY)).toBeNull();
+    });
+  });
 });

@@ -27,6 +27,14 @@ const LEGACY_MIGRATION_FLAG = `${DB_KEYS.hajjChecklist}::migrated_v4`;
 const collection = new KeyedCollection<CheckRow>(DB_KEYS.hajjChecklist);
 const umrahCollection = new KeyedCollection<CheckRow>(DB_KEYS.umrahChecklist);
 
+/** `done` with rite `id` ticked or cleared (a new object; `done` is left untouched). */
+function withRite(done: Record<string, boolean>, id: string, on: boolean): Record<string, boolean> {
+  const next = { ...done };
+  if (on) next[id] = true;
+  else delete next[id];
+  return next;
+}
+
 interface HajjChecklistState {
   done: Record<string, boolean>;
   isReady: boolean;
@@ -79,23 +87,32 @@ export const hajjChecklistStore = createStore<HajjChecklistState>((set, get) => 
 
   async toggle(id) {
     if (!VALID_HAJJ_RITE_IDS.has(id)) return;
-    const done = { ...get().done };
-    if (done[id]) {
-      await collection.remove(id);
-      delete done[id];
-    } else {
-      await collection.upsert(id, { id, completedAt: new Date().toISOString() });
-      done[id] = true;
+    // Decide and apply from the current state synchronously, so two quick taps
+    // each see the other's tick (an await before `set` made the second drop the first).
+    const wasDone = get().done[id] === true;
+    set((s) => ({ done: withRite(s.done, id, !wasDone) }));
+    try {
+      // Both writes go through the collection's per-key lock, in tap order.
+      if (wasDone) {
+        await collection.remove(id);
+      } else {
+        await collection.upsert(id, { id, completedAt: new Date().toISOString() });
+      }
+    } catch (error) {
+      set((s) => ({ done: withRite(s.done, id, wasDone) }));
+      throw error;
     }
-    set({ done });
   },
 
   async reset() {
-    const rows = await collection.getAll();
-    for (const row of rows) {
-      if (VALID_HAJJ_RITE_IDS.has(row.id)) await collection.remove(row.id);
-    }
     set({ done: {} });
+    const rows = await collection.getAll();
+    if (!rows.some((row) => VALID_HAJJ_RITE_IDS.has(row.id))) return;
+    await collection.mutate((map) => {
+      for (const id of Object.keys(map)) {
+        if (VALID_HAJJ_RITE_IDS.has(id)) delete map[id];
+      }
+    });
   },
 }));
 

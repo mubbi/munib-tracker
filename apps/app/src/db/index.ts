@@ -1,6 +1,7 @@
-import { RESET_KEYS } from "./keys";
+import { sealPrivateStoresAtRest } from "./device-seal";
+import { DB_KEYS, RESET_KEYS } from "./keys";
 import { runMigrations } from "./migrations";
-import { removeKeyTree } from "./store";
+import { removeKeyTree, updateJSON } from "./store";
 
 export { createId } from "./id";
 export { DB_KEYS } from "./keys";
@@ -24,15 +25,35 @@ export { ZikrRepository } from "./repositories/zikr-repository";
 
 let initPromise: Promise<void> | null = null;
 
+/**
+ * After the schema migrations: seal the D46 private stores at rest
+ * (`device-seal.ts`). When a blob this device can't open was dropped (an OS
+ * backup restored onto a new phone), the next sync pulls everything once: the
+ * restored pull cursor would otherwise skip the vault keyring, which unlocking
+ * here needs. Dropping `pullVersion` is the sync engine's own "cursor ignored
+ * once" path (`SYNC_PULL_VERSION` in `sync/sync-engine.ts`), which never
+ * re-applies an already-handled reset.
+ */
+async function sealPrivateDataAtRest(): Promise<void> {
+  const { discarded } = await sealPrivateStoresAtRest();
+  if (discarded.length === 0) return;
+  await updateJSON<Record<string, unknown>>(DB_KEYS.syncMetadata, {}, (meta) => {
+    const { pullVersion: _fullPullOnce, ...rest } = meta;
+    return rest;
+  });
+}
+
 /** Initializes the local database once per app session (runs pending migrations). */
 export function initDatabase(): Promise<void> {
   if (!initPromise) {
-    initPromise = runMigrations().catch((error) => {
-      // Don't cache a failed migration — clearing the promise lets the next
-      // caller retry instead of permanently bricking every store's load().
-      initPromise = null;
-      throw error;
-    });
+    initPromise = runMigrations()
+      .then(sealPrivateDataAtRest)
+      .catch((error) => {
+        // Don't cache a failed migration — clearing the promise lets the next
+        // caller retry instead of permanently bricking every store's load().
+        initPromise = null;
+        throw error;
+      });
   }
   return initPromise;
 }

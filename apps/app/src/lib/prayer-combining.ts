@@ -22,7 +22,7 @@ export type CombinePair = readonly [ObligatoryPrayer, ObligatoryPrayer];
 export type CombineContext = "travel" | "rain";
 
 /** The only combinable pairs, earlier prayer first. */
-export const COMBINE_PAIRS: readonly CombinePair[] = [
+export const COMBINE_PAIRS: readonly [CombinePair, CombinePair] = [
   ["dhuhr", "asr"],
   ["maghrib", "isha"],
 ] as const;

@@ -142,11 +142,6 @@ export function normalizeHijriAdjustment(
   return clean;
 }
 
-/** True when the adjustment leaves every date exactly as computed. */
-export function isNeutralHijriAdjustment(adjustment: HijriAdjustment | null | undefined): boolean {
-  return normalizeHijriAdjustment(adjustment) === null;
-}
-
 /** Stable identity of the parts that affect dates (offset + corrections). */
 export function hijriAdjustmentSignature(adjustment: HijriAdjustment | null | undefined): string {
   const clean = normalizeHijriAdjustment(adjustment);
@@ -211,14 +206,12 @@ export function createAdjustedCalendar(
   const resolvedStart = (index: number): number => perturbed.get(index) ?? predictedStart(index);
 
   /** Applies the chain that begins at the next unprocessed correction, until it converges. */
-  const runChain = () => {
-    let index = corrections[nextCorrection].index;
+  const runChain = (chainStart: number) => {
+    let index = chainStart;
     let steps = 0;
     for (;;) {
-      const correction =
-        nextCorrection < corrections.length && corrections[nextCorrection].index === index
-          ? corrections[nextCorrection]
-          : null;
+      const pending = corrections[nextCorrection];
+      const correction = pending !== undefined && pending.index === index ? pending : null;
       if (correction) nextCorrection += 1;
       const predicted = predictedStart(index);
       const previous = resolvedStart(index - 1);
@@ -228,8 +221,8 @@ export function createAdjustedCalendar(
           : predicted;
       const start = clamp(wanted, previous + 29, previous + 30);
       if (start !== predicted) perturbed.set(index, start);
-      const nextIsCorrected =
-        nextCorrection < corrections.length && corrections[nextCorrection].index === index + 1;
+      const upcoming = corrections[nextCorrection];
+      const nextIsCorrected = upcoming !== undefined && upcoming.index === index + 1;
       steps += 1;
       if (!nextIsCorrected && (start === predicted || steps >= MAX_CHAIN_MONTHS)) return;
       index += 1;
@@ -238,8 +231,10 @@ export function createAdjustedCalendar(
 
   /** Resolves every correction chain that can affect months up to `index`. */
   const ensureThrough = (index: number) => {
-    while (nextCorrection < corrections.length && corrections[nextCorrection].index <= index) {
-      runChain();
+    for (;;) {
+      const head = corrections[nextCorrection];
+      if (head === undefined || head.index > index) return;
+      runChain(head.index);
     }
   };
 
@@ -542,9 +537,4 @@ export function hijriBasisMismatch(
   const clean = sanitizeHijriAdjustment(adjustment);
   if (!clean?.monthStarts || Object.keys(clean.monthStarts).length === 0) return false;
   return Boolean(clean.basis) && clean.basis !== currentBasis;
-}
-
-/** Which prediction source a basis describes, for the sheet's note. */
-export function hijriBasisSource(basis: string): "umalqura" | "sighting" {
-  return basis.startsWith("sighting:") ? "sighting" : "umalqura";
 }

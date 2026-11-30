@@ -42,6 +42,22 @@ type WhiteDaysTrackerSectionProps = {
  * (a refusal shows its gentle reason). Only a kept fast (`fasted`) is checked;
  * a planned one shows as "intended". Legacy month ticks are migrated on load.
  */
+/**
+ * "Mon, 13 Jan" in the UI locale, or `fallback` if the locale is rejected.
+ * Module-level so the `try` stays out of the component (React Compiler).
+ */
+function formatShortDay(at: Date, language: string | undefined, fallback: string): string {
+  try {
+    return at.toLocaleDateString(language || "en", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    });
+  } catch {
+    return fallback;
+  }
+}
+
 export function WhiteDaysTrackerSection({ date }: WhiteDaysTrackerSectionProps) {
   const router = useRouter();
   const { t, i18n } = useTranslation();
@@ -80,16 +96,9 @@ export function WhiteDaysTrackerSection({ date }: WhiteDaysTrackerSectionProps) 
   const formatDayLabel = (iso: string | undefined): string => {
     if (!iso) return "";
     const [y, m, d] = iso.split("-").map(Number);
-    const at = new Date(y, m - 1, d, 12, 0, 0);
-    try {
-      return at.toLocaleDateString(i18n.language || "en", {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-      });
-    } catch {
-      return iso;
-    }
+    // Not a "YYYY-MM-DD" key → show it as-is (same as the formatter's catch).
+    if (y === undefined || m === undefined || d === undefined) return iso;
+    return formatShortDay(new Date(y, m - 1, d, 12, 0, 0), i18n.language, iso);
   };
 
   return (

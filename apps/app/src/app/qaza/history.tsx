@@ -5,7 +5,6 @@ import type {
   QazaDailyProgress,
   QazaPrayer,
 } from "@munib-tracker/shared/types";
-import { getLocalDateString } from "@munib-tracker/shared/utils";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -34,7 +33,9 @@ import { Breakpoints, Radius, Spacing } from "@/constants/theme";
 import { QazaRepository } from "@/db";
 import { useDefaultCalendar } from "@/hooks/use-calendar-format";
 import { useFormatCount } from "@/hooks/use-format-count";
+import { useNow } from "@/hooks/use-now";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { useToday } from "@/hooks/use-today";
 import {
   buildHijriMonthGrid,
   buildMonthGrid,
@@ -79,9 +80,15 @@ export default function QazaHistoryScreen() {
   const chevronForward = useChevronForward();
   const defaultCalendar = useDefaultCalendar();
   const location = useLocation();
-  const now = new Date();
-  const today = getLocalDateString();
+  // Live clock + day (roll over at midnight / on foreground).
+  const now = useNow();
+  const today = useToday();
   const todayHijri = gregorianToHijri(now, location.timeZone);
+  // The month shown first: today's, read once at mount (a seed, not a live clock).
+  const [seed] = useState(() => {
+    const mountedAt = new Date();
+    return { at: mountedAt, hijri: gregorianToHijri(mountedAt, location.timeZone) };
+  });
   const [mode, setMode] = useState<CalendarMode>(defaultCalendar);
   const [byDate, setByDate] = useState<Map<string, HistoryEntry>>(new Map());
   const [loaded, setLoaded] = useState(false);
@@ -89,10 +96,10 @@ export default function QazaHistoryScreen() {
   const [removal, setRemoval] = useState<{ entry: HistoryEntry; prayerId: QazaPrayer } | null>(
     null,
   );
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth());
-  const [hYear, setHYear] = useState(todayHijri.year);
-  const [hMonth, setHMonth] = useState(todayHijri.month);
+  const [year, setYear] = useState(seed.at.getFullYear());
+  const [month, setMonth] = useState(seed.at.getMonth());
+  const [hYear, setHYear] = useState(seed.hijri.year);
+  const [hMonth, setHMonth] = useState(seed.hijri.month);
   const [pickerOpen, setPickerOpen] = useState(false);
   const tv = isTV();
   const [selected, setSelected] = useState<HistoryEntry | null>(null);

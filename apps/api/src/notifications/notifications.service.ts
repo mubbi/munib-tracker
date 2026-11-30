@@ -1,3 +1,4 @@
+import { isValidExpoPushToken } from "@munib-tracker/surface-push-delivery";
 import {
   BadRequestException,
   ForbiddenException,
@@ -7,11 +8,12 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, IsNull, Not, Repository } from "typeorm";
-import { AuthService } from "../auth/auth.service";
-import { isRateLimited } from "../common/durable-rate-limit";
+import { DataSource, In, IsNull, Not, Repository } from "typeorm";
+import { AuthService, hashDeviceId } from "../auth/auth.service";
+import { assertWithinRateLimit, isRateLimited } from "../common/durable-rate-limit";
 import type { EnvironmentVariables } from "../config/env.schema";
 import { InAppNotificationEntity, PushTokenEntity } from "../database/entities";
+import { isUniqueViolation } from "../database/unique-violation";
 import { parseWebPushSubscriptionTarget } from "../surface-push/web-push-endpoint";
 import type {
   EngageInAppNotificationDto,
@@ -24,8 +26,20 @@ import type {
   UpsertPushTokenDto,
   VapidPublicKeyResponseDto,
 } from "./dto/notifications.dto";
+import { normalizeIanaTimeZone } from "./time-zone";
 
 const IN_APP_LIST_LIMIT = 100;
+/**
+ * Push-token registrations per account per hour (API-SEC-4). The app registers
+ * on sign-in, app start and permission changes; this is far above that.
+ */
+export const PUSH_TOKEN_REGISTRATIONS_PER_HOUR = 60;
+/**
+ * Push tokens kept per account (API-SEC-4). One per device/browser; a new
+ * device past the cap replaces the least recently registered token.
+ */
+export const MAX_PUSH_TOKENS_PER_USER = 10;
+const HOUR_MS = 3_600_000;
 /** How long a recorded open suppresses re-counting the same inbox row. */
 const OPEN_DEDUPE_WINDOW_MS = 90 * 86_400_000;
 
@@ -51,61 +65,127 @@ export class NotificationsService {
     dto: UpsertPushTokenDto,
   ): Promise<PushTokenResponseDto> {
     const user = await this.requireAuthenticatedUser(accessToken);
-    // A web token is a Web Push subscription whose endpoint the broadcast /
-    // circle senders POST to: only well-formed subscriptions on a known push
-    // service are accepted, so a client can't point server requests at
-    // internal hosts (SSRF).
-    if (dto.platform === "web" && !parseWebPushSubscriptionTarget(dto.token)) {
-      throw new BadRequestException("Invalid Web Push subscription");
-    }
+    const token = this.normalizePushToken(dto);
+    await assertWithinRateLimit(
+      {
+        key: `notifications:push-token:${user.userId}`,
+        limit: PUSH_TOKEN_REGISTRATIONS_PER_HOUR,
+        windowMs: HOUR_MS,
+      },
+      "Too many push token registrations",
+    );
     const deviceId = dto.deviceId?.trim() || null;
 
-    // A push token / Web Push endpoint identifies one device. After sign-out or
-    // an account switch, drop it from every other account so the previous
-    // user's broadcasts stop landing on this device.
-    await this.pushTokenRepository.delete({ token: dto.token, userId: Not(user.userId) });
-
-    let row: PushTokenEntity | null = null;
-    if (deviceId) {
-      row = await this.pushTokenRepository.findOne({
-        where: { userId: user.userId, deviceId },
-      });
-    }
-    if (!row) {
-      row = await this.pushTokenRepository.findOne({
-        where: { userId: user.userId, token: dto.token },
-      });
-    }
-
-    if (row) {
-      row.token = dto.token;
-      row.deviceId = deviceId;
-      row.platform = dto.platform;
-      row.locale = dto.locale ?? null;
-      row.clientPlatform = dto.clientPlatform ?? null;
-      row = await this.pushTokenRepository.save(row);
-    } else {
-      row = await this.pushTokenRepository.save(
-        this.pushTokenRepository.create({
-          userId: user.userId,
-          token: dto.token,
-          deviceId,
-          platform: dto.platform,
-          locale: dto.locale ?? null,
-          clientPlatform: dto.clientPlatform ?? null,
-        }),
-      );
+    let row: PushTokenEntity;
+    try {
+      row = await this.savePushToken(user.userId, token, deviceId, dto);
+    } catch (error) {
+      // A concurrent registration of the same token (or device) won the
+      // unique index; the retry finds and updates that row instead.
+      if (!isUniqueViolation(error)) throw error;
+      row = await this.savePushToken(user.userId, token, deviceId, dto);
     }
 
     return {
       id: row.id,
       token: row.token,
       platform: row.platform,
-      deviceId: row.deviceId ?? null,
+      // The row stores only the hash; echo back what the client sent.
+      deviceId,
       locale: row.locale ?? null,
       clientPlatform: row.clientPlatform ?? null,
+      timeZone: row.timeZone ?? null,
       updatedAt: row.updatedAt.toISOString(),
     };
+  }
+
+  /**
+   * API-SEC-4: Expo tokens must look like Expo tokens (they are sent to Expo
+   * as-is); a web token is a Web Push subscription whose endpoint the broadcast
+   * / circle senders POST to, so only well-formed subscriptions on a known push
+   * service are accepted (SSRF).
+   */
+  private normalizePushToken(dto: UpsertPushTokenDto): string {
+    if (dto.platform === "web") {
+      if (!parseWebPushSubscriptionTarget(dto.token)) {
+        throw new BadRequestException("Invalid Web Push subscription");
+      }
+      return dto.token;
+    }
+    const token = dto.token.trim();
+    if (!isValidExpoPushToken(token)) {
+      throw new BadRequestException("A valid Expo push token is required");
+    }
+    return token;
+  }
+
+  /**
+   * One row per token (unique index): the token moves to the current account
+   * (documented behaviour: after sign-out / account switch the previous user's
+   * pushes stop landing on this device), and any other row of this account
+   * holding it is dropped so the device never gets the same push twice.
+   */
+  private async savePushToken(
+    userId: string,
+    token: string,
+    deviceId: string | null,
+    dto: UpsertPushTokenDto,
+  ): Promise<PushTokenEntity> {
+    // The guest device id is a bearer credential (API-SEC-10): only its SHA-256
+    // is stored and matched (migration 1720000017000 hashed every older row).
+    const deviceIdHash = deviceId ? hashDeviceId(deviceId) : null;
+    let row: PushTokenEntity | null = null;
+    if (deviceIdHash) {
+      row = await this.pushTokenRepository.findOne({ where: { userId, deviceId: deviceIdHash } });
+    }
+    if (!row) {
+      row = await this.pushTokenRepository.findOne({ where: { userId, token } });
+    }
+
+    await this.pushTokenRepository.delete(
+      row ? { token, id: Not(row.id) } : { token, userId: Not(userId) },
+    );
+
+    if (row) {
+      if (row.token !== token) {
+        // A pending receipt belongs to the old token; never prune the new one for it.
+        row.expoTicketId = null;
+        row.expoTicketAt = null;
+      }
+      row.token = token;
+      row.deviceId = deviceIdHash;
+      row.platform = dto.platform;
+      row.locale = dto.locale ?? null;
+      row.clientPlatform = dto.clientPlatform ?? null;
+      // Set on every registration: old builds send none (NULL), and a device
+      // that moved zones re-registers with the new one.
+      row.timeZone = normalizeIanaTimeZone(dto.timeZone);
+      return this.pushTokenRepository.save(row);
+    }
+
+    await this.evictOldestPushTokens(userId);
+    return this.pushTokenRepository.save(
+      this.pushTokenRepository.create({
+        userId,
+        token,
+        deviceId: deviceIdHash,
+        platform: dto.platform,
+        locale: dto.locale ?? null,
+        clientPlatform: dto.clientPlatform ?? null,
+        timeZone: normalizeIanaTimeZone(dto.timeZone),
+      }),
+    );
+  }
+
+  /** Make room for one more token under {@link MAX_PUSH_TOKENS_PER_USER}. */
+  private async evictOldestPushTokens(userId: string): Promise<void> {
+    const rows = await this.pushTokenRepository.find({
+      where: { userId },
+      order: { updatedAt: "DESC", id: "DESC" },
+      select: { id: true },
+    });
+    const evicted = rows.slice(MAX_PUSH_TOKENS_PER_USER - 1).map((row) => row.id);
+    if (evicted.length) await this.pushTokenRepository.delete({ id: In(evicted) });
   }
 
   /**
@@ -126,7 +206,12 @@ export class NotificationsService {
     let removed = 0;
     if (deviceId) {
       removed +=
-        (await this.pushTokenRepository.delete({ userId: user.userId, deviceId })).affected ?? 0;
+        (
+          await this.pushTokenRepository.delete({
+            userId: user.userId,
+            deviceId: hashDeviceId(deviceId),
+          })
+        ).affected ?? 0;
     }
     if (token) {
       removed +=

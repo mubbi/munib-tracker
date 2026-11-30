@@ -17,7 +17,7 @@ import {
   useState,
 } from "react";
 import { Appearance, AppState, Platform, useColorScheme } from "react-native";
-
+import { attempt } from "@/lib/attempt";
 import {
   DEFAULT_COLOR_MODE,
   isExistingInstall,
@@ -152,7 +152,8 @@ export function MunibThemeProvider({ children }: { children: ReactNode }) {
     }, STARTUP_HYDRATION_TIMEOUT_MS);
 
     async function loadPreferences() {
-      try {
+      // `attempt()` + re-throw instead of try/finally keeps this provider compilable by the React Compiler.
+      const outcome = await attempt(async () => {
         const [storedMode, storedAccent, storedCustom] = await Promise.all([
           AsyncStorage.getItem(STORAGE_KEYS.colorMode),
           AsyncStorage.getItem(STORAGE_KEYS.accent),
@@ -215,13 +216,13 @@ export function MunibThemeProvider({ children }: { children: ReactNode }) {
             customAccent: custom ?? "",
           });
         }
-      } finally {
-        clearTimeout(hydrationTimeout);
-        if (mounted) {
-          setIsReady(true);
-          await SplashScreen.hideAsync();
-        }
+      });
+      clearTimeout(hydrationTimeout);
+      if (mounted) {
+        setIsReady(true);
+        await SplashScreen.hideAsync();
       }
+      if (!outcome.ok) throw outcome.error;
     }
 
     void loadPreferences();

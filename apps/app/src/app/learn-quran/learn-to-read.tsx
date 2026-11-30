@@ -1,5 +1,6 @@
 import type { QuranGuideReadingLevel } from "@munib-tracker/shared/types";
 import { type Href, useRouter } from "expo-router";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { JannahCallout, JannahDisclaimer } from "@/components/jannah/primitives";
@@ -17,6 +18,7 @@ import { Pill } from "@/components/ui/pill";
 import { Stagger } from "@/components/ui/stagger";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { BorderWidth, Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -98,11 +100,13 @@ export default function LearnQuranLearnToReadScreen() {
   const router = useRouter();
   const { maxContentWidth } = useLearnWideLayout();
   const { t } = useTranslation();
-  const { ready: contentReady } = useEnsureContent(
+  const { version: contentVersion, ready: contentReady } = useEnsureContent(
     ensureQuranGuideContent,
     isQuranGuideContentReady,
   );
-  const levels = getQuranGuideReadingLevels();
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const levels = useMemo(() => read(getQuranGuideReadingLevels), [read]);
 
   return (
     <ScreenLayout

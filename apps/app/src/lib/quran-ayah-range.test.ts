@@ -5,7 +5,12 @@ import {
   getTransliteration,
 } from "@/lib/quran";
 
-import { joinQuranAyahCards, joinQuranAyahRange } from "./quran-ayah-range";
+import {
+  joinQuranAyahCards,
+  joinQuranAyahRange,
+  loadQuranAyahCardsRanges,
+  loadQuranAyahRange,
+} from "./quran-ayah-range";
 
 const quran = { getSurahAyahs, getTransliteration, getBundledEdition, getSurahByNumber };
 
@@ -45,5 +50,62 @@ describe("joinQuranAyahCards", () => {
     const result = joinQuranAyahCards(quran, 112, 1, 4, "en-pickthall");
     expect(result.ayahs).toHaveLength(4);
     expect(result.nameArabic.length).toBeGreaterThan(0);
+  });
+});
+
+describe("missing rows and metadata", () => {
+  const sparse = {
+    getSurahAyahs: () => [{ arabic: "  " }, { arabic: "ب", sajda: true }] as never,
+    getTransliteration: () => ({ "1": " ", "2": "ba" }),
+    getBundledEdition: () => ({}),
+    getSurahByNumber: () => undefined,
+  };
+
+  it("skips blank Arabic and transliteration parts", () => {
+    expect(joinQuranAyahRange(sparse, 200, 1, 3)).toEqual({ arabic: "ب", transliteration: "ba" });
+  });
+
+  it("builds cards with fallbacks when the surah has no metadata", () => {
+    const result = joinQuranAyahCards(sparse, 200, 2, 3, "none");
+    expect(result).toEqual({
+      surah: 200,
+      surahName: "Surah 200",
+      nameArabic: "",
+      nameEnglish: "",
+      revelationPlace: undefined,
+      ayahCount: 1,
+      ayahs: [{ ayah: 2, arabic: "ب", transliteration: "ba", translation: "", sajda: true }],
+    });
+  });
+
+  it("uses empty strings for an ayah without transliteration", () => {
+    const result = joinQuranAyahCards(
+      { ...sparse, getTransliteration: () => ({}) },
+      200,
+      2,
+      2,
+      "x",
+    );
+    expect(result.ayahs[0]).toMatchObject({ transliteration: "", translation: "" });
+  });
+});
+
+describe("lazy loaders", () => {
+  it("loadQuranAyahRange joins from the dynamically loaded Qur'an module", async () => {
+    await expect(loadQuranAyahRange(1, 1, 2)).resolves.toEqual(joinQuranAyahRange(quran, 1, 1, 2));
+    await expect(loadQuranAyahRange(1, 1)).resolves.toEqual(joinQuranAyahRange(quran, 1, 1));
+  });
+
+  it("loadQuranAyahCardsRanges returns one payload per range", async () => {
+    const ranges = [
+      { surah: 113, ayahFrom: 1, ayahTo: 5 },
+      { surah: 114, ayahFrom: 1, ayahTo: 6 },
+    ];
+    const result = await loadQuranAyahCardsRanges(ranges, "en-pickthall");
+    expect(result.map((r) => [r.surah, r.ayahs.length])).toEqual([
+      [113, 5],
+      [114, 6],
+    ]);
+    expect(result[0]).toEqual(joinQuranAyahCards(quran, 113, 1, 5, "en-pickthall"));
   });
 });

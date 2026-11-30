@@ -1,0 +1,6 @@
+Contact: https://github.com/mubbi/munib-tracker/security/advisories/new
+Contact: https://munibtracker.app/contact
+Expires: 2027-11-30T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://my.munibtracker.app/.well-known/security.txt
+Policy: https://github.com/mubbi/munib-tracker/blob/main/SECURITY.md

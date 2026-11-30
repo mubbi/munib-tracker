@@ -95,10 +95,13 @@ class MunibWearTodayTileService : TileService() {
       column.addContent(openArea(openApp, heading, list.build()))
       return root(column.build())
     }
-    day.rows.forEach { list.addContent(row(it)) }
+    day.rows.forEach { list.addContent(row(it, snapshot)) }
     // The list opens the app; the Mark chip is a sibling below it, never nested in it.
     // One TalkBack stop for the list (it is one clickable): the heading, then every row.
-    val rowsDescription = day.rows.joinToString("; ") { "${it.row.name}, ${it.row.time}, ${it.row.statusLabel}" }
+    // D79 (UNTESTED ON DEVICE): estimated "≈" times are read as "(estimated)".
+    val rowsDescription = day.rows.joinToString("; ") {
+      "${it.row.name}, ${snapshot.spokenTime(it.row.time, it.row.estimated)}, ${it.row.statusLabel}"
+    }
     column.addContent(openArea(openApp, "$heading; $rowsDescription", list.build()))
     // Rows are too short for 48 dp targets: the current Salah gets a Mark chip and
     // an earlier unmarked one is marked from the app (tap the list).
@@ -108,7 +111,12 @@ class MunibWearTodayTileService : TileService() {
       column.addContent(markChip(this, snapshot, it.row, device, armed, renderMs))
     }
     // While Confirm is up, its question takes the footer line (same height on small screens).
-    val footer = if (armed) snapshot.str("markConfirm", getString(R.string.wear_mark_confirm)) else mark.footer
+    // MOB-SEC-15 (UNTESTED ON DEVICE): with App Lock on there is no Mark chip; say why.
+    val footer = when {
+      armed -> snapshot.str("markConfirm", getString(R.string.wear_mark_confirm))
+      mark.footer.isEmpty() && snapshot.appLocked -> snapshot.appLockedMessage
+      else -> mark.footer
+    }
     if (footer.isNotEmpty()) {
       column.addContent(LayoutElementBuilders.Spacer.Builder().setHeight(dp(2f)).build())
       column.addContent(tileText(this, footer, Typography.TYPOGRAPHY_CAPTION2, if (armed) WearColors.TEXT else WearColors.SECONDARY, 2))
@@ -116,7 +124,7 @@ class MunibWearTodayTileService : TileService() {
     return root(column.build())
   }
 
-  private fun row(state: RowState): LayoutElementBuilders.LayoutElement {
+  private fun row(state: RowState, snapshot: WearSnapshot): LayoutElementBuilders.LayoutElement {
     val (glyph, glyphColor) = when {
       state.phase == RowPhase.COMPLETED -> "✓" to WearColors.SUCCESS
       state.phase == RowPhase.BEGUN_PENDING -> "○" to WearColors.WARNING
@@ -128,7 +136,9 @@ class MunibWearTodayTileService : TileService() {
       .setPadding(ModifiersBuilders.Padding.Builder().setTop(dp(1f)).setBottom(dp(1f)).build())
       .setSemantics(
         ModifiersBuilders.Semantics.Builder()
-          .setContentDescription("${state.row.name}, ${state.row.time}, ${state.row.statusLabel}")
+          .setContentDescription(
+            "${state.row.name}, ${snapshot.spokenTime(state.row.time, state.row.estimated)}, ${state.row.statusLabel}",
+          )
           .build(),
       )
     if (state.phase == RowPhase.BEGUN_PENDING) {

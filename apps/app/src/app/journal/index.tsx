@@ -32,6 +32,7 @@ import { useFormatCalendarDate } from "@/hooks/use-calendar-format";
 import { useProgressiveList } from "@/hooks/use-progressive-list";
 import { useSpeechToText } from "@/hooks/use-speech-to-text";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { useToday } from "@/hooks/use-today";
 import { useUndoToast } from "@/hooks/use-undo-toast";
 import { tTv } from "@/lib/i18n/t-tv";
 import { averageRating, groupByDate, KHUSHU_MAX, KHUSHU_MIN, type KhushuEntry } from "@/lib/khushu";
@@ -246,7 +247,7 @@ export default function JournalScreen() {
   const groups = useMemo(() => sortedGroups(entries), [entries]);
   const shownGroups = useProgressiveList(groups, { initial: 8, batch: 8 });
   const avg = averageRating(entries);
-  const today = getLocalDateString();
+  const today = useToday();
 
   // A reflection can only be recorded for a salah actually prayed today —
   // obligatory, witr, or sunnah/nafl — so the picker mirrors what the tracker

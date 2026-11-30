@@ -1,13 +1,19 @@
-import { DUA_COUNT } from "@munib-tracker/shared/constants";
+import {
+  APP_LOCALE_COUNT,
+  DUA_COUNT,
+  LEARN_LESSON_COUNT_FLOOR,
+  QURAN_TOTAL_AYAHS,
+} from "@munib-tracker/shared/constants";
 import { useLocale, useTranslations } from "next-intl";
 import { Counter } from "@/components/ui/counter";
 import { Reveal } from "@/components/ui/motion";
 
-const STATS = [
-  { id: "ayahs", value: 6236 },
-  { id: "library", value: 350, suffix: "+" },
+/** Every figure comes from the shared, data-pinned counts (`content-counts.ts`). */
+export const STATS = [
+  { id: "ayahs", value: QURAN_TOTAL_AYAHS },
+  { id: "library", value: LEARN_LESSON_COUNT_FLOOR, suffix: "+" },
   { id: "duas", value: DUA_COUNT },
-  { id: "languages", value: 24 },
+  { id: "languages", value: APP_LOCALE_COUNT },
 ] as const;
 
 export function StatsSection() {

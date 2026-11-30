@@ -75,6 +75,21 @@ describe.concurrent("sanitizeAyahNote / asQuranNotesMap", () => {
     expect(ranged?.words).toBeUndefined();
   });
 
+  it("defaults a missing body and tags, keeps valid colours, rejects bad ids and spans", () => {
+    const bare = { ...note("a"), body: 5, tags: "sabr", color: "green" };
+    expect(sanitizeAyahNote(bare)).toMatchObject({ body: "", tags: [], color: "green" });
+    expect(sanitizeAyahNote({ ...note("a"), id: "" })).toBeNull();
+    expect(sanitizeAyahNote({ ...note("a"), id: "x".repeat(129) })).toBeNull();
+    expect(sanitizeAyahNote({ ...note("a"), ayah: 0 })).toBeNull();
+    expect(sanitizeAyahNote({ ...note("a"), createdAt: 1 })).toBeNull();
+    for (const words of [{ start: 3, end: 1 }, { start: 0, end: 10_001 }, { start: "0" }, 4]) {
+      expect(sanitizeAyahNote({ ...note("a"), words })?.words).toBeUndefined();
+    }
+    const span = sanitizeAyahNote({ ...note("a"), words: { start: 1, end: 2 }, textHash: 7 });
+    expect(span?.words).toEqual({ start: 1, end: 2 });
+    expect(span?.textHash).toBeUndefined();
+  });
+
   it("re-keys by id and ignores garbage values", () => {
     const map = asQuranNotesMap({ wrongKey: note("a"), junk: 3 });
     expect(Object.keys(map)).toEqual(["a"]);
@@ -247,6 +262,19 @@ describe.concurrent("buildQuranNotesIndex", () => {
     expect(highlightColorFor(index.byAyah[noteAyahKey(2, 256)])).toBe("green");
   });
 
+  it("orders equally used tags alphabetically and keeps same-time notes stable", () => {
+    const same = "2026-11-05T00:00:00Z";
+    const index = buildQuranNotesIndex({
+      a: note("a", { tags: ["zuhd", "adab"], updatedAt: same }),
+      b: note("b", { tags: ["sabr"], updatedAt: same }),
+      c: note("c", { tags: ["sabr", "adab"], updatedAt: "2026-11-04T00:00:00Z" }),
+    });
+    expect(index.tags).toEqual(["adab", "sabr", "zuhd"]);
+    expect(index.live.map((n) => n.id).slice(-1)).toEqual(["c"]);
+    expect(suggestNoteTags(index.tags, "  ", ["sabr"], 1)).toEqual(["adab"]);
+    expect(highlightColorFor(undefined)).toBeNull();
+  });
+
   it("formats refs and suggests tags", () => {
     expect(formatNoteRef(note("a"))).toBe("2:255");
     expect(formatNoteRef(note("a", { endAyah: 257 }))).toBe("2:255–257");
@@ -352,6 +380,30 @@ describe.concurrent("formatQuranNotesExport", () => {
     expect(md).toContain("ayah-1-5");
     expect(md).toContain("ayah-1-6");
     expect(md.trimEnd().endsWith(`_${credit}_`)).toBe(true);
+  });
+
+  it("writes plain-text ayah lines and the credit, skipping ayahs the corpus lacks", () => {
+    const credit = "Arabic text: Tanzil (Uthmani)";
+    const text = formatQuranNotesExport(notes, {
+      format: "text",
+      labels,
+      surahName,
+      ayahText: (s, a) => (s === 1 && a === 5 ? "ayah-1-5" : undefined),
+      credit,
+    });
+    expect(text).toContain("⁦ayah-1-5⁩ (5)");
+    expect(text).not.toContain("> ");
+    expect(text).not.toContain("(6)");
+    expect(text.trimEnd().endsWith(credit)).toBe(true);
+    // No ayah text at all → no credit, even when one is passed.
+    const none = formatQuranNotesExport(notes, {
+      format: "text",
+      labels,
+      surahName,
+      ayahText: () => undefined,
+      credit,
+    });
+    expect(none).not.toContain(credit);
   });
 });
 describe.concurrent("note helpers and edge cases", () => {

@@ -29,8 +29,11 @@ import {
 import type { WidgetScheduleRow, WidgetSnapshot } from "@/lib/appSurfaces/widgets/types";
 import {
   readSnapshotForWidget,
+  readWidgetAppLock,
   renderCompactOrCard,
+  widgetMarkControl,
 } from "@/lib/appSurfaces/widgets/widgetRenderUtils";
+import { PRAYER_TIME_ESTIMATED_MARK } from "@/lib/prayer-times";
 
 /**
  * The Salah whose window is running now and is still unmarked: the only one a
@@ -46,6 +49,16 @@ export function markableRow(
   // The resolver clears `currentPrayerId` on a days-old snapshot: no Mark for another day.
   if (!current || current.id !== snapshot.nextPrayer.currentPrayerId) return undefined;
   return current.status !== "completed" ? current : undefined;
+}
+
+/** D79: the "Estimated" caption (English before a snapshot carries it). */
+export function estimatedCaption(snapshot: WidgetSnapshot): string {
+  return snapshot.strings.estimated || "Estimated";
+}
+
+/** D79: "≈ Estimated" — the legend under a list of "≈" times. */
+export function estimatedLegend(snapshot: WidgetSnapshot): string {
+  return `${PRAYER_TIME_ESTIMATED_MARK} ${estimatedCaption(snapshot)}`;
 }
 
 function markLabelFor(snapshot: WidgetSnapshot, label: string): string | undefined {
@@ -66,7 +79,7 @@ function liveUpdatedAgo(updatedAt: string): string | undefined {
 }
 
 export async function renderNextPrayerWidget(info: WidgetInfo): Promise<WidgetRepresentation> {
-  const snapshot = await readSnapshotForWidget();
+  const [snapshot, appLocked] = await Promise.all([readSnapshotForWidget(), readWidgetAppLock()]);
   const { nextPrayer, theme } = snapshot;
   const small = isSmallHomeWidgetSurface(info);
   const medium = isMediumWidgetSurface(info);
@@ -82,8 +95,9 @@ export async function renderNextPrayerWidget(info: WidgetInfo): Promise<WidgetRe
         accessibilityLabel={nextPrayer.accessibilityLabel}
         theme={cardTheme}
         markLabel={small ? undefined : markLabelFor(snapshot, nextPrayer.markLabel)}
-        markClickAction={WIDGET_MARK_CLICK_ACTIONS.markCurrent}
-        markClickActionData={{ source: "widget" }}
+        {...widgetMarkControl(appLocked, WIDGET_MARK_CLICK_ACTIONS.markCurrent, {
+          source: "widget",
+        })}
         compact={small}
       >
         <WidgetHeroAmount
@@ -93,6 +107,15 @@ export async function renderNextPrayerWidget(info: WidgetInfo): Promise<WidgetRe
           accent={cardTheme.primary}
           amountSize={small ? 24 : 28}
         />
+        {/* D79: "≈" stays on the time; the caption where there is room. */}
+        {!small && nextPrayer.estimated ? (
+          <WidgetBodyText
+            text={estimatedCaption(snapshot)}
+            color={colors.textSecondary}
+            size={12}
+            maxLines={1}
+          />
+        ) : null}
         <WidgetBodyText
           text={nextPrayer.countdownLabel}
           // Last 15 minutes before Adhan: warm accent so the urgency reads at a glance.
@@ -126,7 +149,7 @@ export async function renderNextPrayerWidget(info: WidgetInfo): Promise<WidgetRe
 }
 
 export async function renderPrayerScheduleWidget(info: WidgetInfo): Promise<WidgetRepresentation> {
-  const snapshot = await readSnapshotForWidget();
+  const [snapshot, appLocked] = await Promise.all([readSnapshotForWidget(), readWidgetAppLock()]);
   const { schedule, theme } = snapshot;
   const large = isLargeWidgetSurface(info);
   const small = isSmallHomeWidgetSurface(info);
@@ -152,8 +175,10 @@ export async function renderPrayerScheduleWidget(info: WidgetInfo): Promise<Widg
         updatedAgo={large ? liveUpdatedAgo(snapshot.updatedAt) : undefined}
         compact={small}
         markLabel={small ? undefined : markLabelFor(snapshot, schedule.markLabel)}
-        markClickAction={WIDGET_MARK_CLICK_ACTIONS.markPrayer}
-        markClickActionData={{ prayerId: markable?.id, source: "widget" }}
+        {...widgetMarkControl(appLocked, WIDGET_MARK_CLICK_ACTIONS.markPrayer, {
+          prayerId: markable?.id,
+          source: "widget",
+        })}
       >
         {visible.length === 0 ? (
           <WidgetBodyText text={schedule.summary} color={colors.textSecondary} maxLines={3} />
@@ -189,13 +214,22 @@ export async function renderPrayerScheduleWidget(info: WidgetInfo): Promise<Widg
             </FlexWidget>
           ))
         )}
+        {/* D79: one legend for the "≈" rows (TalkBack reads "estimated" per row). */}
+        {!small && visible.some((row) => row.estimated) ? (
+          <WidgetBodyText
+            text={estimatedLegend(snapshot)}
+            color={colors.textSecondary}
+            size={12}
+            maxLines={1}
+          />
+        ) : null}
       </AndroidSurfaceCard>
     );
   });
 }
 
 export async function renderPrayerProgressWidget(info: WidgetInfo): Promise<WidgetRepresentation> {
-  const snapshot = await readSnapshotForWidget();
+  const [snapshot, appLocked] = await Promise.all([readSnapshotForWidget(), readWidgetAppLock()]);
   const { progress, theme } = snapshot;
   const small = isSmallHomeWidgetSurface(info);
 
@@ -210,8 +244,9 @@ export async function renderPrayerProgressWidget(info: WidgetInfo): Promise<Widg
         accessibilityLabel={progress.accessibilityLabel}
         theme={cardTheme}
         markLabel={small ? undefined : markLabelFor(snapshot, progress.markLabel)}
-        markClickAction={WIDGET_MARK_CLICK_ACTIONS.markCurrent}
-        markClickActionData={{ source: "widget" }}
+        {...widgetMarkControl(appLocked, WIDGET_MARK_CLICK_ACTIONS.markCurrent, {
+          source: "widget",
+        })}
         compact={small}
       >
         <WidgetBodyText
@@ -329,6 +364,14 @@ export async function renderRamadanWidget(info: WidgetInfo): Promise<WidgetRepre
           />
         </FlexWidget>
         <WidgetBodyText text={ramadan.countdownLabel} color={colors.textSecondary} maxLines={2} />
+        {!small && (ramadan.suhoorEstimated || ramadan.iftarEstimated) ? (
+          <WidgetBodyText
+            text={estimatedLegend(snapshot)}
+            color={colors.textSecondary}
+            size={12}
+            maxLines={1}
+          />
+        ) : null}
       </AndroidSurfaceCard>
     );
   });

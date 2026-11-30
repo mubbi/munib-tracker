@@ -1,4 +1,5 @@
 import { type Href, useRouter } from "expo-router";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { JannahCallout, JannahDisclaimer } from "@/components/jannah/primitives";
@@ -20,6 +21,7 @@ import { Card } from "@/components/ui/card";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
 import { Radius, Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -37,11 +39,13 @@ export default function LearnQuranMemorizationScreen() {
   const { maxContentWidth } = useLearnWideLayout();
   const { t } = useTranslation();
   const { tokens } = useThemeTokens();
-  const { ready: contentReady } = useEnsureContent(
+  const { version: contentVersion, ready: contentReady } = useEnsureContent(
     ensureQuranGuideContent,
     isQuranGuideContentReady,
   );
-  const plans = getQuranGuideMemorizationPlans();
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const plans = useMemo(() => read(getQuranGuideMemorizationPlans), [read]);
 
   return (
     <ScreenLayout

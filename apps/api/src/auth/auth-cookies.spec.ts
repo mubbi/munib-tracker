@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildRequest, buildResponse, type RequestOverrides } from "../test-support/http";
 import {
   ACCESS_TOKEN_COOKIE,
@@ -89,6 +89,20 @@ describe("auth cookie writers", () => {
     expect(cookieName).toBe(name);
     expect(openAuthCookieValue(value)).toBe("token-value");
     expect(options).toEqual({ ...COOKIE_FLAGS, path, maxAge });
+  });
+
+  it.each([
+    ["14", 14],
+    // Out-of-range or junk values fall back to the 30-day default.
+    ["0", 30],
+    ["abc", 30],
+    ["9999", 30],
+  ])("derives the refresh cookie lifetime from JWT_REFRESH_TTL_DAYS=%s", (value, days) => {
+    vi.stubEnv("JWT_REFRESH_TTL_DAYS", value);
+    const res = buildResponse();
+    setRefreshTokenCookie(res, "token-value");
+    expect(res.cookie.mock.calls[0]?.[2]).toMatchObject({ maxAge: days * 24 * 60 * 60 * 1000 });
+    vi.unstubAllEnvs();
   });
 
   it.each([

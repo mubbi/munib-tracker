@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   index,
   integer,
@@ -56,10 +57,17 @@ export const surfacePushJobsTable = pgTable(
     attempts: integer("attempts").notNull().default(0),
     lastError: text("lastError"),
     deliveredAt: timestamp("deliveredAt", { mode: "date" }),
+    /** Retry backoff: the cron skips the job until then (API `PushJobReliability`). */
+    nextAttemptAt: timestamp("nextAttemptAt", { mode: "date" }),
+    /** Expo ticket of the delivered push, checked against receipts. */
+    expoTicketId: varchar("expoTicketId", { length: 64 }),
     createdAt: timestampNowOptional("createdAt"),
     updatedAt: timestampNowOptional("updatedAt"),
   },
   (table) => [
+    index("surface_push_jobs_expo_ticket_idx")
+      .on(table.deliveredAt)
+      .where(sql`${table.expoTicketId} IS NOT NULL`),
     index("surface_push_jobs_due_idx").on(table.status, table.executeAt),
     index("surface_push_jobs_registration_idx").on(table.registrationId),
     uniqueIndex("surface_push_jobs_dedupe_unique").on(table.registrationId, table.dedupeKey),

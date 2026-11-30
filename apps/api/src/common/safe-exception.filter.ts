@@ -7,6 +7,7 @@ import {
   Logger,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
+import { RateLimitExceededException } from "./durable-rate-limit";
 
 /** Error class name only — never the message, which may carry user values (e.g. a DB key). */
 export function errorClassName(exception: unknown): string {
@@ -52,6 +53,11 @@ export class SafeExceptionFilter implements ExceptionFilter {
     }
     if (res.headersSent) return;
 
+    if (exception instanceof RateLimitExceededException) {
+      // Seconds until the limiter's window frees up, so clients back off for
+      // exactly that long instead of guessing.
+      res.setHeader("Retry-After", String(exception.retryAfterSeconds));
+    }
     if (exception instanceof HttpException) {
       const body = exception.getResponse();
       res

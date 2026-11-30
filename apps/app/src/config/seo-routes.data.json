@@ -409,6 +409,16 @@
     "description": "Your family, accountability partner and group khatm circles. Private by design: no leaderboards, no comparisons.",
     "index": false
   },
+  "/circles/manage": {
+    "title": "Manage Circle",
+    "description": "Rename a circle, change member roles, remove members, revoke pending invites and delete a group khatm.",
+    "index": false
+  },
+  "/circles/open": {
+    "title": "Open Circle",
+    "description": "Opens one of your family, partner or group khatm circles from a notification.",
+    "index": false
+  },
   "/circle/join": {
     "title": "Join a Circle",
     "description": "Join a family, partner or group khatm circle with an invite code.",
@@ -781,6 +791,17 @@
     "title": "Missed Fasts Tracker — Qaza Fasting",
     "description": "Track and make up missed fasts (qaza fasting). Estimate missed Ramadan fasts and record each make-up as you go.",
     "keywords": ["qaza roza", "missed fasts", "make up fasts", "ramadan qaza", "fasting tracker"]
+  },
+  "/polar-times": {
+    "title": "Salah Times in Polar Regions — Midnight Sun & Polar Night",
+    "description": "What happens to Salah times where the sun does not set or rise: the hadith, the four schools, council decisions and each estimation method with today's times for your location.",
+    "keywords": [
+      "salah times polar regions",
+      "prayer times midnight sun",
+      "prayer times polar night",
+      "isha time high latitude",
+      "fasting long days"
+    ]
   },
   "/last-third-night": {
     "title": "Last Third of Night Calculator — Best Tahajjud Time",

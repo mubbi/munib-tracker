@@ -1,11 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { HttpException, HttpStatus, Injectable, UnauthorizedException } from "@nestjs/common";
+import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { AuthService } from "../auth/auth.service";
 import { OssContentDownloadFailureEntity } from "../database/entities";
 import { ReportOssContentDownloadFailureDto } from "./dto/oss-content-failure.dto";
-import { isOssContentFailureRateLimited } from "./oss-content-failure-rate-limit";
+import {
+  isOssContentFailureRateLimited,
+  ossContentFailureRateLimitExceeded,
+} from "./oss-content-failure-rate-limit";
 
 /**
  * `contentMeta` is a free-form object (edition, surah, page…) — a few hundred
@@ -30,9 +33,9 @@ export class OssContentFailuresService {
     const user = await this.authService.getCurrentUser(accessToken);
 
     if (await isOssContentFailureRateLimited(user.userId)) {
-      throw new HttpException(
+      throw await ossContentFailureRateLimitExceeded(
+        user.userId,
         "OSS content failure rate limit exceeded. Try again later.",
-        HttpStatus.TOO_MANY_REQUESTS,
       );
     }
 

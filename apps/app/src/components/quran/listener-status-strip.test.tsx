@@ -50,7 +50,7 @@ describe("ListenerStatusStrip", () => {
       "failed",
       listener({ status: "failed", error: "no-connection" }),
       "The download didn't finish",
-      "No connection. You can still listen and reveal the words.",
+      "No connection. Practice needs the listener to hear your recitation.",
     ],
     [
       "failed without a code",
@@ -62,9 +62,14 @@ describe("ListenerStatusStrip", () => {
       "unsupported",
       listener({ status: "unsupported" }),
       "The listener isn't available on this device.",
-      "You can still listen and reveal the words.",
+      "Practice needs the listener to hear your recitation.",
     ],
-    ["missing", listener(), "Follow your voice", /Download the on-device listener \(120 MB\)/],
+    [
+      "missing",
+      listener(),
+      "Follow your voice",
+      /on-device listener \(120 MB\)\. Download it once/,
+    ],
   ])("describes the %s state", async (_name, state, title, subtitle) => {
     await renderStrip(state);
     expect(screen.getByText(title)).toBeTruthy();

@@ -1,4 +1,3 @@
-import { getLocalDateString } from "@munib-tracker/shared/utils";
 import { type Href, useRouter } from "expo-router";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,7 +17,9 @@ import { Card } from "@/components/ui/card";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
 import { Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
+import { useToday } from "@/hooks/use-today";
 import { tTv } from "@/lib/i18n/t-tv";
 import { ensureLastDayContent, getLastDayLessonCount, isLastDayContentReady } from "@/lib/last-day";
 import type { LastDayPreparationRowId } from "@/lib/last-day-preparation";
@@ -89,23 +90,24 @@ export default function LastDayPreparationScreen() {
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureLastDayContent, isLastDayContentReady);
-  const today = getLocalDateString();
+  const today = useToday();
   const wide = useLearnHubLayout();
   // Wide web / tablets: habit rows lay out two per row.
   const columns = learnColumnsFor(wide.contentWidth - Spacing.three * 2, { minCell: 320, max: 2 });
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when content finishes loading
+  // Re-read once the corpus lands.
+  const read = useContentRead(contentVersion);
   const snapshot = useMemo(
     () =>
       buildLastDayPreparation({
         summary,
         lessonsCompleted: completedCount,
-        lessonsTotal: getLastDayLessonCount(),
+        lessonsTotal: read(getLastDayLessonCount),
         repentanceChecked: false,
         characterChecked: false,
         formatCount: (n) => n.toLocaleString(i18n.language),
       }),
-    [summary, completedCount, i18n.language, contentVersion],
+    [summary, completedCount, i18n.language, read],
   );
 
   // Two kinds of row, two groups (G-50): trackers navigate away, intentions tick in place.

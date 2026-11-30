@@ -8,23 +8,25 @@ import {
 } from "@munib-tracker/db/schema";
 import { and, eq, gt } from "drizzle-orm";
 import { jwtVerify, SignJWT } from "jose";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import { getDb } from "../db";
-import { getAdminEnv, requireAdminEnv } from "../env";
+import { requireAdminEnv } from "../env";
 import { normalizeEmail } from "../utils";
 
-import { isLocalAuthBypassEnabled, SESSION_COOKIE } from "./constants";
+import { isLocalAuthBypassEnabled, requestHostHeaders, SESSION_COOKIE } from "./constants";
+import { authCookieAttributes } from "./cookie-options";
 import {
   type AdminSessionClaims,
   hashSessionToken,
+  isSessionIdle,
   parseSessionClaims,
+  SESSION_DAYS,
   SESSION_JWT_ALGORITHMS,
+  shouldTouchSession,
 } from "./session-claims";
 
 export { SESSION_COOKIE };
-
-const SESSION_DAYS = 7;
 
 export type AdminSessionPayload = {
   sessionId: number;
@@ -65,6 +67,7 @@ async function getLocalBypassSession(): Promise<AdminSessionPayload> {
       enabled: true,
     })
     .returning({ id: adminUsersTable.id });
+  if (!row) throw new Error("local bypass admin: INSERT … RETURNING returned no row");
 
   return {
     sessionId: 0,
@@ -99,6 +102,7 @@ export async function createAdminSession(
       lastUsedAt: new Date(),
     })
     .returning({ id: adminSessionsTable.id });
+  if (!row) throw new Error("admin session: INSERT … RETURNING returned no row");
 
   // `tok` binds the cookie to the random token whose hash lives in admin_sessions:
   // even with ADMIN_SESSION_SECRET leaked, a forged JWT cannot name a live session
@@ -118,20 +122,9 @@ export async function createAdminSession(
   return jwt;
 }
 
-export async function setSessionCookie(token: string): Promise<void> {
-  const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    secure: getAdminEnv().ADMIN_URL.startsWith("https"),
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_DAYS * 24 * 60 * 60,
-  });
-}
-
-export async function clearSessionCookie(): Promise<void> {
-  const cookieStore = await cookies();
-  cookieStore.delete(SESSION_COOKIE);
+/** Cookie options for `mt_admin_session` (the OAuth callback sets it on its redirect). */
+export function sessionCookieOptions() {
+  return { ...authCookieAttributes(), maxAge: SESSION_DAYS * 24 * 60 * 60 };
 }
 
 /**
@@ -144,7 +137,7 @@ export async function clearSessionCookie(): Promise<void> {
 export const getSession = cache(readSession);
 
 async function readSession(): Promise<AdminSessionPayload | null> {
-  if (isLocalAuthBypassEnabled()) {
+  if (isLocalAuthBypassEnabled(requestHostHeaders(await headers()))) {
     return getLocalBypassSession();
   }
 
@@ -169,6 +162,8 @@ async function readSession(): Promise<AdminSessionPayload | null> {
         email: adminUsersTable.email,
         role: adminUsersTable.role,
         enabled: adminUsersTable.enabled,
+        lastUsedAt: adminSessionsTable.lastUsedAt,
+        createdAt: adminSessionsTable.createdAt,
       })
       .from(adminSessionsTable)
       .innerJoin(adminUsersTable, eq(adminSessionsTable.adminUserId, adminUsersTable.id))
@@ -183,11 +178,16 @@ async function readSession(): Promise<AdminSessionPayload | null> {
       .limit(1);
 
     if (!row?.enabled) return null;
+    // Idle timeout: an unattended browser loses the session after 12 h unused.
+    if (isSessionIdle(row.lastUsedAt, row.createdAt, now)) return null;
 
-    await db
-      .update(adminSessionsTable)
-      .set({ lastUsedAt: now })
-      .where(eq(adminSessionsTable.id, session.sessionId));
+    // Throttled: at most one `last_used_at` write per session per minute.
+    if (shouldTouchSession(row.lastUsedAt, now)) {
+      await db
+        .update(adminSessionsTable)
+        .set({ lastUsedAt: now })
+        .where(eq(adminSessionsTable.id, session.sessionId));
+    }
 
     return {
       sessionId: session.sessionId,
@@ -198,14 +198,6 @@ async function readSession(): Promise<AdminSessionPayload | null> {
   } catch {
     return null;
   }
-}
-
-export async function requireSession(): Promise<AdminSessionPayload> {
-  const session = await getSession();
-  if (!session) {
-    throw new Error("UNAUTHORIZED");
-  }
-  return session;
 }
 
 export async function lookupAdminByEmail(email: string): Promise<AdminUser | null> {
@@ -223,9 +215,4 @@ export async function revokeSession(sessionId: number): Promise<void> {
   if (sessionId <= 0) return;
   const db = getDb();
   await db.delete(adminSessionsTable).where(eq(adminSessionsTable.id, sessionId));
-}
-
-export async function revokeAllSessionsForAdmin(adminUserId: number): Promise<void> {
-  const db = getDb();
-  await db.delete(adminSessionsTable).where(eq(adminSessionsTable.adminUserId, adminUserId));
 }

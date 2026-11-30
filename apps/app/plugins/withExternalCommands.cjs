@@ -18,6 +18,15 @@ const ACTION_MARK_ONGOING = "expo.modules.munibexternalcommands.MARK_ONGOING";
 const ACTION_BOUNDARY = "expo.modules.munibexternalcommands.BOUNDARY";
 const WIDGET_REFRESH_RECEIVER_CLASS = "expo.modules.munibexternalcommands.WidgetRefreshReceiver";
 const ACTION_REFRESH_WIDGETS = "app.munibtracker.action.REFRESH_WIDGETS";
+/**
+ * Launcher "Mark Salah" shortcut target (UNTESTED ON DEVICE): a non-exported
+ * trampoline that writes the private command queue, so the shortcut marks in one
+ * tap without the URL confirm screen. No intent filter — only the launcher (which
+ * starts shortcut intents on our behalf) and the app itself can start it.
+ */
+const SHORTCUT_ACTIVITY_CLASS = "expo.modules.munibexternalcommands.MarkCurrentShortcutActivity";
+const ACTION_SHORTCUT_MARK_CURRENT = "app.munibtracker.action.SHORTCUT_MARK_CURRENT";
+const APPLICATION_ID = "app.munibtracker";
 
 /**
  * Pure + idempotent: App Actions / shortcuts meta-data, the mark receiver (not exported),
@@ -128,7 +137,46 @@ function applyExternalCommandsManifest(manifest) {
     });
   }
 
+  // Launcher shortcut trampoline: not exported and no intent filter, so neither a
+  // web page nor another app can reach the queue through it.
+  if (!app.activity) app.activity = [];
+  const shortcutActivity = {
+    $: {
+      "android:name": SHORTCUT_ACTIVITY_CLASS,
+      "android:exported": "false",
+      "android:excludeFromRecents": "true",
+      "android:noHistory": "true",
+      "android:theme": "@android:style/Theme.Translucent.NoTitleBar",
+    },
+  };
+  const shortcutIndex = app.activity.findIndex(
+    (a) => a.$?.["android:name"] === SHORTCUT_ACTIVITY_CLASS,
+  );
+  if (shortcutIndex === -1) app.activity.push(shortcutActivity);
+  else app.activity[shortcutIndex] = shortcutActivity;
+
   return manifest;
+}
+
+/** `res/xml/shortcuts.xml`: the static "Mark Salah" launcher shortcut. */
+function shortcutsXml() {
+  return `<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Explicit intent to the non-exported trampoline: queues the mark directly
+       (no URL, so no confirm screen). UNTESTED ON DEVICE. -->
+  <shortcut
+    android:shortcutId="mark_current"
+    android:enabled="true"
+    android:icon="@mipmap/ic_launcher"
+    android:shortcutShortLabel="@string/shortcut_mark_salah_short"
+    android:shortcutLongLabel="@string/shortcut_mark_salah_long">
+    <intent
+      android:action="${ACTION_SHORTCUT_MARK_CURRENT}"
+      android:targetPackage="${APPLICATION_ID}"
+      android:targetClass="${SHORTCUT_ACTIVITY_CLASS}"/>
+  </shortcut>
+</shortcuts>
+`;
 }
 
 /**
@@ -278,6 +326,8 @@ function withExternalCommandsAndroid(config) {
       name="tasbeeh"
       url="munib-tracker://tasbeeh/free"
       alternateName="@array/tasbeeh_synonyms"/>
+    <!-- Assistant can only start exported deep links, which any app or page can
+         also open, so this one lands on the /mark-current confirm screen. -->
     <entity
       name="mark-current"
       url="munib-tracker://mark-current"
@@ -342,26 +392,8 @@ function withExternalCommandsAndroid(config) {
 `,
       );
 
-      // Static launcher shortcut opens the App Actions deep link (Activity, not broadcast).
-      fs.writeFileSync(
-        path.join(resXml, "shortcuts.xml"),
-        `<?xml version="1.0" encoding="utf-8"?>
-<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
-  <shortcut
-    android:shortcutId="mark_current"
-    android:enabled="true"
-    android:icon="@mipmap/ic_launcher"
-    android:shortcutShortLabel="@string/shortcut_mark_salah_short"
-    android:shortcutLongLabel="@string/shortcut_mark_salah_long">
-    <intent
-      android:action="android.intent.action.VIEW"
-      android:data="munib-tracker://mark-current"
-      android:targetPackage="app.munibtracker"
-      android:targetClass="app.munibtracker.MainActivity"/>
-  </shortcut>
-</shortcuts>
-`,
-      );
+      // Static launcher shortcut → non-exported trampoline that queues the mark.
+      fs.writeFileSync(path.join(resXml, "shortcuts.xml"), shortcutsXml());
 
       // play-services-wearable comes from modules/munib-external-commands and
       // modules/munib-wear (their own Gradle dependencies); :app needs no direct copy.
@@ -374,3 +406,4 @@ function withExternalCommandsAndroid(config) {
 
 module.exports = withExternalCommandsAndroid;
 module.exports.applyExternalCommandsManifest = applyExternalCommandsManifest;
+module.exports.shortcutsXml = shortcutsXml;

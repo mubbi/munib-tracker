@@ -155,7 +155,8 @@
       "learn": "Uči",
       "notes": "Moje bilješke",
       "roots": "Korijeni",
-      "library": "Biblioteka"
+      "library": "Biblioteka",
+      "settings": "Postavke"
     },
     "stt": {
       "dictate": "Pretražujte glasom",
@@ -372,7 +373,8 @@
       "tapToCount": "Dodirnite za brojanje",
       "sequenceDone": "Tesbih završen",
       "undo": "Poništi",
-      "markedUndoHint": "Označeno — dodirnite Poništi za promjenu"
+      "markedUndoHint": "Označeno — dodirnite Poništi za promjenu",
+      "appLocked": "Otvorite aplikaciju na telefonu da označite"
     },
     "adhkar": "Ezkar",
     "voiceNextSalah": "Sljedeći namaz je {{prayer}} u {{time}}.",
@@ -897,7 +899,11 @@
     "moreReminders": "+{{count}} još",
     "moreReminders_one": "+{{count}} još",
     "moreReminders_other": "+{{count}} još",
-    "moreReminders_few": "+{{count}} još"
+    "moreReminders_few": "+{{count}} još",
+    "excusedShortHint": "Hajz, bolest ili putovanje? Pauzirajte praćenje — vaš niz ostaje sačuvan.",
+    "excusedChoose": "Odaberi",
+    "excusedChooseA11y": "Otvara razloge za pauziranje obaveznog praćenja",
+    "excusedResume": "Nastavi"
   },
   "update": {
     "title": "Ažuriranje dostupno",
@@ -1327,7 +1333,8 @@
       "acceptanceHourBodyAsr": "Ikindija je nastupila — tražite čas uslišanja uz dovu, istigfar i salavat do akšama.",
       "acceptanceHourBodyMid": "Još ima vremena do akšama — ispunite ove minute iskrenom dovom.",
       "whiteDaysTitle": "Post Bijelih dana",
-      "whiteDaysBody": "Danas je jedan od Bijelih dana (ejjamul-bid) — post 13., 14. ili 15. dana drag je sunnet."
+      "whiteDaysBody": "Danas je jedan od Bijelih dana (ejjamul-bid) — post 13., 14. ili 15. dana drag je sunnet.",
+      "prayerTitleEstimated": "{{prayer}} – vrijeme namaza (procijenjeno)"
     },
     "items": {
       "prayer": {
@@ -2319,7 +2326,9 @@
       "needCurrentAge": "Unesite trenutnu starost da procijenite propuštene namaze.",
       "pubertyAfterAge": "Dob puberteta ne može biti kasnija od trenutne starosti.",
       "yearsPrayedExceed": "Godine namaza ({{entered}}) ne mogu premašiti godine od puberteta ({{obligatedYears}}).",
-      "exemptExceedsYear": "Izuzeti dani ({{entered}}) ne mogu premašiti dužinu godine koju ste odabrali ({{maxDays}})."
+      "exemptExceedsYear": "Izuzeti dani ({{entered}}) ne mogu premašiti dužinu godine koju ste odabrali ({{maxDays}}).",
+      "invalidNumber": "Unesite ispravan broj.",
+      "negativeNumber": "Unesite 0 ili više."
     },
     "enterAgePromptTv": "Postavite svoje trenutne godine iznad da vidite procjenu.",
     "confirmTotalsMsg": "Ovo zamjenjuje preostali broj kaza za svaki farz namaz i vitr gornjom procjenom. Vaša preostala kaza mijenja se sa {{from}} na {{to}}. Nadoknađeni brojevi se čuvaju.",
@@ -2977,7 +2986,7 @@
     "locationError": "Nije moguće odrediti vašu lokaciju. Pokušajte ponovo na otvorenom.",
     "locating": "Određivanje lokacije…",
     "distanceKm": "{{km}} km do Kabe",
-    "webHint": "Senzori kompasa nisu dostupni u pregledniku. Strelica pokazuje smjer kible od sjevera — za poravnanje koristite pravi kompas.",
+    "webHint": "U ovom pregledniku nije pronađen kompas. Otvorite ovu stranicu na telefonu da koristite njegov kompas ili poravnajte smjer kible od sjevera pravim kompasom.",
     "noCompassHint": "Senzor kompasa nije pronađen. Strelica pokazuje smjer kible mjeren u smjeru kazaljke na satu od geografskog sjevera.",
     "calibrateHint": "Za tačnost držite uređaj ravno i pomjerajte ga u obliku osmice da kalibrišete kompas, dalje od metala i magneta.",
     "tryAgain": "Pokušajte ponovo",
@@ -3009,7 +3018,10 @@
       "medium": "srednja",
       "low": "niska",
       "unreliable": "nepouzdana"
-    }
+    },
+    "webEnableHint": "Koristite kompas telefona da se okrenete prema kibli. Dodirnite „Uključi kompas”, zatim dozvolite pristup pokretu i orijentaciji.",
+    "webEnableCompass": "Uključi kompas",
+    "webCompassDenied": "Pristup kompasu je blokiran. U postavkama preglednika dozvolite ovoj stranici pristup pokretu i orijentaciji, zatim ponovo učitajte stranicu."
   },
   "profile": {
     "eyebrow": "Račun",
@@ -3024,7 +3036,7 @@
     "deleteMsgAccount": "Ovim se trajno briše vaš račun i svi vaši sinhronizirani podaci s naših servera i briše se ovaj uređaj. Ovo se ne može poništiti.",
     "deleteFailed": "Nije moguće izbrisati vaš račun. Provjerite vezu i pokušajte ponovo.",
     "signOutTitle": "Odjava?",
-    "signOutMsg": "Vratit ćete se na gostujuću sesiju na ovom uređaju. Vaš račun i sinhronizirani podaci ostaju sigurni — prijavite se ponovo bilo kada da nastavite sinhronizaciju.",
+    "signOutMsg": "Vratit ćete se na gostujuću sesiju na ovom uređaju. Vaš račun i sinhronizirani podaci ostaju sigurni — prijavite se ponovo bilo kada da nastavite sinhronizaciju. Ako se ovdje prijavi drugi račun, podaci s ovog uređaja se prvo brišu.",
     "deleteAccountSuccess": "Vaš račun i podaci su izbrisani",
     "deleteAccountStep1Title": "Prije nego odete",
     "deleteAccountStep1Body": "Brisanje računa uklanja sve sinhronizirane podatke o namazu, zikru i kazi s naših servera i briše ovaj uređaj. Vaš email za prijavu bit će oslobođen da kasnije možete napraviti novi račun, ali se ova radnja ne može poništiti.",
@@ -3081,7 +3093,9 @@
     "eraseFailed": "Brisanje podataka nije uspjelo. Pokušajte ponovo.",
     "eraseStep3Title": "Potvrdite brisanje",
     "eraseStep3Body": "Upišite DELETE ispod da potvrdite da želite trajno izbrisati sve podatke na ovom uređaju.",
-    "eraseAcknowledge": "Razumijem da ovo trajno briše sve podatke na ovom uređaju."
+    "eraseAcknowledge": "Razumijem da ovo trajno briše sve podatke na ovom uređaju.",
+    "handoffTitle": "Novi početak za ovaj račun",
+    "handoffBody": "Na ovom uređaju su bili podaci drugog računa, pa su obrisani. Vaši sinhronizirani podaci se učitavaju."
   },
   "sync": {
     "title": "Sinhronizacija u oblaku",
@@ -3284,7 +3298,9 @@
     "error": {
       "invalid_json": "To ne izgleda kao valjana sigurnosna kopija.",
       "wrong_format": "Ova datoteka nije sigurnosna kopija Munib Tracker-a.",
-      "unsupported_version": "Ovu sigurnosnu kopiju napravila je novija verzija aplikacije."
+      "unsupported_version": "Ovu sigurnosnu kopiju napravila je novija verzija aplikacije.",
+      "corrupt": "Ova sigurnosna kopija je oštećena ili nepotpuna. Ništa nije vraćeno.",
+      "wrong_passphrase": "Ova lozinka-rečenica ne otvara ovu sigurnosnu kopiju. Ništa nije vraćeno."
     },
     "saveFile": "Sačuvaj datoteku sigurnosne kopije",
     "saveDialogTitle": "Sačuvajte sigurnosnu kopiju",
@@ -3316,7 +3332,19 @@
     "chooseAnother": "Odaberi drugu",
     "restoreFailed": "Sigurnosnu kopiju nije moguće vratiti. Pokušajte ponovo.",
     "copyFallbackHint": "Kopiranje u međuspremnik nije uspjelo. Označite tekst ispod i kopirajte ga sami.",
-    "copyFallbackLabel": "Tekst sigurnosne kopije"
+    "copyFallbackLabel": "Tekst sigurnosne kopije",
+    "encrypt": {
+      "label": "Zaštiti lozinkom-rečenicom",
+      "description": "Šifrira sigurnosnu kopiju. Za vraćanje će vam trebati ova lozinka-rečenica — ne može se povratiti.",
+      "plainWarning": "Bez lozinke-rečenice svako ko otvori datoteku može je pročitati, uključujući zapise namaza, dnevnike, bilješke o periodu opravdanja i vašu tačnu lokaciju."
+    },
+    "copyWarningPlain": "Ovaj tekst može pročitati svako. Kopirani ili podijeljeni tekst može dospjeti u druge aplikacije i sinhronizirane međuspremnike — spremanje datoteke je sigurnije.",
+    "copyWarningEncrypted": "Tekst je šifriran, ali kopirani ili podijeljeni tekst može dospjeti u druge aplikacije i sinhronizirane međuspremnike. Čuvajte lozinku-rečenicu odvojeno.",
+    "encryptedTitle": "Šifrirana sigurnosna kopija",
+    "encryptedHint": "Ova sigurnosna kopija je zaštićena lozinkom-rečenicom. Unesite je da vidite sadržaj — ništa se ne mijenja dok ne potvrdite vraćanje.",
+    "unlockLabel": "Lozinka-rečenica sigurnosne kopije",
+    "unlockAction": "Otključaj sigurnosnu kopiju",
+    "unlockFailed": "Sigurnosnu kopiju nije moguće otvoriti na ovom uređaju. Pokušajte ponovo."
   },
   "reminderOffsets": {
     "title": "Vrijeme podsjetnika",
@@ -4296,7 +4324,12 @@
       "recommended": "Preporučeno"
     },
     "occasionsIntroTv": "Odaberite priliku da otvorite lekciju ili pregledate cijelu zbirku dova.",
-    "relatedTitle": "Povezani vodiči"
+    "relatedTitle": "Povezani vodiči",
+    "occasionsCategory": {
+      "daily": "Svakodnevne",
+      "situational": "Situacije",
+      "quranic": "Iz Kur'ana"
+    }
   },
   "learnQuran": {
     "eyebrow": "Naučite",
@@ -5721,7 +5754,16 @@
     "sayPhraseEnglish": "Recite na engleskom: „{{phrase}}”",
     "openShortcuts": "Otvori aplikaciju Prečice",
     "markedAsPrayed": "{{salah}} označen kao klanjan",
-    "marking": "Označavanje vašeg namaza…"
+    "marking": "Označavanje vašeg namaza…",
+    "markConfirm": {
+      "title": "Označiti {{salah}} kao klanjan?",
+      "body": "Ovo je otvoreno iz linka ili druge aplikacije. Ništa se ne označava dok ne potvrdite.",
+      "confirm": "Označi {{salah}}",
+      "confirmHint": "Označava {{salah}} kao klanjan na vašoj listi",
+      "cancelHint": "Izlazi bez označavanja",
+      "checking": "Provjeravamo koji je namaz na redu…"
+    },
+    "siriLocked": "Aplikacija je zaključana. Otvorite aplikaciju da označite namaz."
   },
   "pinLock": {
     "title": "Zaključavanje aplikacije",
@@ -5778,7 +5820,44 @@
     "wrongPinAttemptsRemaining_one": "Pogrešan PIN. Preostao je još {{count}} pokušaj prije zaključavanja.",
     "wrongPinAttemptsRemaining_few": "Pogrešan PIN. Preostala su još {{count}} pokušaja prije zaključavanja.",
     "wrongPinAttemptsRemaining_other": "Pogrešan PIN. Preostalo je još {{count}} pokušaja prije zaključavanja.",
-    "digitsEntered_few": "Uneseno {{count}} od {{total}} cifara"
+    "digitsEntered_few": "Uneseno {{count}} od {{total}} cifara",
+    "limits": {
+      "title": "Šta se mijenja sa zaključavanjem aplikacije",
+      "intro": "Zaključavanje aplikacije čuva Munib Tracker privatnim. Dok je uključeno:",
+      "pinOnOpen": "Munib Tracker traži vaš PIN kada ga otvorite.",
+      "hiddenInSwitcher": "Aplikacija je skrivena u prebacivaču aplikacija.",
+      "hiddenInRecentsNoScreenshots": "Aplikacija je skrivena u nedavnim aplikacijama, a snimci ekrana i snimanje ekrana su blokirani.",
+      "markOpensAppIos": "Označavanje namaza iz widgeta, Live Activityja, podsjetnika za namaz ili dugmeta „Klanjao sam” fokus-zaključavanja otvara aplikaciju. Nakon PIN-a potvrđujete oznaku.",
+      "markOpensAppAndroid": "Označavanje namaza iz widgeta na početnom ili zaključanom ekranu, stalne obavijesti, podsjetnika za namaz, prečice ikone aplikacije ili dugmeta „Klanjao sam” fokus-zaključavanja otvara aplikaciju. Nakon PIN-a potvrđujete oznaku.",
+      "reminderNeedsDeviceUnlock": "Dugme „Označi kao klanjano” u podsjetniku također prvo traži da otključate iPhone.",
+      "siriCantMark": "Siri i Shortcuts ne mogu označiti namaz. Umjesto toga traže da otvorite aplikaciju.",
+      "watchCantMark": "Apple Watch ne može označiti namaz. Prikazuje „Otvorite aplikaciju na telefonu da označite”.",
+      "wearCantMark": "Wear OS satovi ne mogu označiti namaz. Prikazuju „Otvorite aplikaciju na telefonu da označite”.",
+      "heldUntilUnlock": "Ako oznaka stigne dok je aplikacija zaključana, čeka i dodaje se nakon što unesete PIN.",
+      "continue": "Nastavi",
+      "continueHint": "Prelazi na odabir PIN-a",
+      "cancelHint": "Zatvara bez uključivanja zaključavanja",
+      "gotIt": "Razumijem",
+      "rowTitle": "Šta zaključavanje aplikacije mijenja",
+      "rowSubtitle": "Widgeti, podsjetnici, sat i drugo",
+      "webPinOnOpenOrReturn": "Munib Tracker traži vaš PIN svaki put kad ga otvorite i kad se vratite na njegovu karticu nakon vremena zaključavanja koje odaberete.",
+      "webHiddenWhenTabHidden": "Dok je njegova kartica u pozadini, sadržaj aplikacije je skriven.",
+      "webThisBrowserOnly": "PIN radi samo u ovom pregledniku na ovom uređaju.",
+      "webForgotPin": "Ako zaboravite PIN, brisanje podataka ove stranice u pregledniku isključuje zaključavanje i briše sve što je Munib Tracker spremio u ovom pregledniku.",
+      "webBrowserLimits": "U pregledniku zaključavanje drži van druge ljude koji koriste ovaj računar. Ne može zaštititi od štetnih proširenja preglednika ili drugog softvera na računaru."
+    },
+    "webPrivateTitle": "Nije dostupno u privatnom prozoru",
+    "webPrivateHint": "Ovaj privatni prozor zaboravlja ključ za šifriranje kad se zatvori, pa se PIN postavljen sada kasnije ne bi mogao provjeriti. Otvorite Munib Tracker u običnom prozoru da koristite zaključavanje.",
+    "record": {
+      "title": "Zaključavanje ne može provjeriti vaš PIN",
+      "unreadable": "Vaš PIN se više ne može pročitati na ovom uređaju. Resetujte zaključavanje da nastavite.",
+      "unavailable": "Vaš PIN se trenutno ne može provjeriti. Pokušajte ponovo za trenutak.",
+      "retry": "Pokušaj ponovo",
+      "reset": "Resetuj zaključavanje",
+      "resetHint": "Pokazuje šta reset briše prije nego što se išta desi",
+      "resetConfirm": "Reset briše podatke Munib Trackera spremljene u ovom pregledniku i isključuje zaključavanje. Ako ste prijavljeni, ono što ste sinhronizirali s računom vraća se pri sinhronizaciji.",
+      "resetConfirmCta": "Obriši i resetuj"
+    }
   },
   "notifications": {
     "adminAnnouncement": "Najava"
@@ -5996,7 +6075,12 @@
       "duas": "Dove",
       "janazah": "Dženaza",
       "fidyah": "Fidja",
-      "whiteDays": "Bijeli dani"
+      "whiteDays": "Bijeli dani",
+      "friday": "Džuma",
+      "finance": "Islamske finansije",
+      "zikr": "Zikr",
+      "duroods": "Salavat",
+      "zakat": "Zekat"
     },
     "skipHint": "Preskočite ovu karticu i pogledajte drugo pitanje.",
     "skipDisabledHint": "Odgovorite na ovu posljednju karticu da započnete novo miješanje.",
@@ -6234,7 +6318,6 @@
       "subtitle": "Učite, sakrijte pa otkrijte i ponavljajte ono što pamtite",
       "continue": "Nastavi",
       "start": "Počni",
-      "listen": "Slušaj",
       "manage": "Upravljaj",
       "rangeTitle": "Raspon",
       "modeTitle": "Način",
@@ -6246,7 +6329,6 @@
       "captionFailed": "Slušalac se nije pokrenuo. Slušati i dalje možete.",
       "captionWebUnsupported": "Ovaj preglednik ne može pokrenuti slušaoca.",
       "captionUnsupported": "Slušalac nije dostupan na ovom uređaju. Slušanje i dalje radi.",
-      "captionManualMode": "Bez slušaoca ovaj način prikazuje tekst da ga sami otkrivate i ne označava riječi.",
       "downloadListener": "Preuzmi slušaoca ({{size}} MB)",
       "reviseTitle_other": "{{count}} ajeta za ponavljanje",
       "reviseTitle_one": "{{count}} ajet za ponavljanje",
@@ -6261,7 +6343,10 @@
       "ayahCount_few": "{{count}} ajeta",
       "ayahCount_other": "{{count}} ajeta",
       "recentTitle": "Nedavno",
-      "recentHint": "Ponovo pokreće ovaj odlomak u istom načinu"
+      "recentHint": "Ponovo pokreće ovaj odlomak u istom načinu",
+      "downloadRequired": "Vježba treba slušaoca na uređaju da bi čula vaše učenje. Preuzmite ga jednom ({{size}} MB) da počnete — nakon toga radi bez interneta.",
+      "practiceUnsupported": "Ovaj uređaj ne može pokrenuti slušaoca, pa vježba ovdje nije dostupna. I dalje možete slušati u čitaču Kur'ana.",
+      "downloadToStart": "Preuzmi slušaoca · {{size}} MB"
     },
     "session": {
       "loading": "Učitavanje ajeta…",
@@ -6573,9 +6658,9 @@
       "downloading": "Preuzimanje slušaoca · {{percent}}%",
       "failed": "Preuzimanje nije završeno",
       "missing": "Neka prati vaš glas",
-      "missingSub": "Preuzmite slušaoca na uređaj ({{size}} MB). I bez njega možete slušati i otkrivati.",
-      "offlineSub": "Povežite se jednom da preuzmete slušaoca. Slušanje radi bez interneta.",
-      "stillListen": "I dalje možete slušati i otkrivati riječi."
+      "missingSub": "Za vježbu je potreban slušalac na uređaju ({{size}} MB). Preuzmite ga jednom da počnete.",
+      "offlineSub": "Povežite se jednom da preuzmete slušaoca. Vježba ga treba da bi vas čula.",
+      "neededSub": "Vježba treba slušaoca da bi čula vaše učenje."
     },
     "picker": {
       "title": "Odaberite šta ćete vježbati",
@@ -6614,11 +6699,22 @@
       "moveOn": "Pređi na sljedeći ajet",
       "finish": "Završi i pogledaj sažetak",
       "headNothingHeard": "Slušalac nije uhvatio nijednu riječ",
-      "nothingHeardTip": "Učite malo glasnije, blizu mikrofona, i počnite od prve riječi."
+      "nothingHeardTip": "Učite malo glasnije, blizu mikrofona, i počnite od prve riječi.",
+      "pronTitle": "Izgovor",
+      "pronChecking": "Provjera izgovora…",
+      "pronClear": "Nijedna riječ nije zvučala preskočeno ili nejasno.",
+      "pronOpen": "Provjerite izgovor riječ po riječ"
     },
     "view": {
       "title": "Prikaz",
       "mushafCoarse": "Oznake riječi u mushafu trebaju listu riječi. Povežite se jednom da je preuzmete — ajeti se i dalje prikazuju."
+    },
+    "gate": {
+      "title": "Preuzmite slušaoca za vježbu",
+      "body": "Vježba prati vaše učenje i označava svaku riječ, pa joj je potreban slušalac na uređaju ({{size}} MB). Preuzmite ga jednom — nakon toga radi bez interneta, a vaš glas nikada ne napušta ovaj uređaj.",
+      "unsupportedTitle": "Vježba nije dostupna na ovom uređaju",
+      "unsupportedBody": "Ovaj uređaj ne može pokrenuti slušaoca koji je vježbi potreban da bi vas čula. I dalje možete slušati učenje u čitaču Kur'ana.",
+      "openReader": "Otvori u čitaču"
     }
   },
   "zikrSession": {
@@ -7134,6 +7230,13 @@
           "shafii": "Preče je klanjati je rano (drugo mišljenje u mezhebu daje prednost odgađanju).",
           "maliki": "Preče je klanjati je rano, posebno u džematu.",
           "hanbali": "Preče je odgoditi je do trećine noći, ako to nije teško drugima."
+        },
+        "noTime": {
+          "title": "Kada vrijeme jacije nikad ne nastupi",
+          "hanafi": "Dva stava, za koja Ibn Abidin kaže da su oba potvrđena kao vjerodostojna. Prvi: jacija i vitr ostaju obavezni i za njih se procjenjuje vrijeme — fetva El-Burhana el-Kebira, kojoj je prednost dao Ibnul-Humam. Drugi: nisu obavezni, jer njihov uzrok (vrijeme) izostaje — fetva El-Bekkalija, kojoj se vratio El-Halvani. Reddul-Muhtar 1/362–366.",
+          "shafii": "Jacija se klanja kada prođe onoliko vremena koliko je šafaku potrebno da nestane u najbližoj zemlji (En-Nevevi, Revdatut-talibin 1/182). Kasniji komentari ovo primjenjuju srazmjerno dužini noći (Mugnil-muhtadž 1/302; Tuhfetul-muhtadž 1/424).",
+          "maliki": "Nismo pronašli zaseban propis u knjigama na koje se mezheb oslanja. El-Hattab ovaj slučaj poredi s procjenom u hadisu o Dedždžalu i, preko El-Karafija, navodi šafijski stav da se jacija ne klanja dok šafak ne nestane i da sabah slijedi zoru susjednih zemalja. Mevahibul-Dželil 1/388.",
+          "hanbali": "Nismo pronašli izričit tekst za ovaj slučaj. Za duge dane Dedždžala El-Buhuti kaže da se namaska vremena procjenjuju prema vremenu koje su zauzimala u običnim danima, i da se duga noć tretira kao dug dan. Keššaful-kina' 1/256–257."
         }
       },
       "witr": {
@@ -7611,7 +7714,8 @@
       "wordByWord": "riječ po riječ, glose",
       "readingDisplay": "prijevod, transliteracija, značenje, latinica, sakrij prijevod",
       "masjidFinder": "džamija, mesdžid, masjid, matična džamija, ikamet, džemat, zajednički namaz, džuma, u blizini, upute, vrijeme hoda, krenite sada",
-      "tvFinanceTools": "zekat, sadaka, fidja, miras, nasljedstvo, finansije, novac, kalkulator"
+      "tvFinanceTools": "zekat, sadaka, fidja, miras, nasljedstvo, finansije, novac, kalkulator",
+      "polar": "polarno, ponoćno sunce, polarna noć, Arktik, visoka geografska širina, procjena, Norveška, Švedska, Finska, Island"
     },
     "listenerModelsSub": "Preuzeti modeli za slušanje učenja",
     "liveActivitySub": "Odbrojavanje do sljedećeg namaza na zaključanom ekranu",
@@ -7928,7 +8032,8 @@
       "ashuraAheadTitle": "Ašura je za dva dana",
       "ashuraAheadBody": "Planirajte post Ašure, zajedno s 9. (Tasua) ili 11. danom.",
       "suhoorTitle": "Vrijeme je za sehur",
-      "suhoorBody": "Sabah je za 45 minuta."
+      "suhoorBody": "Sabah je za 45 minuta.",
+      "suhoorBodyEstimated": "Sabah (procijenjeno) je za 45 minuta."
     },
     "calendar": {
       "recommended": "Preporučeni post",
@@ -10061,8 +10166,8 @@
       "done": "Gotovo"
     },
     "confirm": {
-      "title": "Dodirnite da potvrdite namaz",
-      "body": "Otvorite Munib Tracker da ga označite. Vrijeme fokusa tada završava."
+      "title": "Vaš popis namaza",
+      "body": "Otvorite Munib Tracker da ga vidite. Period fokusa završava kada se vaš namaz označi."
     },
     "ongoing": {
       "title": "Fokus za namaz uključen",
@@ -10191,7 +10296,8 @@
         "body": "Pokrenite probno vrijeme od 1 minute da vidite šta se dešava.",
         "start": "Pokreni test od 1 minute",
         "running": "Test je u toku: otvorite jednu od odabranih aplikacija.",
-        "callsNote": "Pozivi i poruke stižu i tokom probe, i tokom svakog vremena namaza."
+        "callsNote": "Pozivi i poruke stižu i tokom probe, i tokom svakog vremena namaza.",
+        "failed": "Test se nije mogao pokrenuti. Provjerite dozvole, pa pokušajte ponovo."
       },
       "confirmAlert": "Upozorenje „Dodirnite za potvrdu”",
       "confirmAlertHint": "Kad na ekranu blokade dodirnete „Klanjao sam”, obavještenje otvara Munib Tracker da označite namaz.",
@@ -10229,6 +10335,27 @@
       "family_digest": {
         "title": "Sedmica vaše porodice",
         "body": "{{prayed}} od {{possible}} namaza zabilježeno ove sedmice — mašallah."
+      },
+      "circle_removed": {
+        "title": "Uklonjeni ste iz kruga",
+        "body": "Više niste član jednog od svojih krugova.",
+        "bodyNamed": "Uklonjeni ste iz kruga \"{{circle}}\"."
+      },
+      "circle_role_changed": {
+        "title": "Vaša uloga se promijenila",
+        "body": "Vaša uloga u jednom od vaših krugova se promijenila.",
+        "bodyNamedRole": "Vaša uloga u krugu \"{{circle}}\" sada je: {{role}}.",
+        "bodyNamed": "Vaša uloga u krugu \"{{circle}}\" se promijenila."
+      },
+      "circle_ownership_offer": {
+        "title": "Ponuđeno vam je vlasništvo kruga",
+        "body": "Ponuđeno vam je vlasništvo jednog od vaših krugova. Otvorite ga da prihvatite ili odbijete.",
+        "bodyNamed": "Zamoljeni ste da postanete vlasnik kruga \"{{circle}}\". Otvorite ga da prihvatite ili odbijete."
+      },
+      "circle_ownership_changed": {
+        "title": "Krug ima novog vlasnika",
+        "body": "Jedan od vaših krugova ima novog vlasnika.",
+        "bodyNamed": "Krug \"{{circle}}\" ima novog vlasnika."
       }
     },
     "common": {
@@ -10346,6 +10473,196 @@
         "server": "Server trenutno ne može pokrenuti vašu sesiju. Pokušajte ponovo za trenutak.",
         "rateLimited": "Previše pokušaja s ovog uređaja. Pričekajte nekoliko minuta pa pokušajte ponovo."
       }
+    },
+    "manage": {
+      "entry": "Upravljaj krugom",
+      "entrySubtitle": "Naziv, članovi i pozivnice",
+      "entrySubtitleKhatm": "Naziv, članovi, pozivnice i hatme",
+      "loading": "Učitavanje kruga…",
+      "back": "Nazad",
+      "goneTitle": "Ovaj krug nije dostupan",
+      "goneBody": "Možda je izbrisan ili više niste član.",
+      "notManagerTitle": "Ovo mogu mijenjati samo upravitelji kruga",
+      "notManagerBody": "Ako nešto treba promijeniti, obratite se vlasniku kruga.",
+      "tvTitle": "Upravljajte ovim krugom s telefona",
+      "tvBody": "Naziv, članovi i pozivnice upravljaju se u aplikaciji na telefonu ili na webu.",
+      "offline": "Niste na mreži. Za promjene u ovom krugu potrebna je internetska veza.",
+      "rename": {
+        "title": "Naziv kruga",
+        "label": "Naziv",
+        "hint": "Svi u ovom krugu vide ovaj naziv.",
+        "save": "Sačuvaj naziv",
+        "saveHint": "Mijenja naziv ovog kruga za sve članove",
+        "saved": "Naziv kruga promijenjen",
+        "empty": "Unesite naziv za ovaj krug.",
+        "tooLong": "Koristite najviše {{max}} znakova."
+      },
+      "roles": {
+        "owner": "Vlasnik",
+        "admin": "Upravitelj",
+        "parent": "Roditelj",
+        "member": "Član",
+        "child": "Dijete"
+      },
+      "members": {
+        "title": "Članovi",
+        "you": "Vi",
+        "unnamed": "Član bez imena",
+        "empty": "Još se niko drugi nije pridružio. Pozovite nekoga sa ekrana kruga.",
+        "note": {
+          "self": "Da napustite ovaj krug, koristite Napustite krug na ekranu kruga.",
+          "owner": "Vlasnik se ne može ukloniti.",
+          "child": "Ovim djetetom upravljajte iz njegovog profila.",
+          "ownerOnlyParent": "Samo vlasnik može ukloniti roditelja.",
+          "ownerOnlyPartner": "Samo vlasnik može ukloniti nekoga iz ovog kruga.",
+          "ownerOnlyAdmin": "Samo vlasnik može ukloniti upravitelja ili mu promijeniti ulogu."
+        },
+        "makeRole": {
+          "admin": "Postavi za upravitelja",
+          "parent": "Postavi za roditelja",
+          "member": "Postavi za člana"
+        },
+        "makeRoleHint": "Mijenja ulogu osobe {{name}} u ovom krugu",
+        "remove": "Ukloni",
+        "removeHint": "Uklanja osobu {{name}} iz ovog kruga",
+        "openChild": "Otvori profil",
+        "openChildHint": "Otvara profil osobe {{name}}",
+        "roleChanged": "Uloga promijenjena",
+        "removed": "Član uklonjen",
+        "confirm": {
+          "roleTitle": {
+            "admin": "Postaviti {{name}} za upravitelja?",
+            "parent": "Postaviti {{name}} za roditelja?",
+            "member": "Postaviti {{name}} za člana?"
+          },
+          "removeTitle": "Ukloniti {{name}}?",
+          "removeButton": "Ukloni člana",
+          "role": {
+            "family": {
+              "parent": "Vidjet će namaz ove djece: {{children}}. Moći će i dodavati djecu i upravljati njima te pozivati članove.",
+              "member": "Više neće vidjeti namaz djece. Djeca koju je dodao prelaze drugom roditelju, koji ima 30 dana da ponovo potvrdi saglasnost.",
+              "parentNoChildren": "U ovoj porodici još nema djece. Vidjet će namaz svakog djeteta dodanog kasnije te moći dodavati djecu, upravljati njima i pozivati članove."
+            },
+            "khatm_group": {
+              "admin": "Moći će mijenjati naziv grupe, dodjeljivati dijelove, pozivati ljude, uklanjati članove i brisati hatme.",
+              "member": "Više neće upravljati grupom. Dijelovi koje čita ostaju njemu."
+            }
+          },
+          "remove": {
+            "family": "Odmah će izgubiti pristup ovoj porodici i dobit će obavještenje da je uklonjen.",
+            "familyParent": "Odmah gubi pristup ovoj porodici i namazu djece. Djeca koju je dodao prelaze drugom roditelju, koji ima 30 dana da ponovo potvrdi saglasnost.",
+            "partner": "Prestat će vidjeti ovaj krug i ono što se u njemu dijeli, te će dobiti obavještenje da je uklonjen.",
+            "khatm_group": "Odmah napušta grupu. Dijelovi koje nije završio vraćaju se grupi da ih drugi preuzmu."
+          },
+          "typeName": "Za potvrdu upišite ime: {{name}}",
+          "typeFallback": "Ovaj član nema ime u ovom krugu. Za potvrdu upišite {{word}}",
+          "typeFallbackWord": "roditelj",
+          "typeHint": "Dugme se uključuje kad se tekst poklopi. Velika slova i dijakritici nisu bitni."
+        },
+        "listSeparator": ", "
+      },
+      "invites": {
+        "title": "Pozivnice na čekanju",
+        "subtitle": "Još nisu iskorištene i nisu istekle",
+        "loading": "Učitavanje pozivnica…",
+        "loadError": "Nije moguće učitati pozivnice na čekanju.",
+        "emptyTitle": "Nema pozivnica na čekanju",
+        "emptyBody": "Pozivnice koje kreirate prikazuju se ovdje dok se ne iskoriste ili ne isteknu.",
+        "role": {
+          "parent": "Pozivnica za roditelja",
+          "member": "Pozivnica za člana",
+          "admin": "Pozivnica za upravitelja"
+        },
+        "uses": "Iskorišteno {{used}} od {{max}}",
+        "expires": "Ističe {{when}}",
+        "revoke": "Opozovi",
+        "revokeHint": "Isključuje kod i link ove pozivnice",
+        "confirmTitle": "Opozvati ovu pozivnicu?",
+        "confirmBody": "Njen kod i link odmah prestaju raditi. Ko se već pridružio, ostaje u krugu.",
+        "confirmButton": "Opozovi pozivnicu",
+        "revoked": "Pozivnica opozvana"
+      },
+      "khatms": {
+        "title": "Hatme",
+        "loading": "Učitavanje hatmi…",
+        "loadError": "Nije moguće učitati hatme ove grupe.",
+        "emptyTitle": "Još nema hatmi",
+        "emptyBody": "Hatme pokrenute u ovoj grupi prikazuju se ovdje.",
+        "delete": "Izbriši",
+        "deleteHint": "Briše {{title}} i sav napredak",
+        "confirmTitle": "Izbrisati {{title}}?",
+        "confirmBody": "Svi dijelovi i sav napredak u ovoj hatmi brišu se za sve u grupi. Ovo se ne može poništiti.",
+        "confirmButton": "Izbriši hatmu",
+        "deleted": "Hatma izbrisana"
+      },
+      "error": {
+        "forbidden": "Promjena nije uspjela. To može samo vlasnik kruga, ili se vaša uloga u ovom krugu promijenila.",
+        "notFound": "Promjena nije uspjela. Možda ju je neko drugi već promijenio.",
+        "rejected": "Promjena nije uspjela. Nije dozvoljena u ovom krugu.",
+        "unknown": "Promjena nije uspjela. Pokušajte ponovo."
+      }
+    },
+    "removed": {
+      "title": "Više niste u ovom krugu",
+      "body": "Uklonjeni ste iz njega ili ste ga napustili na drugom uređaju. Iz njega se s vama više ništa ne dijeli.",
+      "back": "Nazad na krugove"
+    },
+    "ownership": {
+      "title": "Vlasništvo",
+      "intro": "Ponudite vlasništvo drugom punoljetnom članu. Ništa se ne mijenja ako ne prihvati u roku od 7 dana.",
+      "lastOfferExpired": "Vaša posljednja ponuda je istekla bez odgovora.",
+      "noCandidates": "Još nema drugog punoljetnog člana kome biste predali vlasništvo.",
+      "transfer": "Prenesi vlasništvo",
+      "transferHint": "Prikazuje članove kojima možete ponuditi vlasništvo",
+      "pickTitle": "Odaberite novog vlasnika",
+      "choose": "Odaberi",
+      "chooseHint": "Nudi vlasništvo osobi {{name}}",
+      "confirmTitle": "Ponuditi vlasništvo osobi {{name}}?",
+      "confirmButton": "Ponudi vlasništvo",
+      "offered": "Vlasništvo ponuđeno",
+      "consequence": {
+        "family": "Ako prihvati, {{name}} postaje vlasnik s punim pristupom podacima djece: {{children}}. Vi postajete roditelj i više ne možete uklanjati roditelje ni mijenjati uloge.",
+        "familyNoChildren": "Ako prihvati, {{name}} postaje vlasnik s punim pristupom podacima svakog djeteta dodanog u ovu porodicu. Vi postajete roditelj i više ne možete uklanjati roditelje ni mijenjati uloge.",
+        "khatm_group": "Ako prihvati, {{name}} postaje vlasnik ove grupe. Vi postajete upravitelj i više ne možete uklanjati upravitelje ni mijenjati uloge.",
+        "partner": "Ako prihvati, {{name}} postaje vlasnik ovog kruga. Vi ostajete član i više ne možete nikoga uklanjati."
+      },
+      "pendingTitle": "Čeka se odgovor osobe {{name}}",
+      "pendingBody": "Ponudili ste joj vlasništvo ovog kruga. Ništa se ne mijenja dok ne prihvati.",
+      "expiresSoon": "Ističe za manje od dana",
+      "cancel": "Otkaži prijenos",
+      "cancelHint": "Povlači vašu ponudu vlasništva",
+      "cancelled": "Prijenos otkazan",
+      "typeFallbackWord": "vlasnik",
+      "offerTitle": "Ponuđeno vam je vlasništvo",
+      "offerBody": {
+        "family": "{{name}} želi da postanete vlasnik ove porodice. Imali biste pun pristup podacima djece: {{children}}. {{name}} bi postao roditelj.",
+        "familyNoChildren": "{{name}} želi da postanete vlasnik ove porodice. Imali biste pun pristup podacima svakog djeteta koje se doda. {{name}} bi postao roditelj.",
+        "khatm_group": "{{name}} želi da postanete vlasnik ove grupe. Upravljali biste njenim upraviteljima, članovima i hatmama. {{name}} bi postao upravitelj.",
+        "partner": "{{name}} želi da postanete vlasnik ovog kruga. Vi biste odlučivali ko u njemu ostaje. {{name}} bi ostao član."
+      },
+      "offerExpired": "Ova ponuda vlasništva je istekla. Zamolite vlasnika da pošalje novu ako želite preuzeti krug.",
+      "accept": "Prihvati vlasništvo",
+      "acceptHint": "Traži potvrdu prije nego postanete vlasnik",
+      "decline": "Odbij",
+      "declineHint": "Odbija ponudu; ništa se ne mijenja",
+      "acceptTitle": "Postati vlasnik kruga {{circle}}?",
+      "acceptButton": "Postani vlasnik",
+      "accepted": "Sada ste vlasnik",
+      "declined": "Ponuda odbijena",
+      "ownerFallback": "Trenutni vlasnik",
+      "pendingBlocksLeave": "To još nije moguće. Prvo otkažite prijenos vlasništva na čekanju ili sačekajte odgovor.",
+      "error": {
+        "notOwner": "Ovo može samo vlasnik. Vlasništvo se možda promijenilo.",
+        "invalidTarget": "Vlasništvo može preći samo na drugog punoljetnog člana.",
+        "noPending": "Više nema ponude vlasništva na čekanju.",
+        "notTarget": "Ova ponuda vlasništva je za nekoga drugog.",
+        "expired": "Ova ponuda vlasništva je istekla.",
+        "notPending": "Na ovu ponudu je upravo odgovoreno ili je povučena.",
+        "tooMany": "Danas ste dali previše ponuda vlasništva. Pokušajte sutra."
+      },
+      "expiresIn_one": "Ističe za {{count}} dan",
+      "expiresIn_few": "Ističe za {{count}} dana",
+      "expiresIn_other": "Ističe za {{count}} dana"
     }
   },
   "circleMembership": {
@@ -11067,7 +11384,12 @@
       "rateLimited": "Previše pokušaja. Sačekajte nekoliko minuta.",
       "already": "Ovaj uređaj je već povezan s profilom djeteta.",
       "open": "Otvorite dječiji način",
-      "privacy": "Ne koriste se e-mail ni lozinka. Roditelj može prekinuti vezu s ovim uređajem bilo kada."
+      "privacy": "Ne koriste se e-mail ni lozinka. Roditelj može prekinuti vezu s ovim uređajem bilo kada.",
+      "confirmTitle": "Povezati ovaj uređaj s profilom djeteta?",
+      "confirmBody": "Ovaj uređaj postat će dječiji uređaj povezan s porodičnim krugom. Dok se ne odveže, aplikacija se otvara samo u dječijem načinu, a namazi označeni ovdje dijele se s tom porodicom.",
+      "confirmSignedIn": "Prijavljeni ste na ovom uređaju. Svoj račun ovdje nećete moći koristiti dok se ovaj uređaj ne odveže.",
+      "confirmTrust": "Nastavite samo ako je ovaj link ili QR kod došao od vaše porodice.",
+      "confirmCta": "Poveži ovaj uređaj"
     },
     "salahPath": {
       "title": "Put namaza",
@@ -11239,13 +11561,10 @@
   },
   "quranPronunciation": {
     "title": "Provjera izgovora",
-    "intro": "Naglas pročitajte ajet na ekranu, a zatim dodirnite Gotovo. Svaka riječ se vraća kao Jasno, Poslušajte ponovo ili Nije sigurno. Sve ostaje na vašem uređaju.",
     "start": "Počnite čitati",
     "again": "Čitajte ponovo",
     "done": "Gotovo",
     "previous": "Prethodni ajet",
-    "listening": "Slušam… čitajte svojim tempom, a zatim dodirnite Gotovo.",
-    "assessing": "Pregledam vaše čitanje…",
     "unavailable": "Provjera izgovora nije dostupna na ovom uređaju.",
     "micDenied": "Mikrofon je isključen za ovu aplikaciju. Uključite ga u Postavkama da provjerite svoje čitanje.",
     "openSettings": "Otvorite Postavke",
@@ -11268,13 +11587,19 @@
       "announceListen_one": "{{count}} riječ za ponovno slušanje",
       "announceListen_few": "{{count}} riječi za ponovno slušanje",
       "announceListen_other": "{{count}} riječi za ponovno slušanje",
-      "announceDone": "Čitanje je provjereno"
+      "announceDone": "Čitanje je provjereno",
+      "headMostly": "Većina riječi se teško čula",
+      "mostlyHint": "Pročitajte ajet ponovo malo sporije, na mirnijem mjestu i bliže telefonu. Dodirnite označenu riječ da je čujete od učača.",
+      "headPartial": "Zastali ste na riječi {{n}} od {{total}}",
+      "partialHint": "Riječi do kojih niste stigli ostaju sive. Pročitajte cijeli ajet da i njih provjerite."
     },
     "noFit": {
       "too-short": "To je bilo prekratko za praćenje. Pročitajte cijeli ajet, a zatim dodirnite Gotovo.",
       "different-passage": "Nije bilo moguće pratiti ovaj ajet. Provjerite da je to ajet na ekranu i pokušajte ponovo.",
       "too-many-flags": "Nije bilo moguće jasno pratiti ovaj ajet. Pokušajte ponovo na tišem mjestu, malo bliže telefonu.",
-      "no-text": "Ovaj ajet se još ne može provjeriti instaliranim modelom za slušanje."
+      "no-text": "Ovaj ajet se još ne može provjeriti instaliranim modelom za slušanje.",
+      "no-speech": "Nije se čulo nikakvo učenje. Provjerite da mikrofon nije utišan ili prekriven, pa pročitajte ajet naglas.",
+      "not-heard": "Nije se čula nijedna riječ ovog ajeta. Provjerite da je to ajet na ekranu, pa ga pročitajte naglas od prve riječi."
     },
     "calibrate": {
       "cta": "Pročitajte jedan ajet za kalibraciju prema vašem glasu",
@@ -11325,7 +11650,18 @@
       "calibrationSub": "Zaboravite kalibraciju glasa sačuvanu na ovom uređaju.",
       "calibrationResetConfirm": "Poništiti kalibraciju izgovora na ovom uređaju?"
     },
-    "introSkipped": "Naglas pročitajte ajet na ekranu, a zatim dodirnite Gotovo. Riječi koje se čine preskočenim ili nejasnim bit će označene da ih možete ponovo poslušati. Sve ostaje na vašem uređaju."
+    "live": {
+      "intro": "Pročitajte ajet naglas. Svaka riječ se provjerava dok je čitate, a provjera završava sama kada zastanete na kraju. Sve ostaje na vašem uređaju.",
+      "introSkipped": "Pročitajte ajet naglas. Dok čitate, označavaju se riječi koje izgledaju preskočeno ili nejasno, a provjera završava sama kada zastanete na kraju. Sve ostaje na vašem uređaju.",
+      "preparing": "Priprema slušača…",
+      "listening": "Slušam — čitajte svojim tempom",
+      "checking": "Provjera cijelog ajeta…",
+      "autoDone": "Stigli ste do kraja — provjera cijelog ajeta…",
+      "progress": "Riječ {{n}} od {{total}}",
+      "progressA11y": "Dosad pročitane riječi",
+      "lost": "Riječi ovog ajeta još nisu pronađene. Provjerite da je to ajet na ekranu i počnite od njegove prve riječi.",
+      "doneHint": "Zastanite na kraju ajeta da završite ili dodirnite Gotovo."
+    }
   },
   "settingsWiring": {
     "section": {
@@ -11988,5 +12324,126 @@
     "paste": "Zalijepi link pozivnice",
     "notNow": "Ne sada",
     "notALink": "To nije link pozivnice za Munib Tracker."
+  },
+  "autoQaza": {
+    "setting": {
+      "title": "Automatski dodaj propušteni namaz u kazu",
+      "subtitle": "Kad istekne vrijeme namaza, a on nije označen, označava se kao propušten i dodaje u vaš broj kaza namaza, uz obavijest."
+    },
+    "notice": {
+      "title": "{{prayer}} dodan u kazu",
+      "body": "{{prayer}} nije označen prije {{next}}, pa je označen kao propušten i dodan u vaš broj kaza namaza. Ako ste ga klanjali, promijenite to u Praćenju.",
+      "titleWithWitr": "{{prayer}} i vitr dodani u kazu",
+      "bodyWithWitr": "{{prayer}} i vitr nisu označeni prije {{next}}, pa su označeni kao propušteni i dodani u vaš broj kaza namaza. Ako ste ih klanjali, promijenite to u Praćenju."
+    },
+    "rowLabel": "Automatski dodano u kazu",
+    "witr": {
+      "title": "Uključi vitr",
+      "subtitle": "Dodaj i neoznačeni vitr kada nastupi sabah. \"Slijedi moj mezheb\" koristi vaš izbor za kazu vitra ili vaš mezheb (uključeno za hanefije). Ako nema ni jednog, bit ćete upitani.",
+      "askTitle": "Da li automatska kaza uključuje vitr?",
+      "askBody": "Vitr nije označen prije sabaha. Vaš mezheb nije postavljen, pa nije dodan u kazu. Dodirnite da odaberete da li automatska kaza uključuje vitr."
+    }
+  },
+  "polar": {
+    "estimated": "Procijenjeno",
+    "timeEstimated": "{{time}} (procijenjeno)",
+    "listSeparator": ", ",
+    "kind": {
+      "normal": "Sva vremena nastupaju",
+      "noTrueNight": "Nema prave noći",
+      "midnightSun": "Ponoćno sunce",
+      "polarNight": "Polarna noć"
+    },
+    "note": {
+      "noTrueNight": "Sumrak ovdje danas traje cijelu noć, pa se znak jacije ili sabaha ne pojavljuje. Ta vremena slijede vaše pravilo za visoke geografske širine.",
+      "midnightSun": "Sunce ovdje danas ne zalazi, pa neka namaska vremena ne nastupaju. Vremena označena sa ≈ procjene su prema metodi koju ste odabrali.",
+      "midnightSunUnavailable": "Sunce ovdje danas ne zalazi, pa neka namaska vremena ne nastupaju i prikazuju se kao —. Vijeća navedena u vodiču smatraju da pet dnevnih namaza ostaje obavezno.",
+      "polarNight": "Sunce ovdje danas ne izlazi, ili izlazi tek neznatno, pa neka namaska vremena ne nastupaju. Vremena označena sa ≈ procjene su prema metodi koju ste odabrali.",
+      "polarNightUnavailable": "Sunce ovdje danas ne izlazi, ili izlazi tek neznatno, pa neka namaska vremena ne nastupaju i prikazuju se kao —. Vijeća navedena u vodiču smatraju da pet dnevnih namaza ostaje obavezno.",
+      "link": "Kako se ova vremena određuju"
+    },
+    "setting": {
+      "title": "Polarna područja",
+      "subtitle": "Kako se procjenjuju namaska vremena u danima kada sunce ne zalazi ili ne izlazi.",
+      "guideTitle": "Namaska vremena na visokim geografskim širinama",
+      "guideSub": "Šta se dešava tamo gdje se nalazite, dokazi i metode"
+    },
+    "method": {
+      "latitude45": "Geografska širina 45°",
+      "nearestLatitude": "Najbliža geografska širina",
+      "nearestDay": "Najbliži dan",
+      "unavailable": "Bez procjene"
+    },
+    "methodDesc": {
+      "latitude45": "Vremena po satu geografske širine 45° na vašem meridijanu. Islamsko fikhsko vijeće Svjetske muslimanske lige navodi ovu referencu za mjesta iznad 66° (odluka 6, 1406. h.), a Evropsko vijeće za fetve i istraživanja to potvrđuje.",
+      "nearestLatitude": "Vremena najbliže geografske širine na vašem meridijanu na kojoj danas nastupaju sva vremena — „najbliža zemlja“ u odlukama saudijskog Vijeća velikih učenjaka (odluka 61, 1398. h.) i Islamskog fikhskog vijeća (odluka 3, 1402. h.). Blizu te granice noć je veoma kratka, pa akšam, jacija i sabah padaju blizu jedan drugome.",
+      "nearestDay": "Vremena po satu najbližeg datuma na koji su sva vremena nastupila u vašem mjestu. Slijedi razumijevanje hadisa prema običnim danima iste zemlje; nijedna odluka vijeća koju smo pronašli ne navodi ga za sunce koje ne zalazi.",
+      "unavailable": "Vrijeme koje ne nastupa prikazuje se kao —. Koristite ovo ako umjesto toga slijedite lokalnu vaktiju."
+    },
+    "guide": {
+      "eyebrow": "Namaska vremena",
+      "title": "Polarna područja",
+      "subtitle": "Kada sunce ne zalazi, ne izlazi ili sumrak nikad ne prestaje",
+      "today": {
+        "title": "Gdje ste danas",
+        "normal": "Svako namasko vrijeme ovdje danas nastupa, svako sa svojim znakom na nebu. Ništa se ne procjenjuje.",
+        "noTrueNight": "Sunce ovdje danas izlazi i zalazi, ali se nikad ne spusti dovoljno ispod horizonta da sumrak prestane. Znak jacije, sabaha ili oba ne pojavljuje se. Izlazak sunca, podne, ikindija i akšam nastupaju kao i obično; jacija i sabah određuju se vašim pravilom za visoke geografske širine.",
+        "midnightSun": "Sunce ovdje danas ne zalazi, ili zalazi tako kratko da noći gotovo i nema. Nema akšama da započne noć ni zore da je završi, pa nekoliko namaskih vremena uopće ne nastupa.",
+        "polarNight": "Sunce ovdje danas ne izlazi, ili izlazi tako kratko i tako nisko da se sjena koja se koristi za ikindiju ne može očitati. Nekoliko namaskih vremena uopće ne nastupa.",
+        "missing": "Danas bez vlastitog vremena: {{list}}.",
+        "usingMethod": "Aplikacija prikazuje procjene prema metodi koju ste odabrali ({{method}}), označene sa ≈ ili „Procijenjeno“.",
+        "usingNone": "Odabrali ste da nema procjene, pa se ova vremena prikazuju kao —.",
+        "upcoming": "Ovo će se promijeniti u narednih 30 dana kako se godišnje doba mijenja.",
+        "noLocation": "Postavite lokaciju da vidite šta važi tamo gdje se nalazite.",
+        "highLatitudeRule": "Pravilo za visoke geografske širine"
+      },
+      "hadith": {
+        "title": "Hadis na kojem se procjena temelji",
+        "intro": "Učenjaci uputu da se namaska vremena procjenjuju uzimaju iz ovog hadisa o dugim danima Dedždžala. On govori o tim danima, a ne o geografskim širinama; njegova primjena na polarna područja analogija je koju su napravili učenjaci i vijeća navedeni u nastavku.",
+        "reference": "Sahih Muslim {{number}}, Knjiga o smutnjama",
+        "open": "Pročitaj cijeli hadis",
+        "unavailable": "Odlomak se ovdje nije mogao prikazati. Otvorite cijeli hadis u biblioteci."
+      },
+      "schools": {
+        "title": "Četiri mezheba",
+        "intro": "Klasične knjige raspravljaju o zemlji u kojoj sumrak ne nestaje prije zore, pa vrijeme jacije nikad ne nastupa. Nijedan od odlomaka u nastavku ne donosi propis o suncu koje sedmicama ostaje na nebu; tim slučajem bave se vijeća navedena niže."
+      },
+      "councils": {
+        "title": "Savremena vijeća",
+        "intro": "Ova tijela se izravno bave savremenim pitanjem. Svaki sažetak navodi samo ono što odluka kaže.",
+        "mwl1406": {
+          "title": "Islamsko fikhsko vijeće, Svjetska muslimanska liga — odluka 6, 9. zasjedanje (1406. h.)",
+          "body": "Između 45° i 48°: namaz u svojim vremenima. Između 48° i 66°, u danima kada znak izostane: jacija i sabah srazmjerno noći najbližeg mjesta u kojem se oba znaka pojavljuju, za što Vijeće predlaže geografsku širinu 45°. Iznad 66°: sva vremena prema vremenima po satu geografske širine 45°, po analogiji s procjenom u hadisu o Dedždžalu."
+        },
+        "mwl1402": {
+          "title": "Islamsko fikhsko vijeće, Svjetska muslimanska liga — odluka 3, 5. zasjedanje (1402. h. / 1982.)",
+          "body": "Gdje dan ili noć traje 24 sata ili duže: vremena namaza i posta slijede najbliže područje koje ima jasno odvojene dan i noć unutar 24 sata. Gdje sumrak ne nestaje prije zore: jacija, sabah i početak posta slijede posljednji period u kojem su dva sumraka bila jasno odvojena. Gdje su dan i noć jasno odvojeni: namaz u svojim vremenima."
+        },
+        "saudi61": {
+          "title": "Vijeće velikih učenjaka, Saudijska Arabija — odluka 61 (1398. h.), ponovljena u fetvi Stalne komisije 2769",
+          "body": "Gdje se dan i noć razlikuju po zori i zalasku sunca, pet namaza klanja se u svojim vremenima, ma koliko dan bio dug. Gdje sunce ne zalazi ljeti ili ne izlazi zimi, pet namaza klanja se u svaka 24 sata, a njihova vremena određuju se prema najbližoj zemlji u kojoj se vremena pet namaza mogu razlikovati. Za post važi isto pravilo."
+        },
+        "ecfr": {
+          "title": "Evropsko vijeće za fetve i istraživanja — odluka 2/12 (Dablin, 1424. h.) i odluka 3/3 (Keln, 1420. h. / 1999.)",
+          "body": "Potvrđuje odluku 6 Fikhskog vijeća i savjetuje da se ona slijedi, pri čemu ne vidi štetu u drugim procjenama koje su izdala priznata tijela za fetve, jer je to pitanje idžtihada. Zasebno dozvoljava spajanje akšama i jacije ljeti kada je jacija veoma kasno ili njen znak izostane, samo kada postoji potreba."
+        }
+      },
+      "methods": {
+        "title": "Metode, s današnjim vremenima",
+        "intro": "Svaka metoda prikazuje vremena koja daje tamo gdje ste danas. Vremena označena sa ≈ su procjene. Odaberite onu koju slijedi vaša zajednica.",
+        "introNormal": "Svako vrijeme ovdje danas nastupa, pa sve metode prikazuju ista vremena. Razlikuju se u danu ponoćnog sunca ili polarne noći.",
+        "selected": "Odabrano",
+        "select": "Koristi ovu metodu",
+        "selectA11y": "Koristi: {{method}}",
+        "noTimeA11y": "{{name}}: ne nastupa",
+        "fasting": "Sehur i iftar slijede istu metodu: saudijsko Vijeće velikih učenjaka i Islamsko fikhsko vijeće primjenjuju procjenu i na post.",
+        "autoQaza": "U danu s vremenom koje nedostaje ili je procijenjeno, aplikacija nikad automatski ne označava namaz kao propušten."
+      },
+      "masjid": {
+        "title": "Slijedite svoju lokalnu džamiju",
+        "body": "Ako su džamija ili pouzdan učenjak u mjestu gdje živite odredili vaktiju, slijedite je. Ovaj vodič predstavlja dokaze, stavove i metodu koju ste odabrali; on nije fetva."
+      }
+    },
+    "basedOnEstimate": "Na osnovu procijenjenog namaskog vremena."
   }
 }

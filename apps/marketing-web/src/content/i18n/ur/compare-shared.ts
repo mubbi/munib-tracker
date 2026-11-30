@@ -43,7 +43,8 @@ const UR: Readonly<Record<string, string>> = {
     "عقیدہ اور سیرت پر حوالوں کے ساتھ اسباق، فقہی رہنما",
   "Week/month/year, weekly report": "ہفتہ/مہینہ/سال، ہفتہ وار رپورٹ",
   "Home and lock screen; Live Activities": "ہوم اور لاک اسکرین؛ Live Activities",
-  "Apple Watch app; Wear OS tiles": "Apple Watch ایپ؛ Wear OS ٹائلز",
+  "Watch apps, tiles and complications on Apple Watch and Wear OS":
+    "Apple Watch اور Wear OS پر گھڑی کی ایپس، ٹائلز اور کمپلیکیشنز",
   "Source available on GitHub (non-commercial licence)":
     "سورس کوڈ GitHub پر دستیاب (غیر تجارتی لائسنس)",
   "Verse Detector: by voice or typed Arabic/English":

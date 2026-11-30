@@ -4,6 +4,7 @@ import { setWebAdhanPlaybackHandler, tryPlayWebAdhanForReminder } from "./web-ad
 import {
   armWebReminderTimer,
   cancelWebReminderTimers,
+  cancelWebSnoozeTimers,
   scheduleWebReminderTimers,
   setWebReminderFireHandler,
 } from "./web-reminder-scheduler";
@@ -76,6 +77,24 @@ describe("web reminder timers", () => {
     cancelWebReminderTimers();
     jest.advanceTimersByTime(60_000);
     expect(onFire).not.toHaveBeenCalled();
+  });
+
+  it("cancelWebSnoozeTimers drops only the snoozes `keep` rejects", () => {
+    const { onFire } = setup();
+    armWebReminderTimer(
+      buildReminder({ id: "snooze:asr", prayerId: "asr", fireAt: inMinutes(1) }),
+      NOW,
+    );
+    armWebReminderTimer(
+      buildReminder({ id: "snooze:isha", prayerId: "isha", fireAt: inMinutes(1) }),
+      NOW,
+    );
+    armWebReminderTimer(buildReminder({ id: "daily", prayerId: "asr", fireAt: inMinutes(1) }), NOW);
+
+    cancelWebSnoozeTimers((reminder) => reminder.prayerId !== "asr");
+    jest.advanceTimersByTime(60_000);
+
+    expect(onFire.mock.calls.map(([r]) => r.id).sort()).toEqual(["daily", "snooze:isha"]);
   });
 });
 

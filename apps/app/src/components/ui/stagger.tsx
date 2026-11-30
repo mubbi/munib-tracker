@@ -131,8 +131,11 @@ export function Stagger({
 }: StaggerProps) {
   const pathname = usePathname();
   const resolvedKey = entranceKey ?? pathname;
+  // Read by markEntranceComplete / the unmount cleanup (never during render).
   const resolvedKeyRef = useRef(resolvedKey);
-  resolvedKeyRef.current = resolvedKey;
+  useLayoutEffect(() => {
+    resolvedKeyRef.current = resolvedKey;
+  }, [resolvedKey]);
   // Learn hubs must show every section on first visit. Opacity-0 cascades after
   // a heavy corpus mount can leave lower rows invisible until remount; skip
   // entrances on learn routes and inside LearnContentGate.
@@ -149,8 +152,8 @@ export function Stagger({
   const [forceVisible, setForceVisible] = useState(skipFromKey);
   const items = flattenStaggerChildren(children);
   const itemCount = items.length;
-  const prevItemCount = useRef(itemCount);
-  const hasPaintedRef = useRef(false);
+  const [prevItemCount, setPrevItemCount] = useState(itemCount);
+  const [countChanges, setCountChanges] = useState(0);
 
   const markEntranceComplete = useCallback(() => {
     entranceComplete.current = true;
@@ -161,25 +164,22 @@ export function Stagger({
 
   const hasCompletedEntrance = useCallback(() => entranceComplete.current, []);
 
-  // Synced during render so newly mounted StaggerItems read
-  // hasCompletedEntrance() as true on the same pass — not one frame later.
-  const childCountChanged = hasPaintedRef.current && prevItemCount.current !== itemCount;
-  if (childCountChanged) {
-    entranceComplete.current = true;
-    const key = resolvedKeyRef.current;
-    if (key) completedEntrances.add(key);
+  // A sibling inserted / removed after the first paint remounts later
+  // StaggerItems: they must render visible on the same pass — not one frame
+  // later. A render-phase update (React re-runs Stagger before its children)
+  // flips `forceVisible` for this very pass; the completion bookkeeping
+  // (ref, session key) follows in the effect below. State rather than refs
+  // written during render, so the compiler can compile Stagger. (A count can
+  // only differ from the previous render's after Stagger has committed.)
+  if (prevItemCount !== itemCount) {
+    setPrevItemCount(itemCount);
+    setForceVisible(true);
+    setCountChanges((n) => n + 1);
   }
-  prevItemCount.current = itemCount;
 
   useEffect(() => {
-    hasPaintedRef.current = true;
-    // After the first paint, inserting/removing a sibling remounts later
-    // StaggerItems. Finish the entrance so remounts stay
-    // visible instead of restarting from opacity 0 mid-interaction.
-    if (childCountChanged) {
-      markEntranceComplete();
-    }
-  }, [childCountChanged, markEntranceComplete]);
+    if (countChanges > 0) markEntranceComplete();
+  }, [countChanges, markEntranceComplete]);
 
   useEffect(() => {
     return registerStaggerLayoutListener(markEntranceComplete);
@@ -285,32 +285,38 @@ function StaggerItem({
     if (!shouldSkip) return;
     setRevealed(true);
     cancelAnimation(progress);
-    progress.value = 1;
+    progress.set(1);
   }, [progress, shouldSkip]);
 
   useEffect(() => {
     if (shouldSkip) {
       setRevealed(true);
       cancelAnimation(progress);
-      progress.value = 1;
+      progress.set(1);
       return;
     }
 
     const entranceDelay = delay + index * step;
     const totalDuration = entranceDelay + Durations.slow;
 
-    progress.value = withDelay(
-      entranceDelay,
-      withTiming(1, { duration: Durations.slow, easing: Easing.out(Easing.cubic) }, (finished) => {
-        if (finished) scheduleOnRN(setRevealed, true);
-      }),
+    progress.set(
+      withDelay(
+        entranceDelay,
+        withTiming(
+          1,
+          { duration: Durations.slow, easing: Easing.out(Easing.cubic) },
+          (finished) => {
+            if (finished) scheduleOnRN(setRevealed, true);
+          },
+        ),
+      ),
     );
 
     // Per-item failsafe: if Reanimated stalls, snap this row visible without
     // waiting for a parent remount. Parent still owns session-complete state.
     const failsafe = setTimeout(() => {
       cancelAnimation(progress);
-      progress.value = 1;
+      progress.set(1);
       setRevealed(true);
     }, totalDuration + 80);
 

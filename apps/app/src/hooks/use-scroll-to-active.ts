@@ -1,4 +1,4 @@
-import { type RefObject, useCallback, useEffect, useRef } from "react";
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import type {
   FlatList,
   NativeScrollEvent,
@@ -183,12 +183,16 @@ export function useScrollToActiveIndex(
   const viewPosition = useScrollFollowViewPosition(explicitViewPosition);
 
   const resolver = useRef(indexForKey);
-  resolver.current = indexForKey;
   const countRef = useRef(itemCount);
-  countRef.current = itemCount;
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollConfigRef = useRef({ viewOffset, viewPosition, numColumns, listHeaderHeight });
-  scrollConfigRef.current = { viewOffset, viewPosition, numColumns, listHeaderHeight };
+  // Latest inputs for the callbacks / effects below; synced after commit
+  // (layout effects run before the passive scroll effect).
+  useLayoutEffect(() => {
+    resolver.current = indexForKey;
+    countRef.current = itemCount;
+    scrollConfigRef.current = { viewOffset, viewPosition, numColumns, listHeaderHeight };
+  });
 
   const scrollToIndexSafe = useCallback(
     (index: number, animated: boolean) => {

@@ -1,6 +1,7 @@
+import "server-only";
 import { type AdminBroadcast, inAppNotificationsTable } from "@munib-tracker/db/schema";
 import { IN_APP_NOTIFICATION_MAX_ITEMS } from "@munib-tracker/shared/admin-broadcasts";
-import { and, inArray, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { ADMIN_ANNOUNCEMENT_KIND } from "./broadcastConstants";
 
@@ -33,13 +34,24 @@ async function trimInAppNotificationsForUsers(userIds: readonly string[]): Promi
   `);
 }
 
-/** Bulk insert in-app rows for a batch; returns userId → notification id map. */
+export type InAppBatchResult = {
+  /** userId → inbox row id, for rows this call inserted. */
+  idsByUserId: Map<string, number>;
+  /**
+   * Users whose inbox row was inserted by THIS call. A user that already had the
+   * row (an overlapping or replayed batch) is left out, so callers push only to
+   * these users and a replay can never push the same user twice.
+   */
+  insertedUserIds: string[];
+};
+
+/** Bulk insert in-app rows for a batch (one atomic INSERT … ON CONFLICT DO NOTHING). */
 export async function bulkInsertInAppNotifications(
   userIds: readonly string[],
   broadcast: AdminBroadcast,
-): Promise<Map<string, number>> {
-  const idsByUser = new Map<string, number>();
-  if (userIds.length === 0) return idsByUser;
+): Promise<InAppBatchResult> {
+  const idsByUserId = new Map<string, number>();
+  if (userIds.length === 0) return { idsByUserId, insertedUserIds: [] };
 
   const db = getDb();
   const routeData = {
@@ -67,33 +79,14 @@ export async function bulkInsertInAppNotifications(
     .returning({ id: inAppNotificationsTable.id, userId: inAppNotificationsTable.userId });
 
   for (const row of inserted) {
-    idsByUser.set(row.userId, row.id);
+    idsByUserId.set(row.userId, row.id);
   }
 
-  if (inserted.length < userIds.length) {
-    const missing = userIds.filter((id) => !idsByUser.has(id));
-    if (missing.length > 0) {
-      const existing = await db
-        .select({
-          id: inAppNotificationsTable.id,
-          userId: inAppNotificationsTable.userId,
-        })
-        .from(inAppNotificationsTable)
-        .where(
-          and(
-            inArray(inAppNotificationsTable.userId, [...missing]),
-            inArray(
-              inAppNotificationsTable.dedupeKey,
-              missing.map((userId) => dedupeKeyForUser(broadcast.dedupeKeyPrefix, userId)),
-            ),
-          ),
-        );
-      for (const row of existing) {
-        idsByUser.set(row.userId, row.id);
-      }
-    }
+  // Housekeeping only — a failed trim must not fail (and re-deliver) the batch.
+  try {
+    await trimInAppNotificationsForUsers(userIds);
+  } catch {
+    // Retried on the user's next broadcast.
   }
-
-  await trimInAppNotificationsForUsers(userIds);
-  return idsByUser;
+  return { idsByUserId, insertedUserIds: [...idsByUserId.keys()] };
 }

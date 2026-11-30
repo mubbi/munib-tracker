@@ -1,5 +1,5 @@
 import type { DurudItem } from "@munib-tracker/shared/types";
-import { useCallback, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 
 import { contentAudioTrack } from "@/lib/audio-tracks";
 import { useAudioPlayerContext } from "@/providers/audio-player-provider";
@@ -23,8 +23,11 @@ export function useDuroodListAudio(sourceHref?: string): {
   const active = (audio.isPlaying || audio.isBuffering) && !audio.isQueueFinished;
   const playingId = active && audio.current ? audio.current.id : null;
 
+  // Latest player state for the tap handler (synced after commit, not during render).
   const audioRef = useRef(audio);
-  audioRef.current = audio;
+  useLayoutEffect(() => {
+    audioRef.current = audio;
+  });
 
   const toggle = useCallback(
     (item: DurudItem) => {

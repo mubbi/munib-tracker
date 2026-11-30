@@ -46,7 +46,7 @@ export function SettingsScreen({ group, subgroup }: { group: SettingsGroupId; su
   const masterDetail = useSettingsMasterDetail();
   const meta = getSettingsGroup(group);
   const sub = subgroup ? getSettingsSubgroup(group, subgroup) : null;
-  const ctx = useMemo(getPlatformCtx, []);
+  const ctx = useMemo(() => getPlatformCtx(), []);
   const scrollRef = useRef<ScrollViewInstance | null>(null);
 
   const focus = typeof params.focus === "string" ? params.focus : null;

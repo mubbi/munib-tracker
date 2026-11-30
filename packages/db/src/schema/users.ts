@@ -1,4 +1,4 @@
-import { index, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { index, pgTable, text, uuid, varchar } from "drizzle-orm/pg-core";
 import { timestampNow } from "./columnHelpers";
 
 /**
@@ -14,7 +14,13 @@ export const usersTable = pgTable(
     providerAccountId: text("providerAccountId"),
     email: text("email"),
     displayName: text("displayName"),
+    /**
+     * Legacy plaintext guest device id. No longer written for new rows (API
+     * migration `AuthHardening1720000016000`); read `deviceIdHash` instead.
+     */
     deviceId: text("deviceId"),
+    /** SHA-256 hex (UTF-8) of the trimmed guest device id — see `hashDeviceId` in the API. */
+    deviceIdHash: varchar("deviceIdHash", { length: 64 }),
     reviewReactivationLastWindowKey: text("reviewReactivationLastWindowKey"),
     createdAt: timestampNow("createdAt"),
     updatedAt: timestampNow("updatedAt"),

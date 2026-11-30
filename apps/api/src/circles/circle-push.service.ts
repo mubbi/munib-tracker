@@ -1,28 +1,38 @@
 import {
+  CIRCLE_MEMBERSHIP_PUSH_TTL_SECONDS,
   CIRCLE_PUSH_TTL_SECONDS,
   type CircleEventRef,
+  type CircleMembershipEventType,
   type CirclePushCopy,
   type CirclePushPrefs,
   circleEventHref,
+  circleMembershipPushCopy,
   circlePushCopy,
   FAMILY_DIGEST_EVENT,
   FAMILY_DIGEST_PUSH_TTL_SECONDS,
   type FamilyDigestCounts,
   familyDigestHref,
   familyDigestPushCopy,
+  isCircleMembershipPushEnabled,
   isCirclePushEnabled,
   isFamilyDigestPushEnabled,
 } from "@munib-tracker/shared/circles/push";
 import {
   createExpoVisiblePushSender,
   createWebVisiblePushSender,
+  EXPO_RECEIPT_BATCH_SIZE,
+  EXPO_RECEIPT_DELAY_MS,
+  EXPO_RECEIPT_MAX_AGE_MS,
+  type ExpoPushReceipt,
+  fetchExpoPushReceipts,
+  isDeviceNotRegisteredReceipt,
   type SurfaceSendResult,
   type VisiblePushItem,
   type VisiblePushSender,
 } from "@munib-tracker/surface-push-delivery";
-import { Inject, Injectable, Logger, type Provider } from "@nestjs/common";
+import { Inject, Injectable, Logger, Optional, type Provider } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { DataSource, In } from "typeorm";
+import { DataSource, In, IsNull, LessThanOrEqual, Not } from "typeorm";
 import type { EnvironmentVariables } from "../config/env.schema";
 import { PushTokenEntity, SyncRecordEntity, UserEntity } from "../database/entities";
 
@@ -30,6 +40,10 @@ import { PushTokenEntity, SyncRecordEntity, UserEntity } from "../database/entit
 export type CirclePushSenders = Partial<Record<"expo" | "web", VisiblePushSender>>;
 
 export const CIRCLE_PUSH_SENDERS = Symbol("CIRCLE_PUSH_SENDERS");
+
+/** Expo receipt fetcher (overridable in tests; defaults to the real Expo endpoint). */
+export type ExpoReceiptFetcher = (ticketIds: string[]) => Promise<Map<string, ExpoPushReceipt>>;
+export const EXPO_RECEIPT_FETCHER = Symbol("EXPO_RECEIPT_FETCHER");
 
 /** Expo always; Web Push only when VAPID keys are configured (same keys as surface-push). */
 export function buildCirclePushSenders(
@@ -81,10 +95,15 @@ type SyncedPreferences = {
 export class CirclePushService {
   private readonly logger = new Logger(CirclePushService.name);
 
+  private readonly fetchReceipts: ExpoReceiptFetcher;
+
   constructor(
     private readonly dataSource: DataSource,
     @Inject(CIRCLE_PUSH_SENDERS) private readonly senders: CirclePushSenders,
-  ) {}
+    @Optional() @Inject(EXPO_RECEIPT_FETCHER) fetchReceipts?: ExpoReceiptFetcher,
+  ) {
+    this.fetchReceipts = fetchReceipts ?? ((ticketIds) => fetchExpoPushReceipts(ticketIds));
+  }
 
   async deliver(event: CircleEventRef, userIds: readonly string[]): Promise<CirclePushOutcome> {
     const href = circleEventHref(event);
@@ -124,6 +143,27 @@ export class CirclePushService {
       tag: `circle:digest:${circleId}`,
       ttlSeconds: FAMILY_DIGEST_PUSH_TTL_SECONDS,
       data: { type: "circle", event: FAMILY_DIGEST_EVENT, circleId, route: href, url: href },
+    });
+  }
+
+  /**
+   * Removal / role change / ownership events to the affected member only.
+   * Content-free copy, master switch only (no per-kind toggle), ids and the
+   * route in `data` — never the circle or member names.
+   */
+  async deliverMembershipEvent(
+    type: CircleMembershipEventType,
+    circleId: string,
+    href: string,
+    userIds: readonly string[],
+  ): Promise<CirclePushOutcome> {
+    return this.send(userIds, {
+      label: type,
+      enabled: isCircleMembershipPushEnabled,
+      copy: (locale) => circleMembershipPushCopy(locale, type),
+      tag: `circle:member:${circleId}`,
+      ttlSeconds: CIRCLE_MEMBERSHIP_PUSH_TTL_SECONDS,
+      data: { type: "circle", event: type, circleId, route: href, url: href },
     });
   }
 
@@ -175,12 +215,17 @@ export class CirclePushService {
     }
 
     const invalid: number[] = [];
+    const tickets: { tokenId: number; ticketId: string }[] = [];
     for (const [platform, entries] of byPlatform) {
       const sender = this.senders[platform] as VisiblePushSender;
       let results: SurfaceSendResult[];
       try {
         results = await sender.sendMany(entries.map((entry) => entry.item));
-      } catch {
+      } catch (error) {
+        // JOB-7: class only — never tokens, endpoints or copy.
+        this.logger.warn(
+          `circle push ${spec.label}: ${platform} sender threw ${error instanceof Error ? error.name : typeof error}`,
+        );
         results = entries.map(() => ({
           ok: false,
           reason: "send failed",
@@ -191,6 +236,10 @@ export class CirclePushService {
       results.forEach((result, index) => {
         if (result.ok) {
           outcome.sent += 1;
+          const entry = entries[index];
+          if (platform === "expo" && result.ticketId && entry) {
+            tickets.push({ tokenId: entry.tokenId, ticketId: result.ticketId });
+          }
           return;
         }
         outcome.failed += 1;
@@ -201,12 +250,98 @@ export class CirclePushService {
     if (invalid.length) {
       await this.dataSource.getRepository(PushTokenEntity).delete({ id: In(invalid) });
     }
+    await this.recordTickets(tickets);
     if (outcome.failed) {
       this.logger.warn(
         `circle push ${spec.label}: ${outcome.sent} sent, ${outcome.failed} failed, ${invalid.length} tokens removed`,
       );
     }
     return outcome;
+  }
+
+  /**
+   * JOB-6: remember each token's latest Expo ticket so the cron receipt check
+   * can prune tokens Expo later reports `DeviceNotRegistered` (that error
+   * usually arrives in the receipt, not the ticket). Best effort.
+   */
+  private async recordTickets(tickets: { tokenId: number; ticketId: string }[]): Promise<void> {
+    if (!tickets.length) return;
+    const repo = this.dataSource.getRepository(PushTokenEntity);
+    const at = new Date();
+    try {
+      for (const { tokenId, ticketId } of tickets) {
+        await repo.update({ id: tokenId }, { expoTicketId: ticketId, expoTicketAt: at });
+      }
+    } catch (error) {
+      this.logger.warn(
+        `circle push tickets not recorded: ${error instanceof Error ? error.name : typeof error}`,
+      );
+    }
+  }
+
+  /**
+   * JOB-6 receipt check, run from the surface-push cron tick: fetch receipts
+   * for tickets at least {@link EXPO_RECEIPT_DELAY_MS} old, delete tokens
+   * reported `DeviceNotRegistered`, clear the rest. A ticket is only acted on
+   * while the row still carries it (a newer push or re-registration replaced
+   * it otherwise). Tickets older than Expo's retention are dropped. Bounded per
+   * tick; never throws.
+   */
+  async checkReceipts(now: Date = new Date()): Promise<{ checked: number; pruned: number }> {
+    const result = { checked: 0, pruned: 0 };
+    try {
+      const repo = this.dataSource.getRepository(PushTokenEntity);
+      const rows = await repo.find({
+        where: {
+          platform: "expo",
+          expoTicketId: Not(IsNull()),
+          expoTicketAt: LessThanOrEqual(new Date(now.getTime() - EXPO_RECEIPT_DELAY_MS)),
+        },
+        select: { id: true, expoTicketId: true, expoTicketAt: true },
+        order: { expoTicketAt: "ASC" },
+        take: EXPO_RECEIPT_BATCH_SIZE,
+      });
+      if (!rows.length) return result;
+
+      const oldest = now.getTime() - EXPO_RECEIPT_MAX_AGE_MS;
+      const clear = async (row: PushTokenEntity) =>
+        repo.update(
+          { id: row.id, expoTicketId: row.expoTicketId as string },
+          { expoTicketId: null, expoTicketAt: null },
+        );
+      const fresh: PushTokenEntity[] = [];
+      for (const row of rows) {
+        if ((row.expoTicketAt?.getTime() ?? 0) < oldest) await clear(row);
+        else fresh.push(row);
+      }
+      if (!fresh.length) return result;
+
+      const receipts = await this.fetchReceipts(fresh.map((row) => row.expoTicketId as string));
+      for (const row of fresh) {
+        const receipt = receipts.get(row.expoTicketId as string);
+        if (!receipt) continue; // Not ready yet: next tick.
+        result.checked += 1;
+        if (isDeviceNotRegisteredReceipt(receipt)) {
+          const deleted = await repo.delete({
+            id: row.id,
+            expoTicketId: row.expoTicketId as string,
+          });
+          result.pruned += deleted.affected ?? 0;
+        } else {
+          await clear(row);
+        }
+      }
+      if (result.pruned) {
+        this.logger.log(
+          `circle push receipts: ${result.checked} checked, ${result.pruned} tokens pruned`,
+        );
+      }
+    } catch (error) {
+      this.logger.warn(
+        `circle push receipt check failed: ${error instanceof Error ? error.name : typeof error}`,
+      );
+    }
+    return result;
   }
 
   private async syncedPreferences(userIds: string[]): Promise<Map<string, SyncedPreferences>> {

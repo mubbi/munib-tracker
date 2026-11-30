@@ -11,8 +11,10 @@ import { NavRow } from "@/components/ui/nav-row";
 import { SectionHeader } from "@/components/ui/section-header";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { Spacing } from "@/constants/theme";
+import { attempt } from "@/lib/attempt";
 import { type CircleMember, leaveCircle, updateMyMembership } from "@/lib/circles/api";
 import { useCircleAction, useCircleMutation } from "@/lib/circles/hooks";
+import { pendingTransferRefusal } from "@/lib/circles/ownership";
 import { useToast } from "@/providers/toast-provider";
 
 /**
@@ -46,21 +48,19 @@ export function MyMembershipCard({
   }, [me?.displayName]);
 
   const saveName = async () => {
-    try {
+    const result = await attempt(async () => {
       await update.mutateAsync({ displayName: name.trim() || null });
       toast.success(t("circleMembership.nameSaved"));
-    } catch {
-      toast.error(t("circleMembership.error"));
-    }
+    });
+    if (!result.ok) toast.error(t("circleMembership.error"));
   };
 
   const togglePause = async (paused: boolean) => {
-    try {
+    const result = await attempt(async () => {
       await update.mutateAsync({ paused });
       toast.info(paused ? t("circleMembership.pausedToast") : t("circleMembership.resumedToast"));
-    } catch {
-      toast.error(t("circleMembership.error"));
-    }
+    });
+    if (!result.ok) toast.error(t("circleMembership.error"));
   };
 
   const doLeave = async () => {
@@ -112,7 +112,8 @@ export function MyMembershipCard({
         confirmLabel={t("circleMembership.leave")}
         cancelLabel={t("common.cancel")}
         destructive
-        errorMessage={t("circleMembership.error")}
+        // An owner with a pending ownership offer is told why leaving was refused.
+        errorMessage={pendingTransferRefusal(t, leave.error) ?? t("circleMembership.error")}
         onConfirm={doLeave}
         onClose={() => setConfirmLeave(false)}
       />

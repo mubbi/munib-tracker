@@ -26,13 +26,14 @@ import { BorderWidth, MaxContentWidth, Radius, Spacing } from "@/constants/theme
 import { tvDp } from "@/constants/tv-density";
 import { TvLayout } from "@/constants/tv-layout";
 import { useAppSafeAreaInsets } from "@/hooks/use-app-safe-area-insets";
+import { useStableEvent } from "@/hooks/use-stable-event";
 import { useTheme } from "@/hooks/use-theme";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { EXPLORE_TOUR, type FeatureTourStep, getFeatureTour } from "@/lib/feature-tours";
 import { triggerHaptic } from "@/lib/haptics";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
-import { arrowForward, chevronBack, chevronForward, useIsRTL } from "@/lib/rtl";
+import { useArrowForward, useChevronBack, useChevronForward, useIsRTL } from "@/lib/rtl";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { useToursActions } from "@/stores/tours-store";
 
@@ -61,6 +62,9 @@ export default function TourScreen() {
   const padX = tv ? TvLayout.contentPaddingX : Spacing.four;
   const { width } = useWindowDimensions();
   const isRtl = useIsRTL();
+  const backChevron = useChevronBack();
+  const forwardChevron = useChevronForward();
+  const forwardArrow = useArrowForward();
   // Wide (non-TV) windows: keep the toolbar / progress / CTAs in a readable
   // column instead of spanning the canvas; split slides into art + copy.
   const wide = !tv && width >= WIDE_MIN_WIDTH;
@@ -82,11 +86,12 @@ export default function TourScreen() {
     goBackOrReplace(router, "/");
   }, [router]);
 
+  const stepRoute = step?.route;
   const goThere = useCallback(async () => {
-    if (!step?.route) return;
+    if (!stepRoute) return;
     await markSeen(tour.id);
-    router.push(step.route);
-  }, [markSeen, router, step?.route, tour.id]);
+    router.push(stepRoute);
+  }, [markSeen, router, stepRoute, tour.id]);
 
   const goToStep = useCallback(
     (nextIndex: number) => {
@@ -128,26 +133,25 @@ export default function TourScreen() {
 
   // Web: Left/Right arrows page the tour (mouse users can't swipe). Direction
   // follows reading order; never hijack keys while typing in a field.
-  const keyNavRef = useRef({ goToStep, index, isRtl });
-  keyNavRef.current = { goToStep, index, isRtl };
+  // A stable event reads the latest step / direction.
+  const onArrowKey = useStableEvent((event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    const target = event.target as HTMLElement | null;
+    const tag = target?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
+      return;
+    }
+    const forward = (event.key === "ArrowRight") !== isRtl;
+    event.preventDefault();
+    goToStep(index + (forward ? 1 : -1));
+  });
   useEffect(() => {
     if (Platform.OS !== "web" || tv || typeof window === "undefined") return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
-      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-      const target = event.target as HTMLElement | null;
-      const tag = target?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
-        return;
-      }
-      const nav = keyNavRef.current;
-      const forward = (event.key === "ArrowRight") !== nav.isRtl;
-      event.preventDefault();
-      nav.goToStep(nav.index + (forward ? 1 : -1));
-    };
+    const onKeyDown = (event: KeyboardEvent) => onArrowKey(event);
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [tv]);
+  }, [tv, onArrowKey]);
 
   if (!step) return null;
 
@@ -168,7 +172,7 @@ export default function TourScreen() {
               leave();
             }}
             haptic={false}
-            name={chevronBack()}
+            name={backChevron}
             size={18}
             tintColor={colors.accent}
             background={tokens.accentSoft}
@@ -282,7 +286,7 @@ export default function TourScreen() {
             style={[styles.openLink, tv && styles.openLinkTv]}
           >
             <ThemedText type="linkPrimary">{t("tour.goThere")}</ThemedText>
-            <SymbolView name={chevronForward()} size={14} tintColor={colors.accent} />
+            <SymbolView name={forwardChevron} size={14} tintColor={colors.accent} />
           </PressableScale>
         ) : null}
 
@@ -295,7 +299,7 @@ export default function TourScreen() {
               accessibilityState={tv ? { disabled: index === 0 } : undefined}
               onPress={() => goToStep(index - 1)}
               haptic={false}
-              name={chevronBack()}
+              name={backChevron}
               size={18}
               tintColor={colors.foreground}
               background={colors.muted}
@@ -310,7 +314,7 @@ export default function TourScreen() {
           <Button
             label={isLast ? t("tour.done") : t("tour.next")}
             preferredFocus={tv}
-            trailingIcon={isLast ? undefined : arrowForward()}
+            trailingIcon={isLast ? undefined : forwardArrow}
             onPress={() => (isLast ? void finish() : goToStep(index + 1))}
             style={styles.primaryAction}
           />

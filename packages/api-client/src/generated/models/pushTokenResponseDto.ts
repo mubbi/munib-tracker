@@ -20,5 +20,7 @@ export interface PushTokenResponseDto {
   locale?: PushTokenResponseDtoLocale;
   /** @nullable */
   clientPlatform?: PushTokenResponseDtoClientPlatform;
+  /** @nullable */
+  timeZone?: string | null;
   updatedAt: string;
 }

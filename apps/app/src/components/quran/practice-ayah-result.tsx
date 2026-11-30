@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { BorderWidth, Radius, Spacing } from "@/constants/theme";
+import type { PracticePronunciation } from "@/hooks/use-practice-pronunciation";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { arabicWordRowStyle } from "@/lib/quran-companion/arabic-row";
 import { type AyahPracticeState, countWords } from "@/lib/quran-companion/reduce-session";
@@ -19,6 +20,11 @@ import { chevronForward, useIsRTL } from "@/lib/rtl";
  * the next step. Soft wording only — "try again", "not sure", "not reached"; never
  * "wrong" or a score. A take where nothing was heard gets its own tip instead of
  * a wall of zeros.
+ *
+ * Pronunciation (NF-3.24, D77): when the listener ran the calibrated pass over
+ * the same take, a "Pronunciation" block lists the words that sounded skipped or
+ * unclear (tap to hear the reciter), and always links to the live word-by-word
+ * check of this ayah.
  */
 export function PracticeAyahResult({
   ayah,
@@ -30,6 +36,9 @@ export function PracticeAyahResult({
   onHear,
   onHearWord,
   onFinish,
+  pronunciation,
+  hidden,
+  onCheckPronunciation,
 }: {
   ayah: AyahPracticeState;
   timing: FeedbackTiming;
@@ -40,6 +49,12 @@ export function PracticeAyahResult({
   onHear: () => void;
   onHearWord: (index: number) => void;
   onFinish: () => void;
+  /** The pronunciation pass of this take (null / omitted = none ran). */
+  pronunciation?: PracticePronunciation | null;
+  /** Words still hidden (hide modes): never shown as pronunciation chips. */
+  hidden?: Set<number>;
+  /** Open the live pronunciation check for this ayah (omit to hide the link). */
+  onCheckPronunciation?: () => void;
 }) {
   const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
@@ -142,6 +157,100 @@ export function PracticeAyahResult({
     </PressableScale>
   );
 
+  const pronFlagged =
+    pronunciation?.status === "ok"
+      ? pronunciation.verdicts
+          .filter((v) => v.state === "listen-again" && !hidden?.has(v.index))
+          .map((v) => v.index)
+      : [];
+  const pronFull = pronunciation?.status === "ok" && pronunciation.mode === "full";
+  const pronunciationBlock =
+    pronunciation || onCheckPronunciation ? (
+      <View
+        style={[styles.group, { backgroundColor: colors.muted, borderColor: colors.border }]}
+        accessibilityLiveRegion="polite"
+      >
+        <View style={styles.groupHead}>
+          <SymbolView
+            name={{ ios: "waveform", android: "graphic_eq", web: "graphic_eq" }}
+            size={14}
+            tintColor={colors.mutedForeground}
+          />
+          <ThemedText
+            weight="semibold"
+            type="caption"
+            style={[styles.groupTitle, { color: colors.foreground }]}
+          >
+            {t("quranCompanion.result.pronTitle")}
+          </ThemedText>
+          {pronFlagged.length ? (
+            <ThemedText type="caption" themeColor="mutedForeground">
+              {pronFlagged.length}
+            </ThemedText>
+          ) : null}
+        </View>
+        {pronunciation?.status === "checking" ? (
+          <ThemedText type="caption" themeColor="mutedForeground">
+            {t("quranCompanion.result.pronChecking")}
+          </ThemedText>
+        ) : pronunciation?.status === "ok" ? (
+          pronFlagged.length && showWords ? (
+            <>
+              <ThemedText type="caption" themeColor="mutedForeground">
+                {pronunciation.mostlyUnclear
+                  ? t("quranPronunciation.result.headMostly")
+                  : pronFull
+                    ? t("quranPronunciation.result.listenHint")
+                    : t("quranPronunciation.result.skippedHint")}
+              </ThemedText>
+              <View style={[styles.words, arabicWordRowStyle(rtl)]}>
+                {pronFlagged.map((i) => (
+                  <PressableScale
+                    key={`pron:${i}:${ayah.words[i]}`}
+                    haptic="light"
+                    accessibilityRole="button"
+                    accessibilityLabel={`${ayah.words[i]}, ${
+                      pronFull
+                        ? t("quranPronunciation.word.listenAgain")
+                        : t("quranPronunciation.word.skippedOrUnclear")
+                    }, ${t("quranCompanion.word.tapToHear")}`}
+                    onPress={() => onHearWord(i)}
+                    style={[
+                      styles.wordChip,
+                      {
+                        backgroundColor: tokens.status.warning.soft,
+                        borderColor: tokens.status.warning.color,
+                      },
+                    ]}
+                  >
+                    <ThemedText type="arabic" accessibilityLanguage="ar" style={styles.wordText}>
+                      {ayah.words[i]}
+                    </ThemedText>
+                    <SymbolView
+                      name={{ ios: "speaker.wave.2", android: "volume_up", web: "volume_up" }}
+                      size={12}
+                      tintColor={tokens.status.warning.color}
+                    />
+                  </PressableScale>
+                ))}
+              </View>
+            </>
+          ) : pronFlagged.length ? null : (
+            <ThemedText type="caption" themeColor="mutedForeground">
+              {pronFull
+                ? t("quranPronunciation.result.headClear")
+                : t("quranCompanion.result.pronClear")}
+            </ThemedText>
+          )
+        ) : null}
+        {onCheckPronunciation ? (
+          <View style={styles.pronLink}>
+            {link(t("quranCompanion.result.pronOpen"), onCheckPronunciation)}
+          </View>
+        ) : null}
+      </View>
+    ) : null;
+
   return (
     <Card style={{ borderColor: tone.border, borderWidth: BorderWidth.thin }}>
       <View style={styles.head}>
@@ -210,6 +319,7 @@ export function PracticeAyahResult({
             colors.mutedForeground,
             colors.card,
           )}
+          {pronunciationBlock}
         </>
       )}
 
@@ -326,4 +436,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.two,
   },
   disabled: { opacity: 0.5 },
+  pronLink: { alignItems: "flex-start", marginStart: -Spacing.two },
 });

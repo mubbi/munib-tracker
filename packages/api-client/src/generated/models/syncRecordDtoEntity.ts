@@ -50,6 +50,7 @@ export const SyncRecordDtoEntity = {
   quran_prefs: 'quran_prefs',
   hadith_prefs: 'hadith_prefs',
   quran_reading_progress: 'quran_reading_progress',
+  qaza_ops: 'qaza_ops',
   qaza_schedule: 'qaza_schedule',
   qaza_daily_progress: 'qaza_daily_progress',
   qaza_daily_plans: 'qaza_daily_plans',
@@ -70,4 +71,5 @@ export const SyncRecordDtoEntity = {
   vault_relatives: 'vault_relatives',
   vault_excused: 'vault_excused',
   vault_khushu: 'vault_khushu',
+  vault_fastingdebt: 'vault_fastingdebt',
 } as const;

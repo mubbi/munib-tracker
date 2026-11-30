@@ -12,6 +12,7 @@ import {
 } from "@/lib/external-commands/native-bridge";
 import { syncLiveActivity } from "@/lib/live-activity";
 import { syncOngoingNotification } from "@/lib/ongoing-notification";
+import { deferred } from "@/test-support/async";
 import { buildWidgetSnapshot as buildSnapshotFixture } from "@/test-support/fixtures/widgets";
 import { buildCustomTasbeeh } from "@/test-support/fixtures/zikr";
 import { setPlatform } from "@/test-support/platform";
@@ -68,6 +69,9 @@ jest.mock("@/stores/location-store", () => ({
 jest.mock("@/stores/preferences-store", () => ({
   usePreferences: () => mockState.preferences,
 }));
+jest.mock("@/features/pin-lock/providers/pin-lock-provider", () => ({
+  usePinLock: () => mockState.pinLock,
+}));
 jest.mock("@/stores/tracker-store", () => ({
   useDailySummary: () => ({
     salahCompleted: 2,
@@ -92,7 +96,9 @@ let mockState: {
     liveActivityEnabled?: boolean;
     translationLocale?: string;
     salahTrackingSession?: Session;
+    hijriAdjustment?: { offsetDays: number; updatedAt: string };
   };
+  pinLock: { isReady: boolean; isPinEnabled: boolean; hasStoredPin: boolean };
 };
 
 const NOW = new Date("2026-11-18T12:00:00Z").getTime();
@@ -150,6 +156,7 @@ beforeEach(() => {
     locationStatus: "granted",
     tasbeehToday: null,
     preferences: { timeFormat: "24h", defaultCalendar: "gregorian" },
+    pinLock: { isReady: true, isPinEnabled: false, hasStoredPin: false },
   };
   buildMock.mockReturnValue(snapshotWithPrayer(60, 5));
 });
@@ -158,6 +165,36 @@ afterEach(() => {
   jest.useRealTimers();
   restorePlatform();
   restorePlatform = () => {};
+});
+
+describe("App Lock flag for the watches (MOB-SEC-15)", () => {
+  it.each([
+    ["off", { isReady: true, isPinEnabled: false, hasStoredPin: false }, false],
+    ["on", { isReady: true, isPinEnabled: true, hasStoredPin: true }, true],
+    [
+      "enabled without a stored PIN",
+      { isReady: true, isPinEnabled: true, hasStoredPin: false },
+      false,
+    ],
+    ["not loaded yet", { isReady: false, isPinEnabled: true, hasStoredPin: true }, false],
+  ])("builds with appLocked when App Lock is %s", async (_label, pinLock, expected) => {
+    mockState.pinLock = pinLock;
+    await setup();
+    await flushSync();
+    expect(buildMock.mock.calls[0][0].appLocked).toBe(expected);
+  });
+
+  it("re-syncs (and re-pushes to Wear) when App Lock turns on", async () => {
+    const hook = await setup();
+    await flushSync();
+    const before = buildMock.mock.calls.length;
+    mockState.pinLock = { isReady: true, isPinEnabled: true, hasStoredPin: true };
+    await hook.rerender(undefined);
+    await flushSync();
+    expect(buildMock.mock.calls.length).toBeGreaterThan(before);
+    expect(buildMock.mock.calls.at(-1)?.[0].appLocked).toBe(true);
+    expect(nativePushWearSnapshot).toHaveBeenCalledTimes(buildMock.mock.calls.length);
+  });
 });
 
 describe("useWidgetSnapshotSync", () => {
@@ -313,6 +350,53 @@ describe("useWidgetSnapshotSync", () => {
     // Only the latest boundary refresh remains.
     await advance(10 * MINUTE + 1_000);
     expect(buildMock).toHaveBeenCalledTimes(3);
+    await unmount();
+  });
+
+  it("never lets an older sync still loading content overwrite a newer snapshot (MOB-Q-10)", async () => {
+    // Cold start: the first sync waits on the hadith chunk; the second hits the warm cache.
+    const coldChunk = deferred<void>();
+    jest.mocked(ensureDailyHadithPool).mockImplementationOnce(() => coldChunk.promise);
+    buildMock.mockImplementation((input: { timeFormat: string }) => ({
+      ...snapshotWithPrayer(60, 5),
+      builtWith: input.timeFormat,
+    }));
+    const { rerender, unmount } = await setup();
+    await flushSync(); // sync A starts and blocks on the chunk
+
+    mockState.preferences = { ...mockState.preferences, timeFormat: "12h" };
+    await rerender({});
+    await flushSync(); // sync B is requested while A is still loading
+
+    await act(async () => {
+      coldChunk.resolve();
+      await Promise.resolve();
+    });
+    await advance(0);
+
+    const written = jest.mocked(writeWidgetSnapshot).mock.calls.map(([s]) => s);
+    expect(written).toEqual([expect.objectContaining({ builtWith: "12h" })]);
+    expect(liveActivityMock).toHaveBeenCalledTimes(1);
+    expect(liveActivityMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ snapshot: expect.objectContaining({ builtWith: "12h" }) }),
+    );
+    await unmount();
+  });
+
+  it("re-syncs when the Hijri adjustment changes (MOB-Q-11)", async () => {
+    const { rerender, unmount } = await setup();
+    await flushSync();
+    expect(buildMock).toHaveBeenCalledTimes(1);
+
+    // Nothing the builder is handed changes — the adjustment moves hijri.ts output.
+    mockState.preferences = {
+      ...mockState.preferences,
+      hijriAdjustment: { offsetDays: 1, updatedAt: "2026-11-30T00:00:00.000Z" },
+    };
+    await rerender({});
+    await flushSync();
+
+    expect(buildMock).toHaveBeenCalledTimes(2);
     await unmount();
   });
 

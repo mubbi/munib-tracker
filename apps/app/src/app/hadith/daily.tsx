@@ -1,5 +1,4 @@
 import type { HadithItem } from "@munib-tracker/shared/types";
-import { getLocalDateString } from "@munib-tracker/shared/utils";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,7 +22,9 @@ import type { HadithBookmark } from "@/db/repositories/hadith-repository";
 import { useFormatCalendarDate } from "@/hooks/use-calendar-format";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useHadithTranslation } from "@/hooks/use-hadith-translation";
+import { useKeyedRead } from "@/hooks/use-keyed-read";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { useToday } from "@/hooks/use-today";
 import { useUndoToast } from "@/hooks/use-undo-toast";
 import { ensureDailyHadithPool, recentDailyHadith } from "@/lib/daily-hadith";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -198,15 +199,15 @@ export default function DailyHadithScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const { formatIso } = useFormatCalendarDate();
-  const today = getLocalDateString();
+  const today = useToday();
   const tv = isTV();
   // The pool is a lazy chunk: a cold load can fail offline (web) — offer Try again, not a skeleton.
   const pool = useEnsureContent(ensureDailyHadithPool);
-  const poolVersion = pool.version;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when the pool finishes loading
+  // Re-read once the pool finishes loading.
+  const read = useKeyedRead(pool.version);
   const feed = useMemo<{ date: string; hadith: HadithItem }[] | null>(
-    () => (pool.ready ? recentDailyHadith(today, ARCHIVE_DAYS) : null),
-    [pool.ready, poolVersion, today],
+    () => (pool.ready ? read(() => recentDailyHadith(today, ARCHIVE_DAYS)) : null),
+    [pool.ready, read, today],
   );
 
   const formatDate = (iso: string) =>

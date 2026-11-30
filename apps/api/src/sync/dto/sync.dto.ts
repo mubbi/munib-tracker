@@ -4,19 +4,23 @@ import {
   ArrayMaxSize,
   IsArray,
   IsIn,
+  IsInt,
   IsISO8601,
   IsNotEmpty,
   IsObject,
   IsOptional,
   IsString,
+  Max,
+  MaxLength,
+  Min,
   ValidateNested,
 } from "class-validator";
+import { MAX_SYNC_PULL_LIMIT } from "../sync.limits";
 
 /**
- * Upper bound on records accepted in a single push. Each change is processed in
- * a sequential read-then-write loop, so an unbounded array lets one request pin
- * the event loop and issue thousands of queries (CWE-770). The client already
- * batches in chunks well under this ceiling.
+ * Upper bound on records accepted in a single push (CWE-770): it bounds the
+ * work and the transaction of one request. Current clients push in chunks under
+ * this ceiling; older builds send one request and fail above it.
  */
 export const MAX_SYNC_PUSH_CHANGES = 500;
 
@@ -71,6 +75,10 @@ export const SYNC_ENTITIES = [
   "quran_prefs",
   "hadith_prefs",
   "quran_reading_progress",
+  // D78: operation log behind the Qaza + fasting-debt counters. Clients merge it
+  // (union of operations) and derive `qaza_entries` from it; the server stores it
+  // like any blob. Capped per record in `sync.limits.ts`.
+  "qaza_ops",
   "qaza_schedule",
   "qaza_daily_progress",
   "qaza_daily_plans",
@@ -102,6 +110,9 @@ export const SYNC_ENTITIES = [
   // journal sync only through the vault, never as plaintext.
   "vault_excused",
   "vault_khushu",
+  // D78 (amended): which fasting days were added to the fasting debt. The dates
+  // include excused days, so they sync only as ciphertext, never in `qaza_ops`.
+  "vault_fastingdebt",
 ] as const;
 
 export type SyncEntity = (typeof SYNC_ENTITIES)[number];
@@ -132,12 +143,38 @@ const ACCEPTED_SYNC_ENTITIES: readonly string[] = [...SYNC_ENTITIES, ...RETIRED_
 
 export class SyncPullQueryDto {
   @ApiPropertyOptional({
-    description: "ISO timestamp — return changes updated after this moment",
+    description:
+      "The `serverTime` of the caller's last completed pull: returns every record the " +
+      "server has written since then (whatever the record's own `updatedAt`). Omit for a full pull.",
     example: "2026-01-01T00:00:00.000Z",
   })
   @IsOptional()
   @IsISO8601()
   since?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Page size. Sending `limit` (or `cursor`) turns on paging: the response may carry " +
+      "`nextCursor`, and the caller must skip a `data_reset` marker it has already applied. " +
+      "Without it the whole change set comes back in one response.",
+    minimum: 1,
+    maximum: MAX_SYNC_PULL_LIMIT,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(MAX_SYNC_PULL_LIMIT)
+  limit?: number;
+
+  @ApiPropertyOptional({
+    description: "`nextCursor` of the previous page (opaque). `since` is ignored when it is set.",
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(512)
+  cursor?: string;
 }
 
 export class SyncRecordDto {
@@ -183,8 +220,16 @@ export class SyncPullResponseDto {
   @ApiProperty({ type: [SyncRecordDto] })
   changes!: SyncRecordDto[];
 
-  @ApiProperty()
+  @ApiProperty({
+    description:
+      "Store this once the pull (every page of it) is applied and send it as the next `since`.",
+  })
   serverTime!: string;
+
+  @ApiPropertyOptional({
+    description: "Paged pulls only: more records remain, request the next page with this cursor.",
+  })
+  nextCursor?: string;
 }
 
 export class SyncPushResponseDto {

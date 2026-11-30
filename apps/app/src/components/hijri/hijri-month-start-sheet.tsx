@@ -9,8 +9,9 @@ import { Button } from "@/components/ui/button";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { Sheet } from "@/components/ui/sheet";
 import { BorderWidth, Radius, Spacing } from "@/constants/theme";
-import { useHijriAdjustment } from "@/hooks/use-hijri-adjustment";
+import { useHijriAdjustment, useHijriRead } from "@/hooks/use-hijri-adjustment";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { attempt } from "@/lib/attempt";
 import { hijriBaseCalendar, hijriMonthLabel, hijriPredictionSource } from "@/lib/hijri";
 import { hijriMonthFromIndex, hijriMonthIndex, monthStartChoices } from "@/lib/hijri-adjustment";
 import { setHijriMonthStart } from "@/lib/hijri-adjustment-actions";
@@ -36,6 +37,8 @@ export function HijriMonthStartSheet({ visible, year, month, onClose }: HijriMon
   const locale = toAppLocale(i18n.language ?? "en");
   const adjustment = useHijriAdjustment();
   const location = useLocation();
+  // Re-keys when the sighting observer (from the location) moves the base starts.
+  const readHijri = useHijriRead();
   // The sheet can step back to the previous month when a choice needs it first.
   const [target, setTarget] = useState(() => hijriMonthIndex(year, month));
   const [saving, setSaving] = useState(false);
@@ -46,12 +49,14 @@ export function HijriMonthStartSheet({ visible, year, month, onClose }: HijriMon
 
   const current = hijriMonthFromIndex(target);
   const previous = hijriMonthFromIndex(target - 1);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the observer (from location) changes the base starts.
   const info = useMemo(
-    () => monthStartChoices(hijriBaseCalendar(), adjustment, current.year, current.month),
-    [adjustment, current.year, current.month, location],
+    () =>
+      readHijri(() =>
+        monthStartChoices(hijriBaseCalendar(), adjustment, current.year, current.month),
+      ),
+    [readHijri, adjustment, current.year, current.month],
   );
-  const sourceKind = hijriPredictionSource(current.year, current.month);
+  const sourceKind = readHijri(() => hijriPredictionSource(current.year, current.month));
   const source =
     sourceKind === "sighting"
       ? t("hijriAdjust.sourceSighting", { place: location.city ?? location.label })
@@ -63,11 +68,9 @@ export function HijriMonthStartSheet({ visible, year, month, onClose }: HijriMon
 
   const choose = async (date: string | null) => {
     setSaving(true);
-    try {
-      await setHijriMonthStart(current.year, current.month, date);
-    } finally {
-      setSaving(false);
-    }
+    const result = await attempt(() => setHijriMonthStart(current.year, current.month, date));
+    setSaving(false);
+    if (!result.ok) throw result.error;
   };
 
   return (

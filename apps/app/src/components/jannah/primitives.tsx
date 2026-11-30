@@ -523,13 +523,6 @@ export function HadithEvidence({
   );
 }
 
-/** @deprecated Kit name: `QuranEvidence`. */
-export const JannahQuranEvidence = QuranEvidence;
-/** @deprecated Kit name: `HadithEvidence`. */
-export const JannahHadithEvidence = HadithEvidence;
-/** @deprecated Kit name: `LearnActionRow`. */
-export const JannahActionRow = LearnActionRow;
-
 /** Numbered practical steps — easier to scan and remember. */
 export function JannahActionSteps({ steps }: { steps: string[] }) {
   const { t } = useTranslation();

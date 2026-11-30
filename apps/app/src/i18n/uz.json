@@ -154,7 +154,8 @@
       "learn": "O'rganish",
       "notes": "Qaydlarim",
       "roots": "O'zaklar",
-      "library": "Kutubxona"
+      "library": "Kutubxona",
+      "settings": "Sozlamalar"
     },
     "stt": {
       "dictate": "Ovoz orqali qidirish",
@@ -371,7 +372,8 @@
       "tapToCount": "Sanash uchun bosing",
       "sequenceDone": "Tasbeh tugadi",
       "undo": "Bekor qilish",
-      "markedUndoHint": "Belgilandi — o'zgartirish uchun Bekor qilish tugmasini bosing"
+      "markedUndoHint": "Belgilandi — o'zgartirish uchun Bekor qilish tugmasini bosing",
+      "appLocked": "Belgilash uchun telefoningizdagi ilovani oching"
     },
     "adhkar": "Zikrlar",
     "voiceNextSalah": "Keyingi namoz — {{prayer}}, soat {{time}}.",
@@ -887,7 +889,11 @@
     "moreRemindersHint": "Bugungi boshqa eslatmalarni ko'rsatadi",
     "moreReminders": "Yana +{{count}}",
     "moreReminders_one": "Yana +{{count}}",
-    "moreReminders_other": "Yana +{{count}}"
+    "moreReminders_other": "Yana +{{count}}",
+    "excusedShortHint": "Hayd, kasallik yoki sayohat? Kuzatuvni to'xtating — seriyangiz saqlanadi.",
+    "excusedChoose": "Tanlash",
+    "excusedChooseA11y": "Majburiy kuzatuvni to'xtatish sabablarini ochadi",
+    "excusedResume": "Davom ettirish"
   },
   "update": {
     "title": "Yangilanish mavjud",
@@ -1315,7 +1321,8 @@
       "acceptanceHourBodyAsr": "Asr kirdi — shomgacha duo, istig'for va salovat bilan ijobat soatini izlang.",
       "acceptanceHourBodyMid": "Shomgacha hali vaqt bor — bu daqiqalarni samimiy duo bilan to'ldiring.",
       "whiteDaysTitle": "Oq kunlar ro'zasi",
-      "whiteDaysBody": "Har hijriy oyning 13-, 14- va 15-kunlari ertalabki eslatma"
+      "whiteDaysBody": "Har hijriy oyning 13-, 14- va 15-kunlari ertalabki eslatma",
+      "prayerTitleEstimated": "{{prayer}} vaqti (taxminiy)"
     },
     "items": {
       "prayer": {
@@ -2303,7 +2310,9 @@
       "needCurrentAge": "O'tkazib yuborilgan namozni baholash uchun joriy yoshingizni kiriting.",
       "pubertyAfterAge": "Balog'at yoshi joriy yoshingizdan keyin bo'lishi mumkin emas.",
       "yearsPrayedExceed": "Namoz yillari ({{entered}}) balog'atdan keyingi yillardan ({{obligatedYears}}) oshmasligi kerak.",
-      "exemptExceedsYear": "Ozod kunlar ({{entered}}) tanlagan yil uzunligidan ({{maxDays}}) oshmasligi kerak."
+      "exemptExceedsYear": "Ozod kunlar ({{entered}}) tanlagan yil uzunligidan ({{maxDays}}) oshmasligi kerak.",
+      "invalidNumber": "To'g'ri son kiriting.",
+      "negativeNumber": "0 yoki undan ko'p kiriting."
     },
     "enterAgePromptTv": "Taxminni ko'rish uchun yuqorida hozirgi yoshingizni belgilang.",
     "confirmTotalsMsg": "Bu har bir farz namoz va vitr uchun qolgan qazo sonini yuqoridagi taxmin bilan almashtiradi. Qolgan qazongiz {{from}} dan {{to}} ga o'zgaradi. Ado etilgan sonlar saqlanadi.",
@@ -2957,7 +2966,7 @@
     "locationError": "Joylashuvingizni aniqlab bo'lmadi. Tashqarida qayta urinib ko'ring.",
     "locating": "Aniqlanmoqda…",
     "distanceKm": "Ka'bagacha {{km}} km",
-    "webHint": "Brauzerda kompas sensorlari mavjud emas. Strelka shimoldan qibla yo'nalishini ko'rsatadi — moslash uchun haqiqiy kompasdan foydalaning.",
+    "webHint": "Bu brauzerda kompas topilmadi. Kompasdan foydalanish uchun bu sahifani telefoningizda oching yoki qibla yo‘nalishini shimoldan haqiqiy kompas bilan moslang.",
     "noCompassHint": "Kompas sensori aniqlanmadi. Strelka haqiqiy shimoldan soat mili bo'yicha o'lchangan qibla yo'nalishini ko'rsatadi.",
     "calibrateHint": "Aniqlik uchun qurilmani tekis ushlab, kompasni sozlash uchun uni sakkiz raqami shaklida harakatlantiring; metall va magnitlardan uzoqroq turing.",
     "tryAgain": "Qayta urinish",
@@ -2989,7 +2998,10 @@
       "medium": "o'rtacha",
       "low": "past",
       "unreliable": "ishonchsiz"
-    }
+    },
+    "webEnableHint": "Qiblaga yuzlanish uchun telefoningiz kompasidan foydalaning. «Kompasni yoqish»ni bosing, so‘ng harakat va yo‘nalishga ruxsat bering.",
+    "webEnableCompass": "Kompasni yoqish",
+    "webCompassDenied": "Kompasga kirish bloklandi. Brauzer sozlamalarida bu saytga harakat va yo‘nalishga ruxsat bering, so‘ng sahifani qayta yuklang."
   },
   "profile": {
     "eyebrow": "Hisob",
@@ -3004,7 +3016,7 @@
     "deleteMsgAccount": "Bu sizning hisobingiz va barcha sinxronlangan ma'lumotlaringizni serverlarimizdan butunlay o'chirib tashlaydi va bu qurilmani o'chirib tashlaydi. Buni ortga qaytarib bo'lmaydi.",
     "deleteFailed": "Hisobingizni o'chirib bo'lmadi. Ulanishingizni tekshiring va qaytadan urining.",
     "signOutTitle": "Chiqish?",
-    "signOutMsg": "Bu qurilmada mehmon sessiyasiga qaytasiz. Hisobingiz va sinxronlangan ma'lumotlaringiz xavfsiz qoladi — sinxronlashni davom ettirish uchun istalgan vaqtda qayta kiring.",
+    "signOutMsg": "Bu qurilmada mehmon sessiyasiga qaytasiz. Hisobingiz va sinxronlangan ma'lumotlaringiz xavfsiz qoladi — sinxronlashni davom ettirish uchun istalgan vaqtda qayta kiring. Bu yerda boshqa hisob kirsa, avval ushbu qurilmadagi ma'lumotlar o'chiriladi.",
     "deleteAccountSuccess": "Hisobingiz va ma'lumotlaringiz o'chirildi",
     "deleteAccountStep1Title": "Ketishdan oldin",
     "deleteAccountStep1Body": "Hisobni o'chirish serverlarimizdan barcha sinxronlangan namoz, Zikr va Qazo ma'lumotlarini olib tashlaydi va ushbu qurilmani tozalaydi. Kirish emaili bo'shatiladi, keyinroq yangi hisob yaratishingiz mumkin, lekin bu amalni qaytarib bo'lmaydi.",
@@ -3061,7 +3073,9 @@
     "eraseFailed": "Ma'lumotlaringizni o'chirib bo'lmadi. Qayta urinib ko'ring.",
     "eraseStep3Title": "O'chirishni tasdiqlash",
     "eraseStep3Body": "Ushbu qurilmadagi barcha ma'lumotlarni butunlay o'chirmoqchi ekaningizni tasdiqlash uchun quyida DELETE deb yozing.",
-    "eraseAcknowledge": "Bu ushbu qurilmadagi barcha ma'lumotlarni butunlay o'chirishini tushunaman."
+    "eraseAcknowledge": "Bu ushbu qurilmadagi barcha ma'lumotlarni butunlay o'chirishini tushunaman.",
+    "handoffTitle": "Bu hisob uchun yangi boshlanish",
+    "handoffBody": "Bu qurilmada boshqa hisobning ma'lumotlari bor edi, shuning uchun ular o'chirildi. Sinxronlangan ma'lumotlaringiz yuklanmoqda."
   },
   "sync": {
     "title": "Bulutli sinxronlash",
@@ -3264,7 +3278,9 @@
     "error": {
       "invalid_json": "Bu yaroqli zaxira fayliga o'xshamaydi.",
       "wrong_format": "Bu fayl Munib Tracker zaxira nusxasi emas.",
-      "unsupported_version": "Bu zaxira nusxa ilovaning yangiroq versiyasida yaratilgan."
+      "unsupported_version": "Bu zaxira nusxa ilovaning yangiroq versiyasida yaratilgan.",
+      "corrupt": "Bu zaxira nusxa shikastlangan yoki to'liq emas. Hech narsa tiklanmadi.",
+      "wrong_passphrase": "Bu parol iborasi ushbu zaxira nusxani ochmaydi. Hech narsa tiklanmadi."
     },
     "saveFile": "Zaxira faylini saqlash",
     "saveDialogTitle": "Zaxira nusxangizni saqlang",
@@ -3296,7 +3312,19 @@
     "chooseAnother": "Boshqasini tanlash",
     "restoreFailed": "Zaxirani tiklab bo'lmadi. Qayta urinib ko'ring.",
     "copyFallbackHint": "Almashish buferiga nusxalab bo'lmadi. Quyidagi matnni belgilab, o'zingiz nusxalang.",
-    "copyFallbackLabel": "Zaxira nusxa matni"
+    "copyFallbackLabel": "Zaxira nusxa matni",
+    "encrypt": {
+      "label": "Parol iborasi bilan himoyalash",
+      "description": "Zaxira nusxani shifrlaydi. Uni tiklash uchun shu parol iborasi kerak bo'ladi — uni qayta tiklab bo'lmaydi.",
+      "plainWarning": "Parol iborasisiz faylni ochgan har kim uni o'qiy oladi, jumladan namoz yozuvlari, kundaliklar, uzr davri qaydlari va aniq joylashuvingiz."
+    },
+    "copyWarningPlain": "Bu matnni har kim o'qiy oladi. Nusxalangan yoki ulashilgan matn boshqa ilovalar va sinxronlanadigan almashuv buferiga yetib borishi mumkin — fayl saqlash xavfsizroq.",
+    "copyWarningEncrypted": "Matn shifrlangan, lekin nusxalangan yoki ulashilgan matn boshqa ilovalar va sinxronlanadigan almashuv buferiga yetib borishi mumkin. Parol iborasini alohida saqlang.",
+    "encryptedTitle": "Shifrlangan zaxira nusxa",
+    "encryptedHint": "Bu zaxira nusxa parol iborasi bilan himoyalangan. Ichidagini ko'rish uchun uni kiriting — tiklashni tasdiqlamaguningizcha hech narsa o'zgarmaydi.",
+    "unlockLabel": "Zaxira nusxa parol iborasi",
+    "unlockAction": "Zaxira nusxani ochish",
+    "unlockFailed": "Zaxira nusxani bu qurilmada ochib bo'lmadi. Qayta urinib ko'ring."
   },
   "reminderOffsets": {
     "title": "Eslatma vaqti",
@@ -4276,7 +4304,12 @@
       "recommended": "Tavsiya etiladi"
     },
     "occasionsIntroTv": "Darsni ochish yoki to'liq duo kutubxonasini ko'rish uchun vaziyatni tanlang.",
-    "relatedTitle": "Tegishli qo'llanmalar"
+    "relatedTitle": "Tegishli qo'llanmalar",
+    "occasionsCategory": {
+      "daily": "Kundalik",
+      "situational": "Vaziyatlar",
+      "quranic": "Qur'ondan"
+    }
   },
   "learnQuran": {
     "eyebrow": "O'rganish",
@@ -5701,7 +5734,16 @@
     "sayPhraseEnglish": "Inglizcha ayting: “{{phrase}}”",
     "openShortcuts": "Qisqa buyruqlar ilovasini ochish",
     "markedAsPrayed": "{{salah}} o'qilgan deb belgilandi",
-    "marking": "Namozingiz belgilanmoqda…"
+    "marking": "Namozingiz belgilanmoqda…",
+    "markConfirm": {
+      "title": "{{salah}} o'qilgan deb belgilansinmi?",
+      "body": "Bu havola yoki boshqa ilovadan ochildi. Siz tasdiqlamaguningizcha hech narsa belgilanmaydi.",
+      "confirm": "{{salah}}ni belgilash",
+      "confirmHint": "{{salah}} ro'yxatingizda o'qilgan deb belgilanadi",
+      "cancelHint": "Hech narsa belgilamasdan chiqadi",
+      "checking": "Qaysi namoz vaqti ekanligi tekshirilmoqda…"
+    },
+    "siriLocked": "Ilova qulflangan. Namozingizni belgilash uchun ilovani oching."
   },
   "pinLock": {
     "title": "Ilova qulfi",
@@ -5756,7 +5798,44 @@
     "digitsEntered_one": "{{total}} ta raqamdan {{count}} tasi kiritildi",
     "digitsEntered_other": "{{total}} ta raqamdan {{count}} tasi kiritildi",
     "wrongPinAttemptsRemaining_one": "PIN kod noto'g'ri. Bloklashdan oldin {{count}} ta urinish qoldi.",
-    "wrongPinAttemptsRemaining_other": "PIN kod noto'g'ri. Bloklashdan oldin {{count}} ta urinish qoldi."
+    "wrongPinAttemptsRemaining_other": "PIN kod noto'g'ri. Bloklashdan oldin {{count}} ta urinish qoldi.",
+    "limits": {
+      "title": "Ilova qulfi bilan nima o'zgaradi",
+      "intro": "Ilova qulfi Munib Tracker'ni maxfiy saqlaydi. U yoqilgan ekan:",
+      "pinOnOpen": "Munib Tracker ochilganda PIN kodingizni so'raydi.",
+      "hiddenInSwitcher": "Ilova ilovalar almashtirgichida yashiriladi.",
+      "hiddenInRecentsNoScreenshots": "Ilova so'nggi ilovalarda yashiriladi, uning skrinshotlari va ekran yozuvlari bloklanadi.",
+      "markOpensAppIos": "Namozni vidjetdan, jonli faoliyatdan, namoz eslatmasidan yoki fokus qulfining «Namozimni o'qidim» tugmasidan belgilash ilovani ochadi. PIN'dan keyin belgini tasdiqlaysiz.",
+      "markOpensAppAndroid": "Namozni bosh ekran yoki qulf ekrani vidjetidan, doimiy bildirishnomadan, namoz eslatmasidan, ilova belgisi yorlig'idan yoki fokus qulfining «Namozimni o'qidim» tugmasidan belgilash ilovani ochadi. PIN'dan keyin belgini tasdiqlaysiz.",
+      "reminderNeedsDeviceUnlock": "Eslatmaning «O'qilgan deb belgilash» tugmasi avval iPhone qulfini ochishni ham so'raydi.",
+      "siriCantMark": "Siri va Shortcuts namozni belgilay olmaydi. Ular ilovani ochishingizni so'raydi.",
+      "watchCantMark": "Apple Watch namozni belgilay olmaydi. Unda «Belgilash uchun telefoningizdagi ilovani oching» ko'rinadi.",
+      "wearCantMark": "Wear OS soatlari namozni belgilay olmaydi. Ularda «Belgilash uchun telefoningizdagi ilovani oching» ko'rinadi.",
+      "heldUntilUnlock": "Ilova qulflangan paytda belgi kelsa, u kutadi va PIN kiritganingizdan keyin qo'shiladi.",
+      "continue": "Davom etish",
+      "continueHint": "PIN tanlashga o'tadi",
+      "cancelHint": "Ilova qulfini yoqmasdan yopadi",
+      "gotIt": "Tushunarli",
+      "rowTitle": "Ilova qulfi nimani o'zgartiradi",
+      "rowSubtitle": "Vidjetlar, eslatmalar, soat va boshqalar",
+      "webPinOnOpenOrReturn": "Munib Tracker har safar ochilganda va siz tanlagan qulf vaqtidan keyin uning yorlig'iga qaytganingizda PIN kodingizni so'raydi.",
+      "webHiddenWhenTabHidden": "Yorlig'i fonda bo'lganda ilova mazmuni yashiriladi.",
+      "webThisBrowserOnly": "PIN faqat shu qurilmadagi shu brauzerda ishlaydi.",
+      "webForgotPin": "PIN kodni unutsangiz, brauzerda bu sayt ma'lumotlarini tozalash ilova qulfini o'chiradi va Munib Tracker shu brauzerda saqlagan hamma narsani o'chirib yuboradi.",
+      "webBrowserLimits": "Brauzerda ilova qulfi bu kompyuterdan foydalanadigan boshqa odamlarni kiritmaydi. U zararli brauzer kengaytmalari yoki kompyuterdagi boshqa dasturlardan himoya qila olmaydi."
+    },
+    "webPrivateTitle": "Maxfiy oynada mavjud emas",
+    "webPrivateHint": "Bu maxfiy oyna yopilganda shifrlash kalitini unutadi, shuning uchun hozir qo'yilgan PIN keyin tekshirilmaydi. Ilova qulfidan foydalanish uchun Munib Tracker'ni oddiy oynada oching.",
+    "record": {
+      "title": "Ilova qulfi PIN kodingizni tekshira olmayapti",
+      "unreadable": "PIN kodingiz bu qurilmada endi o'qilmaydi. Davom etish uchun ilova qulfini qayta o'rnating.",
+      "unavailable": "PIN kodingizni hozir tekshirib bo'lmaydi. Birozdan keyin qayta urinib ko'ring.",
+      "retry": "Qayta urinish",
+      "reset": "Ilova qulfini qayta o'rnatish",
+      "resetHint": "Hech narsa bo'lishidan oldin qayta o'rnatish nimani o'chirishini ko'rsatadi",
+      "resetConfirm": "Qayta o'rnatish shu brauzerda saqlangan Munib Tracker ma'lumotlarini o'chiradi va ilova qulfini o'chiradi. Hisobga kirgan bo'lsangiz, hisob bilan sinxronlaganlaringiz sinxronlashda qaytadi.",
+      "resetConfirmCta": "O'chirish va qayta o'rnatish"
+    }
   },
   "notifications": {
     "adminAnnouncement": "E'lon"
@@ -5974,7 +6053,12 @@
       "duas": "Duolar",
       "janazah": "Janoza",
       "fidyah": "Fidya",
-      "whiteDays": "Oq kunlar"
+      "whiteDays": "Oq kunlar",
+      "friday": "Juma",
+      "finance": "Islomiy moliya",
+      "zikr": "Zikrlar",
+      "duroods": "Salavot",
+      "zakat": "Zakot"
     },
     "skipHint": "Bu kartani o'tkazib yuboring va boshqa savolni ko'ring.",
     "skipDisabledHint": "Yangi aralashtirish uchun shu so'nggi kartaga javob bering.",
@@ -6211,7 +6295,6 @@
       "subtitle": "O'qing, yashirib oching va yodlayotganingizni takrorlang",
       "continue": "Davom etish",
       "start": "Boshlash",
-      "listen": "Tinglash",
       "manage": "Boshqarish",
       "rangeTitle": "Oraliq",
       "modeTitle": "Rejim",
@@ -6223,7 +6306,6 @@
       "captionFailed": "Tinglovchi ishga tushmadi. Tinglash baribir mumkin.",
       "captionWebUnsupported": "Bu brauzer tinglovchini ishga tushira olmaydi.",
       "captionUnsupported": "Bu qurilmada tinglovchi mavjud emas. Tinglash hamon ishlaydi.",
-      "captionManualMode": "Tinglovchisiz bu rejim matnni o'zingiz ochishingiz uchun ko'rsatadi va so'zlarni belgilamaydi.",
       "downloadListener": "Tinglovchini yuklab olish ({{size}} MB)",
       "reviseTitle_other": "Takrorlash uchun {{count}} oyat",
       "reviseTitle_one": "Takrorlash uchun {{count}} oyat",
@@ -6235,7 +6317,10 @@
       "ayahCount_one": "{{count}} oyat",
       "ayahCount_other": "{{count}} oyat",
       "recentTitle": "So'nggi",
-      "recentHint": "Bu qismni o'sha rejimda qaytadan boshlaydi"
+      "recentHint": "Bu qismni o'sha rejimda qaytadan boshlaydi",
+      "downloadRequired": "Mashq qiroatingizni eshitishi uchun qurilmadagi tinglovchiga muhtoj. Boshlash uchun uni bir marta yuklab oling ({{size}} MB) — shundan so'ng u oflayn ishlaydi.",
+      "practiceUnsupported": "Bu qurilma tinglovchini ishga tushira olmaydi, shuning uchun bu yerda mashq mavjud emas. Qur'on o'quvchisida baribir tinglashingiz mumkin.",
+      "downloadToStart": "Tinglovchini yuklab olish · {{size}} MB"
     },
     "session": {
       "loading": "Oyat yuklanmoqda…",
@@ -6543,9 +6628,9 @@
       "downloading": "Tinglovchi yuklanmoqda · {{percent}}%",
       "failed": "Yuklab olish tugamadi",
       "missing": "Ovozingizni kuzatsin",
-      "missingSub": "Qurilmadagi tinglovchini yuklab oling ({{size}} MB). Usiz ham tinglab, ochishingiz mumkin.",
-      "offlineSub": "Tinglovchini yuklab olish uchun bir marta ulaning. Tinglash oflayn ishlaydi.",
-      "stillListen": "Baribir tinglashingiz va so'zlarni ochishingiz mumkin."
+      "missingSub": "Mashq uchun qurilmadagi tinglovchi kerak ({{size}} MB). Boshlash uchun uni bir marta yuklab oling.",
+      "offlineSub": "Tinglovchini yuklab olish uchun bir marta internetga ulaning. Mashq sizni eshitishi uchun unga muhtoj.",
+      "neededSub": "Mashq qiroatingizni eshitishi uchun tinglovchiga muhtoj."
     },
     "picker": {
       "title": "Nimani mashq qilishni tanlang",
@@ -6580,11 +6665,22 @@
       "moveOn": "Keyingi oyatga o'tish",
       "finish": "Tugatish va xulosani ko'rish",
       "headNothingHeard": "Tinglovchi birorta ham so'zni eshitmadi",
-      "nothingHeardTip": "Biroz balandroq, mikrofonga yaqin o'qing va birinchi so'zdan boshlang."
+      "nothingHeardTip": "Biroz balandroq, mikrofonga yaqin o'qing va birinchi so'zdan boshlang.",
+      "pronTitle": "Talaffuz",
+      "pronChecking": "Talaffuz tekshirilmoqda…",
+      "pronClear": "Hech bir so'z tushirib qoldirilgan yoki noaniq bo'lib eshitilmadi.",
+      "pronOpen": "Talaffuzni so'zma-so'z tekshirish"
     },
     "view": {
       "title": "Ko'rinish",
       "mushafCoarse": "Mushafdagi so'z belgilari uchun so'zlar ro'yxati kerak. Uni yuklab olish uchun bir marta ulaning — oyatlar baribir ko'rinadi."
+    },
+    "gate": {
+      "title": "Mashq uchun tinglovchini yuklab oling",
+      "body": "Mashq qiroatingizni kuzatib, har bir so'zni belgilaydi, shuning uchun qurilmadagi tinglovchiga ({{size}} MB) muhtoj. Uni bir marta yuklab oling — shundan so'ng u oflayn ishlaydi va ovozingiz hech qachon bu qurilmadan chiqmaydi.",
+      "unsupportedTitle": "Bu qurilmada mashq mavjud emas",
+      "unsupportedBody": "Bu qurilma mashq sizni eshitishi uchun kerak bo'lgan tinglovchini ishga tushira olmaydi. Qiroatni Qur'on o'quvchisida baribir tinglashingiz mumkin.",
+      "openReader": "O'quvchida ochish"
     }
   },
   "zikrSession": {
@@ -7098,6 +7194,13 @@
           "shafii": "Erta o'qish afzal (mazhabdagi boshqa qarash kechiktirishni afzal biladi).",
           "maliki": "Erta o'qish afzal, ayniqsa jamoatlar uchun.",
           "hanbali": "Boshqalarga qiyin bo'lmasa, tunning uchdan biriga qadar kechiktirish afzal."
+        },
+        "noTime": {
+          "title": "Xufton vaqti hech kirmaganda",
+          "hanafi": "Ikki qarash bor; Ibn Obidin ikkalasini ham tasheh qilingan deb ataydi. Biri: Xufton va Vitr zimmada qoladi va ular uchun vaqt taxmin qilinadi — al-Burhon al-Kabirning fatvosi, uni Ibn al-Humom afzal ko'rgan. Ikkinchisi: ular zimmada emas, chunki ularning sababi (vaqt) yo'q — al-Baqqoliyning fatvosi, al-Halvoniy ham shunga qaytgan. Raddul-Muhtor 1/362–366.",
+          "shafii": "Xufton eng yaqin yurtda shafaq yo'qolishi uchun ketadigan vaqtcha vaqt o'tgach o'qiladi (an-Navaviy, Ravzatut-Tolibin 1/182). Keyingi sharhlar buni tunning uzunligiga mutanosib ravishda tatbiq etadi (Mug'nil-Muhtoj 1/302; Tuhfatul-Muhtoj 1/424).",
+          "maliki": "Mazhabning e'timodli kitoblarida alohida hukm topmadik. Al-Hattob bu holatni Dajjol hadisidagi taxminga o'xshatadi va al-Qarofiy orqali bir Shofe'iy qarashini naql qiladi: shafaq yo'qolmaguncha Xufton o'qilmaydi, Bomdod esa qo'shni yurtlarning tongiga ergashadi. Mavohibul-Jalil 1/388.",
+          "hanbali": "Bu holat uchun ochiq matn topmadik. Dajjolning uzun kunlari haqida al-Buhutiy namoz vaqtlari odatiy kunlarda egallagan vaqtiga ko'ra taxmin qilinishini va uzun tunga uzun kunduz kabi qaralishini aytadi. Kashshoful-Qino' 1/256–257."
         }
       },
       "witr": {
@@ -7575,7 +7678,8 @@
       "wordByWord": "so'zma-so'z, so'z ma'nolari",
       "readingDisplay": "tarjima, transliteratsiya, ma'no, lotin, tarjimani yashirish",
       "masjidFinder": "masjid, machit, asosiy masjid, iqomat, jamoat, juma, yaqin, yo'nalish, piyoda vaqti, hozir chiqish",
-      "tvFinanceTools": "zakot, sadaqa, fidya, meros, faroiz, moliya, pul, kalkulyator"
+      "tvFinanceTools": "zakot, sadaqa, fidya, meros, faroiz, moliya, pul, kalkulyator",
+      "polar": "qutb, yarim tun quyoshi, qutb tuni, arktika, yuqori kenglik, taxmin, Norvegiya, Shvetsiya, Finlyandiya, Islandiya"
     },
     "listenerModelsSub": "Yuklab olingan tilovat tinglovchi modellari",
     "liveActivitySub": "Qulf ekranida keyingi namozgacha teskari sanoq",
@@ -7892,7 +7996,8 @@
       "ashuraAheadTitle": "Ashuroga ikki kun qoldi",
       "ashuraAheadBody": "Ashuro ro'zasini 9-kun (Tasuo) yoki 11-kun bilan birga tutishni rejalashtiring.",
       "suhoorTitle": "Saharlik vaqti",
-      "suhoorBody": "Bomdodga 45 daqiqa qoldi."
+      "suhoorBody": "Bomdodga 45 daqiqa qoldi.",
+      "suhoorBodyEstimated": "Bomdodga (taxminiy) 45 daqiqa qoldi."
     },
     "calendar": {
       "recommended": "Tavsiya etilgan ro'za",
@@ -10012,8 +10117,8 @@
       "done": "Tayyor"
     },
     "confirm": {
-      "title": "Namozingizni tasdiqlash uchun bosing",
-      "body": "Belgilash uchun Munib Tracker'ni oching. Fokus vaqti shu zahoti tugaydi."
+      "title": "Namoz roʻyxatingiz",
+      "body": "Koʻrish uchun Munib Tracker ilovasini oching. Namozingiz belgilanishi bilan fokus vaqti tugaydi."
     },
     "ongoing": {
       "title": "Namoz fokusi yoqilgan",
@@ -10140,7 +10245,8 @@
         "body": "Nima bo'lishini ko'rish uchun 1 daqiqalik sinov vaqtini boshlang.",
         "start": "1 daqiqalik sinovni boshlash",
         "running": "Sinov ketmoqda: tanlagan ilovalaringizdan birini oching.",
-        "callsNote": "Sinov paytida ham, har bir namoz vaqtida ham qo'ng'iroqlar va SMS kelishda davom etadi."
+        "callsNote": "Sinov paytida ham, har bir namoz vaqtida ham qo'ng'iroqlar va SMS kelishda davom etadi.",
+        "failed": "Sinovni boshlab bo'lmadi. Ruxsatlarni tekshiring, so'ng qayta urinib ko'ring."
       },
       "confirmAlert": "“Tasdiqlash uchun bosing” ogohlantirishi",
       "confirmAlertHint": "Blok ekranida “Namozimni o'qidim”ni bosganingizdan so'ng bildirishnoma namozingizni belgilash uchun Munib Tracker'ni ochadi.",
@@ -10178,6 +10284,27 @@
       "family_digest": {
         "title": "Oilangizning haftasi",
         "body": "Bu hafta {{possible}} ta namozdan {{prayed}} tasi qayd etildi — mashaalloh."
+      },
+      "circle_removed": {
+        "title": "Halqadan chiqarildingiz",
+        "body": "Siz endi halqalaringizdan birining a'zosi emassiz.",
+        "bodyNamed": "Sizni \"{{circle}}\" halqasidan chiqarishdi."
+      },
+      "circle_role_changed": {
+        "title": "Rolingiz o'zgardi",
+        "body": "Halqalaringizdan birida rolingiz o'zgardi.",
+        "bodyNamedRole": "\"{{circle}}\" halqasidagi rolingiz endi: {{role}}.",
+        "bodyNamed": "\"{{circle}}\" halqasidagi rolingiz o'zgardi."
+      },
+      "circle_ownership_offer": {
+        "title": "Halqa egaligi taklif qilindi",
+        "body": "Sizga halqalaringizdan birining egaligi taklif qilindi. Qabul qilish yoki rad etish uchun oching.",
+        "bodyNamed": "Sizdan \"{{circle}}\" halqasining egasi bo'lishingiz so'raldi. Qabul qilish yoki rad etish uchun oching."
+      },
+      "circle_ownership_changed": {
+        "title": "Halqa egasi o'zgardi",
+        "body": "Halqalaringizdan birining yangi egasi bor.",
+        "bodyNamed": "\"{{circle}}\" halqasining yangi egasi bor."
       }
     },
     "common": {
@@ -10294,6 +10421,195 @@
         "server": "Server hozir seansingizni boshlay olmadi. Birozdan so'ng qayta urinib ko'ring.",
         "rateLimited": "Bu qurilmadan juda ko'p urinish bo'ldi. Bir necha daqiqa kuting va qayta urinib ko'ring."
       }
+    },
+    "manage": {
+      "entry": "Halqani boshqarish",
+      "entrySubtitle": "Nomi, a'zolar va takliflar",
+      "entrySubtitleKhatm": "Nomi, a'zolar, takliflar va xatmlar",
+      "loading": "Halqa yuklanmoqda…",
+      "back": "Orqaga",
+      "goneTitle": "Bu halqa mavjud emas",
+      "goneBody": "U o'chirilgan bo'lishi mumkin yoki siz endi a'zo emassiz.",
+      "notManagerTitle": "Buni faqat halqa boshqaruvchilari o'zgartira oladi",
+      "notManagerBody": "Biror narsani o'zgartirish kerak bo'lsa, halqa egasidan so'rang.",
+      "tvTitle": "Bu halqani telefoningizdan boshqaring",
+      "tvBody": "Nomi, a'zolar va takliflar telefoningizdagi ilovada yoki vebda boshqariladi.",
+      "offline": "Siz oflaynsiz. Bu halqadagi o'zgarishlar uchun internet aloqasi kerak.",
+      "rename": {
+        "title": "Halqa nomi",
+        "label": "Nomi",
+        "hint": "Bu halqadagi hamma bu nomni ko'radi.",
+        "save": "Nomni saqlash",
+        "saveHint": "Bu halqa nomini barcha a'zolar uchun o'zgartiradi",
+        "saved": "Halqa nomi o'zgartirildi",
+        "empty": "Bu halqa uchun nom kiriting.",
+        "tooLong": "Ko'pi bilan {{max}} belgi ishlating."
+      },
+      "roles": {
+        "owner": "Egasi",
+        "admin": "Boshqaruvchi",
+        "parent": "Ota-ona",
+        "member": "A'zo",
+        "child": "Bola"
+      },
+      "members": {
+        "title": "A'zolar",
+        "you": "Siz",
+        "unnamed": "Nomsiz a'zo",
+        "empty": "Hali boshqa hech kim qo'shilmadi. Halqa ekranidan kimnidir taklif qiling.",
+        "note": {
+          "self": "Bu halqadan chiqish uchun halqa ekranidagi «Halqadan chiqish» tugmasidan foydalaning.",
+          "owner": "Egasini chiqarib bo'lmaydi.",
+          "child": "Bu bolani o'z profilidan boshqaring.",
+          "ownerOnlyParent": "Ota-onani faqat egasi chiqara oladi.",
+          "ownerOnlyPartner": "Bu halqadan kimnidir faqat egasi chiqara oladi.",
+          "ownerOnlyAdmin": "Boshqaruvchini faqat egasi chiqara oladi yoki rolini o'zgartira oladi."
+        },
+        "makeRole": {
+          "admin": "Boshqaruvchi qilish",
+          "parent": "Ota-ona qilish",
+          "member": "A'zo qilish"
+        },
+        "makeRoleHint": "{{name}}ning bu halqadagi rolini o'zgartiradi",
+        "remove": "Chiqarish",
+        "removeHint": "{{name}}ni bu halqadan chiqaradi",
+        "openChild": "Profilni ochish",
+        "openChildHint": "{{name}} profilini ochadi",
+        "roleChanged": "Rol o'zgartirildi",
+        "removed": "A'zo chiqarildi",
+        "confirm": {
+          "roleTitle": {
+            "admin": "{{name}} boshqaruvchi qilinsinmi?",
+            "parent": "{{name}} ota-ona qilinsinmi?",
+            "member": "{{name}} a'zo qilinsinmi?"
+          },
+          "removeTitle": "{{name}} chiqarilsinmi?",
+          "removeButton": "A'zoni chiqarish",
+          "role": {
+            "family": {
+              "parent": "U quyidagi bolalarning namozini ko'radi: {{children}}. Shuningdek, bola qo'shib boshqara oladi va a'zolarni taklif qila oladi.",
+              "member": "U endi farzandlar namozini ko'rmaydi. U qo'shgan bolalar boshqa ota-onaga o'tadi, unda roziligini qayta tasdiqlash uchun 30 kun bo'ladi.",
+              "parentNoChildren": "Bu oilada hali bola yo'q. U keyin qo'shilgan har bir bolaning namozini ko'radi, bola qo'shib boshqara oladi va a'zolarni taklif qila oladi."
+            },
+            "khatm_group": {
+              "admin": "U guruh nomini o'zgartira, qismlarni taqsimlay, odamlarni taklif qila, a'zolarni chiqara va xatmlarni o'chira oladi.",
+              "member": "U endi guruhni boshqarmaydi. O'qiyotgan qismlari o'zida qoladi."
+            }
+          },
+          "remove": {
+            "family": "U bu oilaga kirish huquqini darhol yo'qotadi va chiqarilgani haqida bildirishnoma oladi.",
+            "familyParent": "U bu oilaga va farzandlar namoziga kirish huquqini darhol yo'qotadi. U qo'shgan bolalar boshqa ota-onaga o'tadi, unda roziligini qayta tasdiqlash uchun 30 kun bo'ladi.",
+            "partner": "U bu davra va unda ulashilganlarni ko'rmay qoladi hamda chiqarilgani haqida bildirishnoma oladi.",
+            "khatm_group": "U guruhdan darhol chiqadi. Tugatmagan qismlari boshqalar olishi uchun guruhga qaytadi."
+          },
+          "typeName": "Tasdiqlash uchun ismini yozing: {{name}}",
+          "typeFallback": "Bu a'zoning halqada ismi yo'q. Tasdiqlash uchun {{word}} deb yozing",
+          "typeFallbackWord": "ota-ona",
+          "typeHint": "Mos kelganda tugma yoqiladi. Katta harflar va diakritik belgilar ahamiyatsiz."
+        },
+        "listSeparator": ", "
+      },
+      "invites": {
+        "title": "Kutilayotgan takliflar",
+        "subtitle": "Hali ishlatilmagan va muddati o'tmagan",
+        "loading": "Takliflar yuklanmoqda…",
+        "loadError": "Kutilayotgan takliflarni yuklab bo'lmadi.",
+        "emptyTitle": "Kutilayotgan taklif yo'q",
+        "emptyBody": "Siz yaratgan takliflar ishlatilguncha yoki muddati o'tguncha shu yerda ko'rinadi.",
+        "role": {
+          "parent": "Ota-ona taklifi",
+          "member": "A'zo taklifi",
+          "admin": "Boshqaruvchi taklifi"
+        },
+        "uses": "{{max}} tadan {{used}} tasi ishlatilgan",
+        "expires": "Muddati: {{when}}",
+        "revoke": "Bekor qilish",
+        "revokeHint": "Bu taklif kodi va havolasini o'chiradi",
+        "confirmTitle": "Bu taklif bekor qilinsinmi?",
+        "confirmBody": "Uning kodi va havolasi darhol ishlamay qoladi. Allaqachon qo'shilganlar halqada qoladi.",
+        "confirmButton": "Taklifni bekor qilish",
+        "revoked": "Taklif bekor qilindi"
+      },
+      "khatms": {
+        "title": "Xatmlar",
+        "loading": "Xatmlar yuklanmoqda…",
+        "loadError": "Bu guruh xatmlarini yuklab bo'lmadi.",
+        "emptyTitle": "Hali xatm yo'q",
+        "emptyBody": "Bu guruhda boshlangan xatmlar shu yerda ko'rinadi.",
+        "delete": "O'chirish",
+        "deleteHint": "{{title}} va uning barcha jarayonini o'chiradi",
+        "confirmTitle": "{{title}} o'chirilsinmi?",
+        "confirmBody": "Bu xatmning barcha qismlari va butun jarayoni guruhdagi hamma uchun o'chiriladi. Buni qaytarib bo'lmaydi.",
+        "confirmButton": "Xatmni o'chirish",
+        "deleted": "Xatm o'chirildi"
+      },
+      "error": {
+        "forbidden": "Bu o'zgarishni amalga oshirib bo'lmadi. Buni faqat halqa egasi qila oladi yoki bu halqadagi rolingiz o'zgargan.",
+        "notFound": "Bu o'zgarishni amalga oshirib bo'lmadi. Uni boshqa kimdir allaqachon o'zgartirgan bo'lishi mumkin.",
+        "rejected": "Bu o'zgarishni amalga oshirib bo'lmadi. Bu halqada bunga ruxsat yo'q.",
+        "unknown": "Bu o'zgarishni amalga oshirib bo'lmadi. Qayta urinib ko'ring."
+      }
+    },
+    "removed": {
+      "title": "Siz endi bu halqada emassiz",
+      "body": "Sizni undan chiqarishdi yoki boshqa qurilmadan chiqib ketdingiz. Undan siz bilan endi hech narsa ulashilmaydi.",
+      "back": "Halqalarga qaytish"
+    },
+    "ownership": {
+      "title": "Egalik",
+      "intro": "Egalikni boshqa voyaga yetgan a'zoga taklif qiling. U 7 kun ichida qabul qilmasa, hech narsa o'zgarmaydi.",
+      "lastOfferExpired": "Oxirgi taklifingiz javobsiz tugadi.",
+      "noCandidates": "Egalikni beradigan boshqa voyaga yetgan a'zo hali yo'q.",
+      "transfer": "Egalikni topshirish",
+      "transferHint": "Egalik taklif qilish mumkin bo'lgan a'zolarni ko'rsatadi",
+      "pickTitle": "Yangi egani tanlang",
+      "choose": "Tanlash",
+      "chooseHint": "Egalikni {{name}}ga taklif qiladi",
+      "confirmTitle": "Egalik {{name}}ga taklif qilinsinmi?",
+      "confirmButton": "Egalik taklif qilish",
+      "offered": "Egalik taklif qilindi",
+      "consequence": {
+        "family": "Qabul qilsa, {{name}} ega bo'ladi va bolalar ma'lumotlariga to'liq kirish huquqini oladi: {{children}}. Siz ota-ona bo'lasiz va endi ota-onalarni chiqara yoki rollarni o'zgartira olmaysiz.",
+        "familyNoChildren": "Qabul qilsa, {{name}} ega bo'ladi va bu oilaga qo'shilgan har bir bolaning ma'lumotlariga to'liq kirish huquqini oladi. Siz ota-ona bo'lasiz va endi ota-onalarni chiqara yoki rollarni o'zgartira olmaysiz.",
+        "khatm_group": "Qabul qilsa, {{name}} bu guruh egasi bo'ladi. Siz boshqaruvchi bo'lasiz va endi boshqaruvchilarni chiqara yoki rollarni o'zgartira olmaysiz.",
+        "partner": "Qabul qilsa, {{name}} bu halqa egasi bo'ladi. Siz a'zo bo'lib qolasiz va endi hech kimni chiqara olmaysiz."
+      },
+      "pendingTitle": "{{name}} javobi kutilmoqda",
+      "pendingBody": "Siz unga bu halqa egaligini taklif qildingiz. U qabul qilmaguncha hech narsa o'zgarmaydi.",
+      "expiresSoon": "Bir kun ichida tugaydi",
+      "cancel": "Topshirishni bekor qilish",
+      "cancelHint": "Egalik taklifingizni qaytarib oladi",
+      "cancelled": "Topshirish bekor qilindi",
+      "typeFallbackWord": "ega",
+      "offerTitle": "Sizga egalik taklif qilindi",
+      "offerBody": {
+        "family": "{{name}} sizning bu oila egasi bo'lishingizni istaydi. Bolalar ma'lumotlariga to'liq kirish huquqiga ega bo'lasiz: {{children}}. {{name}} ota-ona bo'ladi.",
+        "familyNoChildren": "{{name}} sizning bu oila egasi bo'lishingizni istaydi. Unga qo'shilgan har bir bolaning ma'lumotlariga to'liq kirish huquqiga ega bo'lasiz. {{name}} ota-ona bo'ladi.",
+        "khatm_group": "{{name}} sizning bu guruh egasi bo'lishingizni istaydi. Uning boshqaruvchilari, a'zolari va xatmlarini siz boshqarasiz. {{name}} boshqaruvchi bo'ladi.",
+        "partner": "{{name}} sizning bu halqa egasi bo'lishingizni istaydi. Unda kim qolishini siz hal qilasiz. {{name}} a'zo bo'lib qoladi."
+      },
+      "offerExpired": "Bu egalik taklifining muddati tugadi. Boshqaruvni olmoqchi bo'lsangiz, egadan yangi taklif yuborishini so'rang.",
+      "accept": "Egalikni qabul qilish",
+      "acceptHint": "Ega bo'lishdan oldin tasdiqlashni so'raydi",
+      "decline": "Rad etish",
+      "declineHint": "Taklifni rad etadi; hech narsa o'zgarmaydi",
+      "acceptTitle": "{{circle}} egasi bo'lasizmi?",
+      "acceptButton": "Ega bo'lish",
+      "accepted": "Endi ega sizsiz",
+      "declined": "Taklif rad etildi",
+      "ownerFallback": "Hozirgi ega",
+      "pendingBlocksLeave": "Buni hozir qilib bo'lmadi. Avval kutilayotgan egalik topshirishni bekor qiling yoki javobni kuting.",
+      "error": {
+        "notOwner": "Buni faqat ega qila oladi. Egalik o'zgargan bo'lishi mumkin.",
+        "invalidTarget": "Egalik faqat boshqa voyaga yetgan a'zoga o'tishi mumkin.",
+        "noPending": "Kutilayotgan egalik taklifi endi yo'q.",
+        "notTarget": "Bu egalik taklifi boshqa birov uchun.",
+        "expired": "Bu egalik taklifining muddati tugadi.",
+        "notPending": "Bu taklifga hozirgina javob berildi yoki u qaytarib olindi.",
+        "tooMany": "Bugun juda ko'p egalik taklifi qildingiz. Ertaga qayta urinib ko'ring."
+      },
+      "expiresIn_one": "{{count}} kundan keyin tugaydi",
+      "expiresIn_other": "{{count}} kundan keyin tugaydi"
     }
   },
   "circleMembership": {
@@ -11008,7 +11324,12 @@
       "rateLimited": "Juda ko'p urinish. Iltimos, bir necha daqiqa kuting.",
       "already": "Bu qurilma allaqachon bola profiliga bog'langan.",
       "open": "Bolalar rejimini ochish",
-      "privacy": "E-pochta yoki parol ishlatilmaydi. Ota-ona bu qurilmani istalgan vaqtda uzib qo'yishi mumkin."
+      "privacy": "E-pochta yoki parol ishlatilmaydi. Ota-ona bu qurilmani istalgan vaqtda uzib qo'yishi mumkin.",
+      "confirmTitle": "Bu qurilma bola profiliga bog'lansinmi?",
+      "confirmBody": "Bu qurilma oilaviy doiraga bog'langan bola qurilmasiga aylanadi. Bog'lanish uzilmaguncha ilova faqat bolalar rejimida ochiladi va bu yerda belgilangan namozlar o'sha oila bilan ulashiladi.",
+      "confirmSignedIn": "Siz bu qurilmada hisobingizga kirgansiz. Bu qurilmaning bog'lanishi uzilmaguncha bu yerda o'z hisobingizdan foydalana olmaysiz.",
+      "confirmTrust": "Bu havola yoki QR kod o'z oilangizdan kelgan bo'lsagina davom eting.",
+      "confirmCta": "Bu qurilmani bog'lash"
     },
     "salahPath": {
       "title": "Namoz yo'li",
@@ -11179,13 +11500,10 @@
   },
   "quranPronunciation": {
     "title": "Talaffuzni tekshirish",
-    "intro": "Ekrandagi oyatni ovoz chiqarib o'qing, so'ng Tayyor tugmasini bosing. Har bir so'z Aniq, Qayta tinglang yoki Ishonch yo'q deb qaytadi. Hammasi qurilmangizda qoladi.",
     "start": "O'qishni boshlash",
     "again": "Qayta o'qish",
     "done": "Tayyor",
     "previous": "Oldingi oyat",
-    "listening": "Tinglanmoqda… o'z sur'atingizda o'qing, so'ng Tayyor tugmasini bosing.",
-    "assessing": "O'qishingiz ko'rib chiqilmoqda…",
     "unavailable": "Talaffuz tekshiruvi bu qurilmada mavjud emas.",
     "micDenied": "Bu ilova uchun mikrofon o'chirilgan. O'qishingizni tekshirish uchun uni Sozlamalarda yoqing.",
     "openSettings": "Sozlamalarni ochish",
@@ -11206,13 +11524,19 @@
       "notSureNote": "Ishonch yo'q deb belgilangan so'zlarni u yoki bu tomonga baholab bo'lmadi — bu muammo emas.",
       "announceListen_one": "Qayta tinglash kerak bo'lgan {{count}} ta so'z",
       "announceListen_other": "Qayta tinglash kerak bo'lgan {{count}} ta so'z",
-      "announceDone": "O'qish tekshirildi"
+      "announceDone": "O'qish tekshirildi",
+      "headMostly": "So'zlarning ko'pi zo'rg'a eshitildi",
+      "mostlyHint": "Oyatni biroz sekinroq, tinchroq joyda va telefonga yaqinroq qayta o'qing. Qorini tinglash uchun belgilangan so'zni bosing.",
+      "headPartial": "{{total}} tadan {{n}}-so'zda to'xtadingiz",
+      "partialHint": "Yetib bormagan so'zlaringiz xira qoladi. Ularni ham tekshirish uchun butun oyatni o'qing."
     },
     "noFit": {
       "too-short": "Kuzatish uchun juda qisqa bo'ldi. Butun oyatni o'qing, so'ng Tayyor tugmasini bosing.",
       "different-passage": "Bu oyatni kuzatib bo'lmadi. Ekrandagi oyatni o'qiyotganingizga ishonch hosil qiling va qayta urinib ko'ring.",
       "too-many-flags": "Bu oyatni aniq kuzatib bo'lmadi. Tinchroq joyda, telefonga biroz yaqinroq qayta urinib ko'ring.",
-      "no-text": "Bu oyatni o'rnatilgan tinglovchi bilan hozircha tekshirib bo'lmaydi."
+      "no-text": "Bu oyatni o'rnatilgan tinglovchi bilan hozircha tekshirib bo'lmaydi.",
+      "no-speech": "Hech qanday tilovat eshitilmadi. Mikrofon o'chirilmagan yoki to'silmaganiga ishonch hosil qiling, so'ng oyatni ovoz chiqarib o'qing.",
+      "not-heard": "Bu oyatning birorta ham so'zi eshitilmadi. Ekrandagi oyat ekaniga ishonch hosil qiling, so'ng uni birinchi so'zidan ovoz chiqarib o'qing."
     },
     "calibrate": {
       "cta": "Ovozingizga moslash uchun bitta oyat o'qing",
@@ -11263,7 +11587,18 @@
       "calibrationSub": "Shu qurilmada saqlangan ovoz moslamasini unutish.",
       "calibrationResetConfirm": "Shu qurilmadagi talaffuz moslamasi tiklansinmi?"
     },
-    "introSkipped": "Ekrandagi oyatni ovoz chiqarib o'qing, so'ng Tayyor tugmasini bosing. Tushib qolgan yoki noaniq bo'lib ko'ringan so'zlar qayta tinglashingiz uchun belgilanadi. Hammasi qurilmangizda qoladi."
+    "live": {
+      "intro": "Oyatni ovoz chiqarib o'qing. Har bir so'z siz uni o'qishingiz bilan tekshiriladi, oyat oxirida to'xtasangiz esa tekshiruv o'zi tugaydi. Hammasi qurilmangizda qoladi.",
+      "introSkipped": "Oyatni ovoz chiqarib o'qing. O'qish davomida tushirib qoldirilgan yoki noaniq ko'ringan so'zlar belgilanadi, oyat oxirida to'xtasangiz esa tekshiruv o'zi tugaydi. Hammasi qurilmangizda qoladi.",
+      "preparing": "Tinglovchi tayyorlanmoqda…",
+      "listening": "Tinglanmoqda — o'z sur'atingizda o'qing",
+      "checking": "Butun oyat tekshirilmoqda…",
+      "autoDone": "Oxiriga yetdingiz — butun oyat tekshirilmoqda…",
+      "progress": "{{total}} tadan {{n}}-so'z",
+      "progressA11y": "Hozirgacha o'qilgan so'zlar",
+      "lost": "Bu oyatning so'zlari hali topilmadi. Ekrandagi oyat ekaniga ishonch hosil qiling va uning birinchi so'zidan boshlang.",
+      "doneHint": "Tugatish uchun oyat oxirida to'xtang yoki Tayyor tugmasini bosing."
+    }
   },
   "settingsWiring": {
     "section": {
@@ -11921,5 +12256,126 @@
     "paste": "Taklif havolasini qo'yish",
     "notNow": "Hozir emas",
     "notALink": "Bu Munib Tracker taklif havolasi emas."
+  },
+  "autoQaza": {
+    "setting": {
+      "title": "Qoldirilgan namozni avtomatik qazoga qo'shish",
+      "subtitle": "Namoz vaqti tugaganda u belgilanmagan bo'lsa, o'qilmadi deb belgilanadi, qazo hisobingizga qo'shiladi va sizga bildirishnoma keladi."
+    },
+    "notice": {
+      "title": "{{prayer}} qazoga qo'shildi",
+      "body": "{{prayer}} {{next}} kirishidan oldin belgilanmadi, shuning uchun o'qilmadi deb belgilanib, qazo hisobingizga qo'shildi. O'qigan bo'lsangiz, Kuzatuvchida o'zgartiring.",
+      "titleWithWitr": "{{prayer}} va Vitr qazoga qo'shildi",
+      "bodyWithWitr": "{{prayer}} va Vitr {{next}} kirishidan oldin belgilanmadi, shuning uchun o'qilmadi deb belgilanib, qazo hisobingizga qo'shildi. O'qigan bo'lsangiz, Kuzatuvchida o'zgartiring."
+    },
+    "rowLabel": "Avtomatik qazoga qo'shildi",
+    "witr": {
+      "title": "Vitrni ham qo'shish",
+      "subtitle": "Bomdod kirganda belgilanmagan Vitrni ham qo'shish. \"Mazhabimga ergashish\" Vitr qazosi bo'yicha tanlovingiz yoki mazhabingizga (Hanafiy uchun yoqilgan) asoslanadi. Ikkisi ham bo'lmasa, sizdan so'raladi.",
+      "askTitle": "Avtomatik qazo Vitrni ham o'z ichiga olsinmi?",
+      "askBody": "Vitr Bomdoddan oldin belgilanmadi. Mazhabingiz tanlanmagan, shuning uchun qazoga qo'shilmadi. Avtomatik qazo Vitrni o'z ichiga olishini tanlash uchun bosing."
+    }
+  },
+  "polar": {
+    "estimated": "Taxminiy",
+    "timeEstimated": "{{time}} (taxminiy)",
+    "listSeparator": ", ",
+    "kind": {
+      "normal": "Barcha vaqtlar kiradi",
+      "noTrueNight": "Haqiqiy tun yo'q",
+      "midnightSun": "Yarim tun quyoshi",
+      "polarNight": "Qutb tuni"
+    },
+    "note": {
+      "noTrueNight": "Bugun bu yerda shafaq tun bo'yi davom etadi, shuning uchun Xufton yoki Bomdodning alomati ko'rinmaydi. Bu vaqtlar yuqori kenglik qoidangizga ko'ra belgilanadi.",
+      "midnightSun": "Bugun bu yerda quyosh botmaydi, shuning uchun ba'zi namoz vaqtlari kirmaydi. ≈ bilan belgilangan vaqtlar siz tanlagan usul bo'yicha taxminlardir.",
+      "midnightSunUnavailable": "Bugun bu yerda quyosh botmaydi, shuning uchun ba'zi namoz vaqtlari kirmaydi va — ko'rinishida ko'rsatiladi. Qo'llanmada keltirilgan kengashlar besh vaqt namoz zimmada qolishini aytadi.",
+      "polarNight": "Bugun bu yerda quyosh chiqmaydi yoki arang chiqadi, shuning uchun ba'zi namoz vaqtlari kirmaydi. ≈ bilan belgilangan vaqtlar siz tanlagan usul bo'yicha taxminlardir.",
+      "polarNightUnavailable": "Bugun bu yerda quyosh chiqmaydi yoki arang chiqadi, shuning uchun ba'zi namoz vaqtlari kirmaydi va — ko'rinishida ko'rsatiladi. Qo'llanmada keltirilgan kengashlar besh vaqt namoz zimmada qolishini aytadi.",
+      "link": "Bu vaqtlar qanday aniqlanadi"
+    },
+    "setting": {
+      "title": "Qutb hududlari",
+      "subtitle": "Quyosh botmaydigan yoki chiqmaydigan kunlarda namoz vaqtlari qanday taxmin qilinishi.",
+      "guideTitle": "Yuqori kengliklarda namoz vaqtlari",
+      "guideSub": "Siz turgan joyda nima sodir bo'lmoqda, dalillar va usullar"
+    },
+    "method": {
+      "latitude45": "45° kenglik",
+      "nearestLatitude": "Eng yaqin kenglik",
+      "nearestDay": "Eng yaqin kun",
+      "unavailable": "Taxmin yo'q"
+    },
+    "methodDesc": {
+      "latitude45": "O'z meridianingizdagi 45° kenglikning soat vaqtlari. Butunjahon Islom Ligasining Islom Fiqh Kengashi 66° dan yuqoridagi joylar uchun shu o'lchovni ko'rsatadi (6-qaror, hijriy 1406), Yevropa Fatvo va Tadqiqot Kengashi ham buni tasdiqlaydi.",
+      "nearestLatitude": "Meridianingizda bugun barcha vaqtlar kiradigan eng yaqin kenglikning vaqtlari — Saudiya Katta Ulamolar Kengashi (61-qaror, hijriy 1398) va Islom Fiqh Kengashi (3-qaror, hijriy 1402) qarorlaridagi “eng yaqin yurt”. Shu chegaraga yaqin joyda tun juda qisqa bo'ladi, shuning uchun Shom, Xufton va Bomdod bir-biriga yaqin tushadi.",
+      "nearestDay": "O'zingiz turgan joyda barcha vaqtlar kirgan eng yaqin sananing soat vaqtlari. U hadisni o'sha yurtning odatiy kunlari bo'yicha tushunishga asoslanadi; biz topgan hech bir kengash qarori botmaydigan quyosh uchun bu usulni ko'rsatmaydi.",
+      "unavailable": "Kirmaydigan vaqt — ko'rinishida ko'rsatiladi. Buning o'rniga mahalliy taqvimga amal qilsangiz, shuni tanlang."
+    },
+    "guide": {
+      "eyebrow": "Namoz vaqtlari",
+      "title": "Qutb hududlari",
+      "subtitle": "Quyosh botmaganda, chiqmaganda yoki shafaq umuman tugamaganda",
+      "today": {
+        "title": "Bugun siz turgan joy",
+        "normal": "Bugun bu yerda har bir namoz vaqti osmondagi o'z alomati bilan kiradi. Hech narsa taxmin qilinmaydi.",
+        "noTrueNight": "Bugun bu yerda quyosh chiqadi va botadi, lekin shafaq tugashi uchun ufqdan yetarlicha pastga hech tushmaydi. Xuftonning, Bomdodning yoki ikkalasining alomati ko'rinmaydi. Quyosh chiqishi, Peshin, Asr va Shom odatdagidek kiradi; Xufton va Bomdod yuqori kenglik qoidangiz bo'yicha belgilanadi.",
+        "midnightSun": "Bugun bu yerda quyosh botmaydi yoki shu qadar qisqa muddatga botadiki, tun deyishga arzigulik tun bo'lmaydi. Tunni boshlaydigan Shom ham, uni tugatadigan tong ham yo'q, shuning uchun bir nechta namoz vaqti umuman kirmaydi.",
+        "polarNight": "Bugun bu yerda quyosh chiqmaydi yoki shu qadar qisqa muddatga va shu qadar past chiqadiki, Asr uchun ishlatiladigan soyani o'qib bo'lmaydi. Bir nechta namoz vaqti umuman kirmaydi.",
+        "missing": "Bugun o'z vaqti yo'q: {{list}}.",
+        "usingMethod": "Ilova siz tanlagan usul ({{method}}) bo'yicha taxminlarni ≈ yoki “Taxminiy” belgisi bilan ko'rsatadi.",
+        "usingNone": "Siz taxminsiz variantni tanlagansiz, shuning uchun bu vaqtlar — ko'rinishida ko'rsatiladi.",
+        "upcoming": "Fasl almashishi bilan bu holat keyingi 30 kun ichida o'zgaradi.",
+        "noLocation": "Siz turgan joyda nima amal qilishini ko'rish uchun joylashuvingizni belgilang.",
+        "highLatitudeRule": "Yuqori kenglik qoidasi"
+      },
+      "hadith": {
+        "title": "Taxmin asoslanadigan hadis",
+        "intro": "Olimlar namoz vaqtlarini taxmin qilish ko'rsatmasini Dajjolning uzun kunlari haqidagi shu hadisdan oladilar. Hadis o'sha kunlar haqida so'zlaydi, kengliklar haqida emas; uni qutb hududlariga tatbiq etish quyidagi olimlar va kengashlar qilgan qiyosdir.",
+        "reference": "Sahihi Muslim {{number}}, Fitnalar kitobi",
+        "open": "Hadisni to'liq o'qish",
+        "unavailable": "Bu parchani shu yerda ko'rsatib bo'lmadi. Hadisning to'liq matnini kutubxonada oching."
+      },
+      "schools": {
+        "title": "To'rt mazhab",
+        "intro": "Mumtoz kitoblarda shafaq tong otguncha yo'qolmaydigan va shu sababli Xufton vaqti hech kirmaydigan yurt muhokama qilinadi. Quyidagi parchalarning hech biri haftalab botmaydigan quyosh haqida hukm bermaydi; bu holatni pastroqdagi kengashlar ko'rib chiqadi."
+      },
+      "councils": {
+        "title": "Zamonaviy kengashlar",
+        "intro": "Bu tashkilotlar zamonaviy masalani bevosita ko'rib chiqadi. Har bir xulosa faqat qarorda aytilganini bayon qiladi.",
+        "mwl1406": {
+          "title": "Islom Fiqh Kengashi, Butunjahon Islom Ligasi — 6-qaror, 9-sessiya (hijriy 1406)",
+          "body": "45° va 48° orasida: namoz o'z vaqtlarida. 48° va 66° orasida, alomat bo'lmagan kunlarda: Xufton va Bomdod ikkala alomat ham ko'rinadigan eng yaqin joyning tuniga mutanosib ravishda belgilanadi; Kengash buning uchun 45° kenglikni taklif qiladi. 66° dan yuqorida: barcha vaqtlar, Dajjol hadisidagi taxminga qiyosan, 45° kenglikning soat vaqtlari bo'yicha."
+        },
+        "mwl1402": {
+          "title": "Islom Fiqh Kengashi, Butunjahon Islom Ligasi — 3-qaror, 5-sessiya (hijriy 1402 / 1982)",
+          "body": "Kunduz yoki tun 24 soat yoki undan ko'p davom etadigan joylarda: namoz va ro'za vaqtlari 24 soat ichida kunduzi va tuni aniq ajraladigan eng yaqin hududga ergashadi. Shafaq tong otguncha yo'qolmaydigan joylarda: Xufton, Bomdod va ro'zaning boshlanishi ikki shafaq bir-biridan ajralib turgan oxirgi davrga ergashadi. Kunduz va tun aniq ajraladigan joylarda: namoz o'z vaqtlarida."
+        },
+        "saudi61": {
+          "title": "Katta Ulamolar Kengashi, Saudiya Arabistoni — 61-qaror (hijriy 1398), Doimiy Qo'mitaning 2769-fatvosida qayta bayon qilingan",
+          "body": "Kunduz va tun tong otishi va quyosh botishi bilan ajraladigan joylarda, kunduz qanchalik uzun bo'lmasin, besh vaqt namoz o'z vaqtlarida o'qiladi. Quyosh yozda botmaydigan yoki qishda chiqmaydigan joylarda besh vaqt namoz har 24 soatda o'qiladi; ularning vaqtlari besh namoz vaqtlarini bir-biridan ajratish mumkin bo'lgan eng yaqin yurt bo'yicha belgilanadi. Ro'za ham shu qoidaga amal qiladi."
+        },
+        "ecfr": {
+          "title": "Yevropa Fatvo va Tadqiqot Kengashi — 2/12-qaror (Dublin, hijriy 1424) va 3/3-qaror (Kyoln, hijriy 1420 / 1999)",
+          "body": "Fiqh Kengashining 6-qarorini tasdiqlaydi va unga amal qilishni tavsiya etadi; masala ijtihodiy bo'lgani uchun tan olingan fatvo tashkilotlari chiqargan boshqa taxminlarda ham zarar ko'rmaydi. Bundan alohida, Xufton juda kech bo'lganda yoki uning alomati bo'lmaganda yozda Shom va Xuftonni jamlashga faqat ehtiyoj bo'lgandagina ruxsat beradi."
+        }
+      },
+      "methods": {
+        "title": "Usullar va bugungi vaqtlar",
+        "intro": "Har bir usul bugun siz turgan joyda beradigan vaqtlarini ko'rsatadi. ≈ bilan belgilangan vaqtlar taxminlardir. Jamoangiz amal qiladigan usulni tanlang.",
+        "introNormal": "Bugun bu yerda har bir vaqt kiradi, shuning uchun barcha usullar bir xil vaqtlarni ko'rsatadi. Ular yarim tun quyoshi yoki qutb tuni kunida farq qiladi.",
+        "selected": "Tanlangan",
+        "select": "Shu usuldan foydalanish",
+        "selectA11y": "{{method}} usulidan foydalanish",
+        "noTimeA11y": "{{name}}: kirmaydi",
+        "fasting": "Saharlik va iftor ham shu usulga ergashadi: Saudiya Katta Ulamolar Kengashi va Islom Fiqh Kengashi taxminni ro'zaga ham tatbiq etadi.",
+        "autoQaza": "Vaqti yo'q yoki taxminiy bo'lgan kunda ilova hech qachon namozni avtomatik ravishda o'tkazib yuborilgan deb belgilamaydi."
+      },
+      "masjid": {
+        "title": "Mahalliy masjidingizga ergashing",
+        "body": "Agar siz yashaydigan joydagi masjid yoki ishonchli olim taqvim belgilagan bo'lsa, unga amal qiling. Bu qo'llanma dalillarni, qarashlarni va siz tanlagan usulni taqdim etadi; bu fatvo emas."
+      }
+    },
+    "basedOnEstimate": "Taxminiy namoz vaqtiga asoslangan."
   }
 }

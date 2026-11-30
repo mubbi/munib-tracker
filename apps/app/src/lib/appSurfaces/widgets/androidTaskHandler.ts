@@ -4,7 +4,10 @@ import { Platform } from "react-native";
 import { WIDGET_MARK_CLICK_ACTIONS } from "@/lib/appSurfaces/widgets/constants";
 import { rememberLocalWidgetMark } from "@/lib/appSurfaces/widgets/localWidgetMarks";
 import { normalizeWidgetInfo } from "@/lib/appSurfaces/widgets/normalizeWidgetInfo";
-import { nativeSendWidgetMarkBroadcast } from "@/lib/external-commands/native-bridge";
+import {
+  nativeIsAppLockEnabled,
+  nativeSendWidgetMarkBroadcast,
+} from "@/lib/external-commands/native-bridge";
 import type { ExternalCommand } from "@/lib/external-commands/types";
 import { isTV } from "@/lib/platform/is-tv";
 
@@ -34,6 +37,10 @@ async function handleWidgetMarkClick(
     };
   }
   if (!command) return;
+  // MOB-SEC-15: a render made before App Lock turned on can still carry the
+  // broadcast Mark. Don't fake a "done" tick or send it (the receiver refuses it
+  // anyway); the refresh below redraws Mark as the PIN-gated open-app link.
+  if (await nativeIsAppLockEnabled()) return;
   rememberLocalWidgetMark(command);
   await nativeSendWidgetMarkBroadcast(command);
 }

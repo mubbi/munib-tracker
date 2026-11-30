@@ -10,7 +10,7 @@ import { TvLayout } from "@/constants/tv-layout";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import type { AppIcon as AppIconType } from "@/lib/names-of-allah-ui";
 import { isTV } from "@/lib/platform/is-tv";
-import { type ToastContextValue, useToast } from "@/providers/toast-provider";
+import { useOptionalToast } from "@/providers/toast-provider";
 
 /** Swap `order[index]` with its neighbour (`-1` up, `+1` down). Out-of-range moves are no-ops. */
 export function moveItem<T>(order: readonly T[], index: number, direction: -1 | 1): T[] {
@@ -41,20 +41,6 @@ export function mergeVisibleOrder(
 ): string[] {
   const availableSet = new Set(available);
   return [...nextVisible, ...stored.filter((id) => !availableSet.has(id))];
-}
-
-/**
- * The toast host when one is mounted. The editor also renders inside sheets and
- * tests without a `ToastProvider`; there the remove simply has no Undo toast.
- * (`useToast` always runs its `useContext` first, so the hook order is stable.)
- */
-function useToastIfMounted(): ToastContextValue | null {
-  try {
-    // biome-ignore lint/correctness/useHookAtTopLevel: always called, in the same order; only its throw is caught
-    return useToast();
-  } catch {
-    return null;
-  }
 }
 
 function RowIcon({ tint, icon }: { tint: string; icon: AppIconType }) {
@@ -113,7 +99,9 @@ export function OrderedListEditor({
 }: OrderedListEditorProps) {
   const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
-  const toast = useToastIfMounted();
+  // The editor also renders inside sheets and tests without a ToastProvider;
+  // there the remove simply has no Undo toast.
+  const toast = useOptionalToast();
   const hiddenItems = removable ? allIds.filter((id) => !order.includes(id)) : [];
   const tv = isTV();
 

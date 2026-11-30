@@ -83,6 +83,13 @@
 - **Hanbali:** delay to a third of the night is better unless it is hard on the followers (Zad).
 - **Evidence:** Tirmidhi 167 ("were it not a hardship on my ummah I would have ordered them to delay Isha to a third or half of the night"), hasan sahih, verified.
 
+### isha.noTime: when the time of Isha never enters (polar-regions guide)
+
+- Shown only on `/polar-times`, as a guide note (`guideNoteOnly`); no calculator reads it. The full entry — every school's passage with volume / page, what was and was not verified, and the councils — is [`polar-salah-times.md`](./polar-salah-times.md) §1–§2.
+- **Evidence all four discuss:** the hadith of the Dajjal's long days, Sahih Muslim 2937 (Abd al-Baqi) = corpus `muslim:7373` (`arabicnumber` 2937.01), verified in the corpus on 2026-11-30.
+- **Hanafi:** two authenticated positions (obligation with an estimated time; no obligation, the cause being absent) — Radd al-Muhtar 1/362–366. **Shafi'i:** by the nearest land — Rawdat al-Talibin 1/182; Mughni al-Muhtaj 1/302; Tuhfat al-Muhtaj 1/424. **Maliki, Hanbali:** no separate ruling found; the copy says so and reports Mawahib al-Jalil 1/388 and Kashshaf al-Qina' 1/256–257 as they stand.
+- Unlike the other rows, this one cites only the work that holds the passage, not the school's general manuals.
+
 ## 2. Witr
 
 ### witr.status: ruling of Witr

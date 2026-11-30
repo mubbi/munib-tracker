@@ -24,6 +24,7 @@ import { Card } from "@/components/ui/card";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
 import { Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useReciteAlongAvailable } from "@/hooks/use-recite-along-available";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -86,11 +87,13 @@ export default function LearnQuranVocabularyScreen() {
   const router = useRouter();
   const { maxContentWidth } = useLearnWideLayout();
   const { t } = useTranslation();
-  const { ready: contentReady } = useEnsureContent(
+  const { version: contentVersion, ready: contentReady } = useEnsureContent(
     ensureQuranGuideContent,
     isQuranGuideContentReady,
   );
-  const words = getQuranGuideVocabulary();
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const words = useMemo(() => read(getQuranGuideVocabulary), [read]);
   const listenText = useMemo(
     () =>
       [

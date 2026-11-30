@@ -16,6 +16,7 @@ import { VaultSyncSheet } from "@/components/vault/vault-sync-sheet";
 import { VaultUnlockSheet } from "@/components/vault/vault-unlock-sheet";
 import { Spacing } from "@/constants/theme";
 import { usePinLock } from "@/features/pin-lock";
+import { attempt } from "@/lib/attempt";
 import { isTV } from "@/lib/platform/is-tv";
 import { vaultErrorI18nKey } from "@/lib/vault/errors";
 import {
@@ -188,13 +189,9 @@ export function VaultCredentialsRows() {
   const run = async (task: () => Promise<void>) => {
     setBusy(true);
     setError(null);
-    try {
-      await task();
-    } catch (e) {
-      setError(t(vaultErrorI18nKey(e)));
-    } finally {
-      setBusy(false);
-    }
+    const result = await attempt(task);
+    if (!result.ok) setError(t(vaultErrorI18nKey(result.error)));
+    setBusy(false);
   };
 
   const changePassphrase = () =>

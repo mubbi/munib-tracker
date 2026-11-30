@@ -7,11 +7,14 @@ import {
   zikrAudioTracks,
   zikrHasAudio,
 } from "@/components/zikr/use-zikr-audio";
+import { DEFAULT_RECITER_DIR } from "@/lib/quran-audio";
+import * as quranMeta from "@/lib/quran-meta";
 import {
   AudioContext,
   type AudioContextValue,
   SSR_AUDIO_CONTEXT,
 } from "@/providers/audio-player-context";
+import { quranStore } from "@/stores/quran-store";
 import { buildZikrItem } from "@/test-support/fixtures/zikr";
 
 const RECITER = "Alafasy_128kbps";
@@ -137,5 +140,157 @@ describe("useZikrListAudio", () => {
     expect(result.current.playingId).toBe("z1");
     await act(async () => result.current.toggle(item));
     expect(value.current.toggle).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useZikrAudio edge cases", () => {
+  const kursi = buildZikrItem({ id: "after_prayer-ayat-al-kursi", title: "Ayat al-Kursi" });
+  const original = quranStore.getState().prefs;
+  afterEach(() => {
+    quranStore.setState({ prefs: original });
+    jest.restoreAllMocks();
+  });
+
+  it("names the track after the zikr when the surah is unknown", () => {
+    jest.spyOn(quranMeta, "getSurahByNumber").mockReturnValue(undefined);
+    const [track] = zikrAudioTracks(kursi, RECITER);
+    expect(track?.id).toBe("2:255");
+    expect(JSON.stringify(track)).toContain("Ayat al-Kursi");
+  });
+
+  it("falls back to the default reciter when none is chosen", async () => {
+    quranStore.setState({ prefs: { ...original, preferredReciterDir: "" } });
+    const value = { current: player() };
+    const { result } = await renderHook(() => useZikrAudio(kursi), {
+      wrapper: wrapperFor(value),
+    });
+    await act(async () => result.current.toggle());
+    const [tracks, start, options] = jest.mocked(value.current.play).mock.calls[0] ?? [];
+    expect(tracks?.[0]?.uri).toContain(`${DEFAULT_RECITER_DIR}/002255.mp3`);
+    expect(start).toBe(0);
+    expect(options).toBeUndefined();
+  });
+
+  it("is unavailable and inert without a zikr", async () => {
+    const value = { current: player() };
+    const { result } = await renderHook(() => useZikrAudio(null), {
+      wrapper: wrapperFor(value),
+    });
+    expect(result.current.available).toBe(false);
+    await act(async () => result.current.toggle());
+    expect(value.current.play).not.toHaveBeenCalled();
+  });
+
+  it("reports buffering as playing but not a finished queue", async () => {
+    const value = {
+      current: player({ current: { id: "2:255", title: "", uri: "" }, isBuffering: true }),
+    };
+    const { result, rerender } = await renderHook(() => useZikrAudio(kursi), {
+      wrapper: wrapperFor(value),
+    });
+    expect(result.current.playing).toBe(true);
+
+    value.current = player({
+      current: { id: "2:255", title: "", uri: "" },
+      isPlaying: true,
+      isQueueFinished: true,
+    });
+    await rerender({});
+    expect(result.current.playing).toBe(false);
+    // A finished queue restarts from the top instead of toggling.
+    await act(async () => result.current.toggle());
+    expect(value.current.play).toHaveBeenCalledTimes(1);
+    expect(value.current.toggle).not.toHaveBeenCalled();
+  });
+
+  it("stops only its own recitation", async () => {
+    const value = { current: player({ current: { id: "2:255", title: "", uri: "" } }) };
+    const { result, rerender } = await renderHook(() => useZikrAudio(kursi), {
+      wrapper: wrapperFor(value),
+    });
+    await act(async () => result.current.stop());
+    expect(value.current.stop).toHaveBeenCalledTimes(1);
+
+    value.current = player({ current: { id: "other", title: "", uri: "" } });
+    await rerender({});
+    await act(async () => result.current.stop());
+    expect(value.current.stop).not.toHaveBeenCalled();
+
+    value.current = player();
+    await rerender({});
+    await act(async () => result.current.stop());
+    expect(value.current.stop).not.toHaveBeenCalled();
+  });
+});
+
+describe("useZikrListAudio edge cases", () => {
+  it("ignores rows without audio", async () => {
+    const value = { current: player() };
+    const { result } = await renderHook(() => useZikrListAudio(), {
+      wrapper: wrapperFor(value),
+    });
+    await act(async () => result.current.toggle(buildZikrItem()));
+    expect(value.current.play).not.toHaveBeenCalled();
+    expect(result.current.playingId).toBeNull();
+  });
+
+  it("replays a finished row with its source link", async () => {
+    const value = { current: player() };
+    const item = buildZikrItem({ id: "z1", audioUri: "https://example.test/z1.mp3" });
+    const { result, rerender } = await renderHook(() => useZikrListAudio("/zikr/morning"), {
+      wrapper: wrapperFor(value),
+    });
+    await act(async () => result.current.toggle(item));
+    expect(value.current.play).toHaveBeenLastCalledWith(
+      [expect.objectContaining({ id: "z1" })],
+      0,
+      {
+        sourceHref: "/zikr/morning",
+      },
+    );
+
+    value.current = player({
+      current: { id: "z1", title: "", uri: "" },
+      isPlaying: true,
+      isQueueFinished: true,
+    });
+    await rerender({});
+    expect(result.current.playingId).toBeNull();
+    await act(async () => result.current.toggle(item));
+    expect(value.current.toggle).not.toHaveBeenCalled();
+    expect(value.current.play).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts a different row instead of toggling the playing one", async () => {
+    const value = { current: player() };
+    const first = buildZikrItem({ id: "z1", audioUri: "https://example.test/z1.mp3" });
+    const second = buildZikrItem({ id: "z2", audioUri: "https://example.test/z2.mp3" });
+    const { result, rerender } = await renderHook(() => useZikrListAudio(), {
+      wrapper: wrapperFor(value),
+    });
+    await act(async () => result.current.toggle(first));
+    value.current = player({ current: { id: "z1", title: "", uri: "" }, isBuffering: true });
+    await rerender({});
+    expect(result.current.playingId).toBe("z1");
+    await act(async () => result.current.toggle(second));
+    expect(value.current.play).toHaveBeenCalledWith(
+      [expect.objectContaining({ id: "z2" })],
+      0,
+      undefined,
+    );
+  });
+
+  it("does not claim a row while something else is in the player", async () => {
+    const value = { current: player() };
+    const item = buildZikrItem({ id: "z1", audioUri: "https://example.test/z1.mp3" });
+    const { result, rerender } = await renderHook(() => useZikrListAudio(), {
+      wrapper: wrapperFor(value),
+    });
+    await act(async () => result.current.toggle(item));
+    value.current = player({ current: { id: "other", title: "", uri: "" }, isPlaying: true });
+    await rerender({});
+    expect(result.current.playingId).toBeNull();
+    await act(async () => result.current.toggle(item));
+    expect(value.current.play).toHaveBeenCalledTimes(1);
   });
 });

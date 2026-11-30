@@ -36,6 +36,7 @@ describe("vault blob sync", () => {
       "vault_relatives",
       "vault_excused",
       "vault_khushu",
+      "vault_fastingdebt",
     ]);
     for (const entity of VAULT_SYNC_ENTITIES) expect(isBlobEntity(entity)).toBe(true);
   });

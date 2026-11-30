@@ -18,6 +18,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { VaultLockGate } from "@/components/vault";
 import { Radius, Spacing } from "@/constants/theme";
 import { useFormatCalendarDate } from "@/hooks/use-calendar-format";
+import { useNow } from "@/hooks/use-now";
 import { useProgressiveList } from "@/hooks/use-progressive-list";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { MUHASABAH_TREND_DAYS, promptTrends } from "@/lib/muhasabah/logic";
@@ -48,7 +49,8 @@ function HistoryContent() {
   const { config, entries, status, error } = useMuhasabah();
   const shownEntries = useProgressiveList(entries, { initial: 10, batch: 10 });
   const [pendingDelete, setPendingDelete] = useState<string | "all" | null>(null);
-  const today = muhasabahDayKey(new Date());
+  // The muhasabah day rolls over at a set hour, so key it off the live clock.
+  const today = muhasabahDayKey(useNow());
   const trends = useMemo(
     () => promptTrends(entries, config.prompts, today),
     [entries, config.prompts, today],

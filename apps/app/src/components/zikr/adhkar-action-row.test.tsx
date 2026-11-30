@@ -74,6 +74,16 @@ describe("AdhkarActionRow", () => {
     expect(screen.queryByRole("button", { name: "Mark complete" })).toBeNull();
   });
 
+  it("offers Stop while hands-free counting is on", async () => {
+    const steps = handsFree({ on: true });
+    await renderWithTheme(<AdhkarActionRow {...base} handsFree={steps} />);
+    const stop = screen.getByRole("button", { name: "Stop hands-free counting" });
+    expect(stop.props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByText("Stop")).toBeTruthy();
+    await fireEvent.press(stop);
+    expect(steps.toggle).toHaveBeenCalled();
+  });
+
   describe("on TV", () => {
     usePlatform({ isTV: true });
 

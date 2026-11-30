@@ -1,6 +1,5 @@
 import { OBLIGATORY_PRAYERS } from "@munib-tracker/shared/constants";
 import type { AppLocale, PrayerId } from "@munib-tracker/shared/types";
-import { getLocalDateString } from "@munib-tracker/shared/utils";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,6 +13,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Stagger } from "@/components/ui/stagger";
 import { useDefaultCalendar } from "@/hooks/use-calendar-format";
 import { usePrayerTimesForDate } from "@/hooks/use-prayer-times-for-date";
+import { useToday } from "@/hooks/use-today";
 import { formatCalendarDateFromIso } from "@/lib/calendar-format";
 import { toAppLocale } from "@/lib/locale-bcp47";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -24,8 +24,8 @@ export default function CalendarDayScreen() {
   const { t, i18n } = useTranslation();
   const params = useLocalSearchParams<{ date: string; calendar?: string }>();
   const defaultCalendar = useDefaultCalendar();
-  const date = params.date ?? getLocalDateString();
-  const today = getLocalDateString();
+  const today = useToday();
+  const date = params.date ?? today;
   const isToday = date === today;
   const isFuture = date > today;
 
@@ -99,6 +99,7 @@ export default function CalendarDayScreen() {
             jama={jama}
             atMasjid={records.atMasjid}
             combined={records.combined}
+            autoQaza={records.autoQaza}
             zikrCounts={zikrCounts}
             excusedReason={excusedReason}
             prayerTimes={prayerTimes}

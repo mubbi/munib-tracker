@@ -32,11 +32,18 @@ export type NotificationListItem = {
   reminderKey?: string;
   /** Deep link to open on tap (used by upcoming/scheduled rows). */
   route?: string;
+  /** Circle rows: the event (`routeData.event`), which picks the row's glyph. */
+  circleEvent?: string;
 };
 
 type NotificationListRowProps = {
   item: NotificationListItem;
   formattedWhen: string;
+  /**
+   * The list's clock (`useNow()` in the list, one per list — never one per row).
+   * A scheduled reminder stops being "upcoming" once this passes its time.
+   */
+  now: Date;
   onPress?: () => void;
 };
 
@@ -101,17 +108,26 @@ const CATEGORY_LABEL_KEY: Record<NotificationCategory, string> = {
   circle: "notifCenter.categoryCircle",
 };
 
-export function NotificationListRow({ item, formattedWhen, onPress }: NotificationListRowProps) {
+export function NotificationListRow({
+  item,
+  formattedWhen,
+  now,
+  onPress,
+}: NotificationListRowProps) {
   const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
   const chevronForward = useChevronForward();
 
   const reminderKey = item.reminderKey ?? extractReminderKey(item.id, item.inboxId);
-  const visual = resolveNotificationVisual({ kind: item.kind, reminderKey });
+  const visual = resolveNotificationVisual({
+    kind: item.kind,
+    reminderKey,
+    circleEvent: item.circleEvent,
+  });
   const palette = categoryPalette(visual.category, colors, tokens);
 
   const isUnread = item.inboxId != null && item.readAt == null;
-  const isUpcoming = item.inboxId == null && new Date(item.at).getTime() > Date.now();
+  const isUpcoming = item.inboxId == null && new Date(item.at).getTime() > now.getTime();
   const isPressable = onPress != null;
   const tv = isTV();
 

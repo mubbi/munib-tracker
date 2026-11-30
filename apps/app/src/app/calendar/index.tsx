@@ -38,8 +38,11 @@ import { Stagger } from "@/components/ui/stagger";
 import { Breakpoints, Spacing } from "@/constants/theme";
 import { PrayerRepository } from "@/db";
 import { useDefaultCalendar } from "@/hooks/use-calendar-format";
-import { useHijriAdjustment } from "@/hooks/use-hijri-adjustment";
+import { useHijriRead } from "@/hooks/use-hijri-adjustment";
+import { useNow } from "@/hooks/use-now";
+import { useStableEvent } from "@/hooks/use-stable-event";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { useToday } from "@/hooks/use-today";
 import {
   buildHijriMonthGrid,
   buildMonthGrid,
@@ -78,14 +81,20 @@ export default function CalendarScreen() {
   const chevronForward = useChevronForward();
   const defaultCalendar = useDefaultCalendar();
   const location = useLocation();
-  const now = new Date();
+  // Live clock (minute ticks, rolls over at midnight / on foreground).
+  const now = useNow();
   // Same Hijri engine + location timezone as the prayer hero / Ramadan card.
   const todayHijri = gregorianToHijri(now, location.timeZone);
+  // The month shown first: today's, read once at mount (a seed, not a live clock).
+  const [seed] = useState(() => {
+    const mountedAt = new Date();
+    return { at: mountedAt, hijri: gregorianToHijri(mountedAt, location.timeZone) };
+  });
   const [mode, setMode] = useState<CalendarMode>(defaultCalendar);
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth());
-  const [hYear, setHYear] = useState(todayHijri.year);
-  const [hMonth, setHMonth] = useState(todayHijri.month);
+  const [year, setYear] = useState(seed.at.getFullYear());
+  const [month, setMonth] = useState(seed.at.getMonth());
+  const [hYear, setHYear] = useState(seed.hijri.year);
+  const [hMonth, setHMonth] = useState(seed.hijri.month);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [activity, setActivity] = useState<Map<string, DayActivity>>(new Map());
   const tv = isTV();
@@ -115,14 +124,16 @@ export default function CalendarScreen() {
     }, []),
   );
 
-  const today = getLocalDateString();
-  // D14: a Hijri correction moves month boundaries — rebuild the grid when it changes.
-  const hijriAdjustment = useHijriAdjustment();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: hijriAdjustment changes hijri.ts output.
+  const today = useToday();
+  // D14: a Hijri correction (or a new sighting observer) moves month boundaries —
+  // the reader re-keys so the grid is rebuilt.
+  const readHijri = useHijriRead();
   const weeks = useMemo(
     () =>
-      mode === "hijri" ? buildHijriMonthGrid(hYear, hMonth, today) : buildMonthGrid(year, month),
-    [mode, hYear, hMonth, year, month, today, hijriAdjustment],
+      readHijri(() =>
+        mode === "hijri" ? buildHijriMonthGrid(hYear, hMonth, today) : buildMonthGrid(year, month),
+      ),
+    [readHijri, mode, hYear, hMonth, year, month, today],
   );
 
   // NF-3.2: fasting ruling dots — a recommended fast the user follows, or a day
@@ -130,22 +141,20 @@ export default function CalendarScreen() {
   const fastingPrefs = usePreferences();
   useEnsureVoluntaryFastingLoaded();
   const fastingEntries = useVoluntaryFastingEntries();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: hijriAdjustment changes hijri.ts output.
   const fastRulings = useMemo(() => {
     const dates = weeks.flat().map((day) => day.date);
     const map = new Map<string, "recommended" | "prohibited">();
     if (dates.length === 0) return map;
     const ctx = fastingCalendarContext(fastingPrefs, fastingEntries);
-    for (const { date, classification } of fastingDaysForRange(
-      dates[0] as string,
-      dates[dates.length - 1] as string,
-      ctx,
-    )) {
+    const days = readHijri(() =>
+      fastingDaysForRange(dates[0] as string, dates[dates.length - 1] as string, ctx),
+    );
+    for (const { date, classification } of days) {
       if (classification.blocking) map.set(date, "prohibited");
       else if (matchesEnabledKinds(classification, ctx.prefs)) map.set(date, "recommended");
     }
     return map;
-  }, [weeks, fastingPrefs, fastingEntries, hijriAdjustment]);
+  }, [readHijri, weeks, fastingPrefs, fastingEntries]);
 
   // TV: D-pad past the end of a week wraps to the next week's first selectable
   // day (and before its start to the previous week's last one). Edge guides
@@ -161,7 +170,8 @@ export default function CalendarScreen() {
     };
     const findRow = (from: number, step: 1 | -1) => {
       for (let i = from; i >= 0 && i < selectable.length; i += step) {
-        if (selectable[i].length > 0) return selectable[i];
+        const row = selectable[i];
+        if (row && row.length > 0) return row;
       }
       return null;
     };
@@ -252,53 +262,51 @@ export default function CalendarScreen() {
   // Desktop web: ←/→ move a day (mirrored in RTL), ↑/↓ a week, Home jumps to
   // today, PageUp/PageDown change month. Only while this screen is focused, never
   // while typing or with a dialog (month picker / status sheet) open.
-  const shiftRef = useRef(shift);
-  shiftRef.current = shift;
-  const selectedRef = useRef(selectedDate);
-  selectedRef.current = selectedDate;
+  // A stable event reads the latest selection / month handlers.
+  const onCalendarKey = useStableEvent((event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (isTypingTarget(event.target)) return;
+    if (document.querySelector('[aria-modal="true"]')) return;
+    const forward = I18nManager.isRTL ? -1 : 1;
+    let delta: number | null = null;
+    switch (event.key) {
+      case "ArrowRight":
+        delta = forward;
+        break;
+      case "ArrowLeft":
+        delta = -forward;
+        break;
+      case "ArrowDown":
+        delta = 7;
+        break;
+      case "ArrowUp":
+        delta = -7;
+        break;
+      case "Home":
+        event.preventDefault();
+        selectDay(getLocalDateString());
+        return;
+      case "PageUp":
+        event.preventDefault();
+        shift(-1);
+        return;
+      case "PageDown":
+        event.preventDefault();
+        shift(1);
+        return;
+      default:
+        return;
+    }
+    event.preventDefault();
+    selectDay(addDays(selectedDate, delta));
+  });
   useFocusEffect(
     useCallback(() => {
       if (Platform.OS !== "web" || !twoPane || typeof window === "undefined") return;
-      const onKeyDown = (event: KeyboardEvent) => {
-        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-        if (isTypingTarget(event.target)) return;
-        if (document.querySelector('[aria-modal="true"]')) return;
-        const forward = I18nManager.isRTL ? -1 : 1;
-        let delta: number | null = null;
-        switch (event.key) {
-          case "ArrowRight":
-            delta = forward;
-            break;
-          case "ArrowLeft":
-            delta = -forward;
-            break;
-          case "ArrowDown":
-            delta = 7;
-            break;
-          case "ArrowUp":
-            delta = -7;
-            break;
-          case "Home":
-            event.preventDefault();
-            selectDay(getLocalDateString());
-            return;
-          case "PageUp":
-            event.preventDefault();
-            shiftRef.current(-1);
-            return;
-          case "PageDown":
-            event.preventDefault();
-            shiftRef.current(1);
-            return;
-          default:
-            return;
-        }
-        event.preventDefault();
-        selectDay(addDays(selectedRef.current, delta));
-      };
+      const onKeyDown = (event: KeyboardEvent) => onCalendarKey(event);
       window.addEventListener("keydown", onKeyDown);
       return () => window.removeEventListener("keydown", onKeyDown);
-    }, [selectDay, twoPane]),
+    }, [onCalendarKey, twoPane]),
   );
 
   const modeControl = (

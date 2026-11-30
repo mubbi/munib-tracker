@@ -18,7 +18,7 @@ export const AUDIENCE_PAGES: readonly AudiencePage[] = [
     keywords: ["app for new muslims", "revert muslim app", "learn how to pray salah app"],
     cluster: "audience",
     published: "2026-11-23",
-    updated: "2026-11-23",
+    updated: "2026-11-30",
     eyebrow: "For new Muslims",
     intro:
       "Becoming Muslim brings a lot to learn at once: how to make wudu, how to pray, what to say, and when. Munib Tracker gives you a calm place to learn it in order, practise privately, and build your Salah one step at a time.",
@@ -46,7 +46,7 @@ export const AUDIENCE_PAGES: readonly AudiencePage[] = [
       },
       {
         title: "Learn how to pray",
-        text: "A 24-lesson Salah guide covering each position, what to say, and the phrases with transliteration and meaning.",
+        text: "A 25-lesson Salah guide covering each position, what to say, and the phrases with transliteration and meaning.",
         href: "/learn",
       },
       {

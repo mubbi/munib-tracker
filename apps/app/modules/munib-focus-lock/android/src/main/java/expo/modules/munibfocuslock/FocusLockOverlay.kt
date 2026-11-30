@@ -22,8 +22,8 @@ import org.json.JSONObject
 
 /**
  * Full-screen Salah overlay (`TYPE_APPLICATION_OVERLAY`) shown over a blocked
- * app: "It's time for {prayer}", "I've prayed" (deep link into the app to mark
- * it), "I'll pray now" (gentle mode: hold 10 s) and the counted emergency
+ * app: "It's time for {prayer}", "I've prayed" (queues the mark and opens the
+ * tracker; with App Lock on, opens the confirm screen instead), "I'll pray now" (gentle mode: hold 10 s) and the counted emergency
  * unlock. Built in code so the module ships no layout resources; copy and
  * colours come from the plan the JS wrote (already localised).
  */
@@ -138,7 +138,17 @@ internal class FocusLockOverlay(
 
     val prayed = button(labels?.optString("prayed") ?: "", filled = true)
     prayed.setOnClickListener {
-      val url = config.optString("confirmUrl", "munib-tracker://mark-current")
+      // UNTESTED ON DEVICE (not compiled). App Lock off: queue the mark through the
+      // app's own non-exported ExternalCommandReceiver (package-scoped broadcast,
+      // same path as the widget click task; the queue stamps `enqueuedAt`), then
+      // open the tracker, where the drain applies it and ends the window. App Lock
+      // on: unchanged — open the `/mark-current` confirm screen behind the PIN.
+      val url = if (isAppLockEnabled()) {
+        config.optString("confirmUrl", "munib-tracker://mark-current")
+      } else {
+        queueMarkCurrent()
+        TRACKER_URL
+      }
       try {
         context.startActivity(
           Intent(Intent.ACTION_VIEW, Uri.parse(url))
@@ -186,7 +196,35 @@ internal class FocusLockOverlay(
     return layout
   }
 
+  /** App Lock flag mirrored by JS into munib-external-commands' prefs (MOB-SEC-15). */
+  private fun isAppLockEnabled(): Boolean =
+    context.getSharedPreferences(EXTERNAL_COMMANDS_PREFS, Context.MODE_PRIVATE)
+      .getBoolean(APP_LOCK_KEY, false)
+
+  /**
+   * `ExternalCommandQueue` is internal to the munib-external-commands module, so
+   * reach it the way the widget task and the Wear listener do: the in-app
+   * `MARK_CURRENT` broadcast to the non-exported `ExternalCommandReceiver`.
+   */
+  private fun queueMarkCurrent() {
+    try {
+      context.sendBroadcast(
+        Intent(ACTION_MARK_CURRENT)
+          .setPackage(context.packageName)
+          .putExtra("source", SOURCE_FOCUS_LOCK),
+      )
+    } catch (_: Exception) {
+    }
+  }
+
   companion object {
     private const val HOLD_MS = 10_000L
+    // Must match munib-external-commands (`ExternalCommandQueue`); checked by
+    // modules/munib-external-commands/native-contract.test.js.
+    private const val ACTION_MARK_CURRENT = "app.munibtracker.action.MARK_CURRENT"
+    private const val EXTERNAL_COMMANDS_PREFS = "munib_external_commands"
+    private const val APP_LOCK_KEY = "app_lock_enabled_v1"
+    private const val SOURCE_FOCUS_LOCK = "focus_lock"
+    private const val TRACKER_URL = "munib-tracker://tracker"
   }
 }

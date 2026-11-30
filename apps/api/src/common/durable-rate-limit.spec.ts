@@ -2,8 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildFakeRedis, type FakeRedis } from "../test-support/redis";
 import {
   assertWithinRateLimit,
+  checkRateLimit,
   isRateLimited,
   MEMORY_SWEEP_THRESHOLD,
+  peekRetryAfterSeconds,
+  rateLimitExceeded,
   resetMemoryRateLimits,
 } from "./durable-rate-limit";
 
@@ -164,6 +167,132 @@ describe("isRateLimited", () => {
   });
 });
 
+describe("checkRateLimit retry-after", () => {
+  beforeEach(() => {
+    resetMemoryRateLimits();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("reports the seconds left in the memory window, rounded up, never below 1", async () => {
+    setup(null);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-30T00:00:00.000Z"));
+    const options = { key: "ra:m", limit: 1, windowMs: 60_000 };
+    await checkRateLimit(options);
+
+    vi.setSystemTime(new Date("2026-11-30T00:00:12.400Z"));
+    await expect(checkRateLimit(options)).resolves.toEqual({
+      limited: true,
+      retryAfterSeconds: 48,
+    });
+
+    vi.setSystemTime(new Date("2026-11-30T00:00:59.900Z"));
+    await expect(checkRateLimit(options)).resolves.toEqual({ limited: true, retryAfterSeconds: 1 });
+
+    // Window over: the caller is admitted again.
+    vi.setSystemTime(new Date("2026-11-30T00:01:00.000Z"));
+    await expect(checkRateLimit(options)).resolves.toMatchObject({ limited: false });
+  });
+
+  it("reports the Redis key's remaining TTL", async () => {
+    setup({ incr: vi.fn().mockResolvedValue(5), ttl: vi.fn().mockResolvedValue(17) });
+    await expect(checkRateLimit({ key: "ra:r", limit: 1, windowMs: 60_000 })).resolves.toEqual({
+      limited: true,
+      retryAfterSeconds: 17,
+    });
+  });
+
+  it("reads a TTL a client returns as a string", async () => {
+    setup({ incr: vi.fn().mockResolvedValue(5), ttl: vi.fn().mockResolvedValue("12") });
+    await expect(checkRateLimit({ key: "ra:s", limit: 1, windowMs: 60_000 })).resolves.toEqual({
+      limited: true,
+      retryAfterSeconds: 12,
+    });
+  });
+
+  it.each([
+    ["a TTL-less key (re-armed)", -1],
+    ["a vanished key", -2],
+    ["a TTL longer than the window", 9999],
+  ])("falls back to the window length for %s", async (_label, ttl) => {
+    setup({ incr: vi.fn().mockResolvedValue(5), ttl: vi.fn().mockResolvedValue(ttl) });
+    await expect(checkRateLimit({ key: "ra:x", limit: 1, windowMs: 30_000 })).resolves.toEqual({
+      limited: true,
+      retryAfterSeconds: 30,
+    });
+  });
+
+  it("does not read the TTL while the caller is under quota", async () => {
+    const redis = setup({ incr: vi.fn().mockResolvedValue(2) });
+    await expect(
+      checkRateLimit({ key: "ra:ok", limit: 5, windowMs: 60_000 }),
+    ).resolves.toMatchObject({ limited: false });
+    expect(redis.ttl).not.toHaveBeenCalled();
+  });
+});
+
+describe("peekRetryAfterSeconds / rateLimitExceeded", () => {
+  beforeEach(() => {
+    resetMemoryRateLimits();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("reads the memory window without counting a request", async () => {
+    setup(null);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-30T00:00:00.000Z"));
+    const options = { key: "peek:m", limit: 2, windowMs: 60_000 };
+    await isRateLimited(options);
+
+    vi.setSystemTime(new Date("2026-11-30T00:00:15.000Z"));
+    await expect(peekRetryAfterSeconds(options)).resolves.toBe(45);
+    await expect(peekRetryAfterSeconds(options)).resolves.toBe(45);
+    // Peeking twice did not use up the second allowed request.
+    await expect(isRateLimited(options)).resolves.toBe(false);
+    await expect(isRateLimited(options)).resolves.toBe(true);
+  });
+
+  it("falls back to the full window for an unknown or expired bucket", async () => {
+    setup(null);
+    await expect(peekRetryAfterSeconds({ key: "peek:none", windowMs: 90_000 })).resolves.toBe(90);
+  });
+
+  it("reads the Redis TTL without incrementing the counter", async () => {
+    const redis = setup({ ttl: vi.fn().mockResolvedValue(21) });
+    await expect(peekRetryAfterSeconds({ key: "peek:r", windowMs: 60_000 })).resolves.toBe(21);
+    expect(redis.ttl).toHaveBeenCalledWith(expect.stringMatching(/:rl:peek:r$/));
+    expect(redis.incr).not.toHaveBeenCalled();
+  });
+
+  it("reads a Redis TTL returned as a string", async () => {
+    setup({ ttl: vi.fn().mockResolvedValue("8") });
+    await expect(peekRetryAfterSeconds({ key: "peek:s", windowMs: 60_000 })).resolves.toBe(8);
+  });
+
+  it.each([
+    ["no TTL", vi.fn().mockResolvedValue(-1)],
+    ["a missing key", vi.fn().mockResolvedValue(-2)],
+    ["a Redis error", vi.fn().mockRejectedValue(new Error("down"))],
+  ])("falls back to the window when Redis reports %s", async (_label, ttl) => {
+    setup({ ttl });
+    await expect(peekRetryAfterSeconds({ key: "peek:x", windowMs: 30_000 })).resolves.toBe(30);
+  });
+
+  it("builds the same 429 as a plain HttpException, plus retryAfterSeconds", async () => {
+    setup(null);
+    const error = await rateLimitExceeded("Slow down", { key: "peek:e", windowMs: 60_000 });
+    expect(error.getStatus()).toBe(429);
+    expect(error.getResponse()).toBe("Slow down");
+    expect(error.retryAfterSeconds).toBe(60);
+  });
+});
+
 describe("assertWithinRateLimit", () => {
   beforeEach(() => {
     getRedisClient.mockReturnValue(null);
@@ -176,6 +305,8 @@ describe("assertWithinRateLimit", () => {
     await expect(assertWithinRateLimit(options, "Slow down")).rejects.toMatchObject({
       message: "Slow down",
       status: 429,
+      // Carried to the client as `Retry-After` by SafeExceptionFilter.
+      retryAfterSeconds: 60,
     });
   });
 });

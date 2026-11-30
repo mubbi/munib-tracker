@@ -27,11 +27,6 @@ export const CALIBRATION_FLOOR = -1;
 /** Calibration may tighten (for a very clear voice) by at most this much. */
 export const MAX_CALIBRATION_TIGHTEN = 0.2;
 
-export const DEFAULT_TASBEEH_VOICE: TasbeehVoicePreferences = {
-  sensitivity: "strict",
-  silenceStopSec: 60,
-};
-
 export function resolveTasbeehVoicePrefs(
   value: Partial<TasbeehVoicePreferences> | null | undefined,
 ): TasbeehVoicePreferences {
@@ -86,6 +81,7 @@ export function calibrationFromScores(
   const heard = scores.filter(Number.isFinite).sort((a, b) => a - b);
   if (heard.length < CALIBRATION_MIN_HEARD) return { ok: false, reason: "not-enough" };
   const p20 = heard[Math.floor((heard.length - 1) * 0.2)];
+  if (p20 === undefined) return { ok: false, reason: "not-enough" };
   const target = p20 - CALIBRATION_MARGIN;
   const base = SENSITIVITY_THRESHOLDS[sensitivity];
   return { ok: true, thresholdOffset: clampOffset(target - base) };

@@ -9,6 +9,7 @@ import {
 } from "@/components/notifications/notification-list-row";
 import { ThemedText } from "@/components/themed-text";
 import { Spacing } from "@/constants/theme";
+import { useNow } from "@/hooks/use-now";
 import { hasExactAlarmPermission, supportsPreciseAdhan } from "@/lib/notifications/exact-alarm";
 import { extractReminderKey } from "@/lib/notifications/notification-visuals";
 import { readSetting, setSetting } from "@/lib/settings/shortcuts";
@@ -31,6 +32,8 @@ export function UpcomingRemindersPreview() {
   const prefs = usePreferences();
   const location = useLocation();
   const [scheduled, setScheduled] = useState<Scheduled>([]);
+  // One clock for the whole preview; rows read it to tell "upcoming" from due.
+  const now = useNow();
 
   const reload = useCallback(async () => {
     try {
@@ -99,6 +102,7 @@ export function UpcomingRemindersPreview() {
             location.timeZone,
             prefs.defaultCalendar,
           )}
+          now={now}
         />
       ))}
     </View>

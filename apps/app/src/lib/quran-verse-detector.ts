@@ -197,12 +197,36 @@ async function loadAyahHit(
  * Build a normalized string alongside an index map back into `original`, so a
  * match found on the folded form can highlight the live display text.
  */
+const separatorCache = new Map<string, boolean>();
+
+/**
+ * Whether `normalize()` turns `ch` into a word break. Asked in context because
+ * normalizing a lone separator trims it to "" and loses the space.
+ */
+function isWordSeparator(ch: string): boolean {
+  let separator = separatorCache.get(ch);
+  if (separator === undefined) {
+    separator = normalize(`a${ch}a`).includes(" ");
+    separatorCache.set(ch, separator);
+  }
+  return separator;
+}
+
 function normalizeWithMap(original: string): { norm: string; map: number[] } {
   const map: number[] = [];
   let norm = "";
   for (let i = 0; i < original.length; i += 1) {
-    const piece = normalize(original[i] ?? "");
-    if (!piece) continue;
+    const ch = original[i] ?? "";
+    const piece = normalize(ch);
+    if (!piece) {
+      // Keep one space per run of separators so a multi-word needle (which
+      // normalize() keeps spaced) can still match the text as a phrase.
+      if (norm && !norm.endsWith(" ") && isWordSeparator(ch)) {
+        norm += " ";
+        map.push(i);
+      }
+      continue;
+    }
     for (const ch of piece) {
       // Collapse runs of spaces in the map the same way normalize() collapses separators.
       if (ch === " " && norm.endsWith(" ")) continue;

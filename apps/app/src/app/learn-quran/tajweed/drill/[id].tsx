@@ -9,8 +9,9 @@ import { DrillTakeCard } from "@/components/tajweed-coaching/drill-take-card";
 import { ThemedText } from "@/components/themed-text";
 import { Card } from "@/components/ui/card";
 import { Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
-import { goBackOrReplace } from "@/lib/navigation";
+import { firstParam, goBackOrReplace } from "@/lib/navigation";
 import { isPracticeAvailable } from "@/lib/quran-companion/availability";
 import { LESSON_DRILL_HEAD } from "@/lib/quran-companion/pronunciation/judge";
 import {
@@ -34,18 +35,19 @@ export function generateStaticParams(): Array<{ id: string }> {
  */
 export default function TajweedDrillScreen() {
   const router = useRouter();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const lessonId = Array.isArray(id) ? id[0] : id;
+  const lessonId = firstParam(id);
   const head = lessonId ? LESSON_DRILL_HEAD[lessonId] : undefined;
   const { ready: contentReady } = useEnsureContent(
     ensureQuranGuideContent,
     isQuranGuideContentReady,
   );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when language or corpus is ready
+  // Re-read per locale / overlay pack.
+  const read = useContentRead();
   const lesson = useMemo(
-    () => (contentReady ? getQuranGuideTajweedLesson(lessonId) : undefined),
-    [lessonId, i18n.language, contentReady],
+    () => (contentReady ? read(() => getQuranGuideTajweedLesson(lessonId)) : undefined),
+    [lessonId, contentReady, read],
   );
   const lessonHref = (
     lessonId ? `/learn-quran/tajweed/${lessonId}` : "/learn-quran/tajweed"

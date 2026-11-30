@@ -1,5 +1,6 @@
 import i18n from "@/i18n";
 import { buildAppUrl } from "@/lib/app-links";
+import { withEstimatedCaption } from "@/lib/appSurfaces/widgets/estimated-time";
 import type { WidgetSnapshot } from "@/lib/appSurfaces/widgets/types";
 import {
   SALAH_ACTIVITY_HORIZON_MS,
@@ -88,6 +89,9 @@ export function snapshotForNextPrayerArrival(snapshot: WidgetSnapshot): WidgetSn
       currentPrayerTime: np.prayerTime,
       currentPrayerTimeLabel: np.prayerTimeLabel,
       currentPrayerAtMs: arrivalMs,
+      // D79: the estimate flags move with the times they describe.
+      currentEstimated: np.estimated === true,
+      estimated: np.followingTime ? np.followingEstimated === true : np.estimated === true,
       prayerId: np.followingName ? "following" : np.prayerId,
       prayerName: np.followingName || np.prayerName,
       prayerTime: np.followingTime || np.prayerTime,
@@ -167,9 +171,14 @@ function boundaryFromSnapshot(
   const prayerTime = showingCurrent
     ? snapshot.nextPrayer.currentPrayerTime
     : snapshot.nextPrayer.prayerTime;
-  const prayerTimeLabel = showingCurrent
-    ? snapshot.nextPrayer.currentPrayerTimeLabel
-    : snapshot.nextPrayer.prayerTimeLabel;
+  // D79: "at ≈20:34 · Estimated" when the shown time is a polar-region estimate.
+  const prayerTimeLabel = withEstimatedCaption(
+    showingCurrent
+      ? snapshot.nextPrayer.currentPrayerTimeLabel
+      : snapshot.nextPrayer.prayerTimeLabel,
+    showingCurrent ? snapshot.nextPrayer.currentEstimated : snapshot.nextPrayer.estimated,
+    snapshot.strings.estimated,
+  );
   const action = actionForPhase(phase, snapshot);
   const progress = progressForPhase(phase);
   const minutesUntil = Math.max(

@@ -78,7 +78,7 @@ POST https://api.munibtracker.app/api/v1/live-activities/internal/dispatch-due
 Authorization: Bearer $LIVE_ACTIVITY_CRON_SECRET
 ```
 
-Each run processes up to **50** due `pending` jobs (`DELIVERY_BATCH_SIZE`), recovers expired `processing` leases, and cleans expired tokens. It does **not** fan out to all users — only jobs with `executeAt <= now`.
+Each run processes up to **50** due `pending` jobs (`DELIVERY_BATCH_SIZE`), recovers expired `processing` leases, and cleans expired tokens. It does **not** fan out to all users — only jobs with `executeAt <= now` whose backoff (`nextAttemptAt`) has passed. A run stops claiming new jobs after **60 s** (`DISPATCH_TIME_BUDGET_MS`) so token expiry/cleanup always runs; unclaimed jobs stay due for the next tick. Swallowed per-job errors are logged as `live activity job <id> failed: <ErrorClass>(<code>)` plus one summary line per tick — never tokens or content-state.
 
 ### 4. Client / native
 
@@ -88,16 +88,20 @@ Each run processes up to **50** due `pending` jobs (`DELIVERY_BATCH_SIZE`), reco
 
 ### 5. Migrate DB
 
-API Vercel build already runs `pnpm --filter api migration:run`. Tables: `live_activity_push_tokens`, `live_activity_push_jobs` (Drizzle mirror in `packages/db`).
+API Vercel build already runs `pnpm --filter api migration:run`. Tables: `live_activity_push_tokens`, `live_activity_push_jobs` (Drizzle mirror in `packages/db`). Migration `1720000017000-PushJobReliability` adds the nullable `live_activity_push_jobs.nextAttemptAt` backoff column.
+
+### 6. Database pool (serverless)
+
+QStash wake-ups at adhan time spin up many function instances at once, each with its own pool. The API defaults to a small pool on Vercel and a statement timeout; tune with `DATABASE_POOL_MAX` (default 3 on Vercel), `DATABASE_POOL_IDLE_TIMEOUT_MS` (10 s), `DATABASE_CONNECT_TIMEOUT_MS` (15 s) and `DATABASE_STATEMENT_TIMEOUT_MS` (15 s, `0` = off) — see `apps/api/.env.example`.
 
 ## API surface
 
-| Method | Path                                            | Auth                                               |
-| ------ | ----------------------------------------------- | -------------------------------------------------- |
-| `PUT`  | `/api/v1/live-activities`                       | Bearer JWT — upsert token + schedule updates       |
-| `PUT`  | `/api/v1/live-activities/:activityId/lifecycle` | Bearer JWT — ended/dismissed → cancel jobs         |
-| `POST` | `/api/v1/live-activities/internal/deliver`      | QStash signature (`upstash-signature` + raw body)  |
-| `POST` | `/api/v1/live-activities/internal/dispatch-due` | `Authorization: Bearer $LIVE_ACTIVITY_CRON_SECRET` |
+| Method | Path                                            | Auth                                                                                                  |
+| ------ | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `PUT`  | `/api/v1/live-activities`                       | Bearer JWT — upsert token + schedule updates                                                          |
+| `PUT`  | `/api/v1/live-activities/:activityId/lifecycle` | Bearer JWT — ended/dismissed → cancel jobs                                                            |
+| `POST` | `/api/v1/live-activities/internal/deliver`      | QStash signature (`upstash-signature` + raw body), checked before the body is parsed (unsigned → 401) |
+| `POST` | `/api/v1/live-activities/internal/dispatch-due` | `Authorization: Bearer $LIVE_ACTIVITY_CRON_SECRET`                                                    |
 
 Regenerate client after OpenAPI changes: `pnpm generate:api`.
 
@@ -105,7 +109,10 @@ Regenerate client after OpenAPI changes: `pnpm generate:api`.
 
 - **Phase windows:** ~15 min Mark Salah → ~30 min after-Salah → upcoming (see `LIVE_ACTIVITY_*_WINDOW_MS` in app + docs in NATIVE_SURFACES).
 - **Adhan lead:** the client schedules ActivityKit jobs ~20s before each boundary (`LIVE_ACTIVITY_PUSH_LEAD_MS`) so APNs can replace `Text(timerInterval:)` before it freezes at 00:00. Native `staleDate` for upcoming is `targetDate + 120s`, not the countdown end.
-- **Idempotency:** deliver claims `pending` → `processing` atomically so QStash + cron + a future worker cannot double-send the same job. An in-flight row returns **503** (not 200) so QStash retries; `processing` leases recover after 60s.
+- **Idempotency:** deliver claims `pending` → `processing` atomically so QStash + cron + a future worker cannot double-send the same job. An in-flight row returns **503** (not 200) so QStash retries; `processing` leases recover after 60s. Each APNs request has a 15 s deadline (`APNS_REQUEST_TIMEOUT_MS`), well inside the lease. After QStash scheduling the API updates only `qstashMessageId` / `lastError`, so a job delivered while `publishJSON` was in flight is never written back to `pending`.
+- **Retries:** a retryable failure (APNs 429/5xx, `ExpiredProviderToken`, network error / timeout) sets `nextAttemptAt` with exponential backoff (30 s doubling, capped at 15 min); after **8 attempts** (`MAX_DELIVERY_ATTEMPTS`) the job is terminal `failed` and the QStash callback answers 200 so QStash stops too. A stored token that cannot be decrypted (key / `JWT_SECRET` rotated) is not retried: the token is marked `invalid` and its jobs cancelled.
+- **Deleted jobs:** a QStash callback for a job that no longer exists (re-registration deletes and recreates jobs) is a **200 no-op**, like surface push, so QStash does not retry it.
+- **Limits (API-SEC-2):** `PUT /live-activities` allows **30 registrations per account per hour** (429 beyond; same limiter as surface push) and **5 active activities per account** — registering a sixth ends the oldest (its jobs and QStash messages are cancelled), bounding pending jobs to 5 × 24.
 - **QStash:** `notBefore` unix seconds + `retryDelay` backoff. Slightly early callbacks are accepted (90s tolerance). Exhaust / schedule errors leave the job `pending`; cron drains it.
 - **Ordering:** a job is cancelled ("Superseded by a newer due phase") when a later boundary for the same activity is already due or delivered, so a retried/late push never rolls the lock screen back to an older phase. Stores implement `hasNewerDueJob`.
 - **BadDeviceToken / 410:** token marked `invalid`; remaining jobs cancelled. `ExpiredProviderToken` refreshes the cached APNs JWT and retries.

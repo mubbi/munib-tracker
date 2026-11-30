@@ -2,6 +2,7 @@ import type { Href } from "expo-router";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { type LearnHubItem, LearnHubScreen, type LearnHubSection } from "@/components/learn-guide";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useReciteAlongAvailable } from "@/hooks/use-recite-along-available";
 import { buildContentReportRef } from "@/lib/content-report-ref";
@@ -68,17 +69,12 @@ export default function LearnQuranScreen() {
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureQuranGuideContent, isQuranGuideContentReady);
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
   const completedCount = useQuranGuideCompletedCount();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when content finishes loading
-  const lessonTotal = useMemo(() => getQuranGuideLessonCount(), [contentVersion]);
-  // Recompute per locale so translated topic titles/summaries render on switch.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when the app language changes or content finishes loading
-  const topicsByJourney = useMemo(
-    () => getQuranGuideTopicsByJourney(),
-    [i18n.language, contentVersion],
-  );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when the app language changes or content finishes loading
-  const journeyOrder = useMemo(() => getQuranGuideJourneyOrder(), [i18n.language, contentVersion]);
+  const lessonTotal = useMemo(() => read(getQuranGuideLessonCount), [read]);
+  const topicsByJourney = useMemo(() => read(getQuranGuideTopicsByJourney), [read]);
+  const journeyOrder = useMemo(() => read(getQuranGuideJourneyOrder), [read]);
 
   // D68: recitation practice tile (hidden on TV / unsupported runtimes).
   const reciteAvailable = useReciteAlongAvailable();

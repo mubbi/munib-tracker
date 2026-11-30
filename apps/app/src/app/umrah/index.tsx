@@ -32,7 +32,7 @@ import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { triggerHaptic } from "@/lib/haptics";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
-import { chevronBackward, useArrowForward } from "@/lib/rtl";
+import { useArrowForward, useChevronBackward } from "@/lib/rtl";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { useUmrahKeepAwake } from "@/lib/umrah/keep-awake";
 import {
@@ -79,6 +79,7 @@ export default function UmrahModeScreen() {
   const excused = activeExcusedReason ?? null;
   const [confirmEnd, setConfirmEnd] = useState(false);
   const forwardIcon = useArrowForward();
+  const backwardChevron = useChevronBackward();
   const completedCount = completedUmrahSessions(sessions).length;
 
   // Keep the screen on while a counter is in use (phones only).
@@ -201,7 +202,7 @@ export default function UmrahModeScreen() {
             <Button
               label={t("umrahMode.previous")}
               variant="secondary"
-              icon={chevronBackward()}
+              icon={backwardChevron}
               onPress={() => void actions.back()}
               style={styles.flex}
             />

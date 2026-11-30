@@ -1,9 +1,15 @@
 import type { FocusLockPrayer, FocusLockPrefs } from "@munib-tracker/shared/types";
+import { ESTIMATE_NOTE_KEY, withEstimateNote } from "@/lib/polar-estimate-note";
+
 import type { NativeFocusConfig, NativeFocusTheme, NativeFocusWindow } from "./native";
 import type { FocusWindow } from "./plan";
 import { FOCUS_LOCK_BOUNDS } from "./prefs";
 
-/** Deep link the shield / overlay "I've prayed" action opens (route `mark-current.tsx`). */
+/**
+ * Deep link the shield / overlay "I've prayed" action opens while App Lock is on
+ * (route `mark-current.tsx`, PIN first). With App Lock off the native side queues
+ * the mark itself (source `focus_lock`) and opens the tracker instead.
+ */
 export const FOCUS_CONFIRM_URL = "munib-tracker://mark-current";
 
 /** Minimal translate signature (adapts `useTranslation().t` and `i18n.t`, whose typed resources differ). */
@@ -33,9 +39,12 @@ export function toNativeWindows(
       id: w.id,
       prayer: w.prayers.join(","),
       title: t("focusLock.shield.title", { prayer: name }),
-      body: t("focusLock.shield.body"),
+      // A window on an estimated adhan time (polar regions) says so on the shield.
+      body: withEstimateNote(t("focusLock.shield.body"), w.estimated === true, t),
       start: w.start.toISOString(),
       end: w.end.toISOString(),
+      // The native confirmation / ongoing notification append `labels.estimatedNote`.
+      ...(w.estimated === true ? { estimated: true } : null),
     };
   });
 }
@@ -64,6 +73,7 @@ export function toNativeConfig(
       confirmBody: t("focusLock.confirm.body"),
       ongoingTitle: t("focusLock.ongoing.title"),
       ongoingBody: t("focusLock.ongoing.body"),
+      estimatedNote: t(ESTIMATE_NOTE_KEY),
       channelName: t("focusLock.ongoing.channel"),
       done: t("focusLock.shield.done"),
     },

@@ -34,6 +34,7 @@ import {
   inferExcusedReasonFromYesterday,
   longestStreak,
 } from "@munib-tracker/shared/utils";
+import { AppState } from "react-native";
 
 import {
   initDatabase,
@@ -47,7 +48,7 @@ import { requestReminderReschedule } from "@/lib/notifications/reschedule";
 import { combinedFromLog, combinePartner, type PrayerCombined } from "@/lib/prayer-combining";
 import { reconcileQazaDebtForStatusChange } from "@/lib/prayer-qaza-debt";
 import { markPreferencesDirty } from "@/lib/sync/preferences-cloud-sync";
-import { markTrackingChanged } from "@/lib/sync/tracking-changes";
+import { withTrackedWrite } from "@/lib/sync/tracking-changes";
 import { zikrCountKey } from "@/lib/zikr-count-key";
 
 import { createStore, useStore } from "./create-store";
@@ -92,6 +93,8 @@ export type RawatibLogOptions = {
 export type SetPrayerStatusOptions = {
   /** When marking missed, whether to increment the obligatory qaza counter. */
   addToQaza?: boolean;
+  /** Written by the auto-qaza pass (flags the log for the "added automatically" hint). */
+  auto?: boolean;
 };
 
 export type ZikrCountWrite = {
@@ -121,6 +124,8 @@ export interface TrackerState {
   prayerCombined: Record<string, PrayerCombined>;
   /** Rak'at logged on the active day's rawatib rows (NF-3.1); absent = the preset default. */
   prayerRakahs: Record<string, number>;
+  /** Fard the auto-qaza pass marked missed + added to Qaza on the active day. */
+  prayerAutoQaza: Record<string, boolean>;
   /** The active day's excused reason (hayd / sick / travel), or null (NF-1.2/1.4). */
   excusedReason: ExcusedReason | null;
   zikrCounts: Record<string, number>;
@@ -220,6 +225,10 @@ export interface TrackerState {
   setQazaSchedule: (schedule: QazaSchedule) => Promise<void>;
   setRoza: (roza: QazaRozaCounter) => Promise<void>;
   performRoza: (by?: number) => Promise<void>;
+  /** More (negative: fewer) fasts owed, as an operation; `dates` links it to those days. */
+  addRoza: (by: number, link?: { dates?: readonly string[] }) => Promise<void>;
+  /** Un-counts a made-up fast: one more owed, one fewer completed. */
+  restoreRoza: (by?: number) => Promise<void>;
   resetRoza: () => Promise<void>;
 }
 
@@ -350,6 +359,7 @@ async function recompute(date: string): Promise<Partial<TrackerState>> {
   const prayerAtMasjid: Record<string, boolean> = {};
   const prayerRakahs: Record<string, number> = {};
   const prayerCombined: Record<string, PrayerCombined> = {};
+  const prayerAutoQaza: Record<string, boolean> = {};
   let excusedReason: ExcusedReason | null = null;
   for (const log of allLogs) {
     if (log.date !== date) continue;
@@ -358,6 +368,7 @@ async function recompute(date: string): Promise<Partial<TrackerState>> {
     if (log.isJama) prayerJama[log.prayerId] = true;
     if (log.atMasjid) prayerAtMasjid[log.prayerId] = true;
     if (typeof log.rakahs === "number") prayerRakahs[log.prayerId] = log.rakahs;
+    if (log.autoQaza) prayerAutoQaza[log.prayerId] = true;
     const combined = combinedFromLog(log);
     if (combined) prayerCombined[log.prayerId] = combined;
     if (log.isExcused) excusedReason = log.excusedReason ?? "sick";
@@ -406,6 +417,7 @@ async function recompute(date: string): Promise<Partial<TrackerState>> {
     prayerAtMasjid,
     prayerRakahs,
     prayerCombined,
+    prayerAutoQaza,
     excusedReason,
     zikrCounts,
     qazaCounters: counters,
@@ -428,15 +440,180 @@ function enqueue<T>(task: () => Promise<T>): Promise<T> {
   return run;
 }
 
+/** A queued local edit: signals cloud sync once when it lands (`withTrackedWrite`). */
+function enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
+  return enqueue(() => withTrackedWrite(task));
+}
+
+/**
+ * Zikr counter taps (tasbeeh, adhkar sessions) are coalesced (MOB-Q-5): each tap
+ * updates `zikrCounts` in memory at once, and the latest count per zikr / salah /
+ * day is written — with one tracker recompute — after this much quiet time.
+ * Before, every tap re-read the whole history (~13 storage reads + parses) and
+ * re-rendered every summary subscriber.
+ */
+export const ZIKR_WRITE_DEBOUNCE_MS = 400;
+/** A non-stop tapping streak is still written at least this often. */
+export const ZIKR_WRITE_MAX_WAIT_MS = 2000;
+
+type PendingZikrWrite = ZikrCountWrite & { date: string };
+type ZikrWriteWaiter = { resolve: () => void; reject: (error: unknown) => void };
+
+function ignoreError(): void {}
+
+/** Bound to the store's flush once it is created. */
+let flushZikrImpl: () => Promise<void> = () => Promise.resolve();
+
+/**
+ * Writes any coalesced zikr counts now (plus one recompute) and resolves when
+ * they are stored. The store already flushes on its own debounce and when the
+ * app leaves the foreground; call this when a caller needs storage current.
+ */
+export function flushPendingZikrWrites(): Promise<void> {
+  return flushZikrImpl();
+}
+
+/** Structural equality for the plain JSON data the tracker derives. */
+function sameData(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const aKeys = Object.keys(a);
+  if (aKeys.length !== Object.keys(b).length) return false;
+  return aKeys.every(
+    (key) =>
+      Object.hasOwn(b, key) &&
+      sameData((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
+  );
+}
+
+/**
+ * `next` with every slice that didn't change swapped for the current reference,
+ * so a recompute that only moved one number doesn't re-render every subscriber
+ * of `summary`, `achievementStats`, `qazaCounters`, … (MOB-Q-5).
+ */
+function keepUnchangedSlices(
+  current: TrackerState,
+  next: Partial<TrackerState>,
+): Partial<TrackerState> {
+  const shared: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(next)) {
+    const previous = current[key as keyof TrackerState];
+    shared[key] = sameData(previous, value) ? previous : value;
+  }
+  return shared as Partial<TrackerState>;
+}
+
 export const trackerStore = createStore<TrackerState>((set, get) => {
   const today = getLocalDateString();
+
+  // ── Coalesced zikr counter writes (MOB-Q-5) ────────────────────────────────
+  /** Latest unwritten count per `${date}|${zikrCountKey}`. */
+  let pendingZikr = new Map<string, PendingZikrWrite>();
+  let zikrWaiters: ZikrWriteWaiter[] = [];
+  let zikrDebounce: ReturnType<typeof setTimeout> | null = null;
+  let zikrMaxWait: ReturnType<typeof setTimeout> | null = null;
+  let zikrAppStateArmed = false;
+
+  function clearZikrTimers(): void {
+    if (zikrDebounce) clearTimeout(zikrDebounce);
+    if (zikrMaxWait) clearTimeout(zikrMaxWait);
+    zikrDebounce = null;
+    zikrMaxWait = null;
+  }
+
+  /**
+   * Queues one write of every pending zikr count plus one recompute. Callers of
+   * `setZikrCountOnDate` resolve (or reject) with it. A no-op when nothing waits.
+   */
+  function flushZikrWrites(): Promise<void> {
+    clearZikrTimers();
+    if (pendingZikr.size === 0) return Promise.resolve();
+    const batch = [...pendingZikr.values()];
+    const waiters = zikrWaiters;
+    pendingZikr = new Map();
+    zikrWaiters = [];
+    const run = enqueueWrite(async () => {
+      const byDate = new Map<string, ZikrCountWrite[]>();
+      for (const { date, ...entry } of batch) {
+        const entries = byDate.get(date) ?? [];
+        entries.push(entry);
+        byDate.set(date, entries);
+      }
+      for (const [date, entries] of byDate) await ZikrRepository.setCounts(date, entries);
+      await refreshUnlocked();
+    });
+    run.then(
+      () => {
+        for (const waiter of waiters) waiter.resolve();
+      },
+      (error: unknown) => {
+        for (const waiter of waiters) waiter.reject(error);
+      },
+    );
+    return run;
+  }
+  flushZikrImpl = flushZikrWrites;
+
+  /** Fire-and-forget flush (its waiters carry any failure). */
+  function flushZikrSoon(): void {
+    flushZikrWrites().catch(ignoreError);
+  }
+
+  function scheduleZikrFlush(): void {
+    if (!zikrAppStateArmed) {
+      zikrAppStateArmed = true;
+      // Backgrounding (and then a kill) must not lose the last taps.
+      AppState.addEventListener("change", (next) => {
+        if (next !== "active") flushZikrSoon();
+      });
+    }
+    if (zikrDebounce) clearTimeout(zikrDebounce);
+    zikrDebounce = setTimeout(flushZikrSoon, ZIKR_WRITE_DEBOUNCE_MS);
+    zikrMaxWait ??= setTimeout(flushZikrSoon, ZIKR_WRITE_MAX_WAIT_MS);
+  }
+
+  /** Today's counts with the taps that haven't reached storage yet laid over them. */
+  function withPendingZikr(
+    counts: Record<string, number> | undefined,
+    date: string,
+  ): Record<string, number> {
+    const merged = { ...counts };
+    for (const write of pendingZikr.values()) {
+      if (write.date === date) {
+        merged[zikrCountKey(write.zikrId, write.prayerId)] = Math.max(0, write.count);
+      }
+    }
+    return merged;
+  }
+
+  /**
+   * Every other tracker write (and load / refresh) lands queued taps first, so
+   * an increment or a recompute never reads storage behind the counter.
+   */
+  function write<T>(task: () => Promise<T>): Promise<T> {
+    flushZikrSoon();
+    return enqueueWrite(task);
+  }
+
+  /** Applies a recompute, keeping unchanged slices' identity and unwritten taps. */
+  function applyRecompute(next: Partial<TrackerState>, extra: Partial<TrackerState>): void {
+    const date = extra.date ?? get().date;
+    set(
+      keepUnchangedSlices(get(), {
+        ...next,
+        ...extra,
+        zikrCounts: withPendingZikr(next.zikrCounts, date),
+      }),
+    );
+  }
 
   /** Recompute without re-entering the mutation queue (safe inside enqueue). */
   async function refreshUnlocked(options?: { allowLegacyBootstrap?: boolean }): Promise<void> {
     const date = getLocalDateString();
     await ensureContinuingExcusedPeriod(date, options);
     const next = await recompute(date);
-    set({ ...next, date });
+    applyRecompute(next, { date });
     await persistAchievementSync(next.achievementStats ?? emptyStats());
   }
 
@@ -450,6 +627,7 @@ export const trackerStore = createStore<TrackerState>((set, get) => {
     prayerAtMasjid: {},
     prayerRakahs: {},
     prayerCombined: {},
+    prayerAutoQaza: {},
     excusedReason: null,
     zikrCounts: {},
     qazaCounters: [],
@@ -463,13 +641,14 @@ export const trackerStore = createStore<TrackerState>((set, get) => {
 
     async load() {
       set({ loadError: null });
+      flushZikrSoon();
       try {
         await enqueue(async () => {
           await initDatabase();
           const date = getLocalDateString();
           await ensureContinuingExcusedPeriod(date);
           const next = await recompute(date);
-          set({ ...next, date, isReady: true, loadError: null });
+          applyRecompute(next, { date, isReady: true, loadError: null });
           await persistAchievementSync(next.achievementStats ?? emptyStats());
         });
       } catch (error) {
@@ -479,6 +658,7 @@ export const trackerStore = createStore<TrackerState>((set, get) => {
     },
 
     async refresh() {
+      flushZikrSoon();
       return enqueue(() => refreshUnlocked());
     },
 
@@ -487,23 +667,38 @@ export const trackerStore = createStore<TrackerState>((set, get) => {
     },
 
     setPrayerStatusOnDate(date, prayerId, status, options) {
-      return enqueue(async () => {
+      return write(async () => {
         const existingLog = await PrayerRepository.getLog(prayerId, date);
-        const previous = existingLog?.status ?? get().prayerStatus[prayerId] ?? "pending";
+        // The edited day's own log is the only truth: the in-memory map describes
+        // `get().date` alone, so reading it for a past day used today's status as
+        // "previous" and skipped (or wrongly unwound) Qaza debt (MOB-Q-2).
+        const previous = existingLog?.status ?? "pending";
 
         const qazaDebtAdded = await reconcileQazaDebtForStatusChange(
           prayerId,
           previous,
           status,
           existingLog,
-          options,
+          { ...options, date },
         );
 
         if (date === get().date) {
-          set({ prayerStatus: { ...get().prayerStatus, [prayerId]: status } });
+          const { prayerStatus, prayerAutoQaza } = get();
+          const { [prayerId]: _wasAuto, ...otherAuto } = prayerAutoQaza;
+          set({
+            prayerStatus: { ...prayerStatus, [prayerId]: status },
+            prayerAutoQaza: options?.auto ? { ...otherAuto, [prayerId]: true } : otherAuto,
+          });
         }
-        await PrayerRepository.setStatus(prayerId, date, status, { qazaDebtAdded });
+        await PrayerRepository.setStatus(prayerId, date, status, {
+          qazaDebtAdded,
+          autoQaza: options?.auto === true,
+        });
         await refreshUnlocked();
+        // Auto-qaza: marking (or un-marking) a fard drops / re-arms its "added to Qaza" notice.
+        if (preferencesStore.getState().prefs.autoQazaMissed === true) {
+          requestReminderReschedule();
+        }
       });
     },
 
@@ -512,7 +707,7 @@ export const trackerStore = createStore<TrackerState>((set, get) => {
     },
 
     setPrayerNotesOnDate(date, prayerId, notes) {
-      return enqueue(async () => {
+      return write(async () => {
         if (date === get().date) {
           set({ prayerNotes: { ...get().prayerNotes, [prayerId]: notes } });
         }
@@ -530,7 +725,7 @@ export const trackerStore = createStore<TrackerState>((set, get) => {
     },
 
     setRawatibOnDate(date, prayerId, completed, options) {
-      return enqueue(async () => {
+      return write(async () => {
         if (date === get().date) {
           const { prayerStatus, prayerRakahs } = get();
           set({
@@ -546,7 +741,7 @@ export const trackerStore = createStore<TrackerState>((set, get) => {
     },
 
     setPrayerJamaOnDate(date, prayerId, isJama) {
-      return enqueue(async () => {
+      return write(async () => {
         if (date === get().date) {
           set({ prayerJama: { ...get().prayerJama, [prayerId]: isJama } });
         }
@@ -556,7 +751,7 @@ export const trackerStore = createStore<TrackerState>((set, get) => {
     },
 
     setPrayerAtMasjidOnDate(date, prayerId, masjidId) {
-      return enqueue(async () => {
+      return write(async () => {
         if (date === get().date) {
           set({ prayerAtMasjid: { ...get().prayerAtMasjid, [prayerId]: masjidId != null } });
         }
@@ -568,7 +763,7 @@ export const trackerStore = createStore<TrackerState>((set, get) => {
     },
 
     setPrayerCombinedOnDate(date, prayerId, mode) {
-      return enqueue(async () => {
+      return write(async () => {
         const partner = combinePartner(prayerId);
         if (partner == null) return;
         const self = prayerId as ObligatoryPrayer;
@@ -587,7 +782,7 @@ export const trackerStore = createStore<TrackerState>((set, get) => {
     },
 
     setDayExcusedOnDate(date, reason) {
-      return enqueue(async () => {
+      return write(async () => {
         // A day-level excuse flags all five fard prayers so streak + qaza logic
         // (which key off the logs) treat the whole day as excused.
         const isExcused = reason != null;
@@ -614,14 +809,23 @@ export const trackerStore = createStore<TrackerState>((set, get) => {
     },
 
     setZikrCountOnDate(date, zikrId, count, target, options) {
-      return enqueue(async () => {
-        if (date === get().date) {
-          const key = zikrCountKey(zikrId, options?.prayerId);
-          set({ zikrCounts: { ...get().zikrCounts, [key]: Math.max(0, count) } });
-        }
-        await ZikrRepository.setCount(zikrId, date, count, target, options?.prayerId);
-        markTrackingChanged();
-        await refreshUnlocked();
+      const prayerId = options?.prayerId;
+      const key = zikrCountKey(zikrId, prayerId);
+      if (date === get().date) {
+        set({ zikrCounts: { ...get().zikrCounts, [key]: Math.max(0, count) } });
+      }
+      // Coalesced: the latest count per zikr / salah / day is written once the
+      // taps pause (or the app leaves the foreground) — see ZIKR_WRITE_DEBOUNCE_MS.
+      pendingZikr.set(`${date}|${key}`, {
+        date,
+        zikrId,
+        count,
+        target,
+        ...(prayerId ? { prayerId } : {}),
+      });
+      scheduleZikrFlush();
+      return new Promise<void>((resolve, reject) => {
+        zikrWaiters.push({ resolve, reject });
       });
     },
 
@@ -630,7 +834,7 @@ export const trackerStore = createStore<TrackerState>((set, get) => {
     },
 
     setZikrCountsOnDate(date, entries) {
-      return enqueue(async () => {
+      return write(async () => {
         if (entries.length === 0) return;
         if (date === get().date) {
           const next = { ...get().zikrCounts };
@@ -640,25 +844,23 @@ export const trackerStore = createStore<TrackerState>((set, get) => {
           set({ zikrCounts: next });
         }
         await ZikrRepository.setCounts(date, entries);
-        markTrackingChanged();
         await refreshUnlocked();
       });
     },
 
     incrementZikr(zikrId, target, by = 1, options) {
-      return enqueue(async () => {
+      return write(async () => {
         const { date, zikrCounts } = get();
         const key = zikrCountKey(zikrId, options?.prayerId);
         const next = Math.max(0, (zikrCounts[key] ?? 0) + by);
         set({ zikrCounts: { ...zikrCounts, [key]: next } });
         await ZikrRepository.increment(zikrId, date, target, by, options?.prayerId);
-        markTrackingChanged();
         await refreshUnlocked();
       });
     },
 
     adjustQaza(prayerId, remaining, completed) {
-      return enqueue(async () => {
+      return write(async () => {
         const { qazaCounters } = get();
         set({
           qazaCounters: patchQazaCounters(qazaCounters, {
@@ -671,22 +873,17 @@ export const trackerStore = createStore<TrackerState>((set, get) => {
     },
 
     removeQazaProgress(prayerId, date, count) {
-      return enqueue(async () => {
+      return write(async () => {
         if (count <= 0) return;
-        const counter = await QazaRepository.getCounter(prayerId);
-        const credit = Math.min(count, counter.completed);
-        await QazaRepository.setCounter(
-          prayerId,
-          counter.remaining + credit,
-          counter.completed - credit,
-        );
+        // An operation, not a set: it must not replace what another device did (D78).
+        await QazaRepository.revertCompleted(prayerId, count);
         await QazaRepository.decrementDailyProgress(prayerId, date, count);
         await refreshUnlocked();
       });
     },
 
     setQazaCounters(updates) {
-      return enqueue(async () => {
+      return write(async () => {
         const { qazaCounters } = get();
         set({ qazaCounters: patchQazaCounters(qazaCounters, updates) });
         await QazaRepository.setCounters(updates);
@@ -695,7 +892,7 @@ export const trackerStore = createStore<TrackerState>((set, get) => {
     },
 
     performQaza(prayerId, by = 1) {
-      return enqueue(async () => {
+      return write(async () => {
         const { qazaCounters } = get();
         const current = qazaCounters.find((c) => c.prayerId === prayerId);
         if (current && current.remaining > 0) {
@@ -715,21 +912,21 @@ export const trackerStore = createStore<TrackerState>((set, get) => {
     },
 
     undoQaza(prayerId, by = 1) {
-      return enqueue(async () => {
+      return write(async () => {
         await QazaRepository.undoQaza(prayerId, by);
         await refreshUnlocked();
       });
     },
 
     setQazaSchedule(schedule) {
-      return enqueue(async () => {
+      return write(async () => {
         await QazaRepository.setSchedule(schedule);
         await refreshUnlocked();
       });
     },
 
     resetQazaCounter(prayerId) {
-      return enqueue(async () => {
+      return write(async () => {
         const { qazaCounters } = get();
         set({
           qazaCounters: patchQazaCounters(qazaCounters, {
@@ -742,7 +939,7 @@ export const trackerStore = createStore<TrackerState>((set, get) => {
     },
 
     resetAllQazaCounters() {
-      return enqueue(async () => {
+      return write(async () => {
         const { qazaCounters } = get();
         const cleared = Object.fromEntries(
           qazaCounters.map((c) => [c.prayerId, { remaining: 0, completed: 0 }]),
@@ -754,21 +951,35 @@ export const trackerStore = createStore<TrackerState>((set, get) => {
     },
 
     setRoza(roza) {
-      return enqueue(async () => {
+      return write(async () => {
         await QazaRepository.setRoza(roza);
         await refreshUnlocked();
       });
     },
 
     performRoza(by = 1) {
-      return enqueue(async () => {
+      return write(async () => {
         await QazaRepository.performRoza(by);
         await refreshUnlocked();
       });
     },
 
+    addRoza(by, link) {
+      return write(async () => {
+        await QazaRepository.addRoza(by, link);
+        await refreshUnlocked();
+      });
+    },
+
+    restoreRoza(by = 1) {
+      return write(async () => {
+        await QazaRepository.restoreRoza(by);
+        await refreshUnlocked();
+      });
+    },
+
     resetRoza() {
-      return enqueue(async () => {
+      return write(async () => {
         await QazaRepository.resetRoza();
         await refreshUnlocked();
       });
@@ -874,6 +1085,11 @@ export function usePrayerCombinedMap(): Record<string, PrayerCombined> {
   return useStore(trackerStore, (s) => s.prayerCombined);
 }
 
+/** Today's fard that auto-qaza marked missed + added to Qaza, keyed by prayer id. */
+export function usePrayerAutoQazaMap(): Record<string, boolean> {
+  return useStore(trackerStore, (s) => s.prayerAutoQaza);
+}
+
 /** Today's logged rawatib rak'at keyed by prayer id (NF-3.1). */
 export function usePrayerRakahsMap(): Record<string, number> {
   return useStore(trackerStore, (s) => s.prayerRakahs);
@@ -933,6 +1149,10 @@ const trackerActions = {
     trackerStore.getState().setRoza(...args),
   performRoza: (...args: Parameters<TrackerState["performRoza"]>) =>
     trackerStore.getState().performRoza(...args),
+  addRoza: (...args: Parameters<TrackerState["addRoza"]>) =>
+    trackerStore.getState().addRoza(...args),
+  restoreRoza: (...args: Parameters<TrackerState["restoreRoza"]>) =>
+    trackerStore.getState().restoreRoza(...args),
   resetRoza: (...args: Parameters<TrackerState["resetRoza"]>) =>
     trackerStore.getState().resetRoza(...args),
 } as const;

@@ -3,12 +3,6 @@ import { Platform } from "react-native";
 
 const FINE_HOVER_QUERY = "(hover: hover) and (pointer: fine)";
 
-/** True on web with a mouse / trackpad (hover-capable fine pointer). Pure read, no subscription. */
-export function hasFinePointerHover(): boolean {
-  if (Platform.OS !== "web" || typeof window === "undefined" || !window.matchMedia) return false;
-  return window.matchMedia(FINE_HOVER_QUERY).matches;
-}
-
 /**
  * Desktop web with a fine pointer — use hover affordances (tooltips, hover
  * cards); otherwise (touch web, native, TV) use tap. Live: follows a tablet

@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer";
-import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, Min } from "class-validator";
+import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Matches, Max, Min } from "class-validator";
 
 export enum NodeEnvironment {
   Development = "development",
@@ -21,6 +21,19 @@ export const DEV_JWT_SECRET = "change-me-in-development";
 
 /** Minimum acceptable JWT secret length (bytes) in production. */
 export const MIN_PROD_JWT_SECRET_LENGTH = 32;
+
+/** Upper bound for `TRUST_PROXY_HOPS` - anything deeper is a misconfiguration. */
+export const MAX_TRUST_PROXY_HOPS = 10;
+
+/** One or more `https://` URLs, comma-separated (`OVERPASS_URL`). */
+export const HTTPS_URL_LIST_RE = /^https:\/\/[^\s,]+(?:\s*,\s*https:\/\/[^\s,]+)*$/;
+
+/** Unset / blank stays `undefined`, so an empty `KEY=` line means "use the default". */
+function blankToUndefined(value: unknown): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  const text = String(value).trim();
+  return text === "" ? undefined : text;
+}
 
 export class EnvironmentVariables {
   @Transform(({ value }) => {
@@ -107,7 +120,11 @@ export class EnvironmentVariables {
   @IsString()
   JWT_SECRET = DEV_JWT_SECRET;
 
-  /** Access-token lifetime (any `jsonwebtoken` duration string, e.g. `15m`, `1h`, `7d`). */
+  /**
+   * Access-token lifetime: `<n>s|m|h|d` (e.g. `15m`, `1h`).
+   * `TokenService` caps it at 24h; production logs a boot warning above 1h and
+   * for values it cannot parse (see `production-warnings.ts`).
+   */
   @IsString()
   @IsOptional()
   JWT_ACCESS_TTL = "15m";
@@ -125,6 +142,34 @@ export class EnvironmentVariables {
   @IsString()
   @IsOptional()
   CORS_ORIGINS?: string;
+
+  /**
+   * Reverse-proxy hops Express trusts when resolving the client IP for per-IP
+   * rate limits (`common/client-ip.ts`): an integer 0-10. Unset = 1 on Vercel,
+   * 0 elsewhere. An invalid value refuses to boot: silently falling back would
+   * leave rate limits keyed on the wrong address.
+   */
+  // Read the raw value: implicit conversion would already have turned a blank
+  // string into 0 by the time `value` reaches a transform.
+  @Transform(({ obj }) => {
+    const text = blankToUndefined((obj as { TRUST_PROXY_HOPS?: unknown }).TRUST_PROXY_HOPS);
+    return text === undefined ? undefined : Number(text);
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_TRUST_PROXY_HOPS)
+  TRUST_PROXY_HOPS?: number;
+
+  /**
+   * Escape hatch, default off: re-enables the legacy code-only TV pairing
+   * (`POST /auth/tv/pairing` without `pollSecret: true`, collected through
+   * `GET /auth/tv/pairing/:code`), where the code shown on the TV is also the
+   * credential that collects the session (API-SEC-1). Only `true` turns it on.
+   */
+  @Transform(({ value }) => value === true || value === "true")
+  @IsBoolean()
+  AUTH_TV_LEGACY_PAIRING = false;
 
   /**
    * Allowed Google OAuth client IDs (comma/space separated) for access-token /
@@ -309,6 +354,20 @@ export class EnvironmentVariables {
   @IsString()
   @IsOptional()
   GEOAPIFY_API_KEY?: string;
+
+  /**
+   * Overpass endpoint(s) for the masjid finder: one `https://` URL or a
+   * comma-separated list, tried in order. Unset = the public mirrors in
+   * `masjids/overpass.client.ts`. Anything that is not https refuses to boot
+   * (it used to be ignored silently, leaving the default mirrors in use).
+   */
+  @Transform(({ value }) => blankToUndefined(value))
+  @IsOptional()
+  @IsString()
+  @Matches(HTTPS_URL_LIST_RE, {
+    message: "OVERPASS_URL must be one or more https:// URLs separated by commas",
+  })
+  OVERPASS_URL?: string;
 
   /** Geoapify credits per UTC day the masjid finder may spend (default 3000, the free plan). */
   @IsString()

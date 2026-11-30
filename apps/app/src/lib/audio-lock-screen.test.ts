@@ -8,6 +8,7 @@ import {
   deactivateLockScreenControls,
   updateLockScreenControls,
 } from "@/lib/audio-lock-screen";
+import { lockScreenQueueTimeline } from "@/lib/audio-lock-screen-timeline";
 import { PLAYER_SEEK_STEP_SECONDS } from "@/lib/audio-seek-step";
 import { usePlatform } from "@/test-support/platform";
 
@@ -96,6 +97,65 @@ describe("buildLockScreenMetadata for reciter tracks", () => {
       lockScreenArtist: "Mishary Alafasy",
     });
     expect(meta.albumTitle).toBe("Ayah 2");
+  });
+});
+
+describe("buildLockScreenMetadata queue timeline", () => {
+  it("shows the whole queue's time for a multi-track queue", () => {
+    const meta = buildLockScreenMetadata(
+      { title: "Al-Fatihah", subtitle: "Ayah 3" },
+      { queueIndex: 2, queueLength: 7, queuePosition: 12.5, queueDuration: 48 },
+    );
+    expect(meta.queueStartTime).toBe(12.5);
+    expect(meta.queueDuration).toBe(48);
+  });
+
+  it("keeps the per-file time for a single track", () => {
+    const meta = buildLockScreenMetadata(
+      { title: "Dua" },
+      { queueIndex: 0, queueLength: 1, queuePosition: 0, queueDuration: 30 },
+    );
+    expect(meta.queueStartTime).toBeUndefined();
+    expect(meta.queueDuration).toBeUndefined();
+  });
+
+  it("waits for a known queue duration", () => {
+    const meta = buildLockScreenMetadata(
+      { title: "Al-Fatihah" },
+      { queueIndex: 1, queueLength: 7, queuePosition: 0, queueDuration: 0 },
+    );
+    expect(meta.queueDuration).toBeUndefined();
+  });
+});
+
+describe("lockScreenQueueTimeline", () => {
+  it("never reports a total shorter than the track's start", () => {
+    expect(
+      lockScreenQueueTimeline({
+        queueIndex: 3,
+        queueLength: 4,
+        queuePosition: 40,
+        queueDuration: 35,
+      }),
+    ).toEqual({ start: 40, total: 40 });
+  });
+
+  it("clamps a bad start to the beginning of the queue", () => {
+    expect(
+      lockScreenQueueTimeline({
+        queueIndex: 0,
+        queueLength: 2,
+        queuePosition: Number.NaN,
+        queueDuration: 20,
+      }),
+    ).toEqual({ start: 0, total: 20 });
+  });
+
+  it("has no timeline without a queue", () => {
+    expect(lockScreenQueueTimeline(undefined)).toBeUndefined();
+    expect(
+      lockScreenQueueTimeline({ queueIndex: 0, queueLength: 2, queueDuration: Infinity }),
+    ).toBeUndefined();
   });
 });
 

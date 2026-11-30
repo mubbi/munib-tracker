@@ -1,5 +1,6 @@
 import type { RawBodyRequest } from "@nestjs/common";
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -15,9 +16,10 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiBody, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { Request } from "express";
 import { resolveAccessToken } from "../auth/resolve-access-token";
+import { CirclePushService } from "../circles/circle-push.service";
 import { CircleRetentionService } from "../circles/circle-retention.service";
 import { FamilyDigestService } from "../circles/family-digest.service";
 import { assertCronSecret } from "../common/cron-secret";
@@ -32,6 +34,19 @@ import {
 import { SurfacePushService } from "./surface-push.service";
 import { SurfacePushQStashService } from "./surface-push-qstash.service";
 
+/**
+ * The QStash callback body is parsed only after the signature check: with a
+ * DTO-typed `@Body()` the global ValidationPipe ran first, so an unsigned
+ * malformed body got a 400 instead of the 401 every unsigned call gets.
+ */
+function parseDispatchJobId(body: unknown): string {
+  const jobId = body && typeof body === "object" ? (body as { jobId?: unknown }).jobId : undefined;
+  if (typeof jobId !== "string" || jobId.trim() === "" || jobId.length > 128) {
+    throw new BadRequestException("jobId must be a non-empty string");
+  }
+  return jobId;
+}
+
 @ApiTags("surface-push")
 @Controller("surface-push")
 export class SurfacePushController {
@@ -41,6 +56,7 @@ export class SurfacePushController {
     private readonly config: ConfigService<EnvironmentVariables, true>,
     @Optional() private readonly familyDigest?: FamilyDigestService,
     @Optional() private readonly circleRetention?: CircleRetentionService,
+    @Optional() private readonly circlePush?: CirclePushService,
   ) {}
 
   @Put()
@@ -92,14 +108,15 @@ export class SurfacePushController {
   @Post("internal/deliver")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "QStash callback: deliver one scheduled surface push job" })
+  @ApiBody({ type: DispatchSurfaceJobDto })
   async deliver(
     @Headers("upstash-signature") signature: string | undefined,
     @Req() req: RawBodyRequest<Request>,
-    @Body() dto: DispatchSurfaceJobDto,
+    @Body() body: unknown,
   ): Promise<{ ok: true }> {
     const valid = await this.qstash.verify(signature, req.rawBody);
     if (!valid) throw new UnauthorizedException("Invalid QStash signature");
-    await this.surfacePushService.deliver(dto.jobId);
+    await this.surfacePushService.deliver(parseDispatchJobId(body));
     return { ok: true };
   }
 
@@ -121,6 +138,9 @@ export class SurfacePushController {
       // A4: circles retention (30-day deletions, D34 lapsed consent) runs here
       // too, so it never depends on circle traffic (throttled, idempotent).
       await this.circleRetention?.maybeRun();
+      // JOB-6: Expo receipts for circle / digest pushes prune dead push tokens
+      // (bounded batch, never throws).
+      await this.circlePush?.checkReceipts();
     }
   }
 

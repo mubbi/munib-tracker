@@ -39,6 +39,28 @@ private func enqueueMarkPrayer(_ prayerId: String) {
   ])
 }
 
+// MOB-SEC-15 — UNTESTED ON DEVICE (not compiled). `authenticationPolicy` is a
+// static, build-time value and can't follow the in-app App Lock setting, so the
+// mark intents read the mirrored flag (`ExternalCommandQueue.isAppLockEnabled`)
+// instead: with App Lock on they queue nothing (no background mark from Siri on
+// a locked iPhone) and ask the user to open the app, which asks for the PIN.
+// With App Lock off nothing changes. (A background intent in the App Intents
+// extension can't open the app itself, and the dialog keeps the result type.)
+
+/// The localized "locked" reply (UNTESTED ON DEVICE): table `AppIntents`
+/// (`_shared/AppIntents.xcstrings`, generated from `externalCommands.siriLocked` in the
+/// app catalogs by `scripts/generate-widget-xcstrings.mjs`, all 24 locales). A function,
+/// not a global constant, so Swift 6 strict concurrency has nothing to check.
+private func appLockedMarkDialog() -> IntentDialog {
+  IntentDialog(
+    LocalizedStringResource(
+      "siri.appLocked",
+      defaultValue: "Munib Tracker is locked. Open the app to mark your Salah.",
+      table: "AppIntents"
+    )
+  )
+}
+
 // MARK: - Salah parameter (AppEnum)
 
 /// The five obligatory prayers as a Shortcuts-visible enum. Raw values match
@@ -82,6 +104,9 @@ struct MarkCurrentSalahIntent: AppIntent {
   static let openAppWhenRun: Bool = false
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
+    if ExternalCommandQueue.isAppLockEnabled() {
+      return .result(dialog: appLockedMarkDialog())
+    }
     enqueue([
       "type": "mark-current-obligatory",
       "source": "siri",
@@ -116,6 +141,9 @@ struct MarkSalahIntent: AppIntent {
   }
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
+    if ExternalCommandQueue.isAppLockEnabled() {
+      return .result(dialog: appLockedMarkDialog())
+    }
     enqueueMarkPrayer(prayer.rawValue)
     WidgetCenter.shared.reloadAllTimelines()
     return .result(dialog: "\(prayer.displayName) marked in Munib Tracker.")
@@ -181,7 +209,9 @@ struct NextSalahIntent: AppIntent {
       return .result(value: text, dialog: IntentDialog("\(text)"), view: SalahSnippetView(snapshot: nil, highlightId: nil))
     }
     let template = data.extras?.strings?.voiceNextSalah ?? "Next Salah is {{prayer}} at {{time}}."
-    let text = WidgetTimeResolver.fill(template, prayer: name, time: time)
+    // D79 (UNTESTED ON DEVICE): Siri says "20:34 (estimated)", not the "≈" symbol.
+    let spokenTime = WidgetEstimate.spoken(time, estimated: next?.estimated, snapshot: data.snapshot)
+    let text = WidgetTimeResolver.fill(template, prayer: name, time: spokenTime)
     return .result(
       value: text,
       dialog: IntentDialog("\(text)"),
@@ -220,7 +250,8 @@ struct SalahTimeIntent: AppIntent {
       return .result(value: text, dialog: IntentDialog("\(text)"), view: SalahSnippetView(snapshot: nil, highlightId: nil))
     }
     let template = data.extras?.strings?.voiceSalahTime ?? "{{prayer}} is at {{time}} today."
-    let text = WidgetTimeResolver.fill(template, prayer: row.name, time: row.time)
+    let spokenTime = WidgetEstimate.spoken(row.time, estimated: row.estimated, snapshot: data.snapshot)
+    let text = WidgetTimeResolver.fill(template, prayer: row.name, time: spokenTime)
     return .result(
       value: text,
       dialog: IntentDialog("\(text)"),

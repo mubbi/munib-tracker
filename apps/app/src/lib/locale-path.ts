@@ -17,7 +17,9 @@ export function stripLocalePrefix(pathname: string): {
   locale: AppLocale | null;
   path: string;
 } {
-  const normalized = pathname.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+  // `split` always yields at least one part; the default only satisfies the type.
+  const [beforeQuery = ""] = pathname.split(/[?#]/);
+  const normalized = beforeQuery.replace(/\/+$/, "") || "/";
   const match = normalized.match(/^\/([a-z]{2})(\/.*)?$/);
   if (!match?.[1] || !isAppLocaleCode(match[1]) || match[1] === LOCALE_PATH_DEFAULT) {
     return { locale: null, path: normalized };
@@ -58,7 +60,8 @@ export const MUNIB_ENTRY_LOCALE_GLOBAL = "__MUNIB_ENTRY_LOCALE__";
 export const LOCALE_PATH_BOOT_SCRIPT = `(function(){try{var p=location.pathname.replace(/\\/+$/,'')||'/';var m=p.match(/^\\/([a-z]{2})(\\/.*)?$/);if(!m||m[1]==='en')return;var loc=m[1];var appPath=m[2]||'/';sessionStorage.setItem('${MUNIB_LOCALE_BOOT_KEY}',loc);window.${MUNIB_ENTRY_LOCALE_GLOBAL}={locale:loc,path:appPath};history.replaceState({munibLocale:loc},'',appPath+location.search+location.hash);}catch(e){}})();`;
 
 function normalizeEntryPath(path: string): string {
-  const trimmed = path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+  const [beforeQuery = ""] = path.split(/[?#]/);
+  const trimmed = beforeQuery.replace(/\/+$/, "") || "/";
   try {
     return decodeURI(trimmed);
   } catch {

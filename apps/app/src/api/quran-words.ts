@@ -129,16 +129,6 @@ export async function fetchSurahWords(surah: number, language = "en"): Promise<S
   return out;
 }
 
-/** @deprecated Prefer {@link fetchSurahWords}. */
-export async function fetchSurahWordByWord(surah: number): Promise<Record<number, QuranWord[]>> {
-  const map = await fetchSurahWords(surah, "en");
-  const out: Record<number, QuranWord[]> = {};
-  for (const [ayah, words] of Object.entries(map)) {
-    out[Number(ayah)] = words;
-  }
-  return out;
-}
-
 type ChapterRecitationPayload = {
   audio_file?: {
     timestamps?: Array<{

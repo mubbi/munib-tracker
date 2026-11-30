@@ -16,6 +16,7 @@ import {
 import { ThemedText } from "@/components/themed-text";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { BorderWidth, Spacing, withAlpha } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { tTv } from "@/lib/i18n/t-tv";
@@ -48,21 +49,17 @@ const topicHref = (id: string) => ({ pathname: "/jannah/[topic]", params: { topi
 
 export default function JannahScreen() {
   const router = useRouter();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { colors } = useThemeTokens();
   const wide = useLearnHubLayout();
   const navCols = learnColumnsFor(wide.mainWidth - Spacing.three * 2, { minCell: 280, max: 2 });
   const content = useEnsureContent(ensureJannahContent, isJannahContentReady);
-  const contentVersion = content.version;
-  // Recompute per locale / once the corpus lands so translated titles render on switch.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize / content ready
-  const hubTopics = useMemo(() => getJannahHubTopics(), [i18n.language, contentVersion]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize / content ready
-  const pathTopics = useMemo(() => getJannahPathTopics(), [i18n.language, contentVersion]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize / content ready
-  const promised = useMemo(() => getJannahPromised(), [i18n.language, contentVersion]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize / content ready
-  const firdawsDua = useMemo(() => getJannahFirdawsDua(), [i18n.language, contentVersion]);
+  // Re-read per locale / overlay pack / once the corpus lands (translated titles on switch).
+  const read = useContentRead(content.version);
+  const hubTopics = useMemo(() => read(getJannahHubTopics), [read]);
+  const pathTopics = useMemo(() => read(getJannahPathTopics), [read]);
+  const promised = useMemo(() => read(getJannahPromised), [read]);
+  const firdawsDua = useMemo(() => read(getJannahFirdawsDua), [read]);
 
   const sections = useMemo<LearnHubSection[]>(
     () => [

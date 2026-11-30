@@ -14,7 +14,12 @@ import { TvFlatList } from "@/components/ui/tv-flat-list";
 import { BorderWidth, Radius, Spacing, withAlpha } from "@/constants/theme";
 import { TvLayout } from "@/constants/tv-layout";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
-import { APP_LOCALES, localeSecondaryLabel, matchesLocaleSearch } from "@/lib/locale-display";
+import {
+  APP_LOCALES,
+  localeNativeName,
+  localeSecondaryLabel,
+  matchesLocaleSearch,
+} from "@/lib/locale-display";
 import { isTV } from "@/lib/platform/is-tv";
 import { useChevronForward, useIsRTL } from "@/lib/rtl";
 
@@ -44,7 +49,7 @@ export function LanguageSelectRow({ locale, onPress, accessibilityLabel }: Langu
   const { colors } = useThemeTokens();
   const rtl = useIsRTL();
   const chevron = useChevronForward();
-  const { name } = APP_LOCALES.find((entry) => entry.code === locale) ?? APP_LOCALES[0];
+  const name = localeNativeName(locale);
 
   return (
     <PressableScale

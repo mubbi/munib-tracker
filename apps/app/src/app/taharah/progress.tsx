@@ -18,6 +18,7 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
 import { Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { goBackOrReplace } from "@/lib/navigation";
 import { routeMetadata } from "@/lib/seo/route-metadata";
@@ -41,14 +42,15 @@ export default function TaharahProgressScreen() {
     ensureTaharahContent,
     isTaharahContentReady,
   );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when content finishes loading
+  // Re-read once the corpus lands.
+  const read = useContentRead(contentVersion);
   const snapshot = useMemo(
     () =>
       buildTaharahProgress({
         lessonsCompleted: completedCount,
-        lessonsTotal: getTaharahLessonCount(),
+        lessonsTotal: read(getTaharahLessonCount),
       }),
-    [completedCount, contentVersion],
+    [completedCount, read],
   );
 
   const lessonsCard = (

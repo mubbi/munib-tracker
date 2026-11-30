@@ -5,7 +5,7 @@ import {
   requestRecordingPermissionsAsync,
   useAudioStream,
 } from "expo-audio";
-import { useMemo, useRef } from "react";
+import { useMemo, useState } from "react";
 
 import { isTV } from "@/lib/platform/is-tv";
 
@@ -133,12 +133,14 @@ export function createRecitationCapture(
 }
 
 function usePhoneRecitationCapture(): RecitationCapture {
-  const sink = useRef<((buffer: AudioStreamBuffer) => void) | null>(null);
+  // A plain holder created once (not a React ref): the capture sets `current`
+  // when it starts, and the stream callback forwards buffers to it.
+  const [sink] = useState<BufferSink>(() => ({ current: null }));
   const { stream } = useAudioStream({
     ...STREAM_OPTIONS,
     onBuffer: (buffer) => sink.current?.(buffer),
   });
-  return useMemo(() => createRecitationCapture(stream, sink), [stream]);
+  return useMemo(() => createRecitationCapture(stream, sink), [stream, sink]);
 }
 
 function useTvRecitationCapture(): RecitationCapture {

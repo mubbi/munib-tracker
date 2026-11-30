@@ -123,10 +123,14 @@ export function peakWindowMean(head: HeadValues, positive: number[], window: num
   }
   const w = Math.max(1, Math.min(window, frames));
   let sum = 0;
-  for (let f = 0; f < w; f++) sum += perFrame[f];
+  for (const p of perFrame.subarray(0, w)) sum += p;
   let best = sum / w;
   for (let f = w; f < frames; f++) {
-    sum += perFrame[f] - perFrame[f - w];
+    const enter = perFrame[f];
+    const leave = perFrame[f - w];
+    // perFrame has `frames` slots and w ≤ frames, so both reads are in range.
+    if (enter === undefined || leave === undefined) throw new RangeError("peakWindowMean: window");
+    sum += enter - leave;
     best = Math.max(best, sum / w);
   }
   return best;

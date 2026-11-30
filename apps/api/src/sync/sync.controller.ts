@@ -27,14 +27,27 @@ export class SyncController {
   constructor(private readonly syncService: SyncService) {}
 
   @Get("pull")
-  @ApiOperation({ summary: "Pull cloud changes since a timestamp" })
+  @ApiOperation({
+    summary: "Pull the changes the server has written since the last pull",
+    description:
+      "Send the previous pull's `serverTime` as `since`. With `limit` the result is paged: " +
+      "repeat with `cursor=nextCursor` until no `nextCursor` is returned.",
+  })
   @ApiOkResponse({ type: SyncPullResponseDto })
   pull(
     @Headers("authorization") authorization: string | undefined,
     @Req() req: Request,
     @Query() query: SyncPullQueryDto,
   ): Promise<SyncPullResponseDto> {
-    return this.syncService.pull(resolveAccessToken(req, authorization), query.since);
+    const accessToken = resolveAccessToken(req, authorization);
+    // Builds from before paging send `since` only and get one response.
+    if (query.limit == null && query.cursor == null) {
+      return this.syncService.pull(accessToken, query.since);
+    }
+    return this.syncService.pull(accessToken, query.since, {
+      limit: query.limit,
+      cursor: query.cursor,
+    });
   }
 
   @Post("push")

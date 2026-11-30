@@ -6,12 +6,13 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import { AppState, type AppStateStatus } from "react-native";
-
+import { AppState, type AppStateStatus, Platform } from "react-native";
+import { WEB_COOKIE_SESSION_TOKEN } from "@/api/auth-options";
 import {
   authApple,
   authAppleOauth,
@@ -26,13 +27,20 @@ import {
   refreshSession,
   requestGuestSession,
   resetAppData as resetAppDataRequest,
-  WEB_COOKIE_SESSION_TOKEN,
+  webCookieSessionWorks,
 } from "@/api/endpoints";
 import { SessionPersistError, SessionStore, type StoredSession } from "@/auth/session-store";
 import { recordReviewErrorMarker } from "@/features/reviews/lib/reviewEngagementBridge";
 import { useIsOnline } from "@/hooks/use-is-online";
+import { attempt } from "@/lib/attempt";
 import type { DeleteAccountRequestBody } from "@/lib/auth/account-closure-reasons";
 import "@/lib/auth/auth-session-bootstrap";
+import {
+  acknowledgeHandoffNotice,
+  hasPendingHandoffNotice,
+  reconcileLocalDataOwner,
+  releaseLocalDataOwner,
+} from "@/lib/auth/local-data-owner";
 import { isAppReloadInProgress } from "@/lib/cloud-api-reload-gate";
 import { removeServerInAppNotifications } from "@/lib/in-app-notifications/storage";
 import { flushPendingOssContentFailures } from "@/lib/report-oss-content-download-failure";
@@ -44,6 +52,11 @@ import {
 } from "@/lib/sync/tracking-changes";
 import { runSync } from "@/sync/sync-engine";
 
+// Lazy chunks for sign-out cleanup. Module-level loaders: the React Compiler
+// can't compile a component that contains `import()`.
+const loadSurfacePushRegistration = () => import("@/lib/surface-push/register");
+const loadPushTokenRegistration = () => import("@/lib/notifications/register-push-token");
+
 export type OAuthPayload = {
   code?: string;
   idToken?: string;
@@ -53,6 +66,8 @@ export type OAuthPayload = {
   email?: string;
   displayName?: string;
   redirectUri?: string;
+  /** Raw OIDC nonce whose SHA-256 the Apple identity token carries. */
+  nonce?: string;
 };
 
 /**
@@ -104,7 +119,11 @@ export function guestRetryDelayMs(failures: number, error: GuestSessionError | n
 
 /** Maps a failed guest sign-in onto a reason the UI can explain. */
 export function classifyGuestSessionError(error: unknown, online: boolean): GuestSessionError {
-  if (error instanceof ApiError) return error.status === 429 ? "rateLimited" : "server";
+  // `apiFetch` wraps network failures / timeouts in an ApiError with status 0 —
+  // those never reached the server.
+  if (error instanceof ApiError && error.status !== 0) {
+    return error.status === 429 ? "rateLimited" : "server";
+  }
   return online ? "network" : "offline";
 }
 
@@ -160,6 +179,14 @@ interface AuthContextValue {
    * Returns `"error"` when the server cannot confirm the reset.
    */
   resetAppData: () => Promise<"ok" | "error">;
+  /**
+   * D47 (amended 2026-11-30): a different account signed in on this device, so
+   * the previous account's local data was erased before anything synced. The
+   * one-time notice host shows it and then calls
+   * {@link acknowledgeLocalDataReplaced}. Survives a restart until acknowledged.
+   */
+  localDataReplaced: boolean;
+  acknowledgeLocalDataReplaced: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -172,6 +199,33 @@ function toStored(dto: AuthSessionResponseDto): StoredSession {
     userId: dto.userId,
     provider: dto.provider,
   };
+}
+
+const isWeb = () => Platform.OS === "web";
+
+/**
+ * Web guests live in HttpOnly cookies. Turns whatever `POST /auth/guest`
+ * answered into the session to keep:
+ *
+ * - tokens in the body (an API that predates cookie guests): trade them for
+ *   cookies with one refresh, which sets cookies for the web client;
+ * - a cookie session: confirm the browser sends the cookies back. If it does
+ *   not (cookies blocked, API on another site), fall back to a token session.
+ *
+ * Tokens that survive this are held in page memory only (`SessionStore`).
+ */
+async function settleWebGuestSession(
+  deviceId: string,
+  dto: AuthSessionResponseDto,
+): Promise<AuthSessionResponseDto> {
+  if (dto.accessToken !== WEB_COOKIE_SESSION_TOKEN) {
+    const swapped = await attempt(() => refreshSession(dto.refreshToken));
+    return swapped.ok ? swapped.value : dto;
+  }
+  const works = await attempt(() => webCookieSessionWorks());
+  // Offline / 5xx: assume the cookies are fine; a later 401 re-runs the sign-in.
+  if (!works.ok || works.value) return dto;
+  return requestGuestSession(deviceId, { cookieSession: false });
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -190,8 +244,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const lastGuestFailureAt = useRef(0);
   const lastGuestError = useRef<GuestSessionError | null>(null);
   const online = useIsOnline();
+  // Latest connectivity for the async guest sign-in (synced after commit, not during render).
   const onlineRef = useRef(online);
-  onlineRef.current = online;
+  useLayoutEffect(() => {
+    onlineRef.current = online;
+  }, [online]);
+  const [localDataReplaced, setLocalDataReplaced] = useState(false);
 
   const clearSessionState = useCallback(async () => {
     await SessionStore.clear();
@@ -199,14 +257,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
+  /**
+   * D47 device handoff: make the local data belong to `stored`'s account,
+   * wiping a different account's data first. Runs after the session is
+   * persisted (so a crash re-runs it at the next launch) and before the session
+   * reaches React state or any sync. Rejects when the wipe failed.
+   */
+  const claimLocalData = useCallback(async (stored: StoredSession) => {
+    if ((await reconcileLocalDataOwner(stored)) === "wiped") setLocalDataReplaced(true);
+  }, []);
+
+  const acknowledgeLocalDataReplaced = useCallback(async () => {
+    setLocalDataReplaced(false);
+    await acknowledgeHandoffNotice().catch(() => {});
+  }, []);
+
   const signInAsGuest = useCallback(async () => {
     const deviceId = await SessionStore.getDeviceId();
-    const dto = await requestGuestSession(deviceId);
+    const requested = await requestGuestSession(deviceId);
+    const dto = isWeb() ? await settleWebGuestSession(deviceId, requested) : requested;
     const stored = toStored(dto);
     await SessionStore.set(stored);
+    // Guests never wipe or push: this only lets guest-owned data follow a new
+    // guest id. A failed write just leaves the previous owner in place.
+    await claimLocalData(stored).catch(() => {});
     setSession(stored);
     setUser(null);
-  }, []);
+  }, [claimLocalData]);
 
   const ensureSession = useCallback(
     (options: EnsureSessionOptions = {}): Promise<boolean> => {
@@ -233,21 +310,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         setSessionStatus("connecting");
         setSessionError(null);
-        try {
-          await signInAsGuest();
+        const signedIn = await attempt(() => signInAsGuest());
+        if (signedIn.ok) {
           guestFailures.current = 0;
           lastGuestError.current = null;
           setSessionStatus("idle");
           return true;
-        } catch (error) {
-          const reason = classifyGuestSessionError(error, onlineRef.current);
-          guestFailures.current += 1;
-          lastGuestFailureAt.current = Date.now();
-          lastGuestError.current = reason;
-          setSessionError(reason);
-          setSessionStatus("error");
-          return false;
         }
+        const reason = classifyGuestSessionError(signedIn.error, onlineRef.current);
+        guestFailures.current += 1;
+        lastGuestFailureAt.current = Date.now();
+        lastGuestError.current = reason;
+        setSessionError(reason);
+        setSessionStatus("error");
+        return false;
       })();
       ensureInFlight.current = run;
       void run.finally(() => {
@@ -262,28 +338,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const invalidateAuthSession = useCallback(async () => {
     if (invalidatingSession.current) return;
     invalidatingSession.current = true;
-    try {
+    const outcome = await attempt(async () => {
       const current = await SessionStore.get();
       if (current) {
-        try {
-          const { deleteSurfacePushRegistration } = await import("@/lib/surface-push/register");
-          const { unregisterPushTokenWithApi, unsubscribeWebPushSubscription } = await import(
-            "@/lib/notifications/register-push-token"
-          );
+        // best-effort cleanup
+        await attempt(async () => {
+          const { deleteSurfacePushRegistration } = await loadSurfacePushRegistration();
+          const { unregisterPushTokenWithApi, unsubscribeWebPushSubscription } =
+            await loadPushTokenRegistration();
           // While the session is still valid: this device stops receiving the
           // account's broadcasts / circle pushes before logout revokes it.
           await unregisterPushTokenWithApi(current.accessToken);
           await deleteSurfacePushRegistration(current.accessToken);
           await unsubscribeWebPushSubscription();
-        } catch {
-          // best-effort cleanup
-        }
-        try {
-          // Best-effort: clears HttpOnly web cookies when the access token still works.
-          await logoutRequest(current.accessToken);
-        } catch {
-          // ignore — local clear below still fixes the zombie signed-in UI
-        }
+        });
+        // Best-effort: clears HttpOnly web cookies when the access token still works.
+        // A failure is ignored — the local clear below still fixes the zombie signed-in UI.
+        await attempt(() => logoutRequest(current.accessToken));
       }
       await clearSessionState();
       // The account's server inbox (announcements, circle events) must not stay
@@ -291,9 +362,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await removeServerInAppNotifications().catch(() => {});
       // Offline — stay signed out locally; retried on foreground / reconnect.
       await ensureSession({ force: true });
-    } finally {
-      invalidatingSession.current = false;
-    }
+    });
+    invalidatingSession.current = false;
+    if (!outcome.ok) throw outcome.error;
   }, [clearSessionState, ensureSession]);
 
   // Access tokens are short-lived JWTs; rotate them (and the single-use refresh
@@ -306,32 +377,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (refreshInFlight.current) return refreshInFlight.current;
     const run = (async (): Promise<StoredSession | null> => {
       const current = await SessionStore.get();
-      if (!current?.refreshToken) return current;
-      try {
-        const stored = toStored(await refreshSession(current.refreshToken));
-        try {
-          await SessionStore.set(stored);
-        } catch (error) {
+      const refreshToken = current?.refreshToken;
+      if (!current || !refreshToken) return current;
+      const outcome = await attempt(async (): Promise<StoredSession | null> => {
+        const stored = toStored(await refreshSession(refreshToken));
+        const persisted = await attempt(() => SessionStore.set(stored));
+        if (!persisted.ok) {
           // Server already rotated the one-time refresh token — if we cannot
           // persist it, drop the session rather than keeping a zombie in memory.
-          if (error instanceof SessionPersistError) {
+          if (persisted.error instanceof SessionPersistError) {
             await invalidateAuthSession();
             return null;
           }
-          throw error;
+          throw persisted.error;
         }
         setSession(stored);
         return stored;
-      } catch (error) {
-        // Revoked / expired refresh — clear so the UI does not look signed in.
-        // Only 401/403 clear; network/5xx keep the existing tokens for retry.
-        if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
-          await invalidateAuthSession();
-          return null;
-        }
-        // Offline or 5xx — keep the existing session for a later retry.
-        return current;
+      });
+      if (outcome.ok) return outcome.value;
+      const error = outcome.error;
+      // Revoked / expired refresh — clear so the UI does not look signed in.
+      // Only 401/403 clear; network/5xx keep the existing tokens for retry.
+      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+        await invalidateAuthSession();
+        return null;
       }
+      // Offline or 5xx — keep the existing session for a later retry.
+      return current;
     })();
     refreshInFlight.current = run;
     void run.finally(() => {
@@ -347,11 +419,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isAppReloadInProgress()) return "skipped";
     syncing.current = true;
     setIsSyncing(true);
-    try {
+    const outcome = await attempt(async (): Promise<ManualSyncOutcome> => {
       // apiFetch refreshes reactively on 401. Avoid rotating a valid access token
       // before every sync (especially on web tab focus).
       const current = await SessionStore.get();
       if (!current || current.accountType === "guest") return "skipped";
+      // D47 handoff guard: never push local data another account owns. Waits
+      // for a handoff wipe in flight, or finishes one a crash interrupted.
+      await claimLocalData(current);
       // Edits made after this point may be missed by this push — only the ones
       // already recorded are covered when it succeeds.
       const trackingUpTo = trackingChangeVersion();
@@ -359,16 +434,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       markTrackingSynced(trackingUpTo);
       lastSuccessfulSyncAt.current = Date.now();
       return "ok";
-    } catch {
-      // Offline or server error — try again on the next foreground. Holds off a
-      // review request for this session only (a lost connection isn't a crash).
-      recordReviewErrorMarker("session");
-      return "error";
-    } finally {
-      syncing.current = false;
-      setIsSyncing(false);
-    }
-  }, []);
+    });
+    // Offline or server error — try again on the next foreground. Holds off a
+    // review request for this session only (a lost connection isn't a crash).
+    if (!outcome.ok) recordReviewErrorMarker("session");
+    syncing.current = false;
+    setIsSyncing(false);
+    return outcome.ok ? outcome.value : "error";
+  }, [claimLocalData]);
 
   const syncAfterForeground = useCallback(() => {
     if (Date.now() - lastSuccessfulSyncAt.current < FOREGROUND_SYNC_MIN_INTERVAL_MS) {
@@ -391,21 +464,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setTokenRefresher(null);
   }, [refresh]);
 
-  const persist = useCallback(async (dto: AuthSessionResponseDto) => {
-    const stored = toStored(dto);
-    await SessionStore.set(stored);
-    setSession(stored);
-    if (stored.accountType === "user") {
-      try {
-        setUser(await getCurrentUser(stored.accessToken));
-      } catch {
-        // ignore; profile can be fetched later
+  const persist = useCallback(
+    async (dto: AuthSessionResponseDto) => {
+      const stored = toStored(dto);
+      await SessionStore.set(stored);
+      // Sign-in to a different account than the one owning this device's data
+      // wipes that data here, before the new session is visible to anything.
+      const claimed = await attempt(() => claimLocalData(stored));
+      // Guests never wipe or sync; only an account session must not survive.
+      if (!claimed.ok && stored.accountType === "user") {
+        // The previous account's data could not be erased: do not keep a session
+        // that would sync it into this account. Back to a guest; sign-in fails.
+        await clearSessionState().catch(() => {});
+        void ensureSession({ force: true });
+        throw claimed.error;
       }
-    } else {
-      setUser(null);
-    }
-    return stored;
-  }, []);
+      setSession(stored);
+      if (stored.accountType === "user") {
+        // A failure is ignored; the profile can be fetched later.
+        const profile = await attempt(() => getCurrentUser(stored.accessToken));
+        if (profile.ok) setUser(profile.value);
+      } else {
+        setUser(null);
+      }
+      return stored;
+    },
+    [claimLocalData, clearSessionState, ensureSession],
+  );
 
   const applySessionDto = useCallback(
     async (dto: AuthSessionResponseDto) => {
@@ -429,6 +514,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             return authApple({
               identityToken: payload.identityToken ?? payload.idToken ?? "",
               displayName: payload.displayName,
+              ...(payload.nonce ? { nonce: payload.nonce } : {}),
             });
           case "googleOauth":
             return authGoogleOauth({
@@ -459,6 +545,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 ? {
                     idToken: payload.identityToken ?? payload.idToken,
                     displayName: payload.displayName,
+                    ...(payload.nonce ? { nonce: payload.nonce } : {}),
                   }
                 : {
                     code: payload.code,
@@ -466,17 +553,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     redirectUri: payload.redirectUri,
                     displayName: payload.displayName,
                   };
-          try {
-            const dto = await linkAccount(fresh.accessToken, provider, linkPayload);
+          const guestAccessToken = fresh.accessToken;
+          const linked = await attempt(async () => {
+            const dto = await linkAccount(guestAccessToken, provider, linkPayload);
             await persist(dto);
             void syncNow();
-            return;
-          } catch (error) {
-            // 409: OAuth identity already owns another account → sign into that one.
-            // 401: guest session unusable after refresh → still complete OAuth sign-in.
-            if (!(error instanceof ApiError) || (error.status !== 409 && error.status !== 401)) {
-              throw error;
-            }
+          });
+          if (linked.ok) return;
+          const error = linked.error;
+          // 409: OAuth identity already owns another account → sign into that one.
+          // 401: guest session unusable after refresh → still complete OAuth sign-in.
+          if (!(error instanceof ApiError) || (error.status !== 409 && error.status !== 401)) {
+            throw error;
           }
         }
       }
@@ -506,19 +594,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await signInWithProvider(provider, payload);
         return;
       }
-      try {
-        const dto = await linkAccount(current.accessToken, provider, payload);
+      const accessToken = current.accessToken;
+      const linked = await attempt(async () => {
+        const dto = await linkAccount(accessToken, provider, payload);
         await persist(dto);
         // Push the guest's local data up to the newly linked account.
         void syncNow();
-      } catch (error) {
-        // 409: identity belongs to another user. 401: guest JWT unusable.
-        // Either way, complete a normal OAuth sign-in instead of stranding the UI.
-        if (!(error instanceof ApiError) || (error.status !== 409 && error.status !== 401)) {
-          throw error;
-        }
-        await signInWithProvider(provider, payload);
+      });
+      if (linked.ok) return;
+      const error = linked.error;
+      // 409: identity belongs to another user. 401: guest JWT unusable.
+      // Either way, complete a normal OAuth sign-in instead of stranding the UI.
+      if (!(error instanceof ApiError) || (error.status !== 409 && error.status !== 401)) {
+        throw error;
       }
+      await signInWithProvider(provider, payload);
     },
     [persist, signInWithProvider, syncNow, refresh],
   );
@@ -532,11 +622,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const current = await SessionStore.get();
       if (current?.accountType === "user") {
         const fresh = (await refresh()) ?? current;
-        try {
-          await deleteAccountRequest(fresh.accessToken, body);
-        } catch {
-          return "error";
-        }
+        const deleted = await attempt(() => deleteAccountRequest(fresh.accessToken, body));
+        if (!deleted.ok) return "error";
+        // The account is gone: its local data (wiped next by the delete flow) is
+        // bound to no account, so the guest session that follows owns the device.
+        await releaseLocalDataOwner().catch(() => {});
         await invalidateAuthSession();
       }
       return "ok";
@@ -550,30 +640,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (current?.accountType !== "user") return "ok";
     syncing.current = true;
     setIsSyncing(true);
-    try {
+    const outcome = await attempt(async () => {
       const fresh = (await refresh()) ?? current;
       await resetAppDataRequest(fresh.accessToken);
-      return "ok";
-    } catch {
-      return "error";
-    } finally {
-      syncing.current = false;
-      setIsSyncing(false);
-    }
+    });
+    syncing.current = false;
+    setIsSyncing(false);
+    return outcome.ok ? "ok" : "error";
   }, [refresh]);
 
   // Boot: resume a stored session, or create a guest one (best-effort offline).
   useEffect(() => {
     let mounted = true;
     void (async () => {
-      const stored = await SessionStore.get();
+      let stored = await SessionStore.get();
+      if (isWeb() && stored && stored.accessToken !== WEB_COOKIE_SESSION_TOKEN) {
+        // One-time migration: a web build that kept tokens in sessionStorage
+        // left this session behind (SessionStore has already erased them from
+        // storage). Trade them for HttpOnly cookies. A rejected refresh drops
+        // the session and resumes the guest by device id (inside `refresh`);
+        // offline keeps the tokens in memory for this page load.
+        await refresh();
+        stored = await SessionStore.get();
+      }
       if (stored) {
+        // D47: an app killed mid-handoff left another account's data behind —
+        // finish the wipe before this session is used anywhere.
+        const claimed = await attempt(() => claimLocalData(stored));
+        if (!claimed.ok && stored.accountType === "user") {
+          // Could not erase it: never sync it into this account. Back to guest.
+          await clearSessionState().catch(() => {});
+          await ensureSession({ force: true });
+          if (mounted) setIsReady(true);
+          return;
+        }
+        if (mounted && (await hasPendingHandoffNotice())) setLocalDataReplaced(true);
         if (mounted) setSession(stored);
         if (stored.accountType === "user") {
-          try {
-            const profile = await getCurrentUser(stored.accessToken);
-            if (mounted) setUser(profile);
-          } catch (error) {
+          const profile = await attempt(() => getCurrentUser(stored.accessToken));
+          if (profile.ok) {
+            if (mounted) setUser(profile.value);
+          } else {
+            const error = profile.error;
             // apiFetch already tried refresh on 401. If refresh revoked the
             // session, storage is cleared — mirror that in React and restore guest.
             const remaining = await SessionStore.get();
@@ -605,7 +713,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, [ensureSession, syncNow, invalidateAuthSession]);
+  }, [ensureSession, syncNow, invalidateAuthSession, claimLocalData, clearSessionState, refresh]);
 
   // Flush OSS CDN failure reports that queued before a guest/user token existed.
   useEffect(() => {
@@ -705,6 +813,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       deleteAccount,
       resetAppData,
       isSyncing,
+      localDataReplaced,
+      acknowledgeLocalDataReplaced,
     }),
     [
       session,
@@ -723,6 +833,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       deleteAccount,
       resetAppData,
       isSyncing,
+      localDataReplaced,
+      acknowledgeLocalDataReplaced,
     ],
   );
 

@@ -167,6 +167,9 @@ export function formatNumberInput(
   const [intRaw = "", ...rest] = cleaned.split(decimal);
   const fracRaw = rest.join("").slice(0, maxFractionDigits);
   const intDigits = intRaw.replace(/^0+(?=\d)/, "") || (fracRaw || endsWithDecimal ? "0" : intRaw);
+  // Integer-only fields: never keep a separator or a fraction ("4.7" and "4."
+  // both read "4"; a lone "." or ".5" adds no integer digits).
+  if (maxFractionDigits <= 0) return groupDigits(intRaw.replace(/^0+(?=\d)/, ""), thousands);
   const grouped = groupDigits(intDigits, thousands);
 
   if (endsWithDecimal && !fracRaw) return `${grouped}${decimal}`;

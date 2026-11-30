@@ -11,6 +11,7 @@ import {
   Req,
   StreamableFile,
   UploadedFiles,
+  UseGuards,
   UseInterceptors,
 } from "@nestjs/common";
 import { FilesInterceptor } from "@nestjs/platform-express";
@@ -25,6 +26,7 @@ import {
 } from "@nestjs/swagger";
 import type { Request } from "express";
 import { memoryStorage } from "multer";
+import { AccessTokenGuard } from "../auth/access-token.guard";
 import { resolveAccessToken } from "../auth/resolve-access-token";
 import { UserMediaDto, UserMediaListResponseDto } from "./dto/user-media.dto";
 import {
@@ -33,6 +35,10 @@ import {
   USER_MEDIA_MAX_FILES,
   UserMediaService,
 } from "./user-media.service";
+
+/** Non-file multipart fields tolerated on an upload (none are read). */
+export const USER_MEDIA_MAX_FIELDS = 8;
+export const USER_MEDIA_MAX_FIELD_BYTES = 16 * 1024;
 
 /**
  * `Content-Disposition` for a user-supplied filename. Header values must be
@@ -73,10 +79,20 @@ export class UserMediaController {
     },
   })
   @ApiCreatedResponse({ type: UserMediaListResponseDto })
+  // Guards run before interceptors: the caller is authenticated before multer
+  // reads (and buffers) a single byte of the multipart body.
+  @UseGuards(AccessTokenGuard)
   @UseInterceptors(
     FilesInterceptor("files", USER_MEDIA_MAX_FILES, {
       storage: memoryStorage(),
-      limits: { fileSize: USER_MEDIA_MAX_BYTES_LIMIT },
+      limits: {
+        fileSize: USER_MEDIA_MAX_BYTES_LIMIT,
+        files: USER_MEDIA_MAX_FILES,
+        // The upload carries files only; a few small text fields are tolerated.
+        fields: USER_MEDIA_MAX_FIELDS,
+        fieldSize: USER_MEDIA_MAX_FIELD_BYTES,
+        parts: USER_MEDIA_MAX_FILES + USER_MEDIA_MAX_FIELDS,
+      },
     }),
   )
   async upload(

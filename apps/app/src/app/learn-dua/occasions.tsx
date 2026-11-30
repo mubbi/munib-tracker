@@ -1,4 +1,5 @@
 import { type Href, useRouter } from "expo-router";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { JannahCallout, JannahDisclaimer } from "@/components/jannah/primitives";
@@ -15,6 +16,7 @@ import { Card } from "@/components/ui/card";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
 import { Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { tTv } from "@/lib/i18n/t-tv";
 import {
@@ -32,11 +34,14 @@ export default function LearnDuaOccasionsScreen() {
   const { maxContentWidth } = useLearnWideLayout();
   const { t } = useTranslation();
   const {
+    version: contentVersion,
     ready: contentReady,
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureLearnDuaContent, isLearnDuaContentReady);
-  const occasions = getLearnDuaOccasions();
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const occasions = useMemo(() => read(getLearnDuaOccasions), [read]);
 
   return (
     <ScreenLayout

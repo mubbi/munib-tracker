@@ -5,6 +5,7 @@ import {
   computeNightDividers,
   computePrayerTimes,
   currentPrayer,
+  detectNightPrayerBounds,
   detectNightPrayerWallClock,
   duhaWindow,
   formatDuration,
@@ -206,6 +207,8 @@ describe("night dividers", () => {
   it("detects wall-clock Maghrib and Fajr for the upcoming night", () => {
     const now = new Date(2025, 5, 15, 12, 0, 0);
     const detected = detectNightPrayerWallClock(MAKKAH, now);
+    // Makkah always has a night (null only where Maghrib / Fajr don't occur).
+    if (!detected) throw new Error("expected a Makkah night");
     const { maghribAt, fajrAt } = nightBoundsFromWallClock(
       detected.maghrib,
       detected.fajr,
@@ -485,4 +488,54 @@ describe("prayerReminderTime", () => {
       expect(remind(id as never)).toBeNull();
     },
   );
+});
+
+describe("prayer-times defaults and fallbacks", () => {
+  it("falls back to the default method for an unknown method key", () => {
+    const fallback = computePrayerTimes(MAKKAH, MAKKAH_TEST_DAY, "NotAMethod" as never);
+    const defaults = computePrayerTimes(MAKKAH, MAKKAH_TEST_DAY);
+    expect(fallback.fajr.getTime()).toBe(defaults.fajr.getTime());
+    expect(fallback.isha.getTime()).toBe(defaults.isha.getTime());
+  });
+
+  it("formats in 24-hour mode by default", () => {
+    const date = new Date(2025, 5, 15, 17, 7, 0);
+    expect(formatPrayerTime(date)).toBe(formatPrayerTime(date, "24"));
+    expect(formatPrayerTime(date)).toBe("17:07");
+  });
+
+  it("finds no night for an unreadable wall clock", () => {
+    const bad = { hour: Number.NaN, minute: 0 };
+    expect(resolveNightBoundsForNow(bad, bad, new Date(2026, 6, 15, 12, 0, 0))).toBeUndefined();
+  });
+});
+
+describe("detectNightPrayerBounds", () => {
+  it("before Fajr, spans last night's Maghrib to this morning's Fajr", () => {
+    const now = makkahPreDawn();
+    const bounds = detectNightPrayerBounds(MAKKAH, now, undefined, undefined, undefined, MAKKAH_TZ);
+    expect(bounds.maghribAt.getTime()).toBeLessThan(now.getTime());
+    expect(bounds.fajrAt.getTime()).toBe(now.getTime() + 2 * 60 * 60_000);
+    expect(bounds.fajrAt.getTime() - bounds.maghribAt.getTime()).toBeLessThan(14 * 60 * 60_000);
+  });
+
+  it("after Fajr, spans tonight's Maghrib to tomorrow's Fajr", () => {
+    const today = computePrayerTimes(MAKKAH, MAKKAH_TEST_DAY);
+    const now = new Date(today.dhuhr.getTime() + 60_000);
+    const bounds = detectNightPrayerBounds(MAKKAH, now, undefined, undefined, undefined, MAKKAH_TZ);
+    expect(bounds.maghribAt.getTime()).toBe(today.maghrib.getTime());
+    expect(bounds.fajrAt.getTime()).toBeGreaterThan(bounds.maghribAt.getTime());
+    expect(bounds.maghrib.hour).toBeGreaterThanOrEqual(18);
+    expect(bounds.fajr.hour).toBeLessThan(6);
+  });
+});
+
+describe("buildDailySchedule tahajjud window", () => {
+  it("marks Tahajjud current in the last third of the night before Fajr", () => {
+    const now = new Date(computePrayerTimes(MAKKAH, MAKKAH_TEST_DAY).fajr.getTime() - 30 * 60_000);
+    const schedule = buildDailySchedule(MAKKAH, now, undefined, undefined, MAKKAH_TZ);
+    expect(schedule.find((e) => e.id === "tahajjud")?.active).toBe(true);
+    expect(schedule.find((e) => e.id === "fajr")?.active).toBe(false);
+    expect(schedule.find((e) => e.id === "isha")?.active).toBe(true);
+  });
 });

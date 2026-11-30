@@ -69,3 +69,25 @@ describe("VAD segmenter", () => {
     expect(seg.speaking).toBe(false);
   });
 });
+
+describe("VAD edge cases", () => {
+  it("reads digital silence as the -100 dB floor", () => {
+    const seg = createSegmenter();
+    seg.push(new Float32Array(640));
+    expect(seg.levelDb).toBe(-100);
+    expect(seg.speaking).toBe(false);
+  });
+
+  it("works with a window no longer than one frame (no pre-roll)", () => {
+    const seg = createSegmenter(
+      { marginDb: 9, absoluteMinDb: -58, hangoverMs: 100, minSegmentMs: 0, preRollMs: 0 },
+      { windowMs: 0, hopMs: 100_000 },
+    );
+    const events: SegmenterEvent[] = [];
+    const pcm = concatPcm(hush(500), tone(400), hush(500));
+    for (let i = 0; i < pcm.length; i += 1600) events.push(...seg.push(pcm.subarray(i, i + 1600)));
+    expect(events.map((e) => e.type)).toEqual(["speech-start", "window", "speech-end"]);
+    // History holds a single frame, so the window is clipped to nothing past the end.
+    expect(windows(events)[0].window.audio.length).toBe(0);
+  });
+});

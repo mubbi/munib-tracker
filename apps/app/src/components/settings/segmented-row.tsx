@@ -28,7 +28,6 @@ export function SegmentedRow<V>({
 }) {
   const { colors } = useThemeTokens();
   // SegmentedControl keys by string id; map values through their index.
-  const ids = options.map((_, i) => String(i));
   const index = options.findIndex((o) => Object.is(o.value, value));
   return (
     <View
@@ -51,8 +50,8 @@ export function SegmentedRow<V>({
         ) : null}
       </View>
       <SegmentedControl<string>
-        options={options.map((o, i) => ({ id: ids[i], label: o.label }))}
-        value={index === -1 ? "" : ids[index]}
+        options={options.map((o, i) => ({ id: String(i), label: o.label }))}
+        value={index === -1 ? "" : String(index)}
         onChange={(id) => {
           const next = options[Number(id)];
           if (next) onChange(next.value);

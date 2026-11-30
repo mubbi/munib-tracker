@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 
 import { useUndoToast } from "@/hooks/use-undo-toast";
 import { useDuroodFavoritesActions, useFavoriteDuroodIds } from "@/stores/durood-favorites-store";
@@ -11,8 +11,11 @@ import { useDuroodFavoritesActions, useFavoriteDuroodIds } from "@/stores/durood
  */
 export function useDuroodSaveToggle() {
   const order = useFavoriteDuroodIds();
+  // Latest order for the tap handler (synced after commit, not during render).
   const orderRef = useRef(order);
-  orderRef.current = order;
+  useLayoutEffect(() => {
+    orderRef.current = order;
+  }, [order]);
   const { toggle, restore } = useDuroodFavoritesActions();
   const undoToast = useUndoToast();
 

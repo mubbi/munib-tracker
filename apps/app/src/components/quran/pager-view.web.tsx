@@ -1,4 +1,12 @@
-import { Children, forwardRef, useCallback, useImperativeHandle, useRef, useState } from "react";
+import {
+  Children,
+  forwardRef,
+  useCallback,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
@@ -29,7 +37,9 @@ const PagerView = forwardRef<PagerViewHandle, PagerViewProps>(
     const slideSign = useSharedValue(1);
     const animatingRef = useRef(false);
     const indexRef = useRef(index);
-    indexRef.current = index;
+    useLayoutEffect(() => {
+      indexRef.current = index;
+    }, [index]);
 
     const finishTransition = useCallback(
       (nextIndex: number) => {
@@ -55,15 +65,13 @@ const PagerView = forwardRef<PagerViewHandle, PagerViewProps>(
         }
 
         animatingRef.current = true;
-        slideSign.value = clamped > from ? 1 : -1;
+        slideSign.set(clamped > from ? 1 : -1);
         setTransition({ from, to: clamped });
-        progress.value = 0;
-        progress.value = withTiming(
-          1,
-          { duration: Durations.base, easing: SLIDE_EASING },
-          (finished) => {
+        progress.set(0);
+        progress.set(
+          withTiming(1, { duration: Durations.base, easing: SLIDE_EASING }, (finished) => {
             if (finished) scheduleOnRN(finishTransition, clamped);
-          },
+          }),
         );
       },
       [finishTransition, onPageSelected, pageCount, pageWidth, progress, slideSign],
@@ -79,7 +87,7 @@ const PagerView = forwardRef<PagerViewHandle, PagerViewProps>(
 
     const onLayout = useCallback(
       (event: LayoutChangeEvent) => {
-        pageWidth.value = event.nativeEvent.layout.width;
+        pageWidth.set(event.nativeEvent.layout.width);
       },
       [pageWidth],
     );

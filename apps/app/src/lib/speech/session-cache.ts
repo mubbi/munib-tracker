@@ -175,8 +175,8 @@ function bytesFingerprint(bytes: ArrayBuffer): string {
   let hash = 0x811c9dc5;
   for (const start of starts) {
     const end = Math.min(view.length, start + slice);
-    for (let i = start; i < end; i++) {
-      hash ^= view[i];
+    for (const byte of view.subarray(start, end)) {
+      hash ^= byte;
       hash = Math.imul(hash, 0x01000193) >>> 0;
     }
   }

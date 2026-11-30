@@ -2,7 +2,7 @@ import type { AppLocale, CalendarMode, TimeFormat } from "@munib-tracker/shared/
 
 import { formatCalendarDate } from "./calendar-format";
 import { locationCalcExtras, type StoredLocation } from "./location";
-import { formatPrayerTime, nextPrayer, PRAYER_SLOT_ORDER } from "./prayer-times";
+import { formatMarkedPrayerTime, nextPrayer, PRAYER_SLOT_ORDER } from "./prayer-times";
 
 /**
  * Home-screen widget + Live Activity data (NF-1.18 / NF-1.19). Computed entirely
@@ -19,6 +19,8 @@ export interface WidgetPayload {
   nextPrayerId: string;
   /** Localized next-prayer time string (respects the user's clock format). */
   nextPrayerTime: string;
+  /** True when the next time is a polar-region estimate (`nextPrayerTime` then starts with "≈"). */
+  nextPrayerEstimated?: boolean;
   /** Exact next-prayer instant (epoch ms) for ActivityKit countdown. */
   nextPrayerAtMs: number;
   /** Whole minutes until the next prayer. */
@@ -55,7 +57,14 @@ export function buildWidgetPayload(
   return {
     location: location.label,
     nextPrayerId: next.id,
-    nextPrayerTime: formatPrayerTime(next.date, timeFormat, location.timeZone),
+    // "≈" marks a polar-region estimate (the native surfaces show this string).
+    nextPrayerTime: formatMarkedPrayerTime(
+      next.date,
+      timeFormat,
+      location.timeZone,
+      next.estimated === true,
+    ),
+    ...(next.estimated ? { nextPrayerEstimated: true } : null),
     nextPrayerAtMs: next.date.getTime(),
     minutesUntil: next.minutesUntil,
     displayDate: formatCalendarDate(now, calendar, locale, undefined, location.timeZone),

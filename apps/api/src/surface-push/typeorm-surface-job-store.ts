@@ -1,6 +1,8 @@
 import type {
+  ExpoTicketRecord,
   SurfaceJobRecord,
   SurfaceJobStore,
+  SurfaceReceiptStore,
   SurfaceRegistrationRecord,
 } from "@munib-tracker/surface-push-delivery";
 import { Injectable } from "@nestjs/common";
@@ -9,7 +11,7 @@ import { In, LessThan, LessThanOrEqual, Repository } from "typeorm";
 import { SurfacePushJobEntity, SurfacePushRegistrationEntity } from "../database/entities";
 
 @Injectable()
-export class TypeOrmSurfaceJobStore implements SurfaceJobStore {
+export class TypeOrmSurfaceJobStore implements SurfaceJobStore, SurfaceReceiptStore {
   constructor(
     @InjectRepository(SurfacePushJobEntity)
     private readonly jobRepository: Repository<SurfacePushJobEntity>,
@@ -45,6 +47,8 @@ export class TypeOrmSurfaceJobStore implements SurfaceJobStore {
         lastError: job.lastError,
         deliveredAt: job.deliveredAt,
         qstashMessageId: job.qstashMessageId ?? undefined,
+        nextAttemptAt: job.nextAttemptAt ?? null,
+        expoTicketId: job.expoTicketId ?? null,
       },
     );
   }
@@ -94,14 +98,62 @@ export class TypeOrmSurfaceJobStore implements SurfaceJobStore {
       .execute();
   }
 
+  /**
+   * Due pending jobs, skipping those still backing off. Ordered by the time
+   * each is actually due again, so a job that keeps failing sinks behind newer
+   * work instead of pinning the head of the queue (JOB-4).
+   */
   async listDuePendingJobIds(limit: number, now: Date = new Date()): Promise<string[]> {
-    const rows = await this.jobRepository.find({
-      where: { status: "pending", executeAt: LessThanOrEqual(now) },
-      order: { executeAt: "ASC" },
-      take: limit,
-      select: { id: true },
-    });
+    const rows = await this.jobRepository
+      .createQueryBuilder("job")
+      .select("job.id", "id")
+      .where("job.status = :status", { status: "pending" })
+      .andWhere("job.executeAt <= :now", { now })
+      .andWhere("(job.nextAttemptAt IS NULL OR job.nextAttemptAt <= :now)", { now })
+      .orderBy('COALESCE("job"."nextAttemptAt", "job"."executeAt")', "ASC")
+      .limit(limit)
+      .getRawMany<{ id: string }>();
     return rows.map((row) => row.id);
+  }
+
+  async listUncheckedExpoTickets(
+    deliveredBefore: Date,
+    limit: number,
+  ): Promise<ExpoTicketRecord[]> {
+    const rows = await this.jobRepository
+      .createQueryBuilder("job")
+      .select(["job.id", "job.registrationId", "job.expoTicketId", "job.deliveredAt"])
+      .where("job.status = :status", { status: "delivered" })
+      .andWhere("job.channel = :channel", { channel: "expo" })
+      .andWhere("job.expoTicketId IS NOT NULL")
+      .andWhere("job.deliveredAt <= :deliveredBefore", { deliveredBefore })
+      .orderBy("job.deliveredAt", "ASC")
+      .take(limit)
+      .getMany();
+    return rows.flatMap((row) =>
+      row.expoTicketId && row.deliveredAt
+        ? [
+            {
+              jobId: row.id,
+              registrationId: row.registrationId,
+              ticketId: row.expoTicketId,
+              deliveredAt: row.deliveredAt,
+            },
+          ]
+        : [],
+    );
+  }
+
+  async markExpoTicketsChecked(jobIds: string[]): Promise<void> {
+    if (!jobIds.length) return;
+    await this.jobRepository.update({ id: In(jobIds) }, { expoTicketId: null });
+  }
+
+  async invalidateRegistration(registrationId: number): Promise<void> {
+    await this.registrationRepository.update(
+      { id: registrationId, status: "active" },
+      { status: "invalid" },
+    );
   }
 
   async hasNewerDueJob(
@@ -170,6 +222,8 @@ export class TypeOrmSurfaceJobStore implements SurfaceJobStore {
       lastError: job.lastError ?? null,
       deliveredAt: job.deliveredAt ?? null,
       qstashMessageId: job.qstashMessageId,
+      nextAttemptAt: job.nextAttemptAt ?? null,
+      expoTicketId: job.expoTicketId ?? null,
       registration: {
         id: registration.id,
         channel: registration.channel,

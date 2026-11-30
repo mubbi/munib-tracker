@@ -1,8 +1,10 @@
 import { OBLIGATORY_PRAYERS } from "@munib-tracker/shared/constants";
-import type { PrayerLog, PrayerStatus } from "@munib-tracker/shared/types";
+import type { PrayerLog, PrayerStatus, ZikrItem, ZikrProgress } from "@munib-tracker/shared/types";
 import { addDays, buildCoachWeekReport, emptyCoachHistory } from "@munib-tracker/shared/utils";
 
-import { EMPTY_HABIT_CONTEXT, EMPTY_SUNNAH_HABITS } from "@/lib/sunnah-habits";
+import { loadZikrItemsSyncForTests } from "@/lib/search-corpora-test-loader";
+import { EMPTY_HABIT_CONTEXT, EMPTY_SUNNAH_HABITS, habitCheckKey } from "@/lib/sunnah-habits";
+import { __setZikrItemsForTests } from "@/lib/zikr";
 
 import { makePrayerLog as log } from "../../../../../packages/shared/src/test-support/factories";
 import { buildCoachContext, type CoachSources } from "./context";
@@ -191,5 +193,225 @@ describe("buildCoachContext (NF-3.14)", () => {
     });
     expect(buildCoachContext(sources()).focusLock).toBeNull();
     expect(buildCoachContext(sources({ focusLock: null })).focusLock).toBeNull();
+  });
+});
+
+describe("buildCoachContext — activity sources", () => {
+  const zikrItem = (id: string, categoryId: string): ZikrItem => ({
+    id,
+    categoryId,
+    title: id,
+    arabic: "",
+    transliteration: "",
+    translation: "",
+    targetCount: 3,
+  });
+  const zikr = (zikrId: string, date: string, count: number): ZikrProgress => ({
+    id: `${zikrId}-${date}`,
+    zikrId,
+    date,
+    count,
+    target: 3,
+    completed: count >= 3,
+  });
+
+  beforeAll(() => __setZikrItemsForTests([zikrItem("m-1", "morning"), zikrItem("e-1", "evening")]));
+  afterAll(() => __setZikrItemsForTests(loadZikrItemsSyncForTests()));
+
+  it("counts adhkar days when the morning or the evening set is complete, inside the range only", () => {
+    const ctx = buildCoachContext(
+      sources({
+        zikrProgress: [
+          zikr("m-1", "2026-11-14", 3), // morning done
+          zikr("e-1", "2026-11-15", 3), // evening done
+          zikr("m-1", "2026-11-16", 1), // started, not done
+          zikr("m-1", "2026-01-01", 3), // long before the look-back window
+        ],
+      }),
+    );
+    expect(ctx.week.adhkarDays).toBe(2);
+    expect(ctx.week.activeDays).toBe(2);
+  });
+
+  it("counts selected habits per day and credits Qur'an recitation habits as reading days", () => {
+    const ctx = buildCoachContext(
+      sources({
+        habits: {
+          ...EMPTY_SUNNAH_HABITS,
+          selected: ["mulk_nightly", "miswak"],
+          checks: {
+            [habitCheckKey("mulk_nightly", "2026-11-14")]: 1,
+            [habitCheckKey("mulk_nightly", "2026-11-15")]: 1,
+            [habitCheckKey("miswak", "2026-11-16")]: 1,
+            // Earlier week: done, but not in this week's count.
+            [habitCheckKey("miswak", "2026-11-06")]: 1,
+          },
+        },
+      }),
+    );
+    expect(ctx.habits).toEqual([
+      { id: "mulk_nightly", doneDays: 2 },
+      { id: "miswak", doneDays: 1 },
+    ]);
+    expect(ctx.week.quranDays).toBe(2);
+    expect(ctx.week.activeDays).toBe(3);
+    expect(ctx.previousWeeks[0]?.activeDays).toBe(1);
+  });
+
+  it("ignores reading stamps that are missing or invalid and practice outside the window", () => {
+    const ctx = buildCoachContext(
+      sources({
+        quranReadingProgress: { 1: {}, 2: { updatedAt: "not a date" } },
+        practiceSessionEnds: [new Date(2026, 0, 2, 9).toISOString()],
+      }),
+    );
+    expect(ctx.week.quranDays).toBe(0);
+    expect(ctx.previousWeeks.every((w) => w.quranDays === 0)).toBe(true);
+  });
+
+  it("counts qaza days only when something was made up, inside the window", () => {
+    const ctx = buildCoachContext(
+      sources({
+        qazaDailyProgress: {
+          "2026-11-14": { date: "2026-11-14", completed: { fajr: 0, dhuhr: undefined } },
+          "2026-11-15": { date: "2026-11-15", completed: { isha: 1 } },
+          "2026-01-01": { date: "2026-01-01", completed: { isha: 4 } },
+        },
+      } as Partial<CoachSources>),
+    );
+    expect(ctx.week.activeDays).toBe(1);
+  });
+});
+
+describe("buildCoachContext — week stats edges", () => {
+  it("counts jama only for completed/delayed fard and ignores non-fard congregation logs", () => {
+    const ctx = buildCoachContext(
+      sources({
+        prayerLogs: [
+          log("2026-11-14", "fajr", "delayed", { isJama: true }),
+          log("2026-11-14", "dhuhr", "missed", { isJama: true }),
+          log("2026-11-14", "asr", "completed", { isJama: true, isExcused: true }),
+          log("2026-11-14", "witr", "completed", { isJama: true }),
+          log("2026-10-01", "isha", "completed", { isJama: true }),
+        ],
+      }),
+    );
+    expect(ctx.week.fard.fajr.jama).toBe(1);
+    expect(ctx.week.fard.dhuhr.jama).toBe(0);
+    expect(ctx.week.fard.asr.jama).toBe(0);
+    expect(ctx.week.fard.isha.jama).toBe(0);
+  });
+
+  it("counts today's weekday only once something is logged today", () => {
+    const today = "2026-11-19"; // Thursday, last day of the week
+    const base = weekOf(WEEK, "completed").filter((l) => l.date < today);
+    const without = buildCoachContext(sources({ today, prayerLogs: base }));
+    expect(without.week.weekdayLevels[4]).toBeNull();
+    const withToday = buildCoachContext(
+      sources({ today, prayerLogs: [...base, log(today, "fajr", "completed")] }),
+    );
+    expect(withToday.week.weekdayLevels[4]).toBeCloseTo(0.2);
+  });
+
+  it("sums rawatib over counted days, skipping excused days and an empty today", () => {
+    const today = "2026-11-19";
+    const ctx = buildCoachContext(
+      sources({
+        today,
+        prayerLogs: [
+          ...day("2026-11-13", "completed"),
+          ...day("2026-11-14", "completed"),
+          log("2026-11-14", "fajr_before", "completed"),
+          log("2026-11-14", "dhuhr_before", "completed"),
+          log("2026-11-15", "fajr_before", "missed"),
+          ...day("2026-11-16", "pending", { isExcused: true, excusedReason: "sick" }),
+          ...day(today, "completed"),
+        ],
+      }),
+    );
+    // Tracked from 11-14 (first rawatib log): 14, 15, 17, 18 count; 16 excused; today empty.
+    expect(ctx.week.rawatib).toEqual({ done: 2, possible: 4 * 5, fajrDays: 1 });
+  });
+
+  it("counts today's rawatib once one is done", () => {
+    const today = "2026-11-19";
+    const ctx = buildCoachContext(
+      sources({ today, prayerLogs: [log(today, "fajr_before", "completed")] }),
+    );
+    expect(ctx.week.rawatib).toEqual({ done: 1, possible: 5, fajrDays: 1 });
+  });
+});
+
+describe("buildCoachContext — summaries", () => {
+  it("defaults an unspecified excused reason to sick and picks the most frequent reason", () => {
+    const logs = [
+      log("2026-11-13", "fajr", "pending", { isExcused: true, excusedReason: "travel" }),
+      log("2026-11-14", "fajr", "pending", { isExcused: true }),
+      log("2026-11-15", "fajr", "pending", { isExcused: true }),
+      log("2026-11-16", "fajr", "pending", { isExcused: true, excusedReason: "travel" }),
+      log("2026-11-17", "fajr", "pending", { isExcused: true }),
+    ];
+    expect(buildCoachContext(sources({ prayerLogs: logs })).excused.dominant).toBe("sick");
+    // Travel first and more frequent: a later, rarer reason does not replace it.
+    const travelFirst = [
+      log("2026-11-13", "fajr", "pending", { isExcused: true, excusedReason: "travel" }),
+      log("2026-11-14", "fajr", "pending", { isExcused: true, excusedReason: "travel" }),
+      log("2026-11-15", "fajr", "pending", { isExcused: true }),
+    ];
+    expect(buildCoachContext(sources({ prayerLogs: travelFirst })).excused.dominant).toBe("travel");
+  });
+
+  it("leaves non-fard khushu entries out of the averages", () => {
+    const ctx = buildCoachContext(
+      sources({
+        khushu: [
+          {
+            id: "w",
+            date: "2026-11-18",
+            prayerId: "witr",
+            rating: 4,
+            createdAt: "x",
+            updatedAt: "x",
+          },
+        ] as CoachSources["khushu"],
+      }),
+    );
+    expect(ctx.khushu).toEqual({});
+  });
+
+  it("is never behind on a finished khatm, or on a plan with no daily pace", () => {
+    const finished = buildCoachContext(
+      sources({ khatm: { plan: { days: 30, startDate: "2026-10-01" }, read: 6236 } }),
+    );
+    expect(finished.khatm).toEqual({ hasPlan: true, daysBehind: 0 });
+    const noPace = buildCoachContext(
+      sources({
+        khatm: {
+          plan: { days: Number.POSITIVE_INFINITY, startDate: "2026-10-01", unit: "ayah" },
+          read: 0,
+        },
+      }),
+    );
+    expect(noPace.khatm).toEqual({ hasPlan: true, daysBehind: 0 });
+  });
+
+  it("reports qaza without a projection when there is no pace or plan", () => {
+    const ctx = buildCoachContext(sources({ qazaCounters: [{ remaining: 5 }, { remaining: -2 }] }));
+    expect(ctx.qaza).toEqual({ remaining: 5, madeUpThisWeek: 0, perDay: null, finishDate: null });
+    expect(buildCoachContext(sources({ qazaCounters: [{ remaining: 0 }] })).qaza).toBeNull();
+  });
+
+  it("maps prefs: home masjid set, missing bedtime as null", () => {
+    const ctx = buildCoachContext(
+      sources({
+        prefs: {
+          activeExcusedReason: "travel",
+          homeMasjid: { id: "m" } as CoachSources["prefs"]["homeMasjid"],
+        },
+      }),
+    );
+    expect(ctx.homeMasjidSet).toBe(true);
+    expect(ctx.bedtime).toBeNull();
+    expect(ctx.excused.active).toBe("travel");
   });
 });

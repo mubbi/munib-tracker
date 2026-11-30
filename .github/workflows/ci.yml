@@ -20,9 +20,11 @@ jobs:
   verify:
     name: Type-check, lint, test, build, OpenAPI drift
     runs-on: ubuntu-26.04
+    # A cold run (install + Jest/Babel + builds) is far below this; hung jobs get killed.
+    timeout-minutes: 60
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Nothing in this job pushes; don't leave the token in .git/config
           # where build/test scripts from the PR could read it.
@@ -30,16 +32,16 @@ jobs:
 
       - name: Setup pnpm
         # Version comes from the root package.json "packageManager" field.
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           cache: pnpm
 
       - name: Cache Turborepo
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .turbo
           key: turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json', '**/turbo.json') }}-${{ github.sha }}
@@ -60,7 +62,7 @@ jobs:
         run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
 
       - name: Cache Jest transforms
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: node_modules/.cache/jest
           key: jest-${{ runner.os }}-${{ steps.jest-cache.outputs.month }}-${{ hashFiles('pnpm-lock.yaml', 'apps/app/babel.config.js', 'apps/app/jest.config.js') }}-${{ github.sha }}
@@ -70,7 +72,15 @@ jobs:
       - name: Type-check, lint, test, build, OpenAPI generate drift
         run: pnpm check:ci
 
+      # Production deps only; any high/critical advisory fails the job.
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level high
+
+      # Auto-discovery picks up each workspace's coverage/lcov.info — the only
+      # machine-readable report (COVERAGE_REPORTERS in packages/vitest-config/src/ci.ts,
+      # mirrored in apps/app/jest.config.js). Don't add clover: Codecov misreads
+      # istanbul's clover branch counts and scores fully covered lines as partial.
       - name: Upload coverage reports to Codecov
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}

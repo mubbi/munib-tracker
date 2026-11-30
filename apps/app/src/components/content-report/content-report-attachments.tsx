@@ -8,6 +8,7 @@ import { ThemedText } from "@/components/themed-text";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { BorderWidth, Radius, Spacing } from "@/constants/theme";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { attempt } from "@/lib/attempt";
 import type { ReportAttachmentInput } from "@/lib/content-report-api";
 import { isTV } from "@/lib/platform/is-tv";
 import { useToast } from "@/providers/toast-provider";
@@ -50,7 +51,7 @@ export function ContentReportAttachments({
     }
     if (attachments.length >= MAX_ATTACHMENTS) return;
 
-    try {
+    const picked = await attempt(async () => {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
         toast.warning(t("contentReport.permissionDenied"));
@@ -74,13 +75,13 @@ export function ContentReportAttachments({
       }
 
       onChange([...attachments, { uri: asset.uri, mimeType, filename }]);
-    } catch (error) {
-      if (isUnsupportedFileTypeError(error)) {
-        toast.warning(t("contentReport.imagesOnly"));
-        return;
-      }
-      toast.error(t("contentReport.pickFailed"));
+    });
+    if (picked.ok) return;
+    if (isUnsupportedFileTypeError(picked.error)) {
+      toast.warning(t("contentReport.imagesOnly"));
+      return;
     }
+    toast.error(t("contentReport.pickFailed"));
   };
 
   const removeAt = (index: number) => {

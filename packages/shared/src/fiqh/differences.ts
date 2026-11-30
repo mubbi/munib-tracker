@@ -27,9 +27,12 @@ export const CLASSICAL_WORKS = {
   sirajiyyah: { title: "al-Sirajiyyah (Siraj al-Din al-Sajawandi)", school: "hanafi" },
   minhaj: { title: "Minhaj al-Talibin (al-Nawawi)", school: "shafii" },
   tuhfah: { title: "Tuhfat al-Muhtaj (Ibn Hajar al-Haytami)", school: "shafii" },
+  rawdah: { title: "Rawdat al-Talibin (al-Nawawi)", school: "shafii" },
+  mughniMuhtaj: { title: "Mughni al-Muhtaj (al-Khatib al-Shirbini)", school: "shafii" },
   rahbiyyah: { title: "Matn al-Rahbiyyah (al-Rahbi)", school: "shafii" },
   khalil: { title: "Mukhtasar Khalil (Khalil ibn Ishaq)", school: "maliki" },
   sharhKabir: { title: "al-Sharh al-Kabir (al-Dardir) with Hashiyat al-Dasuqi", school: "maliki" },
+  mawahib: { title: "Mawahib al-Jalil (al-Hattab)", school: "maliki" },
   zad: { title: "Zad al-Mustaqni' (al-Hajjawi)", school: "hanbali" },
   kashshaf: { title: "Kashshaf al-Qina' (al-Buhuti)", school: "hanbali" },
   mughni: { title: "al-Mughni (Ibn Qudamah)", school: "hanbali" },
@@ -69,6 +72,7 @@ export const FIQH_DIFFERENCE_IDS = [
   "fajr.preferred",
   "isha.start",
   "isha.preferred",
+  "isha.noTime",
   "witr.status",
   "witr.form",
   "witr.qaza",
@@ -191,6 +195,8 @@ const GUIDE_NOTE_ONLY: ReadonlySet<FiqhDifferenceId> = new Set<FiqhDifferenceId>
   "wudu.touchPrivateParts",
   // Umrah mode / guide note only: the app tracks halq vs taqsir, not an amount.
   "umrah.taqsir",
+  // Polar-times guide only: the estimate follows the user's polar method, not a school.
+  "isha.noTime",
 ]);
 
 /**
@@ -311,6 +317,28 @@ export const FIQH_DIFFERENCES: readonly FiqhDifference[] = [
     ["/salah-guide/prayer-times", "/(tabs)/index#hero", "/settings/reminder-offsets"],
     { refs: [h("tirmidhi", 167)] },
   ),
+  // A land where twilight does not disappear before dawn, so Isha's time never
+  // enters. Built by hand, not with `row()`: each school cites only the work
+  // that holds the passage (volume / page in `docs/proofs/polar-salah-times.md`),
+  // never its general manuals.
+  {
+    id: "isha.noTime",
+    domain: "salah",
+    titleKey: "fiqh.diff.isha.noTime.title",
+    positions: {
+      hanafi: { summaryKey: "fiqh.diff.isha.noTime.hanafi", refs: b("raddMuhtar") },
+      shafii: {
+        summaryKey: "fiqh.diff.isha.noTime.shafii",
+        refs: b("rawdah", "mughniMuhtaj", "tuhfah"),
+      },
+      maliki: { summaryKey: "fiqh.diff.isha.noTime.maliki", refs: b("mawahib") },
+      hanbali: { summaryKey: "fiqh.diff.isha.noTime.hanbali", refs: b("kashshaf") },
+    },
+    // The hadith of the Dajjal's long day (Abd al-Baqi 2937): every school's discussion turns on it.
+    refs: [m(7373, "2937.01")],
+    usedIn: ["/polar-times"],
+    guideNoteOnly: true,
+  },
   // ── Witr ───────────────────────────────────────────────────────────────────
   row(
     "witr.status",

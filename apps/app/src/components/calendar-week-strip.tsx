@@ -1,5 +1,5 @@
 import type { AppLocale, CalendarMode } from "@munib-tracker/shared/types";
-import { addDays, type DayActivity, getLocalDateString } from "@munib-tracker/shared/utils";
+import { addDays, type DayActivity } from "@munib-tracker/shared/utils";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { MarkerGlyph } from "@/components/hijri/month-grid";
@@ -10,6 +10,7 @@ import { PressableScale } from "@/components/ui/pressable-scale";
 import { BorderWidth, Spacing, withAlpha } from "@/constants/theme";
 import { TvLayout } from "@/constants/tv-layout";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { useToday } from "@/hooks/use-today";
 import { buildWeekContainingDate, localizedWeekdayInitials } from "@/lib/calendar";
 import { formatCalendarDate } from "@/lib/calendar-format";
 import { gregorianToHijri } from "@/lib/hijri";
@@ -37,7 +38,7 @@ export function CalendarWeekStrip({
   const location = useLocation();
   const chevronBackward = useChevronBackward();
   const chevronForward = useChevronForward();
-  const today = getLocalDateString();
+  const today = useToday();
   const weekdays = localizedWeekdayInitials(i18n.language ?? "en");
   const week = buildWeekContainingDate(date, today);
 

@@ -12,6 +12,7 @@ import {
   buildGuestSession,
   buildStoredSession,
 } from "@/test-support/fixtures/auth";
+import { usePlatform } from "@/test-support/platform";
 
 jest.unmock("@/providers/auth-provider");
 
@@ -62,6 +63,7 @@ jest.mock("@/api/endpoints", () => ({
   refreshSession: jest.fn(),
   requestGuestSession: jest.fn(),
   resetAppData: jest.fn(),
+  webCookieSessionWorks: jest.fn(),
   WEB_COOKIE_SESSION_TOKEN: "cookie",
 }));
 
@@ -87,6 +89,14 @@ jest.mock("@/lib/surface-push/register", () => ({
 jest.mock("@/lib/in-app-notifications/storage", () => ({
   ...jest.requireActual("@/lib/in-app-notifications/storage"),
   removeServerInAppNotifications: jest.fn(async () => undefined),
+}));
+// D47 device handoff is covered by auth-provider.handoff.test.tsx; here every
+// session already owns the local data.
+jest.mock("@/lib/auth/local-data-owner", () => ({
+  reconcileLocalDataOwner: jest.fn(async () => "kept"),
+  releaseLocalDataOwner: jest.fn(async () => undefined),
+  hasPendingHandoffNotice: jest.fn(async () => false),
+  acknowledgeHandoffNotice: jest.fn(async () => undefined),
 }));
 
 const api = jest.requireMock("@/api/endpoints") as Record<string, jest.Mock>;
@@ -853,6 +863,14 @@ describe("ensureSession (guest retry)", () => {
     expect(result.current.sessionError).toBe("server");
   });
 
+  it("reports a network error for apiFetch's wrapped transport failure (status 0)", async () => {
+    api.requestGuestSession.mockRejectedValueOnce(
+      new ApiError("Network request failed", 0, undefined, { kind: "network" }),
+    );
+    const { result } = await setup();
+    expect(result.current.sessionError).toBe("network");
+  });
+
   it("retries on foreground once the backoff has elapsed", async () => {
     const now = jest.spyOn(Date, "now").mockReturnValue(1_000_000);
     const { result } = await setup({ guestFails: true });
@@ -928,5 +946,126 @@ describe("ensureSession (guest retry)", () => {
     const { result } = await setup({ stored: guest });
     expect(await perform(() => result.current.ensureSession())).toBe(true);
     expect(api.requestGuestSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("web guest sessions live in HttpOnly cookies", () => {
+  usePlatform({ OS: "web" });
+
+  const cookieGuestDto = () =>
+    buildAuthSessionDto({
+      accessToken: "cookie",
+      refreshToken: "cookie",
+      accountType: "guest",
+      userId: "g1",
+      provider: undefined,
+    });
+  /** Every session the store was asked to keep, in order. */
+  const persisted = () => SessionStore.set.mock.calls.map(([session]) => session as StoredSession);
+
+  beforeEach(() => {
+    api.requestGuestSession.mockResolvedValue(cookieGuestDto());
+    api.webCookieSessionWorks.mockResolvedValue(true);
+    api.refreshSession.mockResolvedValue(cookieGuestDto());
+  });
+
+  it("boots a guest as a cookie session: no token is ever handed to the store", async () => {
+    const { result } = await setup();
+
+    expect(api.requestGuestSession).toHaveBeenCalledWith("device-1");
+    expect(api.webCookieSessionWorks).toHaveBeenCalledTimes(1);
+    expect(persisted()).toEqual([
+      expect.objectContaining({ accessToken: "cookie", refreshToken: "cookie", userId: "g1" }),
+    ]);
+    expect(result.current.session).toMatchObject({ accessToken: "cookie", accountType: "guest" });
+    expect(result.current.isGuest).toBe(true);
+  });
+
+  it("trades tokens for cookies when the API still answers with tokens in the body", async () => {
+    api.requestGuestSession.mockResolvedValue(guestDto("access-guest"));
+    await setup();
+
+    expect(api.refreshSession).toHaveBeenCalledWith("refresh-guest");
+    for (const session of persisted()) {
+      expect(session.accessToken).toBe("cookie");
+      expect(session.refreshToken).toBe("cookie");
+    }
+    expect(mockState.session).toMatchObject({ accessToken: "cookie", accountType: "guest" });
+  });
+
+  it("falls back to a token session when the browser does not send the cookies back", async () => {
+    api.webCookieSessionWorks.mockResolvedValue(false);
+    api.requestGuestSession
+      .mockResolvedValueOnce(cookieGuestDto())
+      .mockResolvedValueOnce(guestDto("access-guest"));
+    const { result } = await setup();
+
+    expect(api.requestGuestSession).toHaveBeenLastCalledWith("device-1", { cookieSession: false });
+    expect(result.current.session).toMatchObject({ accessToken: "access-guest" });
+  });
+
+  it("keeps the cookie session when the check cannot reach the server", async () => {
+    api.webCookieSessionWorks.mockRejectedValue(new ApiError("offline", 0));
+    const { result } = await setup();
+    expect(api.requestGuestSession).toHaveBeenCalledTimes(1);
+    expect(result.current.session).toMatchObject({ accessToken: "cookie" });
+  });
+
+  describe("migration of a guest token left in storage by an older web build", () => {
+    it("exchanges it once for cookies on the next load and keeps the same account", async () => {
+      const { result } = await setup({ stored: guest });
+
+      expect(api.refreshSession).toHaveBeenCalledTimes(1);
+      expect(api.refreshSession).toHaveBeenCalledWith(guest.refreshToken);
+      // Resumed in place: no new guest was created.
+      expect(api.requestGuestSession).not.toHaveBeenCalled();
+      expect(mockState.session).toEqual(
+        expect.objectContaining({ accessToken: "cookie", refreshToken: "cookie", userId: "g1" }),
+      );
+      expect(persisted().some((session) => session.accessToken !== "cookie")).toBe(false);
+      expect(result.current.session).toMatchObject({ accessToken: "cookie", userId: "g1" });
+    });
+
+    it("falls back to resuming the guest by device id when the exchange is rejected", async () => {
+      api.refreshSession.mockRejectedValue(revoked());
+      const { result } = await setup({ stored: guest });
+
+      // The dead token is gone and the device id brought the same guest back.
+      expect(SessionStore.clear).toHaveBeenCalled();
+      expect(api.requestGuestSession).toHaveBeenCalledWith("device-1");
+      expect(result.current.session).toMatchObject({ accessToken: "cookie", userId: "g1" });
+      expect(persisted().some((session) => session.accessToken !== "cookie")).toBe(false);
+    });
+
+    it("keeps the session for this page load when offline, and exchanges it later", async () => {
+      api.refreshSession.mockRejectedValueOnce(new ApiError("offline", 0));
+      const { result } = await setup({ stored: guest });
+      expect(result.current.session).toMatchObject({ userId: "g1", accountType: "guest" });
+      expect(api.requestGuestSession).not.toHaveBeenCalled();
+
+      await refreshToken();
+      expect(mockState.session).toMatchObject({ accessToken: "cookie", userId: "g1" });
+    });
+
+    it("leaves an existing cookie session alone", async () => {
+      await setup({ stored: { ...guest, accessToken: "cookie", refreshToken: "cookie" } });
+      expect(api.refreshSession).not.toHaveBeenCalled();
+      expect(api.requestGuestSession).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe("native guest sessions are unaffected by the web cookie path", () => {
+  it("keeps the token session and never probes cookies or refreshes at boot", async () => {
+    const { result } = await setup();
+    expect(api.requestGuestSession).toHaveBeenCalledWith("device-1");
+    expect(api.webCookieSessionWorks).not.toHaveBeenCalled();
+    expect(api.refreshSession).not.toHaveBeenCalled();
+    expect(result.current.session).toMatchObject({ accessToken: "access-guest" });
+  });
+
+  it("does not run the web migration for a stored token session", async () => {
+    await setup({ stored: guest });
+    expect(api.refreshSession).not.toHaveBeenCalled();
   });
 });

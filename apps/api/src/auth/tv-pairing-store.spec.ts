@@ -5,11 +5,15 @@ import {
   deleteTvPairing,
   formatTvPairingCode,
   generateTvPairingCode,
+  generateTvPollSecret,
+  hashTvPollSecret,
   loadTvPairing,
   normalizeTvPairingCode,
   resetTvPairingMemory,
   saveTvPairing,
   TV_PAIRING_TTL_MS,
+  takeTvPairing,
+  tvPollSecretMatches,
 } from "./tv-pairing-store";
 
 vi.mock("../redis/redisClient", () => ({ getRedisClient: vi.fn() }));
@@ -86,6 +90,69 @@ describe("tv-pairing-store", () => {
       now.mockReturnValue(2_000_000);
       await saveTvPairing("NEWC2345", PENDING);
       await expect(loadTvPairing("STAL2345")).resolves.toBeNull();
+    });
+  });
+
+  describe("poll secret", () => {
+    it("generates a 256-bit secret and stores only its hash", () => {
+      const secret = generateTvPollSecret();
+      expect(secret).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      expect(generateTvPollSecret()).not.toBe(secret);
+      expect(hashTvPollSecret(secret)).toMatch(/^[0-9a-f]{64}$/);
+      expect(hashTvPollSecret(secret)).not.toContain(secret);
+    });
+
+    it("requires the matching secret for a protected pairing", () => {
+      const secret = generateTvPollSecret();
+      const record = { ...PENDING, pollSecretHash: hashTvPollSecret(secret) };
+      expect(tvPollSecretMatches(record, secret)).toBe(true);
+      expect(tvPollSecretMatches(record, ` ${secret} `)).toBe(true);
+      expect(tvPollSecretMatches(record, undefined)).toBe(false);
+      expect(tvPollSecretMatches(record, "")).toBe(false);
+      expect(tvPollSecretMatches(record, generateTvPollSecret())).toBe(false);
+      // The stored hash is not a credential.
+      expect(tvPollSecretMatches(record, record.pollSecretHash)).toBe(false);
+    });
+
+    it("serves a legacy (code-only) pairing only to code-only polls", () => {
+      expect(tvPollSecretMatches(PENDING, undefined)).toBe(true);
+      expect(tvPollSecretMatches(PENDING, "anything")).toBe(false);
+    });
+  });
+
+  describe("atomic take", () => {
+    it("returns the record once from memory", async () => {
+      setup();
+      await saveTvPairing("TAKE2345", PENDING);
+      await expect(takeTvPairing("take-2345")).resolves.toEqual(PENDING);
+      await expect(takeTvPairing("TAKE2345")).resolves.toBeNull();
+      await expect(loadTvPairing("TAKE2345")).resolves.toBeNull();
+    });
+
+    it("returns null for a blank or expired code", async () => {
+      setup();
+      await expect(takeTvPairing(" - ")).resolves.toBeNull();
+      await saveTvPairing("GONE2345", PENDING, -1);
+      await expect(takeTvPairing("GONE2345")).resolves.toBeNull();
+    });
+
+    it("lets Redis GETDEL pick the single winner across instances", async () => {
+      const getDel = vi.fn().mockResolvedValueOnce(JSON.stringify(PENDING)).mockResolvedValue(null);
+      setup({ ...buildFakeRedis(), getDel } as never);
+      // This instance still holds a stale in-memory copy for the second caller.
+      await saveTvPairing("RACE2345", PENDING);
+      await expect(takeTvPairing("RACE2345")).resolves.toEqual(PENDING);
+      await saveTvPairing("RACE2345", PENDING);
+      // Redis says another poller already took it: the memory copy must not win.
+      await expect(takeTvPairing("RACE2345")).resolves.toBeNull();
+      expect(getDel).toHaveBeenCalledWith(expect.stringMatching(/:tv-pair:RACE2345$/));
+    });
+
+    it("falls back to the memory copy when Redis fails", async () => {
+      const getDel = vi.fn().mockRejectedValue(new Error("down"));
+      setup({ ...buildFakeRedis(), getDel } as never);
+      await saveTvPairing("DOWN2345", PENDING);
+      await expect(takeTvPairing("DOWN2345")).resolves.toEqual(PENDING);
     });
   });
 

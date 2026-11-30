@@ -1,5 +1,5 @@
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, TextInput, View } from "react-native";
 
@@ -75,7 +75,9 @@ export function WallClockPicker({ label, value, onChange }: WallClockPickerProps
 
   // Hold-to-repeat calls onChange many times between renders: read the latest value.
   const valueRef = useRef(value);
-  valueRef.current = value;
+  useLayoutEffect(() => {
+    valueRef.current = value;
+  }, [value]);
 
   const apply24 = (hour24: number, minute: number) => {
     onChange({ hour: wrap(hour24, 24), minute: wrap(minute, 60) });
@@ -278,7 +280,9 @@ function ArrowButton({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const repeated = useRef(false);
   const repeatRef = useRef(onRepeat);
-  repeatRef.current = onRepeat;
+  useLayoutEffect(() => {
+    repeatRef.current = onRepeat;
+  });
 
   const stop = () => {
     if (timer.current) clearTimeout(timer.current);

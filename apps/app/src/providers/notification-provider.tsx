@@ -1,10 +1,14 @@
 import type { NotificationResponse } from "expo-notifications";
 import { useRouter } from "expo-router";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Platform } from "react-native";
+import { isAppLockOnNow } from "@/features/pin-lock/lib/app-lock-native";
 import { isLegacyReviewNotification } from "@/features/reviews/lib/reviewNotificationTap";
+import { useAutoQaza } from "@/hooks/use-auto-qaza";
 import i18next from "@/i18n";
+import { autoQazaWitrChoice, isAutoQazaReminderId } from "@/lib/auto-qaza/rules";
+import { runAutoQazaPass } from "@/lib/auto-qaza/run";
 import { markColdStartReady } from "@/lib/boot/cold-start";
 import { circleEventHref, parseCircleRouteData } from "@/lib/circles/inbox";
 import {
@@ -14,6 +18,12 @@ import {
   subscribeLiveActivityPushTokens,
 } from "@/lib/live-activity";
 import { hasOutstandingQazaDebt, isQazaReminderId } from "@/lib/notifications/build-reminders";
+import {
+  createBoundedKeySet,
+  notificationDateMs,
+  notificationDeliveryKey,
+  reminderInboxId,
+} from "@/lib/notifications/delivery-keys";
 import { openNotificationRoute } from "@/lib/notifications/open-notification-route";
 import { isLocalNotificationSupported, isWeb } from "@/lib/notifications/platform";
 import {
@@ -38,7 +48,13 @@ import { locationStore } from "@/stores/location-store";
 import { preferencesStore, usePreferencesReady } from "@/stores/preferences-store";
 import { trackerStore } from "@/stores/tracker-store";
 
+// Loaded on first use (native only). Module-level: the React Compiler can't
+// compile a component that contains `import()`.
+const loadExpoNotifications = () => import("expo-notifications");
+
 const isNative = Platform.OS === "ios" || Platform.OS === "android";
+/** The URL-style confirm screen ("Mark {{salah}} as prayed?"), used while App Lock is on. */
+const MARK_CURRENT_ROUTE = "/mark-current";
 
 function readHasQazaDebt(): boolean {
   const { qazaCounters, roza } = trackerStore.getState();
@@ -60,20 +76,35 @@ function shouldDeliverReminder(reminderId: string): boolean {
  */
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+  // Latest router for the notification listeners; synced after commit.
   const routerRef = useRef(router);
-  routerRef.current = router;
+  useLayoutEffect(() => {
+    routerRef.current = router;
+  }, [router]);
+  // Taps already handled, per delivery (identifier + fire date) — a DAILY
+  // reminder reuses its identifier every day, so the bare id is not enough
+  // (MOB-Q-9). Bounded, and kept across listener re-subscriptions.
+  const [handledResponses] = useState(() => createBoundedKeySet());
   const ready = usePreferencesReady();
   const { i18n } = useTranslation();
   const activeLocale = i18n.resolvedLanguage ?? i18n.language;
   const { session, isAuthenticated } = useAuth();
   const { deliver } = useInAppNotifications();
   const onboardingDone = useStore(preferencesStore, (s) => s.prefs.hasCompletedOnboarding);
+  // Opt-in auto-qaza: marks unmarked fard as Qaza once their time ends (all platforms, TV too).
+  useAutoQaza(deliver, onboardingDone);
   const notificationPrefs = useStore(preferencesStore, (s) => s.prefs.notificationPrefs);
   const prayerAlerts = useStore(preferencesStore, (s) => s.prefs.prayerAlerts);
   const prayerReminderOffsets = useStore(preferencesStore, (s) => s.prefs.prayerReminderOffsets);
   // B2: a style change swaps the Android adhan channel and re-arms reminders with its sound.
   const adhanStyleId = useStore(preferencesStore, (s) => s.prefs.adhanStyleId);
   const bedtime = useStore(preferencesStore, (s) => s.prefs.bedtime);
+  // A synced auto-qaza toggle arms / drops the "added to Qaza" notices.
+  // Includes the resolved Witr choice (auto-qaza Witr / Witr qaza / madhhab).
+  const autoQazaMissed = useStore(
+    preferencesStore,
+    (s) => `${s.prefs.autoQazaMissed === true}:${autoQazaWitrChoice(s.prefs)}`,
+  );
   // D31 / rule 5: starting or ending an excused period pauses / re-arms nudges at once.
   const activeExcusedReason = useStore(
     preferencesStore,
@@ -125,13 +156,17 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     setWebReminderFireHandler((reminder) => {
       if (!shouldDeliverReminder(reminder.id)) return;
       tryPlayWebAdhanForReminder(reminder);
-      void deliver({
-        kind: "reminder",
-        title: reminder.title,
-        body: reminder.body,
-        route: reminder.route,
-        id: `web-${reminder.id}`,
-      });
+      // The auto-qaza pass marks the Salah and writes its own inbox row.
+      if (isAutoQazaReminderId(reminder.id)) void runAutoQazaPass({ deliver });
+      else
+        void deliver({
+          kind: "reminder",
+          title: reminder.title,
+          body: reminder.body,
+          route: reminder.route,
+          // One row per delivery: a daily reminder fires under the same id every day.
+          id: reminderInboxId("web", reminder.id, reminder.fireAt.getTime()),
+        });
       if (
         typeof window !== "undefined" &&
         "Notification" in window &&
@@ -171,6 +206,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       bedtime,
       adhanStyleId,
       location,
+      autoQazaMissed,
     ];
     requestReminderReschedule();
   }, [
@@ -188,6 +224,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     activeLocale,
     location,
     onboardingDone,
+    autoQazaMissed,
   ]);
 
   // Foreground: roll the schedule window forward and refresh the push token.
@@ -219,11 +256,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     let isMounted = true;
     let receivedSub: { remove: () => void } | undefined;
     let responseSub: { remove: () => void } | undefined;
-    // Guard against handling the same tap twice — on some platforms a cold-start
-    // response is also replayed to the live listener.
-    const handledResponses = new Set<string>();
 
-    void import("expo-notifications").then((Notifications) => {
+    void loadExpoNotifications().then((Notifications) => {
       if (!isMounted) return;
 
       const clearLastResponse = () => {
@@ -232,7 +266,12 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
       const handleResponse = (response: NotificationResponse) => {
         if (response.actionIdentifier === MARK_ACTION_IDENTIFIER) {
-          void markFromNotification(response);
+          // MOB-SEC-15: with App Lock on, "Mark prayed" queues nothing — it opens
+          // the confirm screen, which the PIN gate covers until unlock. (Before
+          // the PIN state has loaded the flag reads off; a queued mark is then
+          // still held by the drain until the PIN is entered.)
+          if (isAppLockOnNow()) openNotificationRoute(routerRef.current, MARK_CURRENT_ROUTE);
+          else void markFromNotification(response);
           clearLastResponse();
           return;
         }
@@ -241,9 +280,14 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           clearLastResponse();
           return;
         }
-        const id = response.notification.request.identifier;
-        if (handledResponses.has(id)) return;
-        handledResponses.add(id);
+        // Guard against handling the same tap twice — on some platforms a cold-start
+        // response is also replayed to the live listener. Keyed per delivery so
+        // tomorrow's tap on the same DAILY reminder still opens its screen.
+        const key = notificationDeliveryKey(
+          response.notification.request.identifier,
+          response.notification.date,
+        );
+        if (!handledResponses.add(key)) return;
         const data = response.notification.request.content.data as
           | { route?: string; type?: string; triggerId?: string }
           | undefined;
@@ -262,6 +306,11 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       receivedSub = Notifications.addNotificationReceivedListener((notification) => {
         const { content } = notification.request;
         if (!shouldDeliverReminder(notification.request.identifier)) return;
+        // Fired while open: the auto-qaza pass marks the Salah and writes its own inbox row.
+        if (isAutoQazaReminderId(notification.request.identifier)) {
+          void runAutoQazaPass({ deliver });
+          return;
+        }
         const title = content.title ?? i18next.t("notif.defaultTitle");
         const body = content.body ?? "";
         const route = (content.data as { route?: string } | undefined)?.route;
@@ -270,7 +319,12 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           title,
           body,
           route: route ?? "/notifications",
-          id: `os-${notification.request.identifier}`,
+          // One row per delivery: a DAILY reminder fires under the same id every day.
+          id: reminderInboxId(
+            "os",
+            notification.request.identifier,
+            notificationDateMs(notification.date),
+          ),
         });
       });
 
@@ -287,7 +341,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       receivedSub?.remove();
       responseSub?.remove();
     };
-  }, [deliver, ready, tv]);
+  }, [deliver, handledResponses, ready, tv]);
 
   return <>{children}</>;
 }

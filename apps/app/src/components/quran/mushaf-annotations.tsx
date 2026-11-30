@@ -94,6 +94,11 @@ export function useMushafAnnotations(
   const { colors, tokens } = useThemeTokens();
   const index = useQuranNotesIndex();
   const fineHover = useFinePointerHover();
+  // Plain values (not `colors` / `tokens`): the helpers below capture them, and
+  // the compiler can only keep this memo when the deps match what is read.
+  const isDark = tokens.isDark;
+  const cardColor = colors.card;
+  const accentText = colors.accentText;
 
   return useMemo(() => {
     if (!enabled || index.live.length === 0) return null;
@@ -111,9 +116,9 @@ export function useMushafAnnotations(
 
     const map = mapPageWords(page, layout);
     const tint = (color: AnnotationColorId | null) =>
-      color ? annotationTint(color, tokens.isDark) : null;
+      color ? annotationTint(color, isDark) : null;
     const swatch = (color: AnnotationColorId | null) =>
-      color ? annotationSwatch(color, colors.card) : colors.accentText;
+      color ? annotationSwatch(color, cardColor) : accentText;
     const annotationOf = (token: PageWordToken) =>
       token.surah != null && token.ayah != null
         ? annotations.get(noteAyahKey(token.surah, token.ayah))
@@ -226,7 +231,7 @@ export function useMushafAnnotations(
                 {...(hint ? webHintProps(hint, { keyboard: true }) : {})}
                 style={[
                   color ? { backgroundColor: tint(color) ?? undefined } : null,
-                  token.end && note ? { color: colors.accentText } : null,
+                  token.end && note ? { color: accentText } : null,
                   note ? noteUnderlineStyle(swatch(note.color)) : null,
                   hint && Platform.OS === "web" ? WEB_NOTED : null,
                 ]}
@@ -238,5 +243,5 @@ export function useMushafAnnotations(
         });
       },
     };
-  }, [colors.accentText, colors.card, enabled, fineHover, index, layout, page, t, tokens.isDark]);
+  }, [accentText, cardColor, enabled, fineHover, index, isDark, layout, page, t]);
 }

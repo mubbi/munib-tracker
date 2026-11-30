@@ -13,6 +13,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { type AyahChipState, PracticeAyahChips } from "@/components/quran/practice-ayah-chips";
 import { PracticeAyahResult } from "@/components/quran/practice-ayah-result";
 import { PracticeDock } from "@/components/quran/practice-dock";
+import { PracticeListenerGate } from "@/components/quran/practice-listener-gate";
 import { PracticePageView } from "@/components/quran/practice-page-view";
 import { PracticePassagePicker } from "@/components/quran/practice-passage-picker";
 import { PracticeToolbar } from "@/components/quran/practice-toolbar";
@@ -33,9 +34,11 @@ import { usePracticeSession } from "@/hooks/use-practice-session";
 import { useSurahTajweed } from "@/hooks/use-quran";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { isWebInteractiveTarget, useWebScreenKeyHandler } from "@/hooks/use-web-key-handler";
+import { attempt } from "@/lib/attempt";
 import { buildPracticeActivity } from "@/lib/continue-activity";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isPracticeAvailable } from "@/lib/quran-companion/availability";
+import { isListenerUsable } from "@/lib/quran-companion/model/download-job";
 import { canOpenAppSettings, openAppSettings } from "@/lib/quran-companion/open-app-settings";
 import { isSessionMode, parsePassage } from "@/lib/quran-companion/passage";
 import { tryAgainIndexes, visibleWordStates } from "@/lib/quran-companion/reduce-session";
@@ -43,7 +46,8 @@ import { practiceSessionKeyAction } from "@/lib/quran-companion/session-keys";
 import { studyWordTajweedRuns } from "@/lib/quran-companion/tajweed-word-runs";
 import type { Passage, SessionMode } from "@/lib/quran-companion/types";
 import { getPageForAyah, getSurahByNumber } from "@/lib/quran-meta";
-import { PRONUNCIATION_MODE } from "@/lib/quran-pronunciation/entry";
+import { isPronunciationCheckPlatformAvailable } from "@/lib/quran-pronunciation/availability";
+import { PRONUNCIATION_MODE, pronunciationCheckHref } from "@/lib/quran-pronunciation/entry";
 import {
   resolveArabicFontFamily,
   resolveReadingFontSizes,
@@ -59,7 +63,11 @@ import {
   useCompanionPrefsReady,
   useEnsureCompanionPrefsLoaded,
 } from "@/stores/quran-companion-prefs-store";
-import { useEnsureListenerLoaded } from "@/stores/quran-listener-store";
+import {
+  useEnsureListenerLoaded,
+  useListenerLoaded,
+  useListenerState,
+} from "@/stores/quran-listener-store";
 import { useEnsureMemorizationLoaded } from "@/stores/quran-memorization-store";
 import {
   quranPracticeStore,
@@ -90,6 +98,8 @@ export default function PracticeSessionRoute() {
   const prefsReady = useCompanionPrefsReady();
   const prefs = useCompanionPrefs();
   useEnsureListenerLoaded(prefs.engineChoice, prefsReady);
+  const listener = useListenerState();
+  const listenerLoaded = useListenerLoaded();
 
   const passage = useMemo(
     () => parsePassage({ surah: params.surah, from: params.from, to: params.to }),
@@ -143,6 +153,35 @@ export default function PracticeSessionRoute() {
         source={params.source ?? "hub"}
         habitId={params.habit}
       />
+    );
+  }
+  // Practice hears the reciter: without the on-device listener there is no mic,
+  // only playback — so the session waits behind the download instead.
+  if (!listenerLoaded || !isListenerUsable(listener)) {
+    const back = () =>
+      goBackOrReplace(
+        router,
+        params.source === "reader" ? `/quran/${passage.surah}` : "/quran/practice",
+      );
+    return (
+      <ScreenLayout
+        eyebrow={t("quran.eyebrow")}
+        title={t("quranCompanion.hub.title")}
+        onBack={back}
+      >
+        <Seo path="/quran/practice/session" />
+        {listenerLoaded ? (
+          <PracticeListenerGate
+            listener={listener}
+            engine={prefs.engineChoice}
+            wifiOnly={prefs.wifiOnlyDownload}
+            onOpenReader={() => router.replace(`/quran/${passage.surah}` as Href)}
+            onBack={back}
+          />
+        ) : (
+          <SkeletonPlaceholder preset="card" />
+        )}
+      </ScreenLayout>
     );
   }
   // Keyed by passage + mode so changing the passage always starts a fresh session.
@@ -247,7 +286,8 @@ function PracticeSessionScreen({
   const onEnd = async () => {
     if (ending) return;
     setEnding(true);
-    try {
+    // `attempt()` + re-throw instead of try/finally keeps this screen compilable by the React Compiler.
+    const outcome = await attempt(async () => {
       const summary = await s.finish();
       quranPracticeStore.getState().setLastSummary(summary);
       recordContinueActivity(buildPracticeActivity(passage, mode));
@@ -255,9 +295,9 @@ function PracticeSessionScreen({
         pathname: "/quran/practice/summary",
         params: { source, ...(habitId ? { habit: habitId } : {}) },
       } as unknown as Href);
-    } finally {
-      setEnding(false);
-    }
+    });
+    setEnding(false);
+    if (!outcome.ok) throw outcome.error;
   };
 
   const onBack = () => {
@@ -546,6 +586,13 @@ function PracticeSessionScreen({
             onHear={() => void s.hear()}
             onHearWord={(i) => void s.hearWord(i)}
             onFinish={() => void onEnd()}
+            pronunciation={s.pronunciation}
+            hidden={s.hidden}
+            onCheckPronunciation={
+              isPronunciationCheckPlatformAvailable()
+                ? () => router.push(pronunciationCheckHref(passage.surah, s.ayah, s.ayah, "hub"))
+                : undefined
+            }
           />
         ) : null}
 

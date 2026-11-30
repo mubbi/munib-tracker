@@ -35,3 +35,40 @@ describe("reduceCheck (pronunciation take state machine)", () => {
     expect(reduceCheck(failed, { type: "reset" })).toEqual(INITIAL_CHECK);
   });
 });
+
+describe("reduceCheck guards", () => {
+  const preparing = reduceCheck(INITIAL_CHECK, { type: "prepare" });
+  const listening = reduceCheck(preparing, { type: "listening", at: 1 });
+
+  it("ignores prepare while a take is already preparing or listening", () => {
+    expect(reduceCheck(preparing, { type: "prepare" })).toBe(preparing);
+    expect(reduceCheck(listening, { type: "prepare" })).toBe(listening);
+  });
+
+  it("ignores listening unless preparing", () => {
+    expect(reduceCheck(INITIAL_CHECK, { type: "listening", at: 2 })).toBe(INITIAL_CHECK);
+    expect(reduceCheck(listening, { type: "listening", at: 2 })).toBe(listening);
+  });
+
+  it("ignores no-fit unless assessing", () => {
+    expect(reduceCheck(listening, { type: "no-fit", reason: "too-short" })).toBe(listening);
+  });
+
+  it("records auto stops and partial / mostly-unclear results", () => {
+    const assessing = reduceCheck(listening, { type: "stop", auto: true });
+    expect(assessing).toMatchObject({ status: "assessing", auto: true, capped: false });
+    const result = reduceCheck(assessing, {
+      type: "assessed",
+      verdicts: [],
+      partial: true,
+      mostlyUnclear: true,
+    });
+    expect(result).toMatchObject({ status: "result", partial: true, mostlyUnclear: true });
+  });
+
+  it("returns the state unchanged for an unknown event", () => {
+    expect(
+      reduceCheck(listening, { type: "bogus" } as unknown as Parameters<typeof reduceCheck>[1]),
+    ).toBe(listening);
+  });
+});

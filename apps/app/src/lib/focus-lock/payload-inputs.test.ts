@@ -50,6 +50,41 @@ describe("native payload", () => {
     });
   });
 
+  it("flags estimated windows for the native confirmation and ongoing notification", () => {
+    const windows = toNativeWindows(
+      [
+        {
+          id: "2026-06-19:asr",
+          date: "2026-06-19",
+          prayers: ["asr"],
+          start: at("2026-06-19", "15:30"),
+          end: at("2026-06-19", "15:50"),
+          anchor: "adhan",
+          estimated: true,
+        },
+        {
+          id: "2026-06-19:dhuhr",
+          date: "2026-06-19",
+          prayers: ["dhuhr"],
+          start: at("2026-06-19", "12:30"),
+          end: at("2026-06-19", "12:50"),
+          anchor: "adhan",
+        },
+      ],
+      t,
+    );
+    expect(windows[0]).toMatchObject({ estimated: true });
+    expect(windows[0]?.body).toBe("focusLock.shield.body polar.basedOnEstimate");
+    // Optional field: windows on the place's own times don't carry it at all.
+    expect(windows[1]).not.toHaveProperty("estimated");
+
+    const cfg = toNativeConfig(makeFocusPrefs(), { confirmNotification: true, theme: THEME }, t);
+    expect(cfg.labels.estimatedNote).toBe("polar.basedOnEstimate");
+    // The config-level strings stay the same for every window; native adds the note.
+    expect(cfg.labels.confirmBody).toBe("focusLock.confirm.body");
+    expect(cfg.labels.ongoingBody).toBe("focusLock.ongoing.body");
+  });
+
   it("pre-formats one emergency label per remaining count and passes the confirm deep link", () => {
     const cfg = toNativeConfig(
       makeFocusPrefs({ unlockMode: "firm" }),

@@ -6,18 +6,23 @@ import {
 import type { Href } from "expo-router";
 import type { TFunction } from "i18next";
 
-import { DEFAULT_LOCATION } from "@/lib/location";
+import { DEFAULT_LOCATION, type StoredLocation } from "@/lib/location";
+import { locationPolarMethod, locationPolarOutlook, type PolarOutlook } from "@/lib/polar-times";
 import {
   CALCULATION_METHOD_KEYS,
   type CalculationMethodKey,
   DEFAULT_CALCULATION_METHOD,
   DEFAULT_HIGH_LATITUDE_RULE,
   DEFAULT_MADHAB,
+  DEFAULT_POLAR_METHOD,
   HIGH_LATITUDE_RULE_KEYS,
   type HighLatitudeRuleKey,
   type MadhabKey,
+  POLAR_METHOD_KEYS,
+  type PolarMethodKey,
   type PrayerSlotId,
 } from "@/lib/prayer-times";
+import { prayerDayAnchor } from "@/lib/time";
 import { locationStore } from "@/stores/location-store";
 
 import { editor } from "../editors";
@@ -32,6 +37,20 @@ const MethodSuggestionHint = editor("MethodSuggestionHint");
 const G = "prayer-times" as const;
 const HOME_MASJID = "settingsPanel.section.homeMasjid";
 const OFFSET_SLOTS: PrayerSlotId[] = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"];
+
+/** Route of the polar-regions guide (`src/app/polar-times.tsx`). */
+const POLAR_GUIDE = "/polar-times";
+
+/**
+ * What the detection module says about the stored place from today on. A
+ * selector, not a component: it may read the clock (the answer changes at most
+ * once a day and `polarOutlook` remembers it per place and day).
+ */
+function polarOutlookNow(location: StoredLocation): PolarOutlook | null {
+  // The seeded Makkah default is not the user's place.
+  if (location.source === "default") return null;
+  return locationPolarOutlook(location, prayerDayAnchor(new Date(), location.timeZone));
+}
 
 const formatOffset = (v: number, t: TFunction): string =>
   v === 0
@@ -191,6 +210,49 @@ export const PRAYER_TIMES_SETTINGS: AnySettingDef[] = [
     summary: (v, t) => t(`prayerTuning.rule.${v}`),
     sideEffects: ["refresh-prayer-times", "reschedule-reminders"],
     fields: ["location.highLatitudeRule"],
+  }),
+  // Polar regions: how the day's times are estimated when the sun does not set
+  // or does not rise. Shown only while such a day is today or within the next
+  // 30 days at the stored place (detection, not a latitude line); search always
+  // finds it. Sources + why this default: docs/proofs/polar-salah-times.md.
+  defineSetting<PolarMethodKey>({
+    id: "prayer-times.polarMethod",
+    group: G,
+    section: "location.calculationTitle",
+    titleKey: "polar.setting.title",
+    subtitleKey: "polar.setting.subtitle",
+    keywordsKey: "settingsPanel.kw.polar",
+    scope: "device",
+    control: {
+      kind: "choice",
+      presentation: "sheet",
+      options: POLAR_METHOD_KEYS.map((method) => ({
+        value: method,
+        labelKey: `polar.method.${method}`,
+        descriptionKey: `polar.methodDesc.${method}`,
+      })),
+    },
+    read: (s) => locationPolarMethod(s.location),
+    write: (v) => locationStore.getState().setPolarMethod(v),
+    defaultValue: DEFAULT_POLAR_METHOD,
+    visibleWhen: (s) => polarOutlookNow(s.location)?.polarDaysAhead === true,
+    summary: (v, t) => t(`polar.method.${v}`),
+    sideEffects: ["refresh-prayer-times", "reschedule-reminders"],
+    shortcuts: [POLAR_GUIDE],
+    fields: ["location.polarMethod"],
+  }),
+  // The guide: also offered where only twilight is affected (no true night).
+  defineSetting<null>({
+    ...NO_VALUE,
+    id: "prayer-times.polarGuide",
+    group: G,
+    section: "location.calculationTitle",
+    titleKey: "polar.setting.guideTitle",
+    subtitleKey: "polar.setting.guideSub",
+    keywordsKey: "settingsPanel.kw.polar",
+    scope: "device",
+    control: { kind: "link", href: POLAR_GUIDE as Href },
+    visibleWhen: (s) => polarOutlookNow(s.location)?.affectedDaysAhead === true,
   }),
   // B3: Sunrise is now tunable too (it ends Fajr and drives Ishraq / Duha).
   ...OFFSET_SLOTS.map(masjidOffset),

@@ -18,6 +18,8 @@ function fakeModule(overrides: Record<string, jest.Mock> = {}) {
     applyOngoingPhasePayload: jest.fn(async () => undefined),
     canPostPromotedNotifications: jest.fn(async () => true),
     openPromotedNotificationSettings: jest.fn(async () => undefined),
+    setSecureWindow: jest.fn(async () => true),
+    setAppLockEnabled: jest.fn(async () => undefined),
     addListener: jest.fn(() => ({ remove: jest.fn() })),
     ...overrides,
   };
@@ -71,7 +73,7 @@ describe("clearPendingExternalCommands (Reset app data)", () => {
 });
 
 describe("with the native module", () => {
-  it("enqueues commands as JSON", async () => {
+  it("enqueues commands as JSON (no JS stamp: the native queue adds enqueuedAt)", async () => {
     const module = fakeModule();
     await load(module).nativeEnqueueCommand(COMMAND);
     expect(module.enqueueCommand).toHaveBeenCalledWith(JSON.stringify(COMMAND));
@@ -79,6 +81,16 @@ describe("with the native module", () => {
 
   it("drains commands and skips malformed entries", async () => {
     expect(await load(fakeModule()).nativeDrainCommands()).toEqual([COMMAND]);
+  });
+
+  it("keeps the native enqueuedAt stamp and still reads unstamped legacy items", async () => {
+    const stamped = { type: "mark-prayer", prayerId: "isha", date: "2026-07-02", enqueuedAt: 1 };
+    const module = fakeModule({
+      drainCommands: jest.fn(async () => [JSON.stringify(stamped), JSON.stringify(COMMAND)]),
+    });
+    const drained = await load(module).nativeDrainCommands();
+    expect(drained).toEqual([stamped, COMMAND]);
+    expect(drained[1]).not.toHaveProperty("enqueuedAt");
   });
 
   it("returns no commands when draining fails", async () => {
@@ -143,8 +155,30 @@ describe("Android-only surfaces", () => {
     await bridge.nativeCancelOngoingNotification();
     await bridge.nativeApplyOngoingPhasePayload("{}");
     await bridge.nativeOpenPromotedNotificationSettings();
+    expect(await bridge.nativeSetSecureWindow(true)).toBe(false);
+    await bridge.nativeSetAppLockEnabled(true);
     expect(module.updateOngoingNotification).not.toHaveBeenCalled();
     expect(module.openPromotedNotificationSettings).not.toHaveBeenCalled();
+    expect(module.setSecureWindow).not.toHaveBeenCalled();
+    expect(module.setAppLockEnabled).not.toHaveBeenCalled();
+  });
+
+  it("App Lock mirror + FLAG_SECURE forward on Android (MOB-SEC-9 / 15)", async () => {
+    const module = fakeModule();
+    const bridge = load(module, "android");
+    expect(await bridge.nativeSetSecureWindow(true)).toBe(true);
+    await bridge.nativeSetSecureWindow(false);
+    await bridge.nativeSetAppLockEnabled(true);
+    expect(module.setSecureWindow.mock.calls).toEqual([[true], [false]]);
+    expect(module.setAppLockEnabled).toHaveBeenCalledWith(true);
+  });
+
+  it("App Lock calls are safe on an older native build without them", async () => {
+    const module = fakeModule();
+    const { setSecureWindow: _s, setAppLockEnabled: _a, ...older } = module;
+    const bridge = load(older as ReturnType<typeof fakeModule>, "android");
+    expect(await bridge.nativeSetSecureWindow(true)).toBe(false);
+    await expect(bridge.nativeSetAppLockEnabled(true)).resolves.toBeUndefined();
   });
 
   it("forward to the module on Android", async () => {
@@ -170,13 +204,43 @@ describe("Android-only surfaces", () => {
       cancelOngoingNotification: failing(),
       applyOngoingPhasePayload: failing(),
       openPromotedNotificationSettings: failing(),
+      setSecureWindow: failing(),
+      setAppLockEnabled: failing(),
     });
     const bridge = load(module, "android");
+    expect(await bridge.nativeSetSecureWindow(true)).toBe(false);
+    await expect(bridge.nativeSetAppLockEnabled(true)).resolves.toBeUndefined();
     expect(await bridge.nativePublishAndroidWidgetPreviews("{}")).toBe(false);
     expect(await bridge.nativeCanPostPromotedNotifications()).toBe(false);
     await expect(bridge.nativeUpdateOngoingNotification("{}")).resolves.toBeUndefined();
     await expect(bridge.nativeCancelOngoingNotification()).resolves.toBeUndefined();
     await expect(bridge.nativeApplyOngoingPhasePayload("{}")).resolves.toBeUndefined();
     await expect(bridge.nativeOpenPromotedNotificationSettings()).resolves.toBeUndefined();
+  });
+});
+
+describe("widget queue peek, refresh alarms and App Lock mirror", () => {
+  it("peeks the native queue without draining, skipping malformed entries", async () => {
+    const module = fakeModule({
+      peekCommands: jest.fn(async () => [JSON.stringify(COMMAND), "{bad json"]),
+    });
+    const bridge = load(module, "android");
+    expect(await bridge.nativePeekCommands()).toEqual([COMMAND]);
+    expect(module.drainCommands).not.toHaveBeenCalled();
+  });
+
+  it("arms widget refresh alarms on Android with a copy of the instants", async () => {
+    const module = fakeModule({ scheduleWidgetRefresh: jest.fn(async () => undefined) });
+    const bridge = load(module, "android");
+    await bridge.nativeScheduleWidgetRefresh([1_000, 2_000]);
+    expect(module.scheduleWidgetRefresh).toHaveBeenCalledWith([1_000, 2_000]);
+  });
+
+  it("reads the mirrored App Lock flag on Android, false on iOS", async () => {
+    const module = fakeModule({ isAppLockEnabled: jest.fn(async () => true) });
+    expect(await load(module, "android").nativeIsAppLockEnabled()).toBe(true);
+    restorePlatform();
+    expect(await load(module, "ios").nativeIsAppLockEnabled()).toBe(false);
+    expect(module.isAppLockEnabled).toHaveBeenCalledTimes(1);
   });
 });

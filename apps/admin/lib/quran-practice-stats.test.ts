@@ -116,6 +116,34 @@ describe("summarizeSessions", () => {
     expect(stats.dailyLast14[13]).toBe(1);
   });
 
+  it("defaults sparse or mistyped fields and skips empty blobs", () => {
+    const sparse = {
+      surah: 3,
+      endedAt: "2026-11-16T09:00:00.000Z",
+      durationMs: -5,
+      matched: Number.NaN,
+    };
+    const stats = summarizeSessions(
+      [
+        null,
+        row({ schemaVersion: 1, items: "not-an-array" }),
+        row({ schemaVersion: 1, items: [] }),
+        row({ schemaVersion: 1, items: [sparse, session({ id: 7, endedAt: 42 })] }),
+        row({ schemaVersion: 1, items: [session({ durationMs: 120_000 })] }),
+      ],
+      NOW,
+    );
+    expect(stats.users).toBe(2);
+    expect(stats.stored).toBe(2);
+    expect(stats.modes).toEqual([
+      { label: "Check", value: 1 },
+      { label: "unknown", value: 1 },
+    ]);
+    expect(stats.engines.map((e) => e.value)).toEqual([1, 1]);
+    // Even count: median of 0 s (negative clamped) and 120 s.
+    expect(stats.medianDurationSec).toBe(60);
+  });
+
   it("returns empty stats with no data", () => {
     const stats = summarizeSessions([], NOW);
     expect(stats.users).toBe(0);
@@ -141,8 +169,10 @@ describe("summarizePrefs", () => {
       }),
       row({ schemaVersion: 1, defaultMode: "follow", wifiOnlyDownload: false }),
       row({ schemaVersion: 3, defaultMode: "future" }),
+      // No string fields at all: counted as a user, tallies nothing.
+      row({ schemaVersion: 1, autoAdvance: false, wifiOnlyDownload: false }),
     ]);
-    expect(stats.users).toBe(2);
+    expect(stats.users).toBe(3);
     expect(stats.defaultModes.map((m) => m.label).sort()).toEqual(["Follow", "Hide ayahs"]);
     expect(stats.revisionReminderOn).toBe(1);
     expect(stats.wifiOnlyOn).toBe(1);
@@ -157,5 +187,23 @@ describe("formatShare", () => {
   it("rounds to a percent, dash when empty", () => {
     expect(formatShare(0.456)).toBe("46%");
     expect(formatShare(null)).toBe("—");
+  });
+});
+
+describe("summarizeSessions 30-day window", () => {
+  it("keeps sessions older than 30 days in the stored count but out of the windowed stats", () => {
+    const stats = summarizeSessions(
+      [
+        row({
+          schemaVersion: 1,
+          items: [session(), session({ id: "old", surah: 9, endedAt: "2026-10-01T09:00:00.000Z" })],
+        }),
+      ],
+      NOW,
+    );
+    expect(stats.stored).toBe(2);
+    expect(stats.last30Days).toBe(1);
+    expect(stats.topSurahs).toEqual([{ label: "Surah 1", value: 1 }]);
+    expect(stats.dailyLast14.reduce((a, b) => a + b, 0)).toBe(1);
   });
 });

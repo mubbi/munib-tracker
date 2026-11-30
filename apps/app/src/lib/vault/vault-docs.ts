@@ -16,6 +16,8 @@ export const VAULT_DOC_IDS = [
   // D46 mirrors of plaintext local stores (see `lib/private-sync`).
   "excused",
   "khushu",
+  // D78: which fasting days were added to the fasting debt (mirror, see `lib/private-sync`).
+  "fastingdebt",
 ] as const;
 
 export type VaultDocId = (typeof VAULT_DOC_IDS)[number];
@@ -27,6 +29,7 @@ export const VAULT_DOC_STORAGE_KEYS: Record<VaultDocId, string> = {
   relatives: DB_KEYS.vaultRelatives,
   excused: DB_KEYS.vaultExcused,
   khushu: DB_KEYS.vaultKhushu,
+  fastingdebt: DB_KEYS.vaultFastingDebt,
 };
 
 export const VAULT_KEYRING_ENTITY = "vault_keyring";
@@ -43,10 +46,6 @@ export const VAULT_SYNC_ENTITIES: readonly VaultSyncEntity[] = [
   VAULT_KEYRING_ENTITY,
   ...VAULT_DOC_IDS.map(vaultDocEntity),
 ];
-
-export function isVaultDocId(value: string): value is VaultDocId {
-  return (VAULT_DOC_IDS as readonly string[]).includes(value);
-}
 
 /** Domain merge for a document's decrypted plaintext. Must be pure and deterministic. */
 export type VaultDocMerge = (

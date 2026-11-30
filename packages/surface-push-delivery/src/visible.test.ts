@@ -178,3 +178,77 @@ describe("visible Web Push", () => {
     ]);
   });
 });
+
+describe("visible push timeouts (JOB-3)", () => {
+  beforeEach(() => {
+    webPushMock.sendNotification.mockReset();
+  });
+
+  it("aborts a hung Expo batch at the deadline (retryable for every message)", async () => {
+    const fetchImpl = vi.fn(
+      (_url: unknown, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+        }),
+    );
+    const sender = createExpoVisiblePushSender(fetchImpl as unknown as typeof fetch, {
+      timeoutMs: 5,
+    });
+
+    expect(
+      await sender.sendMany([
+        { target: TOKEN, notification: NOTE },
+        { target: "ExponentPushToken[def]", notification: NOTE },
+      ]),
+    ).toEqual([
+      expect.objectContaining({
+        ok: false,
+        retryable: true,
+        reason: "Expo Push request timed out",
+      }),
+      expect.objectContaining({
+        ok: false,
+        retryable: true,
+        reason: "Expo Push request timed out",
+      }),
+    ]);
+  });
+
+  it("returns Expo ticket ids for the receipt check", async () => {
+    const sender = createExpoVisiblePushSender(
+      vi.fn(async () =>
+        jsonResponse({ data: [{ status: "ok", id: "t1" }] }),
+      ) as unknown as typeof fetch,
+    );
+
+    expect(await sender.sendMany([{ target: TOKEN, notification: NOTE }])).toEqual([
+      { ok: true, ticketId: "t1" },
+    ]);
+  });
+
+  it("gives up on a hung Web Push request without blocking the others", async () => {
+    webPushMock.sendNotification
+      .mockReturnValueOnce(new Promise(() => undefined))
+      .mockResolvedValueOnce({});
+    const sender = createWebVisiblePushSender({
+      publicKey: "p",
+      privateKey: "k",
+      subject: "s",
+      timeoutMs: 5,
+    });
+
+    expect(
+      await sender.sendMany([
+        { target: SUB, notification: NOTE },
+        { target: SUB, notification: NOTE },
+      ]),
+    ).toEqual([
+      expect.objectContaining({ ok: false, retryable: true, reason: "Web Push request timed out" }),
+      { ok: true },
+    ]);
+    expect(webPushMock.sendNotification.mock.calls[0]?.[2]).toMatchObject({
+      urgency: "normal",
+      timeout: 5,
+    });
+  });
+});

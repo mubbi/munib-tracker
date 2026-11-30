@@ -6,18 +6,21 @@ import {
   deedsForDay,
   dhulHijjahPhase,
   dhulHijjahStart,
+  emptyYearState,
   excusedStopsFasting,
   hairNailsWindowActive,
   hijriForDateString,
   isDhulHijjahModeActive,
   mergeDhulHijjah,
   sanitizeDhulHijjahStore,
+  sanitizeUdhiyah,
   setIntendsUdhiyah,
   setUdhiyahPlan,
   tashriqKey,
   tashriqProgress,
   tashriqSlots,
   tashriqSlotsAllViews,
+  tashriqSlotsOn,
   toggleDailyCheck,
   toggleTashriq,
   udhiyahWindow,
@@ -283,5 +286,80 @@ describe("sanitise + merge", () => {
         after?.tashriqStamps,
       );
     });
+  });
+});
+
+describe("dhul-hijjah — edge cases", () => {
+  it("reads the phase from the current clock by default", () => {
+    jest.useFakeTimers({ now: noonOf(DH.arafah) });
+    try {
+      expect(dhulHijjahPhase()).toBe("arafah");
+      expect(isDhulHijjahModeActive()).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("lists the tashriq prayers of one date", () => {
+    const slots = [
+      { date: DH.arafah, hijriDay: 9, prayer: "fajr" as const },
+      { date: DH.arafah, hijriDay: 9, prayer: "dhuhr" as const },
+      { date: DH.eid, hijriDay: 10, prayer: "fajr" as const },
+    ];
+    expect(tashriqSlotsOn(slots, DH.arafah)).toEqual(["fajr", "dhuhr"]);
+    expect(tashriqSlotsOn(slots, DH.start)).toEqual([]);
+  });
+
+  it("resets an unreadable year to an empty state", () => {
+    expect(sanitizeDhulHijjahStore({ "1448": null, "1449": "x" })).toEqual({
+      "1448": emptyYearState(1448),
+      "1449": emptyYearState(1449),
+    });
+  });
+
+  it.each([null, [], "x"])("treats a non-object store %p as empty", (raw) => {
+    expect(sanitizeDhulHijjahStore(raw)).toEqual({});
+  });
+
+  it("drops non-object checklists and invalid intentions", () => {
+    const store = sanitizeDhulHijjahStore({
+      "1448": { dailyChecks: null, tashriq: "x", intendsUdhiyah: { since: "not a date" } },
+      "1449": { intendsUdhiyah: { since: 5 }, updatedAt: 7 },
+    });
+    expect(store["1448"]).toEqual(emptyYearState(1448));
+    expect(store["1449"]).toEqual(emptyYearState(1449));
+  });
+
+  it("rejects udhiyah plans without a known animal and defaults an unknown status", () => {
+    expect(sanitizeUdhiyah({ via: "self" })).toBeUndefined();
+    expect(sanitizeUdhiyah({ animal: "horse" })).toBeUndefined();
+    expect(sanitizeUdhiyah(null)).toBeUndefined();
+    expect(
+      sanitizeUdhiyah({ animal: "goat", status: "lost", via: "x", onBehalfOf: "Ali" }),
+    ).toEqual({ animal: "goat", via: "self", status: "planned" });
+  });
+
+  it("keeps a year that only this device has, and the newer intention", () => {
+    const intends = setIntendsUdhiyah(
+      buildDhulHijjahState({ updatedAt: "2027-05-01T00:00:00.000Z" }),
+      true,
+      new Date("2027-05-03T00:00:00.000Z"),
+    );
+    const merged = mergeDhulHijjah(
+      { "1448": intends, "1449": buildDhulHijjahState({ hijriYear: 1449 }) },
+      { "1448": buildDhulHijjahState({ updatedAt: "2027-05-02T00:00:00.000Z" }) },
+    );
+    expect(merged["1448"]?.intendsUdhiyah).toEqual({ since: "2027-05-03T00:00:00.000Z" });
+    expect(merged["1449"]).toEqual(emptyYearState(1449));
+  });
+
+  it("keeps the first intention time when intending again", () => {
+    const first = setIntendsUdhiyah(buildDhulHijjahState(), true, new Date(2027, 4, 1));
+    expect(setIntendsUdhiyah(first, true, new Date(2027, 4, 5))).toBe(first);
+  });
+
+  it("ignores an invalid udhiyah plan", () => {
+    const state = buildDhulHijjahState();
+    expect(setUdhiyahPlan(state, { animal: "horse" } as never)).toBe(state);
   });
 });

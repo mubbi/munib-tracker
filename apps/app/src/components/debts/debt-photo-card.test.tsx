@@ -1,10 +1,15 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 
 import i18n from "@/i18n";
-import { pickAttachmentFromGallery } from "@/lib/attachments/attachment-file-manager";
+import {
+  pickAttachmentFromCamera,
+  pickAttachmentFromGallery,
+} from "@/lib/attachments/attachment-file-manager";
 import { discardPickedFile } from "@/lib/attachments/discard-picked-file";
-import { preparePickedPhoto } from "@/lib/debts/debt-photo";
+import { loadDebtPhoto, preparePickedPhoto } from "@/lib/debts/debt-photo";
 import { debtsActions } from "@/lib/debts/debts-store";
+import { deferred } from "@/test-support/async";
+import { usePlatform } from "@/test-support/platform";
 import { renderWithTheme } from "@/test-support/render";
 
 import { DebtPhotoCard } from "./debt-photo-card";
@@ -76,5 +81,106 @@ describe("DebtPhotoCard — plaintext picker copy", () => {
     await chooseFromGallery();
     await waitFor(() => expect(discard).toHaveBeenCalledWith(null));
     expect(prepare).not.toHaveBeenCalled();
+  });
+});
+
+describe("DebtPhotoCard — stored photo", () => {
+  const load = loadDebtPhoto as jest.Mock;
+  const removeDocumentPhoto = debtsActions.removeDocumentPhoto as jest.Mock;
+
+  it("shows the decrypted photo with replace and remove actions", async () => {
+    load.mockResolvedValueOnce("blob:photo");
+    await renderWithTheme(<DebtPhotoCard debtId="d1" documentUri="vault://d1" />);
+    await waitFor(() =>
+      expect(screen.getByLabelText(i18n.t("debts.photo.imageA11y"))).toBeTruthy(),
+    );
+    expect(load).toHaveBeenCalledWith("vault://d1");
+    expect(screen.getByText(i18n.t("debts.photo.replace"))).toBeTruthy();
+    expect(screen.getByText(i18n.t("debts.photo.remove"))).toBeTruthy();
+  });
+
+  it("explains a photo kept on another device", async () => {
+    load.mockResolvedValueOnce(null);
+    await renderWithTheme(<DebtPhotoCard debtId="d1" documentUri="vault://d1" />);
+    await waitFor(() => expect(screen.getByText(i18n.t("debts.photo.elsewhere"))).toBeTruthy());
+  });
+
+  it("explains a photo that can't be opened", async () => {
+    load.mockRejectedValueOnce(new Error("decrypt"));
+    await renderWithTheme(<DebtPhotoCard debtId="d1" documentUri="vault://d1" />);
+    await waitFor(() => expect(screen.getByText(i18n.t("debts.photo.unavailable"))).toBeTruthy());
+  });
+
+  it("ignores a load that finishes after the card is gone", async () => {
+    const pending = deferred<string | null>();
+    const failing = deferred<string | null>();
+    load.mockReturnValueOnce(pending.promise).mockReturnValueOnce(failing.promise);
+    const view = await renderWithTheme(<DebtPhotoCard debtId="d1" documentUri="vault://a" />);
+    await view.rerender(<DebtPhotoCard debtId="d1" documentUri="vault://b" />);
+    await view.rerender(<DebtPhotoCard debtId="d1" documentUri={undefined} />);
+    pending.resolve("blob:late");
+    failing.reject(new Error("late"));
+    await Promise.resolve();
+    expect(screen.queryByLabelText(i18n.t("debts.photo.imageA11y"))).toBeNull();
+    expect(screen.queryByText(i18n.t("debts.photo.unavailable"))).toBeNull();
+    expect(screen.getByText(i18n.t("debts.photo.choose"))).toBeTruthy();
+  });
+
+  it("removes the photo and reports a failed removal", async () => {
+    load.mockResolvedValueOnce("blob:photo");
+    removeDocumentPhoto.mockRejectedValueOnce(new Error("vault locked"));
+    await renderWithTheme(<DebtPhotoCard debtId="d1" documentUri="vault://d1" />);
+    await fireEvent.press(screen.getByText(i18n.t("debts.photo.remove")));
+    expect(removeDocumentPhoto).toHaveBeenCalledWith("d1");
+    await waitFor(() =>
+      expect(screen.getByText(i18n.t("debts.photo.error.save-failed"))).toBeTruthy(),
+    );
+    await fireEvent.press(screen.getByText(i18n.t("debts.photo.remove")));
+    await waitFor(() =>
+      expect(screen.queryByText(i18n.t("debts.photo.error.save-failed"))).toBeNull(),
+    );
+  });
+});
+
+describe("DebtPhotoCard — picking", () => {
+  const camera = pickAttachmentFromCamera as jest.Mock;
+
+  it("takes a photo with the camera on native", async () => {
+    camera.mockResolvedValueOnce({
+      kind: "picked",
+      attachment: { uri: "file:///cam.jpg", fileName: "cam.jpg", mimeType: "image/jpeg" },
+    });
+    prepare.mockResolvedValueOnce({ ok: true, bytes: new Uint8Array([1]), mimeType: "image/jpeg" });
+    await renderWithTheme(<DebtPhotoCard debtId="d1" documentUri={undefined} />);
+    await fireEvent.press(screen.getByText(i18n.t("debts.photo.camera")));
+    await waitFor(() => expect(setDocumentPhoto).toHaveBeenCalledTimes(1));
+    expect(prepare).toHaveBeenCalledWith("file:///cam.jpg");
+  });
+
+  it("explains a refused permission", async () => {
+    pick.mockResolvedValueOnce({ kind: "permission_denied" });
+    await chooseFromGallery();
+    await waitFor(() =>
+      expect(screen.getByText(i18n.t("debts.photo.error.permission"))).toBeTruthy(),
+    );
+    expect(prepare).not.toHaveBeenCalled();
+  });
+
+  it("names why a picked photo was refused", async () => {
+    prepare.mockResolvedValueOnce({ ok: false, reason: "unsupported" });
+    await chooseFromGallery();
+    await waitFor(() =>
+      expect(screen.getByText(i18n.t("debts.photo.error.unsupported"))).toBeTruthy(),
+    );
+  });
+
+  describe("on web", () => {
+    usePlatform({ OS: "web" });
+
+    it("offers only the photo library (no camera button)", async () => {
+      await renderWithTheme(<DebtPhotoCard debtId="d1" documentUri={undefined} />);
+      expect(screen.queryByText(i18n.t("debts.photo.camera"))).toBeNull();
+      expect(screen.getByText(i18n.t("debts.photo.choose"))).toBeTruthy();
+    });
   });
 });

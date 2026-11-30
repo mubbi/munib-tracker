@@ -138,7 +138,7 @@ describe("createWebPushSender", () => {
     expect(webPushMock.sendNotification).toHaveBeenCalledWith(
       { endpoint: SUBSCRIPTION.endpoint, keys: SUBSCRIPTION.keys },
       '{"phase":"x"}',
-      { TTL: 86_400, urgency: "high" },
+      { TTL: 86_400, urgency: "high", timeout: 10_000 },
     );
   });
 
@@ -153,6 +153,7 @@ describe("createWebPushSender", () => {
     expect(webPushMock.sendNotification.mock.calls[0]?.[2]).toEqual({
       TTL: expected,
       urgency: "high",
+      timeout: 10_000,
     });
   });
 
@@ -183,6 +184,43 @@ describe("createWebPushSender", () => {
       status: undefined,
       reason,
       retryable: false,
+      invalidateToken: false,
+    });
+  });
+});
+
+describe("Web Push request timeouts (JOB-3)", () => {
+  beforeEach(() => {
+    webPushMock.sendNotification.mockReset();
+    webPushMock.setVapidDetails.mockReset();
+  });
+
+  it("gives up on a hung request at the deadline with a retryable failure", async () => {
+    webPushMock.sendNotification.mockReturnValue(new Promise(() => undefined));
+    const { send } = setup({ timeoutMs: 5 });
+
+    await expect(send()).resolves.toEqual({
+      ok: false,
+      status: undefined,
+      reason: "Web Push request timed out",
+      retryable: true,
+      invalidateToken: false,
+    });
+    expect(webPushMock.sendNotification.mock.calls[0]?.[2]).toMatchObject({ timeout: 5 });
+  });
+
+  it.each([
+    ["a socket timeout", new Error("Socket timeout")],
+    ["a Node system error", Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" })],
+  ])("treats %s as a retryable network failure", async (_label, error) => {
+    webPushMock.sendNotification.mockRejectedValue(error);
+    const { send } = setup();
+
+    await expect(send()).resolves.toEqual({
+      ok: false,
+      status: undefined,
+      reason: "Web Push network error",
+      retryable: true,
       invalidateToken: false,
     });
   });

@@ -5,8 +5,8 @@ import { JannahNavRow } from "@/components/jannah/primitives";
 import { LearnGrid, LearnHubScreen, type LearnHubSection } from "@/components/learn-guide";
 import { FocusHighlight } from "@/components/ui/focus-highlight";
 import { Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useScreenFocus } from "@/hooks/use-screen-focus";
-import { getContentOverlaysReadyVersion } from "@/lib/content-overlay-registry";
 import { getHajjGuideSectionOrder, getHajjGuideTopicsBySection } from "@/lib/hajj-guide";
 import type { AppIcon } from "@/lib/names-of-allah-ui";
 import { routeMetadata } from "@/lib/seo/route-metadata";
@@ -25,16 +25,13 @@ const SECTION_ICONS: Record<string, AppIcon> = {
 };
 
 export default function HajjScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
   // `?focus=<topicId>` deep links scroll to and highlight that topic.
   const { scrollRef, register, onScroll, isFocused } = useScreenFocus();
-  const overlayVersion = getContentOverlaysReadyVersion();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when language or overlay packs change
-  const topicsBySection = useMemo(
-    () => getHajjGuideTopicsBySection(),
-    [i18n.language, overlayVersion],
-  );
+  // Re-read when the language changes or an overlay pack lands.
+  const read = useContentRead();
+  const topicsBySection = useMemo(() => read(getHajjGuideTopicsBySection), [read]);
 
   const sections = useMemo<LearnHubSection[]>(
     () =>

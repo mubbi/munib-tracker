@@ -6,11 +6,18 @@ import { deleteSecureItem, getSecureItem, setSecureItem } from "@/lib/storage/sa
 /**
  * Persisted auth session. Tokens live in the OS keychain on native.
  *
- * Web: after Google/Apple sign-in the API sets HttpOnly cookies (`mt_access_token`,
- * `mt_refresh_token`). We store only session metadata plus the `"cookie"` marker
- * so `credentials: "include"` requests authenticate without exposing JWTs to JS.
- * Guest sessions on web still keep short-lived tokens in sessionStorage for the
- * guest bootstrap path.
+ * Web: every session - guest or signed-in - lives in HttpOnly cookies
+ * (`mt_access_token`, `mt_refresh_token`) set by the API. We store only session
+ * metadata plus the `"cookie"` marker so `credentials: "include"` requests
+ * authenticate without exposing JWTs to JS. Real tokens are NEVER written to
+ * `sessionStorage` / `localStorage` on web: if the client ever holds some (an
+ * API that predates cookie guests, or a browser that does not send the cookies
+ * back) they stay in page memory only and are gone on reload, when the guest
+ * is resumed by device id. Tokens an older build left in `sessionStorage` are
+ * moved to memory and erased from storage the first time they are read.
+ *
+ * The guest device id (`munib.deviceId`) stays in AsyncStorage on web: it is
+ * the resume credential and must survive a reload.
  */
 export interface StoredSession {
   accessToken: string;
@@ -56,6 +63,9 @@ function webSessionItem(key: string) {
   };
 }
 
+/** Web only: a session with real tokens, held for this page load and never persisted. */
+let webMemorySession: StoredSession | null = null;
+
 const webAccess = webSessionItem(WEB_ACCESS_KEY);
 const webRefresh = webSessionItem(WEB_REFRESH_KEY);
 const webMetaItem = webSessionItem(WEB_META_KEY);
@@ -85,6 +95,7 @@ export const SessionStore = {
   async get(): Promise<StoredSession | null> {
     try {
       if (isWeb) {
+        if (webMemorySession) return webMemorySession;
         const meta = readWebMeta();
         const accessToken = webAccess.get();
         if (!meta || !accessToken) return null;
@@ -95,9 +106,15 @@ export const SessionStore = {
             refreshToken: COOKIE_MARKER,
           };
         }
+        // Tokens an older build persisted: take them out of storage for good.
+        // The caller trades them for cookies (auth-provider boot).
         const refreshToken = webRefresh.get();
+        webAccess.set(null);
+        webRefresh.set(null);
+        writeWebMeta(null);
         if (!refreshToken) return null;
-        return { ...meta, accessToken, refreshToken };
+        webMemorySession = { ...meta, accessToken, refreshToken };
+        return webMemorySession;
       }
       const raw = await getSecureItem(SESSION_KEY);
       return raw ? (JSON.parse(raw) as StoredSession) : null;
@@ -113,20 +130,24 @@ export const SessionStore = {
    */
   async set(session: StoredSession): Promise<void> {
     if (isWeb) {
-      const meta = {
+      if (session.accessToken !== COOKIE_MARKER) {
+        // Real tokens never touch web storage: memory only, for this page load.
+        webMemorySession = session;
+        writeWebMeta(null);
+        webAccess.set(null);
+        webRefresh.set(null);
+        return;
+      }
+      webMemorySession = null;
+      writeWebMeta({
         accountType: session.accountType,
         userId: session.userId,
         provider: session.provider,
-      };
-      writeWebMeta(meta);
-      webAccess.set(session.accessToken);
-      if (session.accessToken === COOKIE_MARKER) {
-        webRefresh.set(COOKIE_MARKER);
-      } else {
-        webRefresh.set(session.refreshToken);
-      }
-      if (webAccess.get() !== session.accessToken) {
-        throw new SessionPersistError("Failed to persist web access token");
+      });
+      webAccess.set(COOKIE_MARKER);
+      webRefresh.set(COOKIE_MARKER);
+      if (webAccess.get() !== COOKIE_MARKER) {
+        throw new SessionPersistError("Failed to persist web session marker");
       }
       return;
     }
@@ -136,6 +157,7 @@ export const SessionStore = {
 
   async clear(): Promise<void> {
     if (isWeb) {
+      webMemorySession = null;
       writeWebMeta(null);
       webAccess.set(null);
       webRefresh.set(null);

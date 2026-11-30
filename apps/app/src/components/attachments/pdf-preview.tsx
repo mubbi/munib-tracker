@@ -12,6 +12,7 @@ import {
   PDF_VIEWER_BASE_URL,
   readAttachmentAsBase64,
 } from "@/lib/attachments/pdf-preview-source";
+import { attempt, attemptSync } from "@/lib/attempt";
 import { isTV } from "@/lib/platform/is-tv";
 
 type PdfPreviewProps = {
@@ -42,15 +43,12 @@ export function PdfPreview({ uri, fileName, headers, style, onOpenExternally }: 
     setHtml(null);
 
     void (async () => {
-      try {
-        const base64 = await readAttachmentAsBase64({ uri, headers, fileName });
-        if (cancelled) return;
-        setHtml(buildPdfJsViewerHtml(base64));
-      } catch {
-        if (!cancelled) setFailed(true);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+      const read = await attempt(() => readAttachmentAsBase64({ uri, headers, fileName }));
+      if (cancelled) return;
+      const built = read.ok ? attemptSync(() => buildPdfJsViewerHtml(read.value)) : read;
+      if (built.ok) setHtml(built.value);
+      else setFailed(true);
+      setLoading(false);
     })();
 
     return () => {

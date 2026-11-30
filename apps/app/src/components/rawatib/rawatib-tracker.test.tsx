@@ -12,6 +12,7 @@ import { buildPrayerTimes } from "@/test-support/fixtures/prayer";
 import { mockRouter, resetExpoRouterMock } from "@/test-support/mocks/expo-router";
 import { usePlatform } from "@/test-support/platform";
 import { renderWithTheme } from "@/test-support/render";
+import { flattenStyle } from "@/test-support/style";
 
 /** A plain day: Fajr 05:00, sunrise 06:30, Dhuhr 12:30, Asr 15:45, Maghrib 18:10, Isha 19:40. */
 const at = (hhmm: string, day = "2026-03-10") => new Date(`${day}T${hhmm}:00Z`);
@@ -156,6 +157,15 @@ describe("Rawatib inside the Salah cards (NF-3.1)", () => {
     );
     await fireEvent.press(summary);
     expect(mockRouter.push).toHaveBeenCalledWith("/rawatib");
+  });
+
+  it("gives the footer ring its own box so it can't paint over the title", async () => {
+    await renderChecklist();
+    const ringBox = screen
+      .getByTestId("rawatib-summary")
+      .queryAll((node) => node.props.accessibilityElementsHidden === true)[0];
+
+    expect(flattenStyle(ringBox?.props.style)).toMatchObject({ width: 22, height: 22 });
   });
 
   it("asks the first-run question inline, once, instead of the chips", async () => {

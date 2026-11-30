@@ -53,7 +53,8 @@ export function PracticePassagePicker({
   const meta = getSurahByNumber(surah);
   const count = meta?.ayahCount ?? 1;
   const surahs = useMemo(() => searchSurahList(query), [query]);
-  const ayahNumbers = useMemo(() => Array.from({ length: count }, (_, i) => i + 1), [count]);
+  // Left to the compiler (a manual useMemo on `count` couldn't be preserved).
+  const ayahNumbers = Array.from({ length: count }, (_, i) => i + 1);
 
   const chooseSurah = (n: number) => {
     setSurah(n);

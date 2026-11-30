@@ -8,7 +8,6 @@ import { storedKeysUnder } from "@/test-support/storage";
 
 import {
   fetchAyahWordSegments,
-  fetchSurahWordByWord,
   fetchSurahWordSegments,
   fetchSurahWords,
   normalizeAyahWordSegments,
@@ -132,9 +131,9 @@ describe("fetchSurahWords", () => {
     await expect(fetchSurahWords(6)).rejects.toThrow("Empty word-by-word payload");
   });
 
-  it("fetchSurahWordByWord keys the English map by ayah number", async () => {
+  it("keys the English map by ayah number", async () => {
     mockFetch(fakeResponse({ verses: [{ verse_number: 7, words: [word()] }] }));
-    const map = await fetchSurahWordByWord(7);
+    const map = await fetchSurahWords(7, "en");
     expect(Object.keys(map)).toEqual(["7"]);
     expect(map[7]?.[0]?.arabic).toBe("بِسْمِ");
   });

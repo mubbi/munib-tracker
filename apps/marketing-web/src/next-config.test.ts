@@ -10,7 +10,9 @@ describe("next.config security headers", () => {
     expect(headers["X-Frame-Options"]).toBe("DENY");
     expect(headers["X-Content-Type-Options"]).toBe("nosniff");
     expect(headers["Referrer-Policy"]).toBe("strict-origin-when-cross-origin");
-    expect(headers["Strict-Transport-Security"]).toMatch(/^max-age=\d+/);
+    expect(headers["Strict-Transport-Security"]).toBe(
+      "max-age=63072000; includeSubDomains; preload",
+    );
     expect(headers["Permissions-Policy"]).toContain("camera=()");
 
     const csp = headers["Content-Security-Policy"] ?? "";
@@ -25,6 +27,14 @@ describe("next.config security headers", () => {
     // No script-src/style-src until a nonce setup exists — it would break
     // Next's inline bootstrap, GA4 and the JSON-LD scripts.
     expect(csp).not.toMatch(/script-src|style-src|default-src/);
+
+    // Full policy ships report-only first; never nonce-based (cacheComponents).
+    const reportOnly = headers["Content-Security-Policy-Report-Only"] ?? "";
+    expect(reportOnly).toContain("default-src 'self'");
+    expect(reportOnly).toMatch(/script-src [^;]*https:\/\/www\.googletagmanager\.com/);
+    expect(reportOnly).toMatch(/connect-src [^;]*google-analytics\.com/);
+    expect(reportOnly).toContain("frame-ancestors 'none'");
+    expect(reportOnly).not.toContain("nonce-");
   });
 
   it("does not advertise the framework", () => {
@@ -84,5 +94,37 @@ describe("next.config locale redirects", () => {
     "/_next/static/chunk.js",
   ])("leaves %s alone", async (path) => {
     expect(await resolve(path)).toBeNull();
+  });
+});
+
+describe("next.config markdown rewrites", () => {
+  /** Destination of the first `beforeFiles` rewrite matching `path`, resolved like Next does. */
+  async function rewrite(path: string): Promise<string | null> {
+    const { match, compile } = (await import(/* @vite-ignore */ PATH_TO_REGEXP)) as PathToRegexp;
+    const rules = await nextConfig.rewrites?.();
+    const beforeFiles = rules && !Array.isArray(rules) ? (rules.beforeFiles ?? []) : [];
+    for (const rule of beforeFiles) {
+      const hit = match(rule.source, { decode: decodeURIComponent })(path);
+      if (hit) return compile(rule.destination, { validate: false })(hit.params as object);
+    }
+    return null;
+  }
+
+  it.each([
+    ["/en/features/salah-tracker.md", "/markdown/features/salah-tracker"],
+    ["/en/compare/munib-tracker-vs-muslim-pro.md", "/markdown/compare/munib-tracker-vs-muslim-pro"],
+    ["/en/for/new-muslims.md", "/markdown/for/new-muslims"],
+    ["/en/resources/salah/what-is-qaza-salah.md", "/markdown/resources/salah/what-is-qaza-salah"],
+  ])("serves %s from %s", async (from, to) => {
+    expect(await rewrite(from)).toBe(to);
+  });
+
+  it.each([
+    "/ar/features/salah-tracker.md",
+    "/en/features/salah-tracker",
+    "/en/learn/salah.md",
+    "/en/features/Bad_Slug.md",
+  ])("does not rewrite %s", async (path) => {
+    expect(await rewrite(path)).toBeNull();
   });
 });

@@ -7,8 +7,6 @@ import type {
 import {
   BadRequestException,
   ForbiddenException,
-  HttpException,
-  HttpStatus,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -19,7 +17,10 @@ import { AuthService } from "../auth/auth.service";
 import { AttachmentStorageService } from "../common/attachment-storage.service";
 import { ContentReportAttachmentEntity, ContentReportEntity } from "../database/entities";
 import { normalizeUploadFilename } from "../user-media/user-media.service";
-import { isContentReportRateLimited } from "./content-report-rate-limit";
+import {
+  contentReportRateLimitExceeded,
+  isContentReportRateLimited,
+} from "./content-report-rate-limit";
 import {
   ContentReportDetailDto,
   ContentReportListResponseDto,
@@ -56,9 +57,9 @@ export class ContentReportsService {
     const user = await this.requireLinkedUser(accessToken);
 
     if (await isContentReportRateLimited(user.userId)) {
-      throw new HttpException(
+      throw await contentReportRateLimitExceeded(
+        user.userId,
         "Report rate limit exceeded. Try again later.",
-        HttpStatus.TOO_MANY_REQUESTS,
       );
     }
 

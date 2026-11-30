@@ -1,6 +1,7 @@
 import type { PrayerId } from "@munib-tracker/shared/types";
 import type { SymbolViewProps } from "expo-symbols";
 
+import { CIRCLE_MEMBERSHIP_ICONS, isCircleMembershipEvent } from "@/lib/circles/inbox";
 import type { InAppNotificationKind } from "@/lib/in-app-notifications/storage";
 import { PRAYER_ICONS } from "@/lib/prayer-ui";
 import { ZIKR_CATEGORY_ICONS } from "@/lib/zikr-ui";
@@ -114,7 +115,8 @@ export function parseReminderKey(key: string): ParsedReminder | null {
     return { kind: "daily", id: exactDaily };
   }
 
-  const [head, second, ...rest] = key.split(":");
+  // `split` always yields at least one part; the default only satisfies the type.
+  const [head = "", second, ...rest] = key.split(":");
   const dailyId = parseDailyReminderId(head);
   if (dailyId && second && DATE_SUFFIX.test(second) && rest.length === 0) {
     return { kind: "daily", id: dailyId };
@@ -147,6 +149,8 @@ export function extractReminderKey(rowId: string, inboxId?: string): string | un
 export function resolveNotificationVisual(input: {
   kind?: InAppNotificationKind;
   reminderKey?: string;
+  /** Circle rows: `routeData.event`, for the membership events' own glyphs. */
+  circleEvent?: string;
 }): NotificationVisualSpec {
   if (input.kind === "achievement") {
     return {
@@ -163,8 +167,11 @@ export function resolveNotificationVisual(input: {
   }
 
   if (input.kind === "circle") {
+    const membership = isCircleMembershipEvent(input.circleEvent)
+      ? CIRCLE_MEMBERSHIP_ICONS[input.circleEvent]
+      : null;
     return {
-      icon: { ios: "person.3.fill", android: "groups", web: "groups" },
+      icon: membership ?? { ios: "person.3.fill", android: "groups", web: "groups" },
       category: "circle",
     };
   }

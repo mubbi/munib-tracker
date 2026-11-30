@@ -13,6 +13,7 @@ import { LearnReadingChrome } from "@/components/reading-typography-context";
 import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
 import { Stagger } from "@/components/ui/stagger";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { goBackOrReplace } from "@/lib/navigation";
 import { ensureProphetsContent, getProphetsTimeline, isProphetsContentReady } from "@/lib/prophets";
@@ -20,21 +21,22 @@ import { routeMetadata } from "@/lib/seo/route-metadata";
 
 export default function ProphetsTimelineScreen() {
   const router = useRouter();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const {
     version: contentVersion,
     ready: contentReady,
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureProphetsContent, isProphetsContentReady);
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
   const { maxContentWidth } = useLearnWideLayout();
   // Desktop: staggered two-column timeline across the wide canvas.
   const twoColumn = useLearnTimelineTwoColumn();
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when language or corpus is ready
   const events = useMemo<LearnTimelineEvent[]>(
     () =>
-      getProphetsTimeline().map((event) => ({
+      read(getProphetsTimeline).map((event) => ({
         id: event.id,
         badges: [event.era],
         title: event.title,
@@ -50,7 +52,7 @@ export default function ProphetsTimelineScreen() {
             }
           : undefined,
       })),
-    [router, t, i18n.language, contentVersion],
+    [router, t, read],
   );
 
   return (

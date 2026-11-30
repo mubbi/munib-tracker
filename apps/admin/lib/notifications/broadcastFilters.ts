@@ -1,3 +1,4 @@
+import "server-only";
 import {
   type AdminBroadcastAudience,
   type AdminBroadcastFilters,
@@ -9,6 +10,7 @@ import type { AdminBroadcastPlatform } from "@munib-tracker/shared/admin-broadca
 import { canonicalBroadcastFilters } from "@munib-tracker/shared/admin-broadcasts";
 import { and, eq, exists, notExists, type SQL, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
+import { escapeLike } from "@/lib/query-conditions";
 
 /** Linked (non-guest) product users only. */
 const LINKED_USER_SQL = eq(usersTable.accountType, "user");
@@ -108,11 +110,12 @@ export function audienceWhereClause(
   return and(LINKED_USER_SQL, ...buildFilterConditions(filters));
 }
 
+/** Users without an inbox row for this broadcast yet (dedupe key `<prefix>-<userId>`). */
 export function notYetDeliveredSql(dedupeKeyPrefix: string): SQL {
   return sql`not exists (
     select 1 from in_app_notifications ian
     where ian."userId" = ${usersTable.id}
-      and ian."dedupeKey" like ${`${dedupeKeyPrefix}-%`}
+      and ian."dedupeKey" like ${`${escapeLike(dedupeKeyPrefix)}-%`}
   )`;
 }
 
@@ -128,8 +131,6 @@ export function buildAudienceUserSelect(
 
   return {
     where: conditions.length > 0 ? and(...conditions) : undefined,
-    /** Munib has no per-user timezone column — user_local schedules use UTC. */
-    timezoneExpr: sql<string>`'UTC'`,
   };
 }
 

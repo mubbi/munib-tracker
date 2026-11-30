@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  EXPO_RECEIPT_DELAY_MS,
+  EXPO_RECEIPT_MAX_AGE_MS,
+  MAX_DELIVERY_ATTEMPTS,
+  RETRY_BASE_DELAY_MS,
+  retryDelayMs,
+} from "./constants.js";
+import type { ExpoPushReceipt } from "./expo.js";
+import {
+  checkExpoSurfaceReceipts,
   type DeliverSurfaceJobInput,
   type DispatchDueSurfaceJobsInput,
   deliverSurfaceJob,
@@ -9,15 +18,17 @@ import type {
   SurfaceDeliveryError,
   SurfaceJobRecord,
   SurfaceJobStore,
+  SurfaceReceiptStore,
   SurfaceRegistrationRecord,
   SurfaceSender,
   SurfaceSendResult,
 } from "./types.js";
 
-type MemoryStore = SurfaceJobStore & {
-  jobs: Map<string, SurfaceJobRecord>;
-  registrations: Map<number, SurfaceRegistrationRecord>;
-};
+type MemoryStore = SurfaceJobStore &
+  SurfaceReceiptStore & {
+    jobs: Map<string, SurfaceJobRecord>;
+    registrations: Map<number, SurfaceRegistrationRecord>;
+  };
 
 function makeStore(seed?: {
   job?: Partial<SurfaceJobRecord>;
@@ -87,7 +98,12 @@ function makeStore(seed?: {
     async recoverExpiredLeases() {},
     async listDuePendingJobIds(limit, now = new Date()) {
       return [...jobs.values()]
-        .filter((row) => row.status === "pending" && row.executeAt <= now)
+        .filter(
+          (row) =>
+            row.status === "pending" &&
+            row.executeAt <= now &&
+            (row.nextAttemptAt == null || row.nextAttemptAt <= now),
+        )
         .sort((a, b) => a.executeAt.getTime() - b.executeAt.getTime())
         .slice(0, limit)
         .map((row) => row.id);
@@ -117,6 +133,33 @@ function makeStore(seed?: {
     },
     async deleteOldInactiveRegistrations() {
       return 0;
+    },
+    async listUncheckedExpoTickets(deliveredBefore, limit) {
+      return [...jobs.values()]
+        .filter(
+          (row) =>
+            row.status === "delivered" &&
+            row.expoTicketId &&
+            row.deliveredAt &&
+            row.deliveredAt <= deliveredBefore,
+        )
+        .slice(0, limit)
+        .map((row) => ({
+          jobId: row.id,
+          registrationId: row.registrationId,
+          ticketId: row.expoTicketId as string,
+          deliveredAt: row.deliveredAt as Date,
+        }));
+    },
+    async markExpoTicketsChecked(jobIds) {
+      for (const id of jobIds) {
+        const row = jobs.get(id);
+        if (row) row.expoTicketId = null;
+      }
+    },
+    async invalidateRegistration(registrationId) {
+      const reg = registrations.get(registrationId);
+      if (reg) reg.status = "invalid";
     },
   };
 }
@@ -183,7 +226,7 @@ describe("deliverSurfaceJob", () => {
     const { store, send, deliver } = setup();
     store.jobs.clear();
 
-    await expect(deliver()).resolves.toBeUndefined();
+    await expect(deliver()).resolves.toBe("skipped");
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -263,7 +306,7 @@ describe("deliverSurfaceJob", () => {
       return false;
     });
 
-    await expect(deliver()).resolves.toBeUndefined();
+    await expect(deliver()).resolves.toBe("skipped");
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -365,7 +408,7 @@ describe("deliverSurfaceJob", () => {
       result: { ok: false, reason: "payload too large", retryable: false, invalidateToken: false },
     });
 
-    await expect(deliver()).resolves.toBeUndefined();
+    await expect(deliver()).resolves.toBe("failed");
 
     expect(job()).toMatchObject({ status: "failed", lastError: "payload too large", attempts: 1 });
     expect(registration()?.status).toBe("active");
@@ -427,7 +470,7 @@ describe("dispatchDueSurfaceJobs", () => {
       job: { executeAt: minutesFromNow(10) },
     });
 
-    await expect(dispatch({ cancelScheduledMessages: undefined })).resolves.toEqual({
+    await expect(dispatch({ cancelScheduledMessages: undefined })).resolves.toMatchObject({
       processed: 0,
       cleaned: 0,
     });
@@ -465,5 +508,223 @@ describe("dispatchDueSurfaceJobs", () => {
 
     expect(store.recoverExpiredLeases).toHaveBeenCalledWith(expect.any(Number), now);
     expect(listDue).toHaveBeenCalledWith(50, now);
+  });
+});
+
+describe("deliverSurfaceJob retries (JOB-4)", () => {
+  const transient: SurfaceSendResult = {
+    ok: false,
+    status: 503,
+    reason: "Transient Expo Push failure (503)",
+    retryable: true,
+    invalidateToken: false,
+  };
+
+  it("backs off exponentially and is not re-listed before the next attempt", async () => {
+    const now = new Date();
+    const { store, deliver, job } = setup({ result: transient });
+
+    await expect(deliver({ now })).rejects.toMatchObject({ code: "TRANSIENT" });
+    expect(job()).toMatchObject({ status: "pending", attempts: 1 });
+    expect(job()?.nextAttemptAt?.getTime()).toBe(now.getTime() + RETRY_BASE_DELAY_MS);
+    expect(await store.listDuePendingJobIds(10, now)).toEqual([]);
+
+    const later = new Date(now.getTime() + RETRY_BASE_DELAY_MS);
+    await expect(deliver({ now: later })).rejects.toMatchObject({ code: "TRANSIENT" });
+    expect(job()?.nextAttemptAt?.getTime()).toBe(later.getTime() + retryDelayMs(2));
+  });
+
+  it("goes terminal failed after the last attempt and resolves (QStash stops)", async () => {
+    const { send, deliver, job } = setup({
+      result: transient,
+      job: { attempts: MAX_DELIVERY_ATTEMPTS - 1 },
+    });
+
+    await expect(deliver()).resolves.toBe("failed");
+    expect(send).toHaveBeenCalledOnce();
+    expect(job()).toMatchObject({ status: "failed", attempts: MAX_DELIVERY_ATTEMPTS });
+    expect(job()?.lastError).toContain("gave up after");
+  });
+
+  it("goes terminal failed when the sender keeps throwing", async () => {
+    const { send, deliver, job } = setup({ job: { attempts: MAX_DELIVERY_ATTEMPTS - 1 } });
+    send.mockRejectedValue(new Error("boom"));
+
+    await expect(deliver()).resolves.toBe("failed");
+    expect(job()?.status).toBe("failed");
+  });
+
+  it("counts a missing sender as an attempt and stops retrying eventually", async () => {
+    const { deliver, job } = setup({
+      registration: { expiresAt: null },
+      job: { staleAt: null, attempts: MAX_DELIVERY_ATTEMPTS - 1 },
+    });
+
+    await expect(deliver({ senders: {} })).resolves.toBe("failed");
+    expect(job()).toMatchObject({ status: "failed", attempts: MAX_DELIVERY_ATTEMPTS });
+  });
+
+  it("stores the Expo ticket id of a delivered job for the receipt check", async () => {
+    const { deliver, job } = setup({
+      registration: { channel: "expo" },
+      job: { channel: "expo" },
+      result: { ok: true, ticketId: "ticket-1" },
+    });
+
+    await expect(deliver()).resolves.toBe("delivered");
+    expect(job()).toMatchObject({ status: "delivered", expoTicketId: "ticket-1" });
+  });
+});
+
+describe("dispatchDueSurfaceJobs follow-ups (JOB-3 / JOB-7)", () => {
+  it("reports a timed-out job by id and still runs expiry + purge", async () => {
+    const { store, send, dispatch } = setup();
+    send.mockResolvedValue({
+      ok: false,
+      reason: "Web Push request timed out",
+      retryable: true,
+      invalidateToken: false,
+    });
+    store.deleteOldJobs = vi.fn(async () => 0);
+    const onError = vi.fn();
+
+    await expect(dispatch({ onError })).resolves.toMatchObject({
+      processed: 1,
+      outcomes: { retrying: 1 },
+    });
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ code: "TRANSIENT" }), {
+      step: "deliver",
+      jobId: "job-1",
+    });
+    expect(store.deleteOldJobs).toHaveBeenCalledOnce();
+  });
+
+  it("stops claiming new jobs once the time budget is spent", async () => {
+    const { store, addJob, dispatch, job } = setup();
+    addJob({ id: "job-0", executeAt: minutesFromNow(-60) });
+    store.deleteOldJobs = vi.fn(async () => 0);
+
+    await expect(dispatch({ timeBudgetMs: 0 })).resolves.toMatchObject({
+      processed: 1,
+      deferred: 1,
+    });
+    expect(job()?.status).toBe("pending");
+    expect(store.deleteOldJobs).toHaveBeenCalledOnce();
+  });
+
+  it("runs the receipt check and survives a failing receipts fetch", async () => {
+    const { store, dispatch } = setup();
+    store.deleteOldJobs = vi.fn(async () => 0);
+    const seed = store.jobs.get("job-1") as SurfaceJobRecord;
+    store.jobs.set("job-1", {
+      ...seed,
+      status: "delivered",
+      deliveredAt: minutesFromNow(-20),
+      expoTicketId: "ticket-1",
+    });
+    const onError = vi.fn();
+    const fetchExpoReceipts = vi.fn(
+      async (_ids: string[]): Promise<Map<string, ExpoPushReceipt>> => {
+        throw new Error("Expo receipts request failed (503)");
+      },
+    );
+
+    await dispatch({ fetchExpoReceipts, onError });
+
+    expect(fetchExpoReceipts).toHaveBeenCalledWith(["ticket-1"]);
+    expect(onError).toHaveBeenCalledWith(expect.any(Error), { step: "receipts" });
+    expect(store.jobs.get("job-1")?.expoTicketId).toBe("ticket-1");
+    expect(store.deleteOldJobs).toHaveBeenCalledOnce();
+  });
+});
+
+describe("checkExpoSurfaceReceipts (JOB-6)", () => {
+  function seedDelivered(minutesAgo: number) {
+    const ctx = setup({ registration: { channel: "expo" }, job: { channel: "expo" } });
+    const seed = ctx.store.jobs.get("job-1") as SurfaceJobRecord;
+    ctx.store.jobs.set("job-1", {
+      ...seed,
+      status: "delivered",
+      deliveredAt: minutesFromNow(-minutesAgo),
+      expoTicketId: "ticket-1",
+    });
+    ctx.addJob({
+      id: "job-2",
+      status: "pending",
+      executeAt: minutesFromNow(30),
+      qstashMessageId: "msg-2",
+      expoTicketId: null,
+    });
+    return ctx;
+  }
+  const receipts = (entries: Record<string, ExpoPushReceipt>) =>
+    vi.fn(async (_ids: string[]) => new Map(Object.entries(entries)));
+
+  it("invalidates the registration and cancels its jobs on DeviceNotRegistered", async () => {
+    const { store, cancelScheduledMessages, registration } = seedDelivered(20);
+    const fetchExpoReceipts = receipts({
+      "ticket-1": { status: "error", details: { error: "DeviceNotRegistered" } },
+    });
+
+    await expect(
+      checkExpoSurfaceReceipts({ store, fetchExpoReceipts, cancelScheduledMessages }),
+    ).resolves.toEqual({ checked: 1, invalidated: 1 });
+
+    expect(fetchExpoReceipts).toHaveBeenCalledWith(["ticket-1"]);
+    expect(registration()?.status).toBe("invalid");
+    expect(store.jobs.get("job-2")?.status).toBe("cancelled");
+    expect(cancelScheduledMessages).toHaveBeenCalledWith(["msg-2"]);
+    expect(store.jobs.get("job-1")?.expoTicketId).toBeNull();
+  });
+
+  it("marks ok receipts checked without touching the registration", async () => {
+    const { store, registration } = seedDelivered(20);
+    const fetchExpoReceipts = receipts({ "ticket-1": { status: "ok" } });
+
+    await expect(checkExpoSurfaceReceipts({ store, fetchExpoReceipts })).resolves.toEqual({
+      checked: 1,
+      invalidated: 0,
+    });
+    expect(registration()?.status).toBe("active");
+    expect(store.jobs.get("job-1")?.expoTicketId).toBeNull();
+  });
+
+  it("leaves tickets Expo has no receipt for yet", async () => {
+    const { store } = seedDelivered(20);
+
+    await checkExpoSurfaceReceipts({ store, fetchExpoReceipts: receipts({}) });
+    expect(store.jobs.get("job-1")?.expoTicketId).toBe("ticket-1");
+  });
+
+  it("does not check tickets younger than the receipt delay", async () => {
+    const { store } = seedDelivered(EXPO_RECEIPT_DELAY_MS / 60_000 - 1);
+    const fetchExpoReceipts = receipts({});
+
+    await checkExpoSurfaceReceipts({ store, fetchExpoReceipts });
+    expect(fetchExpoReceipts).not.toHaveBeenCalled();
+  });
+
+  it("drops tickets older than the Expo receipt retention unchecked", async () => {
+    const { store } = seedDelivered(EXPO_RECEIPT_MAX_AGE_MS / 60_000 + 5);
+    const fetchExpoReceipts = receipts({});
+
+    await expect(checkExpoSurfaceReceipts({ store, fetchExpoReceipts })).resolves.toEqual({
+      checked: 0,
+      invalidated: 0,
+    });
+    expect(fetchExpoReceipts).not.toHaveBeenCalled();
+    expect(store.jobs.get("job-1")?.expoTicketId).toBeNull();
+  });
+
+  it("is a no-op for stores without receipt support", async () => {
+    const fetchExpoReceipts = receipts({});
+
+    await expect(
+      checkExpoSurfaceReceipts({
+        store: { cancelPendingForRegistration: async () => [] },
+        fetchExpoReceipts,
+      }),
+    ).resolves.toEqual({ checked: 0, invalidated: 0 });
+    expect(fetchExpoReceipts).not.toHaveBeenCalled();
   });
 });

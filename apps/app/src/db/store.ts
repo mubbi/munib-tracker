@@ -2,6 +2,16 @@ import { utf8ByteLength as sharedUtf8ByteLength } from "@munib-tracker/shared/ut
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { captureAppException } from "@/lib/sentry";
+import { noteSyncedStorageWrite } from "@/lib/sync/tracking-changes";
+
+import {
+  isDeviceSealedKey,
+  openStoredValue,
+  runSealedIo,
+  SEALED_VALUE_UNREADABLE,
+  sealForStorage,
+} from "./device-seal";
+import { isPromptSyncKey } from "./keys";
 
 /**
  * Offline-first persistence built on AsyncStorage. AsyncStorage is already a
@@ -76,13 +86,23 @@ async function dropUnreadableKey(key: string): Promise<void> {
   }
 }
 
+/**
+ * Reads and parses `key`. A device-sealed key (`device-seal.ts`) comes back
+ * opened; one this device can't open reads as `fallback`.
+ */
 export async function readJSON<T>(key: string, fallback: T): Promise<T> {
+  if (isDeviceSealedKey(key)) return runSealedIo(key, () => readStoredJSON(key, fallback, true));
+  return readStoredJSON(key, fallback, false);
+}
+
+async function readStoredJSON<T>(key: string, fallback: T, sealed: boolean): Promise<T> {
   if (unreadableKeys.has(key)) return fallback;
+  let parsed: unknown;
   try {
     const raw = await AsyncStorage.getItem(key);
     if (raw == null) return fallback;
     try {
-      return JSON.parse(raw) as T;
+      parsed = JSON.parse(raw);
     } catch (error) {
       await quarantineCorrupt(key, raw, error);
       return fallback;
@@ -94,10 +114,65 @@ export async function readJSON<T>(key: string, fallback: T): Promise<T> {
     }
     return fallback;
   }
+  if (!sealed) return parsed as T;
+  const opened = await openStoredValue(key, parsed);
+  return opened === SEALED_VALUE_UNREADABLE ? fallback : (opened as T);
 }
 
-export async function writeJSON<T>(key: string, value: T): Promise<void> {
-  await AsyncStorage.setItem(key, JSON.stringify(value));
+/**
+ * `setItem` of `value` as JSON. A device-sealed key is sealed first, queued per
+ * key so writes still land in call order.
+ */
+function storeJSON(key: string, value: unknown): Promise<void> {
+  if (!isDeviceSealedKey(key)) return AsyncStorage.setItem(key, JSON.stringify(value));
+  return runSealedIo(key, async () => AsyncStorage.setItem(key, await sealForStorage(key, value)));
+}
+
+/** Options of {@link writeJSON}. */
+export interface WriteOptions {
+  /**
+   * The write is cloud sync storing merged remote data, not a local edit: it
+   * raises no sync signal, is not counted by {@link localWriteCount} and is not
+   * passed through a {@link setWriteRebase} function.
+   */
+  fromSync?: boolean;
+}
+
+/** Local (non-sync) writes per key this session, see {@link localWriteCount}. */
+const localWrites = new Map<string, number>();
+const writeRebases = new Map<string, (value: unknown) => unknown>();
+
+/**
+ * How many local writes `key` has received this session. Cloud sync reads it
+ * before and after a merge: a change means a writer slipped in between its read
+ * and its write, and the merge is redone on the newer value.
+ */
+export function localWriteCount(key: string): number {
+  return localWrites.get(key) ?? 0;
+}
+
+/**
+ * While cloud sync has put merged remote data on disk that a store has not
+ * reloaded yet, the store's next whole-value write would erase it. `rebase`
+ * (set by sync, cleared once the store reloads) maps what such a writer is
+ * about to store onto what should be stored: its own change applied on top of
+ * the merged value. It must be synchronous, so the read of "what is on disk"
+ * and the write cannot be separated by another writer.
+ */
+export function setWriteRebase(key: string, rebase: ((value: unknown) => unknown) | null): void {
+  if (rebase) writeRebases.set(key, rebase);
+  else writeRebases.delete(key);
+}
+
+export async function writeJSON<T>(key: string, value: T, options?: WriteOptions): Promise<void> {
+  if (options?.fromSync) {
+    await storeJSON(key, value);
+    return;
+  }
+  localWrites.set(key, localWriteCount(key) + 1);
+  const rebase = writeRebases.get(key);
+  await storeJSON(key, rebase ? rebase(value) : value);
+  noteWrite(key);
 }
 
 /**
@@ -110,13 +185,24 @@ export async function writeJSONIfSafe<T>(key: string, value: T): Promise<boolean
   if (utf8ByteLength(raw) > MAX_SAFE_ASYNC_STORAGE_VALUE_BYTES) {
     return false;
   }
-  await AsyncStorage.setItem(key, raw);
+  await (isDeviceSealedKey(key) ? storeJSON(key, value) : AsyncStorage.setItem(key, raw));
+  noteWrite(key);
   return true;
+}
+
+/** Tells cloud sync a synced key changed locally (debounced push, see `PROMPT_SYNC_KEYS`). */
+function noteWrite(key: string): void {
+  if (isPromptSyncKey(key)) noteSyncedStorageWrite(key);
 }
 
 export async function removeKey(key: string): Promise<void> {
   unreadableKeys.delete(key);
-  await AsyncStorage.removeItem(key);
+  localWrites.set(key, localWriteCount(key) + 1);
+  writeRebases.delete(key);
+  await (isDeviceSealedKey(key)
+    ? runSealedIo(key, () => AsyncStorage.removeItem(key))
+    : AsyncStorage.removeItem(key));
+  noteWrite(key);
 }
 
 /** Shard id for a value stored under `${baseKey}/${encodeURIComponent(id)}`. */
@@ -171,7 +257,10 @@ export async function removeKeyTree(baseKey: string): Promise<void> {
     const keys = await listKeyTree(baseKey);
     if (keys.length === 0) return;
     for (const key of keys) unreadableKeys.delete(key);
-    await AsyncStorage.removeMany(keys);
+    // A sealed key's queued write must land before the remove, not after it.
+    await (isDeviceSealedKey(baseKey)
+      ? runSealedIo(baseKey, () => AsyncStorage.removeMany(keys))
+      : AsyncStorage.removeMany(keys));
   });
 }
 

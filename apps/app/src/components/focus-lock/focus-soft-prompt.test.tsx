@@ -4,6 +4,7 @@ import i18n from "@/i18n";
 import type { FocusWindow } from "@/lib/focus-lock/plan";
 import { GENTLE_HOLD_MS } from "@/lib/focus-lock/prefs";
 import { renderWithProviders } from "@/test-support/render";
+import { restoreTrackerStore, seedTrackerStore } from "@/test-support/store";
 
 import { FocusSoftPrompt, holdProgress } from "./focus-soft-prompt";
 
@@ -24,14 +25,20 @@ function makeWindow(): FocusWindow {
   };
 }
 
-async function renderPrompt(mode: "gentle" | "firm" | "strict" = "gentle") {
+async function renderPrompt(
+  mode: "gentle" | "firm" | "strict" = "gentle",
+  {
+    window = makeWindow(),
+    emergencyLeft = 2,
+  }: { window?: FocusWindow; emergencyLeft?: number } = {},
+) {
   const onUnlock = jest.fn();
   const onDismiss = jest.fn();
   await renderWithProviders(
     <FocusSoftPrompt
-      window={makeWindow()}
+      window={window}
       mode={mode}
-      emergencyLeft={2}
+      emergencyLeft={emergencyLeft}
       onUnlock={onUnlock}
       onDismiss={onDismiss}
     />,
@@ -91,5 +98,73 @@ describe("FocusSoftPrompt", () => {
     await renderPrompt("firm");
     expect(screen.queryByTestId("focus-hold-unlock")).toBeNull();
     expect(screen.getByText(t("focusLock.soft.markPrayed"))).toBeTruthy();
+  });
+});
+
+describe("FocusSoftPrompt — unlock paths", () => {
+  const setPrayerStatus = jest.fn(async () => {});
+  afterEach(() => {
+    setPrayerStatus.mockClear();
+    restoreTrackerStore();
+  });
+
+  async function seedStatus(status: Record<string, string>) {
+    await seedTrackerStore({
+      prayerStatus: status as never,
+      setPrayerStatus: setPrayerStatus as never,
+    });
+  }
+
+  it("'I've prayed' marks the window's Salah completed, then unlocks", async () => {
+    await seedStatus({ dhuhr: "pending" });
+    const { onUnlock } = await renderPrompt("strict");
+    await fireEvent.press(screen.getByText(t("focusLock.soft.markPrayed")));
+    expect(setPrayerStatus).toHaveBeenCalledWith("dhuhr", "completed");
+    expect(onUnlock).toHaveBeenCalledWith("markedPrayed");
+  });
+
+  it("Jumu'ah marks Dhuhr", async () => {
+    await seedStatus({ dhuhr: "pending" });
+    const { onUnlock } = await renderPrompt("strict", {
+      window: { ...makeWindow(), id: "2026-11-27:jumuah", prayers: ["jumuah"] },
+    });
+    await fireEvent.press(screen.getByText(t("focusLock.soft.markPrayed")));
+    expect(setPrayerStatus).toHaveBeenCalledWith("dhuhr", "completed");
+    expect(onUnlock).toHaveBeenCalledWith("markedPrayed");
+  });
+
+  it("an already-completed Salah is not re-marked", async () => {
+    await seedStatus({ dhuhr: "completed" });
+    const { onUnlock } = await renderPrompt("strict");
+    await fireEvent.press(screen.getByText(t("focusLock.soft.markPrayed")));
+    expect(setPrayerStatus).not.toHaveBeenCalled();
+    expect(onUnlock).toHaveBeenCalledWith("markedPrayed");
+  });
+
+  it("offers a counted emergency unlock while some are left", async () => {
+    const { onUnlock } = await renderPrompt("strict", { emergencyLeft: 2 });
+    await fireEvent.press(screen.getByText(t("focusLock.shield.emergency", { count: 2 })));
+    expect(onUnlock).toHaveBeenCalledWith("emergency");
+  });
+
+  it("hides the emergency unlock when none are left today", async () => {
+    await renderPrompt("strict", { emergencyLeft: 0 });
+    expect(screen.queryByText(t("focusLock.shield.emergency", { count: 0 }))).toBeNull();
+  });
+
+  it("'Not now' dismisses", async () => {
+    const { onDismiss } = await renderPrompt("firm");
+    await fireEvent.press(screen.getByText(t("focusLock.soft.notNow")));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores other accessibility actions on the hold button", async () => {
+    const { onUnlock } = await renderPrompt("gentle");
+    await act(async () => {
+      fireEvent(screen.getByTestId("focus-hold-unlock"), "accessibilityAction", {
+        nativeEvent: { actionName: "activate" },
+      });
+    });
+    expect(onUnlock).not.toHaveBeenCalled();
   });
 });

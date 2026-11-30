@@ -21,6 +21,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -75,19 +76,21 @@ export function generateStaticParams(): Array<{ id: string }> {
 
 export default function SahabaProfileScreen() {
   const router = useRouter();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
   const { id } = useLocalSearchParams<{ id: string }>();
   const {
+    version: contentVersion,
     ready: contentReady,
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureSahabaContent, isSahabaContentReady);
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize on language/content
   const profile = useMemo(
-    () => (contentReady ? getSahabaProfile(id) : undefined),
-    [id, i18n.language, contentReady],
+    () => (contentReady ? read(() => getSahabaProfile(id)) : undefined),
+    [id, read, contentReady],
   );
   const battlesFigureId = profile ? getBattlesFigureIdForSahaba(profile.id) : undefined;
   const paragraphs = profile?.body.split("\n\n") ?? [];
@@ -102,16 +105,15 @@ export default function SahabaProfileScreen() {
     : undefined;
 
   const { split, maxContentWidth } = useLearnWideLayout();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize on language/content
   const categoryPeers = useMemo(() => {
     const category = profile?.categories[0];
     if (!category) return [];
-    return (getSahabaProfilesByCategory()[category] ?? []).map((peer) => ({
+    return (read(getSahabaProfilesByCategory)[category] ?? []).map((peer) => ({
       id: peer.id,
       title: peer.name,
       href: `/sahaba/${peer.id}` as Href,
     }));
-  }, [profile, i18n.language]);
+  }, [profile, read]);
 
   if (contentReady && !profile) {
     return (

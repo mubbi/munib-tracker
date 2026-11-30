@@ -1,4 +1,5 @@
 import { type Href, useRouter } from "expo-router";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
@@ -18,6 +19,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { BorderWidth, Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import {
@@ -33,11 +35,14 @@ export default function JahannamReferencesScreen() {
   const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
   const {
+    version: contentVersion,
     ready: contentReady,
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureJahannamContent, isJahannamContentReady);
-  const references = getJahannamReferences();
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const references = useMemo(() => read(getJahannamReferences), [read]);
   const wide = useLearnHubLayout();
   const tileStyle = useLearnTileStyle();
   // Wide web / tablets: reference cards flow into 2–3 columns.

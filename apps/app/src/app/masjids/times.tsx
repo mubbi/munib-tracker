@@ -26,6 +26,7 @@ import { Stepper } from "@/components/ui/stepper";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { WallClockPicker, type WallClockValue } from "@/components/ui/wall-clock-picker";
 import { Spacing } from "@/constants/theme";
+import { attempt } from "@/lib/attempt";
 import { requestIqamahReschedule, useHomeMasjid } from "@/lib/masjid/home-masjid";
 import { TIMETABLE_IMPORT_ROUTE } from "@/lib/masjid/timetable-import";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -184,15 +185,17 @@ function YourTimes({
     const jumuahSlots: JumuahSlot[] = jumuah.map(({ value: v }) => ({
       iqamahAt: formatHhMm(v.hour, v.minute),
     }));
-    try {
-      await homeMasjidTimesActions.save(key, {
+    // `attempt()` instead of try/catch keeps this screen compilable by the React Compiler.
+    const result = await attempt(() =>
+      homeMasjidTimesActions.save(key, {
         daily: fromDraft(daily),
         jumuah: jumuahSlots,
         // Keep a monthly timetable imported via OCR (NF-3.12) untouched.
         ...(saved?.monthly ? { monthly: saved.monthly } : {}),
         origin: "manual",
-      });
-    } catch {
+      }),
+    );
+    if (!result.ok) {
       toast.error(t("masjids.times.saveError"));
       return;
     }
@@ -203,9 +206,8 @@ function YourTimes({
 
   const clearAll = async () => {
     setConfirmClear(false);
-    try {
-      await homeMasjidTimesActions.remove(key);
-    } catch {
+    const result = await attempt(() => homeMasjidTimesActions.remove(key));
+    if (!result.ok) {
       toast.error(t("masjids.times.saveError"));
       return;
     }

@@ -10,8 +10,13 @@ import {
 } from "@/components/learn-guide/learn-hub-screen";
 import i18n from "@/i18n";
 import { mockRouter, resetExpoRouterMock } from "@/test-support/mocks/expo-router";
+import { resetMockWindowSize, setMockWindowSize } from "@/test-support/mocks/use-window-dimensions";
 import { renderWithProviders } from "@/test-support/render";
 
+jest.mock(
+  "react-native/Libraries/Utilities/useWindowDimensions",
+  () => require("@/test-support/mocks/use-window-dimensions").useWindowDimensionsMock,
+);
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
 jest.mock("expo-audio", () => require("@/test-support/mocks/expo-audio").expoAudioMock);
 jest.mock(
@@ -178,5 +183,116 @@ describe("LearnHubScreen disabled items and related card", () => {
     const related = within(screen.getByTestId("learn-hub-related"));
     await fireEvent.press(related.getByText("Seerah"));
     expect(mockRouter.push).toHaveBeenCalledWith("/seerah");
+  });
+});
+
+describe("LearnHubScreen options", () => {
+  afterEach(resetMockWindowSize);
+
+  it("uses custom intro, quiz route and disclaimer, and skips empty sections", async () => {
+    await renderHub({
+      intro: "Custom intro",
+      quiz: "/elsewhere/quiz",
+      disclaimerKey: "common.done",
+      sections: [
+        ...sections,
+        { id: "empty", title: "Empty section", items: [] },
+        { id: "bare", title: "Bare section" },
+      ],
+    });
+    expect(screen.getByText("Custom intro")).toBeTruthy();
+    expect(screen.queryByText(i18n.t("jannah.intro"))).toBeNull();
+    expect(screen.getByText(i18n.t("common.done"))).toBeTruthy();
+    expect(screen.queryByText(i18n.t("jannah.disclaimer"))).toBeNull();
+    expect(screen.queryByText("Empty section")).toBeNull();
+    expect(screen.queryByText("Bare section")).toBeNull();
+    await fireEvent.press(screen.getByText(i18n.t("common.learnQuiz.title")));
+    expect(mockRouter.push).toHaveBeenCalledWith("/elsewhere/quiz");
+  });
+
+  it("hides the intro and disclaimer when set to null, and has no tools card without tools", async () => {
+    await renderHub({ intro: null, disclaimerKey: null, tools: undefined, quiz: false });
+    expect(screen.queryByText(i18n.t("jannah.intro"))).toBeNull();
+    expect(screen.queryByText(i18n.t("jannah.disclaimer"))).toBeNull();
+    expect(screen.queryByTestId("learn-hub-tools")).toBeNull();
+  });
+
+  it("warns in development about a destination listed twice", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      await renderHub({
+        tools: [...tools, { id: "intro", icon, title: "Intro again", href: "/jannah/intro" }],
+      });
+      expect(warn).toHaveBeenCalledWith("LearnHubScreen(jannah): duplicate destinations", [
+        "intro",
+      ]);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("skips the duplicate check outside development", async () => {
+    const globals = globalThis as { __DEV__: boolean };
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    globals.__DEV__ = false;
+    try {
+      await renderHub({
+        tools: [...tools, { id: "intro", icon, title: "Intro again", href: "/jannah/intro" }],
+      });
+      expect(warn).not.toHaveBeenCalledWith(
+        "LearnHubScreen(jannah): duplicate destinations",
+        expect.anything(),
+      );
+    } finally {
+      globals.__DEV__ = true;
+      warn.mockRestore();
+    }
+  });
+
+  it("moves progress and tools into the aside on wide screens", async () => {
+    setMockWindowSize(1300, 900);
+    await renderHub();
+    const toolsCard = screen.getByTestId("learn-hub-tools");
+    expect(within(toolsCard).getByText("Glossary")).toBeTruthy();
+    expect(screen.getByText("Basics")).toBeTruthy();
+    expect(screen.getByTestId("learn-progress-summary")).toBeTruthy();
+  });
+
+  it("goes back to the given fallback when there is no history", async () => {
+    await renderHub({ backHref: "/library" });
+    await fireEvent.press(screen.getByRole("button", { name: i18n.t("common.goBack") }));
+    expect(mockRouter.replace).toHaveBeenCalledWith("/library");
+  });
+});
+
+describe("findDuplicateDestinations without tools", () => {
+  it("checks the sections alone", () => {
+    expect(
+      findDuplicateDestinations([
+        ...sections,
+        { id: "again", title: "Again", items: [{ id: "intro", icon, title: "I", href: "/i" }] },
+      ]),
+    ).toEqual(["intro"]);
+  });
+});
+
+describe("LearnProgressSummary edge cases", () => {
+  it("shows an empty bar and the hint when there are no lessons", async () => {
+    await renderWithProviders(
+      <LearnProgressSummary
+        title="Lessons"
+        completed={0}
+        total={-3}
+        hint="Mark lessons complete as you read"
+        href="/jannah/progress"
+      />,
+    );
+    expect(screen.getByText("Mark lessons complete as you read")).toBeTruthy();
+    expect(screen.getByLabelText("Lessons").props.accessibilityValue).toEqual(
+      expect.objectContaining({ now: 0 }),
+    );
+    expect(screen.getByTestId("learn-progress-summary").props.accessibilityLabel).toBe(
+      `Lessons. ${i18n.t("learnKit.progressCount", { completed: 0, total: 0 })}. Mark lessons complete as you read`,
+    );
   });
 });

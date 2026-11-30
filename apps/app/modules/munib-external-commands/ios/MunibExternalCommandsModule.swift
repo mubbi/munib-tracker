@@ -72,6 +72,10 @@ private final class WatchBridge: NSObject, WCSessionDelegate {
   }
 
   private func enqueueFromWatchMessage(_ message: [String: Any]) {
+    // MOB-SEC-15 (UNTESTED ON DEVICE): the authoritative check — while App Lock is
+    // on, a watch mark is dropped (the watch may still hold an older snapshot that
+    // offered Mark). Marks need the phone PIN: the user marks in the app.
+    if ExternalCommandQueue.isAppLockEnabled() { return }
     if let command = message["command"] as? String, command == "mark-prayer",
        let prayerId = message["prayerId"] as? String,
        let date = message["date"] as? String {

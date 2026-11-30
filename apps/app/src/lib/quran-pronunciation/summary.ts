@@ -37,6 +37,8 @@ export function buildPronunciationSummary(input: {
       notReached += input.wordCounts[ayah] ?? 0;
       continue;
     }
+    // A take stopped part-way (D77) only has states for the words read.
+    notReached += Math.max(0, (input.wordCounts[ayah] ?? 0) - verdicts.length);
     for (const v of verdicts) {
       if (v.state === "clear") clear += 1;
       else unsure += 1;

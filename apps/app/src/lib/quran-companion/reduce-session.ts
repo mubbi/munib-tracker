@@ -120,7 +120,7 @@ function applyPosition(
     ...a,
     states,
     reached: true,
-    activeIndex: active.length ? active[0] : a.activeIndex,
+    activeIndex: active[0] ?? a.activeIndex,
   };
 }
 

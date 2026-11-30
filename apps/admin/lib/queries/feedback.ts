@@ -3,7 +3,7 @@ import { appFeedbackTable, usersTable } from "@munib-tracker/db/schema";
 import { count, desc, eq, ilike, or, type SQL, sql } from "drizzle-orm";
 import { getDb } from "../db";
 import type { ClientPlatform } from "../filter-options";
-import { dateRangeOn, whereAll } from "../query-conditions";
+import { containsPattern, dateRangeOn, normalizeSearchTerm, whereAll } from "../query-conditions";
 
 export type AppFeedbackFilters = {
   from?: Date;
@@ -12,10 +12,13 @@ export type AppFeedbackFilters = {
   platform?: ClientPlatform;
   triggerId?: string;
   q?: string;
+  /** Match `q` against user email / device id too (support + super_admin only). */
+  includeUserIdentity?: boolean;
 };
 
-function appFeedbackWhere(filters: AppFeedbackFilters): SQL | undefined {
-  const trimmedQ = filters.q?.trim();
+export function appFeedbackWhere(filters: AppFeedbackFilters): SQL | undefined {
+  const trimmedQ = normalizeSearchTerm(filters.q);
+  const pattern = trimmedQ ? containsPattern(trimmedQ) : "";
   return whereAll([
     dateRangeOn(appFeedbackTable.createdAt, filters.from, filters.to),
     filters.rating !== undefined ? eq(appFeedbackTable.rating, filters.rating) : undefined,
@@ -23,9 +26,9 @@ function appFeedbackWhere(filters: AppFeedbackFilters): SQL | undefined {
     filters.triggerId ? eq(appFeedbackTable.triggerId, filters.triggerId) : undefined,
     trimmedQ
       ? or(
-          ilike(appFeedbackTable.message, `%${trimmedQ}%`),
-          ilike(appFeedbackTable.deviceId, `%${trimmedQ}%`),
-          ilike(usersTable.email, `%${trimmedQ}%`),
+          ilike(appFeedbackTable.message, pattern),
+          filters.includeUserIdentity ? ilike(appFeedbackTable.deviceId, pattern) : undefined,
+          filters.includeUserIdentity ? ilike(usersTable.email, pattern) : undefined,
         )
       : undefined,
   ]);

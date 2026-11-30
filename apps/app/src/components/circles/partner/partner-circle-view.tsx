@@ -5,7 +5,10 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import { InvitePanel } from "@/components/circles/invite-panel";
+import { ManageCircleEntry } from "@/components/circles/manage/manage-circle-entry";
+import { CircleDetailError } from "@/components/circles/membership-states";
 import { MyMembershipCard } from "@/components/circles/my-membership-card";
+import { OwnershipOfferCard } from "@/components/circles/ownership/ownership-offer-card";
 import { CircleLoading, CircleRetryCard } from "@/components/circles/query-state";
 import { EvidenceLinks, type EvidenceRef } from "@/components/self-review/evidence-links";
 import { ThemedText } from "@/components/themed-text";
@@ -109,7 +112,10 @@ export function PartnerCircleView({ circleId, onLeft }: { circleId: string; onLe
   if (circle.isLoading) return <CircleLoading label={t("partnerCircle.loading")} />;
   if (circle.isError || !detail) {
     return (
-      <CircleRetryCard
+      <CircleDetailError
+        circleId={circleId}
+        error={circle.error}
+        hadData={detail != null}
         message={t("partnerCircle.loadError")}
         retryLabel={t("partnerCircle.retry")}
         onRetry={() => void circle.refetch()}
@@ -152,6 +158,7 @@ export function PartnerCircleView({ circleId, onLeft }: { circleId: string; onLe
 
   return (
     <View style={styles.stack}>
+      {detail.pendingOwnershipTransfer ? <OwnershipOfferCard circle={detail} /> : null}
       <PartnerReceivedCard nudges={received} duasToday={duasToday(received.duas, now)} />
 
       <PartnerGoalCard
@@ -209,6 +216,8 @@ export function PartnerCircleView({ circleId, onLeft }: { circleId: string; onLe
         introKey="partnerCircle.evidence.intro"
         refs={PARTNER_EVIDENCE}
       />
+
+      <ManageCircleEntry circleId={circleId} type="partner" myRole={detail.myRole} />
 
       {!tv ? <MyMembershipCard circleId={circleId} me={me} showPause onLeft={onLeft} /> : null}
     </View>

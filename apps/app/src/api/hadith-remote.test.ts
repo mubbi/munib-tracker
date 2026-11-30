@@ -9,6 +9,7 @@ import {
   fetchRemoteCollection,
   getRemoteCollection,
   isRemoteCollection,
+  isRemoteHadithEdition,
   REMOTE_COLLECTIONS,
 } from "./hadith-remote";
 
@@ -73,6 +74,35 @@ describe("remote collection registry", () => {
   ])("isRemoteCollection(%p) is %p", (id, expected) => {
     expect(isRemoteCollection(id)).toBe(expected);
     expect(Boolean(getRemoteCollection(id))).toBe(expected);
+  });
+});
+
+describe("isRemoteHadithEdition (MOB-SEC-7)", () => {
+  it.each([
+    [ENGLISH, true],
+    [ARABIC, true],
+    [{ hadiths: [] }, true],
+    [{ hadiths: [{ hadithnumber: 1 }] }, true],
+    [{}, false],
+    [{ hadiths: "x" }, false],
+    [{ hadiths: [{ hadithnumber: "1", text: "x" }] }, false],
+    [{ hadiths: [{ hadithnumber: 1, text: { html: "x" } }] }, false],
+    [{ hadiths: [{ hadithnumber: 1, text: "x", grades: "Sahih" }] }, false],
+    [{ metadata: [], hadiths: [] }, false],
+    [null, false],
+  ])("%j → %p", (data, expected) => {
+    expect(isRemoteHadithEdition(data)).toBe(expected);
+  });
+
+  it("rejects a malformed edition and caches nothing", async () => {
+    setup("de");
+    mockFetchByUrl({
+      "eng-bukhari": fakeResponse({ hadiths: [{ hadithnumber: 1, text: 42 }] }),
+      "ara-bukhari": fakeResponse(ARABIC),
+    });
+    await expect(fetchRemoteCollection("bukhari")).rejects.toThrow("Unexpected JSON shape");
+    const keys = await AsyncStorage.getAllKeys();
+    expect(keys.some((k) => k.includes("bukhari"))).toBe(false);
   });
 });
 

@@ -23,11 +23,23 @@ jest.mock(
   () => require("@/test-support/mocks/notifications-platform").switchableNotificationsPlatformMock,
 );
 
+// The global mock has no `getExpoPushTokenAsync`; without one the token read
+// fails (the "best effort" path). The zone-change test resolves it per case.
+const mockGetExpoPushTokenAsync = jest.fn(async (): Promise<{ data: string }> => {
+  throw new Error("no push token in tests");
+});
+jest.mock("expo-notifications", () => ({
+  getPermissionsAsync: jest.fn(async () => ({ status: "granted" })),
+  getExpoPushTokenAsync: (...args: unknown[]) => mockGetExpoPushTokenAsync(...(args as [])),
+}));
+
 const mockUpsertPushToken = jest.fn(async () => undefined);
 const mockRemovePushToken = jest.fn(async () => undefined);
+const mockDeviceTimeZone = jest.fn((): string | undefined => "Asia/Karachi");
 jest.mock("@/lib/notifications-api", () => ({
   upsertPushToken: (...args: unknown[]) => mockUpsertPushToken(...(args as [])),
   removePushToken: (...args: unknown[]) => mockRemovePushToken(...(args as [])),
+  deviceTimeZone: () => mockDeviceTimeZone(),
 }));
 
 jest.mock(
@@ -54,6 +66,7 @@ function makeServiceWorker(existing: unknown = null, json: object = SUBSCRIPTION
 beforeEach(() => {
   resetSwitchableNotificationsPlatformMock();
   mockUpsertPushToken.mockClear();
+  mockDeviceTimeZone.mockReset().mockReturnValue("Asia/Karachi");
   mockRemovePushToken.mockReset().mockResolvedValue(undefined);
   mockApiFetch.mockReset().mockResolvedValue({ publicKey: "BPublicKey_-" });
   jest.spyOn(SessionStore, "getDeviceId").mockResolvedValue("device-1");
@@ -74,6 +87,31 @@ describe("Expo push token (native)", () => {
   it("treats registration as best effort when the token cannot be read", async () => {
     await expect(registerExpoPushTokenWithApi("access")).resolves.toBeUndefined();
     expect(mockUpsertPushToken).not.toHaveBeenCalled();
+  });
+
+  describe("re-registration on a time zone change (foreground refresh)", () => {
+    beforeEach(() => {
+      mockGetExpoPushTokenAsync.mockResolvedValue({ data: "ExponentPushToken[tz-test]" });
+    });
+    afterEach(() => {
+      mockGetExpoPushTokenAsync.mockReset().mockRejectedValue(new Error("no push token in tests"));
+      return unregisterPushTokenWithApi(undefined);
+    });
+
+    it("re-registers only when the device zone changed since the last registration", async () => {
+      await registerExpoPushTokenWithApi("access");
+      await registerExpoPushTokenWithApi("access");
+      expect(mockUpsertPushToken).toHaveBeenCalledTimes(1);
+
+      mockDeviceTimeZone.mockReturnValue("Europe/London");
+      await registerExpoPushTokenWithApi("access");
+
+      expect(mockUpsertPushToken).toHaveBeenCalledTimes(2);
+      expect(mockUpsertPushToken).toHaveBeenLastCalledWith(
+        "access",
+        expect.objectContaining({ token: "ExponentPushToken[tz-test]", platform: "expo" }),
+      );
+    });
   });
 });
 
@@ -184,6 +222,14 @@ describe("registerWebPushSubscriptionWithApi", () => {
     await registerWebPushSubscriptionWithApi("access");
     await registerWebPushSubscriptionWithApi("access");
     expect(mockUpsertPushToken).toHaveBeenCalledTimes(1);
+  });
+
+  it("upserts the subscription again after the device time zone changed", async () => {
+    await setup();
+    await registerWebPushSubscriptionWithApi("access");
+    mockDeviceTimeZone.mockReturnValue("America/New_York");
+    await registerWebPushSubscriptionWithApi("access");
+    expect(mockUpsertPushToken).toHaveBeenCalledTimes(2);
   });
 
   it("returns null without an access token", async () => {

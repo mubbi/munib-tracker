@@ -9,7 +9,8 @@ export type NavItem = {
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", module: "1" },
-  { href: "/users", label: "Users", module: "2" },
+  // User-level data (identity, sessions, devices, push tokens): support + super_admin only.
+  { href: "/users", label: "Users", module: "2", roles: ["super_admin", "support"] },
   {
     href: "/reports",
     label: "Content reports",
@@ -95,6 +96,15 @@ export function canSendBroadcasts(role: AdminRole): boolean {
 }
 
 export function canPerformSupportActions(role: AdminRole): boolean {
+  return role === "super_admin" || role === "support";
+}
+
+/**
+ * May see user-level identifiers (email, user id, device id, user links) and the
+ * Users module. Other roles get aggregates and rows without identity, and their
+ * searches never match on user email / device id (no existence oracle).
+ */
+export function canViewUserData(role: AdminRole): boolean {
   return role === "super_admin" || role === "support";
 }
 

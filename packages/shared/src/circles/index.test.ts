@@ -256,3 +256,14 @@ describe("nudgeLimitDay (D32)", () => {
     expect(nudgeLimitDay(new Date("2026-11-24T04:30:00+05:00"))).toBe("2026-11-23");
   });
 });
+
+describe("khatmStaleAfterDays with a malformed deadline (PKG-20)", () => {
+  it.each(["soon", "2026-02-31", "2026-12"])(
+    "treats %j like no deadline instead of NaN",
+    (deadline) => {
+      expect(khatmStaleAfterDays(deadline, NOW)).toBe(7);
+      const updatedAt = new Date(NOW.getTime() - 8 * 86_400_000);
+      expect(isKhatmPartStale({ status: "reading", updatedAt }, deadline, NOW)).toBe(true);
+    },
+  );
+});

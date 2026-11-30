@@ -20,7 +20,7 @@ export const familyAndFriends: FeaturePage = {
   ],
   cluster: "audience",
   published: "2026-11-23",
-  updated: "2026-11-27",
+  updated: "2026-11-30",
   eyebrow: "Family & friends",
   intro:
     "Some habits are easier together. Help your children learn to pray with a simple kids mode, encourage a friend without either of you sharing details, and finish the Qur'an as a family or a Masjid circle.",
@@ -60,6 +60,16 @@ export const familyAndFriends: FeaturePage = {
           "Read your part in the app and mark it done; everyone sees the progress",
           "Invite by link or QR code, or add someone next to you over Bluetooth; people without the app can join on the web as a guest",
           "Start another round when the khatm is complete",
+        ],
+      },
+      {
+        title: "Managing a circle",
+        items: [
+          "Rename a circle, change a member's role, remove a member, revoke an invite or delete a khatm, each confirmed before it happens",
+          "Before someone becomes a parent in your family, you see which children's Salah they will be able to see, and you type their name to confirm",
+          "Offer ownership to another adult member: nothing changes unless they accept within 7 days, and they can decline",
+          "Members get a short notice, with no names on the lock screen, when their role changes or they are offered ownership",
+          "On TV, circles are read-only; manage them in the app on your phone or on the web",
         ],
       },
     ],
@@ -135,7 +145,7 @@ export const familyAndFriends: FeaturePage = {
     },
     {
       tone: "info",
-      text: 'Circles store only the shared signals on Munib Tracker\'s server: fard status for children, a daily "done" for partners, and part status for a khatm. Members see the display name you choose for each circle, never your email. When you leave a circle you are hidden at once, and your signals for it are deleted after 30 days. Circle notifications (a khatm part or the whole khatm completed, a dua made for you, and a weekly family digest for parents with counts only) carry no names or individual Salah, and each has its own switch.',
+      text: 'Circles store only the shared signals on Munib Tracker\'s server: fard status for children, a daily "done" for partners, and part status for a khatm. Members see the display name you choose for each circle, never your email. When you leave a circle you are hidden at once, and your signals for it are deleted after 30 days. Circle notifications (a khatm part or the whole khatm completed, a dua made for you, and a weekly family digest for parents with counts only) carry no names or individual Salah, and each has its own switch. Notices about your own membership, such as a role change or an ownership offer, follow the main circle notification switch.',
     },
   ],
   faqs: [
@@ -157,6 +167,11 @@ export const familyAndFriends: FeaturePage = {
     {
       question: "Can someone join a group khatm without the app?",
       answer: "Yes. The invite link opens on the web, where they can join and read their part.",
+    },
+    {
+      question: "Can I hand over a circle I created?",
+      answer:
+        "Yes. From Manage circle, offer ownership to another adult member. Nothing changes unless they accept within 7 days. If they do, you stay in the circle as a parent, an admin or a member.",
     },
   ],
   related: ["quran", "salah-tracker", "learn-quran", "worship-progress"],

@@ -13,11 +13,11 @@ import { estimateTtsDurationSeconds, isTtsPlaybackTrack } from "@/lib/tts-audio-
 import type { AudioTrack, LoopMode, QuranRepeatPlan } from "@/providers/audio-player-types";
 
 /** Cycle order: off → repeat all → repeat once → off. */
-const LOOP_CYCLE: LoopMode[] = ["off", "all", "one"];
+const NEXT_LOOP_MODE: Record<LoopMode, LoopMode> = { off: "all", all: "one", one: "off" };
 
 /** The loop mode after `prev` in the off → all → one → off cycle. */
 export function nextLoopMode(prev: LoopMode): LoopMode {
-  return LOOP_CYCLE[(LOOP_CYCLE.indexOf(prev) + 1) % LOOP_CYCLE.length];
+  return NEXT_LOOP_MODE[prev];
 }
 
 /** Qur'an ayah track ids look like `2:255` — used to scope repeat/TTS to scripture queues. */

@@ -1,5 +1,5 @@
 import { act } from "@testing-library/react-native";
-
+import * as registry from "@/lib/settings/registry";
 import { devicePreferencesStore, setDevicePreferences } from "@/stores/device-preferences-store";
 import { preferencesStore } from "@/stores/preferences-store";
 import { resetSettingsStores } from "@/test-support/settings";
@@ -9,6 +9,7 @@ import {
   chooseSetupLanguage,
   completeCoreSetup,
   isCoreSetupDoneAt,
+  markSetupStepReviewed,
   readSetupProgress,
   resolveSetupStep,
   saveSetupProgress,
@@ -124,5 +125,57 @@ describe("chooseSetupLanguage", () => {
     await act(() => chooseSetupLanguage("id"));
     expect(preferencesStore.getState().prefs.translationLocale).toBe("ur");
     await act(() => chooseSetupLanguage("en"));
+  });
+});
+
+describe("setup flow edge cases", () => {
+  beforeEach(resetSettingsStores);
+  afterEach(() => jest.restoreAllMocks());
+
+  it("falls back to the language step when no steps are shown", () => {
+    expect(resolveSetupStep("madhhab", [])).toBe("language");
+  });
+
+  it("has no neighbour for a step this device does not show", () => {
+    expect(adjacentStep("reminders", TV_STEPS, 1)).toBeNull();
+  });
+
+  it("does not rewrite unchanged progress", async () => {
+    await act(() => saveSetupProgress("madhhab", "/login"));
+    const before = devicePreferencesStore.getState().prefs;
+    await act(() => saveSetupProgress("madhhab", "/login"));
+    expect(devicePreferencesStore.getState().prefs).toBe(before);
+  });
+
+  it("completes setup without saved progress, and is a no-op once complete", async () => {
+    await act(completeCoreSetup);
+    expect(preferencesStore.getState().prefs.hasCompletedOnboarding).toBe(true);
+    const update = jest.spyOn(preferencesStore.getState(), "update");
+    await act(completeCoreSetup);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("only confirms the language when it is already the app language", async () => {
+    const locale = preferencesStore.getState().prefs.locale;
+    await act(() => chooseSetupLanguage(locale));
+    expect(preferencesStore.getState().prefs.locale).toBe(locale);
+    expect(devicePreferencesStore.getState().prefs.languageConfirmedAt).toEqual(expect.any(String));
+  });
+
+  it("does nothing when the language settings are not registered", async () => {
+    jest.spyOn(registry, "getSetting").mockReturnValue(undefined);
+    await act(() => chooseSetupLanguage("fr"));
+    expect(preferencesStore.getState().prefs.locale).not.toBe("fr");
+    expect(devicePreferencesStore.getState().prefs.languageConfirmedAt).toBeUndefined();
+  });
+
+  it("marks the language and method reviewed when leaving their steps", async () => {
+    await act(() => markSetupStepReviewed("madhhab"));
+    expect(devicePreferencesStore.getState().prefs.languageConfirmedAt).toBeUndefined();
+    expect(devicePreferencesStore.getState().prefs.methodReviewedAt).toBeUndefined();
+    await act(() => markSetupStepReviewed("language"));
+    expect(devicePreferencesStore.getState().prefs.languageConfirmedAt).toEqual(expect.any(String));
+    await act(() => markSetupStepReviewed("location"));
+    expect(devicePreferencesStore.getState().prefs.methodReviewedAt).toEqual(expect.any(String));
   });
 });

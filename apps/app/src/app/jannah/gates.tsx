@@ -1,5 +1,6 @@
 import type { JannahGate } from "@munib-tracker/shared/types";
 import { useRouter } from "expo-router";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
@@ -19,6 +20,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { BorderWidth, Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { ensureJannahContent, getJannahGates, isJannahContentReady } from "@/lib/jannah";
@@ -73,6 +75,7 @@ function GateRow({ gate, isLast }: { gate: JannahGate; isLast: boolean }) {
 
 export default function JannahGatesScreen() {
   const {
+    version: contentVersion,
     ready: contentReady,
     error: contentError,
     retry,
@@ -82,7 +85,9 @@ export default function JannahGatesScreen() {
   const wide = useLearnHubLayout();
   // Wide web / tablets: gate cards flow into 2–3 columns.
   const columns = learnColumnsFor(wide.contentWidth - Spacing.three * 2, { minCell: 340, max: 3 });
-  const gates = getJannahGates();
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const gates = useMemo(() => read(getJannahGates), [read]);
 
   return (
     <ScreenLayout

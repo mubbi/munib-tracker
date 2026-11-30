@@ -1,4 +1,5 @@
 import { DUROOD_ITEMS, duasByCategory, NAMES_OF_ALLAH } from "@munib-tracker/shared/content";
+import Fuse from "fuse.js";
 
 import { getBundledCollection, getBundledCollectionData } from "@/lib/hadith";
 import { __setBundledHadithForTests, type BundledHadithCollection } from "@/lib/hadith-bundled";
@@ -217,6 +218,36 @@ describe("createHadithSearch", () => {
     expect(index.search("mesenger").length).toBeGreaterThan(0);
     expect(index.count("messenger")).toBeGreaterThan(0);
     expect(index.search("")).toEqual([]);
+  });
+
+  it("skips the fuzzy fallback for two-letter mid-word input", () => {
+    const items = [
+      buildHadithItem({ id: "h:1", english: "Messenger" }),
+      buildHadithItem({ id: "h:2", english: "Patience" }),
+    ];
+    const index = createHadithSearch(items);
+    const fuzzy = jest.spyOn(Fuse.prototype, "search");
+    try {
+      // "mz" has no substring hit; below 3 characters the Bitap pass is not run.
+      expect(index.search("mz")).toEqual([]);
+      expect(index.count("mz")).toBe(0);
+      expect(fuzzy).not.toHaveBeenCalled();
+      // From 3 characters a typo still reaches the fuzzy pass.
+      expect(index.search("mesenger").map((h) => h.id)).toEqual(["h:1"]);
+      expect(index.count("mesenger")).toBe(1);
+      expect(fuzzy).toHaveBeenCalled();
+    } finally {
+      fuzzy.mockRestore();
+    }
+  });
+
+  it("caps the fast path at the limit", () => {
+    const items = Array.from({ length: 30 }, (_, i) =>
+      buildHadithItem({ id: `h:${i}`, number: String(i + 1000), english: "Prayer and fasting" }),
+    );
+    const index = createHadithSearch(items);
+    expect(index.search("prayer", 10)).toHaveLength(10);
+    expect(index.count("prayer")).toBe(30);
   });
 
   it("matches section/book titles on enriched collection items", () => {

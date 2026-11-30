@@ -25,7 +25,7 @@ import { getPlatformCtx } from "@/lib/settings/platform";
  */
 export default function SettingsScreen() {
   const { t } = useTranslation();
-  const ctx = useMemo(getPlatformCtx, []);
+  const ctx = useMemo(() => getPlatformCtx(), []);
   const firstGroup = useMemo(() => availableGroups(ctx)[0]?.id ?? "about", [ctx]);
   const masterDetail = useSettingsMasterDetail();
   const openGroup = useSettingsListNavigation("hub");

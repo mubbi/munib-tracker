@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { parsePrayerImport } from "./import";
 
@@ -193,9 +193,31 @@ describe("parsePrayerImport", () => {
     expect(result.rows).toEqual([{ date: "2026-07-01", prayerId: "fajr", status: "completed" }]);
   });
 
-  it("defaults today to the current UTC day", () => {
+  it("defaults today to the current local day", () => {
     expect(parsePrayerImport("2999-01-01,fajr,completed").errors[0]?.message).toBe(
       'Future date "2999-01-01" is not allowed',
     );
+  });
+
+  describe("local-day default (not the UTC day)", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("accepts a row dated today just after local midnight", () => {
+      // UTC+5 at 02:00 on Jan 2 is still Jan 1 in UTC — the old default rejected it.
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 0, 2, 0, 30));
+      const result = parsePrayerImport("2026-01-02,fajr,completed");
+      expect(result.errors).toEqual([]);
+      expect(result.rows).toHaveLength(1);
+    });
+
+    it("rejects a row dated tomorrow late in the local evening", () => {
+      // UTC−8 at 20:00 on Jan 1 is already Jan 2 in UTC — the old default accepted it.
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 0, 1, 23, 30));
+      expect(parsePrayerImport("2026-01-02,fajr,completed").errors[0]?.code).toBe("future_date");
+    });
   });
 });

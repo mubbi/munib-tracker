@@ -65,8 +65,8 @@ export function layoutProphetsGenealogy(
     const kids = childrenOf(nodes, id);
     if (kids.length === 0) return GENEALOGY_NODE_WIDTH;
     let sum = 0;
-    for (let i = 0; i < kids.length; i++) {
-      sum += subtreeWidth(kids[i].id);
+    for (const [i, kid] of kids.entries()) {
+      sum += subtreeWidth(kid.id);
       if (i < kids.length - 1) sum += GENEALOGY_H_GAP;
     }
     return Math.max(GENEALOGY_NODE_WIDTH, sum);
@@ -94,13 +94,15 @@ export function layoutProphetsGenealogy(
     }
 
     let cursor = left;
-    for (let i = 0; i < kids.length; i++) {
-      cursor = placeNode(kids[i].id, cursor, depth + 1) + GENEALOGY_H_GAP;
+    for (const kid of kids) {
+      cursor = placeNode(kid.id, cursor, depth + 1) + GENEALOGY_H_GAP;
     }
     cursor -= GENEALOGY_H_GAP;
 
-    const firstChild = positions.find((p) => p.id === kids[0].id);
-    const lastChild = positions.find((p) => p.id === kids[kids.length - 1].id);
+    const firstKidId = kids[0]?.id;
+    const lastKidId = kids.at(-1)?.id;
+    const firstChild = positions.find((p) => p.id === firstKidId);
+    const lastChild = positions.find((p) => p.id === lastKidId);
     const midX =
       firstChild && lastChild
         ? (firstChild.x + lastChild.x + GENEALOGY_NODE_WIDTH) / 2 - GENEALOGY_NODE_WIDTH / 2

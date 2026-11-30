@@ -1,6 +1,5 @@
 import type {
   WasiyyahData,
-  WasiyyahDoc,
   WasiyyahSettings,
   WasiyyahVaultItem,
   WasiyyahVersion,
@@ -53,13 +52,6 @@ export function settingsOf(items: readonly Item[]): WasiyyahSettings {
   if (s?.kind !== "settings") return { reviewIntervalMonths: DEFAULT_REVIEW_INTERVAL_MONTHS };
   const { kind: _k, id: _id, updatedAt: _u, deletedAt: _d, ...settings } = s;
   return { ...settings, reviewIntervalMonths: clampReviewInterval(settings.reviewIntervalMonths) };
-}
-
-/** The plan's `WasiyyahDoc` shape (newest version first). */
-export function toWasiyyahDoc(items: readonly Item[]): WasiyyahDoc | null {
-  const versions = versionsOf(items);
-  const current = versions[0];
-  return current ? { versions, currentId: current.id } : null;
 }
 
 // ── Hooks ───────────────────────────────────────────────────────────────────

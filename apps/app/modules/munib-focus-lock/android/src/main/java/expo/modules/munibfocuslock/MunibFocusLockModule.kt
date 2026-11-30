@@ -108,6 +108,7 @@ class MunibFocusLockModule : Module() {
           body = w["body"] as? String ?: "",
           start = start,
           end = end,
+          estimated = w["estimated"] as? Boolean ?: false,
         ).takeIf { it.end > it.start }
       }
       FocusLockStore.savePlan(ctx, parsed, toJson(cfg))

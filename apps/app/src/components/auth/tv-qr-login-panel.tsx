@@ -14,6 +14,7 @@ import { tvDp } from "@/constants/tv-density";
 import { TvLayout } from "@/constants/tv-layout";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { buildHttpsAppUrl } from "@/lib/app-links";
+import { attempt } from "@/lib/attempt";
 import { isTV } from "@/lib/platform/is-tv";
 
 const POLL_MS = 2500;
@@ -46,19 +47,21 @@ export function TvQrLoginPanel({ onSession, preferredFocus }: TvQrLoginPanelProp
     setBusy(true);
     setError(null);
     claimedRef.current = false;
-    try {
+    const created = await attempt(async () => {
       const next = await createTvPairing();
       // Prefer app-built HTTPS URL so local EXPO_PUBLIC_APP_URL overrides apply.
-      setPairing({
+      return {
         ...next,
         claimUrl: buildHttpsAppUrl(`/tv-pair?code=${encodeURIComponent(next.code)}`),
-      });
-    } catch {
+      };
+    });
+    if (created.ok) {
+      setPairing(created.value);
+    } else {
       setError(t("tv.qrCreateError"));
       setPairing(null);
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   }, [t]);
 
   useEffect(() => {
@@ -69,19 +72,21 @@ export function TvQrLoginPanel({ onSession, preferredFocus }: TvQrLoginPanelProp
     if (!pairing || claimedRef.current) return;
 
     const tick = async () => {
-      try {
-        const status = await pollTvPairing(pairing.code);
-        if (status.status === "expired") {
-          setError(t("tv.qrExpired"));
-          setPairing(null);
-          return;
-        }
-        if (status.status === "ready" && status.session && !claimedRef.current) {
-          claimedRef.current = true;
-          await onSession(status.session);
-        }
-      } catch {
-        // Keep polling through transient network blips.
+      // The poll secret stays in memory only: never rendered, never in the QR.
+      const polled = await attempt(() => pollTvPairing(pairing.code, pairing.pollSecret));
+      // Keep polling through transient network blips.
+      if (!polled.ok) return;
+      const status = polled.value;
+      if (status.status === "expired") {
+        setError(t("tv.qrExpired"));
+        setPairing(null);
+        return;
+      }
+      const session = status.session;
+      if (status.status === "ready" && session && !claimedRef.current) {
+        claimedRef.current = true;
+        // A failed sign-in is swallowed like a poll error (polling continues).
+        await attempt(() => onSession(session));
       }
     };
 

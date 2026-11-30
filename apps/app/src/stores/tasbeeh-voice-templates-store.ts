@@ -91,7 +91,3 @@ export function useTaughtZikrKeys(): string[] {
       .map(([key]) => key),
   );
 }
-
-export function useHasTaughtZikrs(): boolean {
-  return useStore(tasbeehVoiceTemplatesStore, (s) => Object.keys(s.patterns).length > 0);
-}

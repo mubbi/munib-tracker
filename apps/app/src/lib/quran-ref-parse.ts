@@ -1,3 +1,5 @@
+import { QURAN_TOTAL_AYAHS } from "@munib-tracker/shared/constants/quran";
+
 import { ayahCount, parsePassage } from "@/lib/quran-companion/passage";
 import type { Passage } from "@/lib/quran-companion/types";
 import { GLOBAL_OFFSETS, JUZ_STARTS, pageToStartAyah, QURAN_TOTAL_PAGES } from "@/lib/quran-meta";
@@ -11,9 +13,6 @@ import { GLOBAL_OFFSETS, JUZ_STARTS, pageToStartAyah, QURAN_TOTAL_PAGES } from "
  */
 
 export type AyahRef = { surah: number; ayah: number };
-
-/** Total ayahs in the Qur'an (Hafs): the end of the last surah. */
-const QURAN_TOTAL_AYAHS = GLOBAL_OFFSETS[114] + ayahCount(114);
 
 /**
  * A leading Qur'an citation — `Quran 2:201`, `Qur'an 7:23`, `Quran 2:285-286`,

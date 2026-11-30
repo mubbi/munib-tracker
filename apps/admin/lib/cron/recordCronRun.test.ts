@@ -18,14 +18,16 @@ describe("recordCronRun", () => {
 
     expect(result).toBe(42);
     expect(writes).toHaveLength(1);
-    expect(writes[0]).toMatchObject({
+    const [written] = writes;
+    if (!written) throw new Error("expected one cron_runs write");
+    expect(written).toMatchObject({
       bucketId: "bucket",
       status: "ok",
       jobIds: ["job-a"],
       errorMessage: null,
     });
-    expect(writes[0].durationMs).toBeGreaterThanOrEqual(0);
-    expect(writes[0].finishedAt.getTime()).toBeGreaterThanOrEqual(writes[0].startedAt.getTime());
+    expect(written.durationMs).toBeGreaterThanOrEqual(0);
+    expect(written.finishedAt.getTime()).toBeGreaterThanOrEqual(written.startedAt.getTime());
   });
 
   it("records an error run and rethrows", async () => {
@@ -70,5 +72,26 @@ describe("recordCronRun", () => {
     expect(values).toHaveBeenCalledWith(
       expect.objectContaining({ bucketId: "bucket", status: "ok" }),
     );
+  });
+});
+
+describe("recordCronRun non-Error failures", () => {
+  it("records a thrown non-Error value as text and rethrows it unchanged", async () => {
+    const writes: CronRunRecord[] = [];
+    await expect(
+      recordCronRun(
+        "bucket",
+        ["job-a"],
+        async () => {
+          throw "quota exceeded";
+        },
+        async (r) => {
+          writes.push(r);
+        },
+      ),
+    ).rejects.toBe("quota exceeded");
+    expect(writes).toEqual([
+      expect.objectContaining({ status: "error", errorMessage: "quota exceeded" }),
+    ]);
   });
 });

@@ -139,6 +139,7 @@ export async function pickKhatmMotivation(
 
   for (let offset = 0; offset < pool.length; offset += 1) {
     const entry = pool[(start + offset) % pool.length];
+    if (entry === undefined) continue;
     const resolved = await resolveKhatmMotivationEntry(entry, t);
     if (resolved) return resolved;
   }

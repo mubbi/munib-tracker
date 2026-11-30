@@ -15,6 +15,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TvScrollView } from "@/components/ui/tv-scroll-view";
 import { BorderWidth, Radius, Spacing, withAlpha } from "@/constants/theme";
 import { TvLayout } from "@/constants/tv-layout";
+import { useKeyedRead } from "@/hooks/use-keyed-read";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { gradientBackground } from "@/lib/gradient";
 import { isHapticsEnabled } from "@/lib/haptics";
@@ -519,6 +520,11 @@ function SoundSection({ appearance }: { appearance: ResolvedTasbeehAppearance })
 function HapticsSection() {
   const { t } = useTranslation();
   const { value, setValue, def } = useSetting<TasbeehHapticsLevel>(IDS.haptics);
+  // The app-wide toggle syncs into lib/haptics before React re-renders; keying the
+  // read on it keeps the "globally off" note live (a bare call is cached at mount).
+  const appHaptics = useSetting<boolean>("accessibility.haptics").value;
+  const readHaptics = useKeyedRead(appHaptics);
+  const hapticsOn = readHaptics(isHapticsEnabled);
   if (def.control.kind !== "choice" || !isSettingAvailable(def, getPlatformCtx())) return null;
   return (
     <Section title={t(def.titleKey)}>
@@ -530,7 +536,7 @@ function HapticsSection() {
         value={value}
         onChange={(level) => void setValue(level)}
       />
-      {!isHapticsEnabled() ? (
+      {!hapticsOn ? (
         <ThemedText type="caption" themeColor="mutedForeground">
           {t("tasbeehDesigns.haptics.globalOff")}
         </ThemedText>

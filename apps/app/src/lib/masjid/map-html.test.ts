@@ -39,9 +39,12 @@ describe("masjid map document", () => {
 
   it("can't be broken out of by an OSM name", () => {
     const html = buildMasjidMapHtml(INPUT);
-    // Exactly the two script tags we wrote; the hostile name stays escaped JSON.
-    expect(html.match(/<\/script>/g)).toHaveLength(2);
+    // Exactly the three script tags we wrote (MapLibre, the JSON data block, the
+    // static map script); the hostile name stays escaped JSON inside the data block.
+    expect(html.match(/<\/script>/g)).toHaveLength(3);
     expect(html).not.toContain("<img");
+    const data = html.match(/<script type="application\/json" id="map-data">([^<]*)<\/script>/);
+    expect(JSON.parse(data?.[1] ?? "null").masjids[1].name).toBe(INPUT.masjids[1]?.name);
     expect(JSON.parse(scriptSafeJson({ name: "a</script>& b" }))).toEqual({
       name: "a</script>& b",
     });

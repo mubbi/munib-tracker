@@ -5,7 +5,6 @@ import {
 } from "@munib-tracker/shared/achievements";
 import { SUNNAH_PRAYERS, WITR_PRAYER } from "@munib-tracker/shared/constants";
 import { APP_FEEDBACK_TRIGGER_IDS } from "@munib-tracker/shared/reviews";
-import { getLocalDateString } from "@munib-tracker/shared/utils";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -53,6 +52,7 @@ import { useHomeHero } from "@/hooks/use-home-hero";
 import { useLargeScreenLayout } from "@/hooks/use-large-screen-layout";
 import { useScreenFocus } from "@/hooks/use-screen-focus";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { useToday } from "@/hooks/use-today";
 import {
   claimAchievementAnnouncement,
   releaseLapsedAchievementAnnouncements,
@@ -86,6 +86,7 @@ import {
   useDailySummary,
   useDevotionProgress,
   usePrayerAtMasjidMap,
+  usePrayerAutoQazaMap,
   usePrayerCombinedMap,
   usePrayerJamaMap,
   useStreak,
@@ -134,10 +135,12 @@ export default function TrackerScreen() {
   const trackerReady = useTrackerReady();
   const trackerLoadError = useTrackerLoadError();
   const { status, notes } = useTodayPrayers();
+  const today = useToday();
   const zikrCounts = useZikrCounts();
   const jamaMap = usePrayerJamaMap();
   const atMasjidMap = usePrayerAtMasjidMap();
   const combinedMap = usePrayerCombinedMap();
+  const autoQazaMap = usePrayerAutoQazaMap();
   const prayerTimes = useDailyPrayerTimes();
   const homeHero = useHomeHero();
   const { isListDetail, width } = useLargeScreenLayout();
@@ -484,13 +487,14 @@ export default function TrackerScreen() {
 
   const checklist = (
     <TrackerDayChecklist
-      date={getLocalDateString()}
+      date={today}
       isToday
       status={status}
       notes={notes}
       jama={jamaMap}
       atMasjid={atMasjidMap}
       combined={combinedMap}
+      autoQaza={autoQazaMap}
       preferredHints={preferredHints}
       zikrCounts={zikrCounts}
       prayerTimes={prayerTimes}

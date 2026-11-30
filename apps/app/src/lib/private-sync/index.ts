@@ -1,8 +1,10 @@
 import { excusedMirror } from "./excused-mirror";
+import { fastingDebtMirror } from "./fasting-debt-mirror";
 import { khushuMirror } from "./khushu-mirror";
 import { type ReconcileOutcome, reconcileVaultMirror, type VaultMirror } from "./vault-mirror";
 
 export { EXCUSED_ACTIVE_ID, type ExcusedItem, excusedDayId, excusedMirror } from "./excused-mirror";
+export { fastingDebtMirror } from "./fasting-debt-mirror";
 export { type KhushuItem, khushuMirror } from "./khushu-mirror";
 export {
   itemFingerprint,
@@ -15,7 +17,7 @@ export {
 } from "./vault-mirror";
 
 /** D46: every plaintext local store that syncs only through a vault document. */
-export const PRIVATE_VAULT_MIRRORS = [excusedMirror, khushuMirror] as const;
+export const PRIVATE_VAULT_MIRRORS = [excusedMirror, khushuMirror, fastingDebtMirror] as const;
 
 /**
  * Reconciles every private mirror with its vault document. Called by the sync

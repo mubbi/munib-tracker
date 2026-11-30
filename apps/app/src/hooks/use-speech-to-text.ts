@@ -1,7 +1,8 @@
 import { useSpeechRecognitionEvent } from "expo-speech-recognition";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { AppState, Platform } from "react-native";
 import { type SharedValue, useSharedValue, withTiming } from "react-native-reanimated";
+import { attemptSync } from "@/lib/attempt";
 import { isTV } from "@/lib/platform/is-tv";
 import { claimMicrophone, releaseMicrophone } from "@/lib/speech/mic-owner";
 import {
@@ -112,7 +113,7 @@ export function useSpeechToText(options: UseSpeechToTextOptions): UseSpeechToTex
   const owns = () => activeOwner === ownerId;
 
   const resetLevel = useCallback(() => {
-    level.value = withTiming(0, { duration: 160 });
+    level.set(withTiming(0, { duration: 160 }));
   }, [level]);
 
   const launch = useCallback((lang: string) => {
@@ -183,12 +184,12 @@ export function useSpeechToText(options: UseSpeechToTextOptions): UseSpeechToTex
     if (!owns()) return;
     const value = typeof event?.value === "number" ? event.value : -2;
     const next = normalizeSttVolume(value);
-    level.value = withTiming(next, { duration: 130 });
+    level.set(withTiming(next, { duration: 130 }));
   });
 
   useSpeechRecognitionEvent("speechstart", () => {
     if (!IS_WEB || !owns()) return;
-    level.value = withTiming(WEB_SPEECH_LEVEL, { duration: 160 });
+    level.set(withTiming(WEB_SPEECH_LEVEL, { duration: 160 }));
   });
 
   useSpeechRecognitionEvent("speechend", () => {
@@ -213,7 +214,9 @@ export function useSpeechToText(options: UseSpeechToTextOptions): UseSpeechToTex
     setActiveField(null);
     resetLevel();
   }, [onMicPreempted, ownerId, resetLevel]);
-  abortRef.current = abort;
+  useLayoutEffect(() => {
+    abortRef.current = abort;
+  }, [abort]);
 
   // No background microphone (privacy, store review): drop the dictation.
   useEffect(() => {
@@ -262,20 +265,17 @@ export function useSpeechToText(options: UseSpeechToTextOptions): UseSpeechToTex
       baseRef.current = currentValue;
       committedRef.current = "";
       setTranscript("");
-      level.value = withTiming(0, { duration: 120 });
+      level.set(withTiming(0, { duration: 120 }));
       setActiveField(field);
       abortedRef.current = false;
 
-      try {
-        launch(lang ?? "en-US");
-        return true;
-      } catch {
-        activeOwner = null;
-        releaseMicrophone(onMicPreempted);
-        setActiveField(null);
-        onErrorRef.current?.("unavailable");
-        return false;
-      }
+      const launched = attemptSync(() => launch(lang ?? "en-US"));
+      if (launched.ok) return true;
+      activeOwner = null;
+      releaseMicrophone(onMicPreempted);
+      setActiveField(null);
+      onErrorRef.current?.("unavailable");
+      return false;
     },
     [launch, level, onMicPreempted, ownerId, uiLocale],
   );

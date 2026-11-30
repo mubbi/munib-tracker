@@ -24,6 +24,9 @@ import {
   parseOptionalInt,
 } from "@/lib/filters";
 import { PAGE_SIZE, pageOffset, parsePage, takePage } from "@/lib/pagination";
+import { canViewUserData } from "@/lib/permissions";
+import { auditPersonalDataAccess } from "@/lib/pii-audit";
+import { identitySearchEvent } from "@/lib/pii-audit-core";
 import {
   type AppFeedbackFilters,
   getAppFeedbackStats,
@@ -53,6 +56,8 @@ function truncateMessage(message: string | null, max = 120): string {
 export default async function FeedbackPage({ searchParams }: FeedbackPageProps) {
   const session = await requirePageSession();
   assertModuleAccess(session.role, "/feedback");
+  // Analytics sees feedback without who sent it (no email, user link or device id).
+  const showIdentity = canViewUserData(session.role);
   const params = await searchParams;
   const q = cleanParam(params.q);
   const page = parsePage(params.page);
@@ -68,6 +73,7 @@ export default async function FeedbackPage({ searchParams }: FeedbackPageProps) 
     platform,
     triggerId,
     q,
+    includeUserIdentity: showIdentity,
   };
 
   const filterActive = hasActiveFilters(
@@ -95,6 +101,15 @@ export default async function FeedbackPage({ searchParams }: FeedbackPageProps) 
     getAppFeedbackStats(filters),
   ]);
   const { rows: feedback, hasNext } = takePage(feedbackRows);
+  await auditPersonalDataAccess(
+    session,
+    identitySearchEvent(session.role, {
+      module: "feedback",
+      query: q,
+      resultCount: feedback.length,
+      hasMore: hasNext,
+    }),
+  );
 
   const ratingChartData = stats.byRating.map((r) => ({
     label: `${r.rating} star${r.rating === 1 ? "" : "s"}`,
@@ -115,7 +130,7 @@ export default async function FeedbackPage({ searchParams }: FeedbackPageProps) 
       <SearchForm
         action="/feedback"
         defaultValue={q ?? ""}
-        placeholder="Search message, device ID, or user email…"
+        placeholder={showIdentity ? "Search message, device ID, or user email…" : "Search message…"}
       />
 
       <FilterBar action="/feedback" active={filterActive} hidden={{ q }}>
@@ -244,7 +259,9 @@ export default async function FeedbackPage({ searchParams }: FeedbackPageProps) 
               key: "user",
               header: "User",
               render: (row) =>
-                row.userId ? (
+                !showIdentity ? (
+                  <span className="text-xs text-fg-faint">hidden</span>
+                ) : row.userId ? (
                   <AdminLink href={`/users/${row.userId}`}>{maskEmail(row.userEmail)}</AdminLink>
                 ) : (
                   <span className="font-mono text-xs text-fg-subtle" title={row.deviceId}>

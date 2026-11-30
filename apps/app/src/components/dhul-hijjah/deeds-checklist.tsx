@@ -25,6 +25,7 @@ import {
   markFast,
   voluntaryFastingHref,
 } from "@/lib/voluntary-fasting";
+import { useToast } from "@/providers/toast-provider";
 import { useDhulHijjahActions, useDhulHijjahYear } from "@/stores/dhul-hijjah-store";
 import { usePreferences } from "@/stores/preferences-store";
 import { useZikrCounts } from "@/stores/tracker-store";
@@ -78,6 +79,7 @@ export function DhulHijjahDeedsChecklist({ year, date, hijriDay, excusedReason }
   const { voluntaryFasting } = usePreferences();
   const pilgrim = isPilgrimForHijriYear(voluntaryFasting, year);
   const undoToast = useUndoToast();
+  const toast = useToast();
   const [blockedMessage, setBlockedMessage] = useState<string | null>(null);
   const deeds = deedsForDay(hijriDay, {
     fastingExcused: excusedStopsFasting(excusedReason),
@@ -121,7 +123,9 @@ export function DhulHijjahDeedsChecklist({ year, date, hijriDay, excusedReason }
             setBlockedMessage(t(`voluntaryFasting.blocked.${error.reason}`));
             return;
           }
-          throw error;
+          // Storage failed (key store locked, disk full): tell the user instead
+          // of leaving an unhandled rejection behind a silent no-op.
+          toast.error(t("common.saveFailed"));
         });
       return;
     }

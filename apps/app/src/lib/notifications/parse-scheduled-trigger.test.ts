@@ -90,3 +90,31 @@ describe("parseScheduledTriggerAtMs edge cases", () => {
     expect(new Date(at as number).getMinutes()).toBe(30);
   });
 });
+
+describe("parseScheduledTriggerAtMs — malformed values", () => {
+  const now = new Date("2026-07-06T12:00:00").getTime();
+
+  it("rejects a non-finite or non-numeric instant", () => {
+    expect(parseScheduledTriggerAtMs({ type: "date", value: Number.NaN }, now)).toBeNull();
+    expect(parseScheduledTriggerAtMs({ value: true as never }, now)).toBeNull();
+  });
+
+  it("rejects an interval that overflows", () => {
+    expect(
+      parseScheduledTriggerAtMs({ type: "timeInterval", seconds: Number.POSITIVE_INFINITY }, now),
+    ).toBeNull();
+  });
+
+  it("rejects a daily trigger when the clock is not a valid time", () => {
+    expect(parseScheduledTriggerAtMs({ type: "daily", hour: 5, minute: 0 }, Number.NaN)).toBeNull();
+  });
+
+  it("measures intervals from the current clock by default", () => {
+    jest.useFakeTimers({ now });
+    try {
+      expect(parseScheduledTriggerAtMs({ type: "timeInterval", seconds: 60 })).toBe(now + 60_000);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});

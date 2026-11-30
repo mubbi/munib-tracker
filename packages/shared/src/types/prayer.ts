@@ -68,6 +68,12 @@ export interface PrayerLog {
   notes?: string;
   /** When true, leaving "missed" decrements the linked qaza debt once. */
   qazaDebtAdded?: boolean;
+  /**
+   * Set when auto-qaza (`UserPreferences.autoQazaMissed`) marked this unmarked
+   * fard "missed" and added it to the qaza count once its time ended. Cleared by
+   * any later status change. Drives the "Added to Qaza automatically" row hint.
+   */
+  autoQaza?: boolean;
   /** Prayed in congregation (jama') — optional flag on a completed salah (NF-1.5). */
   isJama?: boolean;
   /**

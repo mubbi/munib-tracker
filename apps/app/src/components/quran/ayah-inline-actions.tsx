@@ -54,17 +54,6 @@ export function ayahReportRef(
   );
 }
 
-/** Stable order of the inline "More" row (after Play · Save · Share). */
-export const AYAH_MORE_ACTIONS = [
-  "tafsir",
-  "note",
-  "highlight",
-  "hifz",
-  "practise",
-  "check",
-  "report",
-] as const;
-
 /**
  * The rest of an ayah's actions, expanded inline under the card's footer when
  * "More" is tapped (phones / web — TV keeps the action sheet): Tafsir · Note ·

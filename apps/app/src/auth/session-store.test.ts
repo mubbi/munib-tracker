@@ -102,13 +102,60 @@ describe("SessionStore on native", () => {
 describe("SessionStore on web", () => {
   const SessionStore = loadSessionStore("web");
 
-  it("keeps guest tokens in sessionStorage", async () => {
+  it("never writes guest tokens to sessionStorage: they stay in page memory only", async () => {
     const data = installSessionStorage();
     const session = buildGuestSession();
     await SessionStore.set(session);
-    expect(data.get("munib.accessSession")).toBe("access-guest");
-    expect(data.get("munib.refreshSession")).toBe("refresh-guest");
+
+    expect([...data.keys()]).toEqual([]);
+    expect(JSON.stringify([...data.values()])).not.toMatch(/access-guest|refresh-guest/);
+    // Still usable for this page load...
     await expect(SessionStore.get()).resolves.toEqual(session);
+    // ...and gone once a cookie session replaces it or it is cleared.
+    await SessionStore.clear();
+    await expect(SessionStore.get()).resolves.toBeNull();
+  });
+
+  it("does not need sessionStorage at all for a token session", async () => {
+    removeSessionStorage();
+    const session = buildGuestSession();
+    await expect(SessionStore.set(session)).resolves.toBeUndefined();
+    await expect(SessionStore.get()).resolves.toEqual(session);
+    await SessionStore.clear();
+  });
+
+  it("erases tokens an older build left in sessionStorage the first time they are read", async () => {
+    const data = installSessionStorage();
+    data.set("munib.sessionMeta", JSON.stringify({ accountType: "guest", userId: "g1" }));
+    data.set("munib.accessSession", "legacy-access");
+    data.set("munib.refreshSession", "legacy-refresh");
+
+    // Handed over once (for the cookie exchange)...
+    await expect(SessionStore.get()).resolves.toEqual({
+      accountType: "guest",
+      userId: "g1",
+      accessToken: "legacy-access",
+      refreshToken: "legacy-refresh",
+    });
+    // ...and no longer in storage, whatever happens next.
+    expect([...data.keys()]).toEqual([]);
+
+    // The exchange result is the only thing persisted: the marker, no tokens.
+    await SessionStore.set(buildGuestSession({ accessToken: "cookie", refreshToken: "cookie" }));
+    expect(data.get("munib.accessSession")).toBe("cookie");
+    expect(data.get("munib.refreshSession")).toBe("cookie");
+    expect(JSON.stringify([...data.values()])).not.toMatch(/legacy-/);
+    await SessionStore.clear();
+  });
+
+  it("replaces an in-memory token session with the cookie marker", async () => {
+    const data = installSessionStorage();
+    await SessionStore.set(buildGuestSession());
+    const cookie = buildGuestSession({ accessToken: "cookie", refreshToken: "cookie" });
+    await SessionStore.set(cookie);
+    await expect(SessionStore.get()).resolves.toEqual(cookie);
+    expect(data.get("munib.accessSession")).toBe("cookie");
+    await SessionStore.clear();
   });
 
   it("stores only the cookie marker for cookie sessions", async () => {
@@ -143,16 +190,18 @@ describe("SessionStore on web", () => {
     await expect(SessionStore.get()).resolves.toBeNull();
   });
 
-  it("throws when the access token did not persist", async () => {
+  const cookieGuest = () => buildGuestSession({ accessToken: "cookie", refreshToken: "cookie" });
+
+  it("throws when the cookie-session marker did not persist", async () => {
     installSessionStorage({ dropWrites: true });
-    await expect(SessionStore.set(buildGuestSession())).rejects.toThrow(
-      "Failed to persist web access token",
+    await expect(SessionStore.set(cookieGuest())).rejects.toThrow(
+      "Failed to persist web session marker",
     );
   });
 
   it("throws (without crashing) when sessionStorage is unavailable", async () => {
-    await expect(SessionStore.set(buildGuestSession())).rejects.toThrow(
-      "Failed to persist web access token",
+    await expect(SessionStore.set(cookieGuest())).rejects.toThrow(
+      "Failed to persist web session marker",
     );
   });
 

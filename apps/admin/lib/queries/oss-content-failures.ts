@@ -3,7 +3,13 @@ import { ossContentDownloadFailuresTable, usersTable } from "@munib-tracker/db/s
 import { count, desc, eq, ilike, or, type SQL, sql } from "drizzle-orm";
 import { getDb } from "../db";
 import type { ClientPlatform } from "../filter-options";
-import { dateRangeOn, whereAll } from "../query-conditions";
+import {
+  containsPattern,
+  dateRangeOn,
+  isUuid,
+  normalizeSearchTerm,
+  whereAll,
+} from "../query-conditions";
 
 export type OssContentFailureFilters = {
   from?: Date;
@@ -13,10 +19,13 @@ export type OssContentFailureFilters = {
   sourceProvider?: string;
   platform?: ClientPlatform;
   q?: string;
+  /** Match `q` against user email / device id too (support + super_admin only). */
+  includeUserIdentity?: boolean;
 };
 
-function ossFailureWhere(filters: OssContentFailureFilters): SQL | undefined {
-  const trimmedQ = filters.q?.trim();
+export function ossFailureWhere(filters: OssContentFailureFilters): SQL | undefined {
+  const trimmedQ = normalizeSearchTerm(filters.q);
+  const pattern = trimmedQ ? containsPattern(trimmedQ) : "";
   return whereAll([
     dateRangeOn(ossContentDownloadFailuresTable.createdAt, filters.from, filters.to),
     filters.contentKind
@@ -31,12 +40,12 @@ function ossFailureWhere(filters: OssContentFailureFilters): SQL | undefined {
     filters.platform ? eq(ossContentDownloadFailuresTable.platform, filters.platform) : undefined,
     trimmedQ
       ? or(
-          ilike(ossContentDownloadFailuresTable.contentKey, `%${trimmedQ}%`),
-          ilike(ossContentDownloadFailuresTable.sourceUrl, `%${trimmedQ}%`),
-          ilike(ossContentDownloadFailuresTable.errorMessage, `%${trimmedQ}%`),
-          ilike(ossContentDownloadFailuresTable.sourceProvider, `%${trimmedQ}%`),
-          ilike(usersTable.email, `%${trimmedQ}%`),
-          sql`${ossContentDownloadFailuresTable.contentMeta}::text ilike ${`%${trimmedQ}%`}`,
+          ilike(ossContentDownloadFailuresTable.contentKey, pattern),
+          ilike(ossContentDownloadFailuresTable.sourceUrl, pattern),
+          ilike(ossContentDownloadFailuresTable.errorMessage, pattern),
+          ilike(ossContentDownloadFailuresTable.sourceProvider, pattern),
+          filters.includeUserIdentity ? ilike(usersTable.email, pattern) : undefined,
+          sql`${ossContentDownloadFailuresTable.contentMeta}::text ilike ${pattern}`,
         )
       : undefined,
   ]);
@@ -77,6 +86,7 @@ export async function listOssContentFailures(
 }
 
 export async function getOssContentFailureById(id: string) {
+  if (!isUuid(id)) return null;
   const db = getDb();
   const rows = await db
     .select({

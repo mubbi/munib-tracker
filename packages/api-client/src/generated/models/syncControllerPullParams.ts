@@ -7,6 +7,14 @@
  */
 
 export type SyncControllerPullParams = {
-  /** ISO timestamp — return changes updated after this moment */
+  /** The `serverTime` of the caller's last completed pull: returns every record the server has written since then (whatever the record's own `updatedAt`). Omit for a full pull. */
   since?: string;
+  /**
+   * Page size. Sending `limit` (or `cursor`) turns on paging: the response may carry `nextCursor`, and the caller must skip a `data_reset` marker it has already applied. Without it the whole change set comes back in one response.
+   * @minimum 1
+   * @maximum 1000
+   */
+  limit?: number;
+  /** `nextCursor` of the previous page (opaque). `since` is ignored when it is set. */
+  cursor?: string;
 };

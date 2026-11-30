@@ -29,6 +29,9 @@ const PRACTICE = "settingsPanel.section.practice";
 const PRACTICE_HREF = "/settings/quran-practice" as const;
 const NOTES = "settingsIntegration.section.notes";
 
+/** Shipped primary translation; "" (= none, as for the second translation) if defaults list none. */
+const [DEFAULT_PRIMARY_TRANSLATION_ID = ""] = DEFAULT_QURAN_PREFS.preferredTranslationIds;
+
 const updateQuran = (patch: Partial<QuranPrefs>) => quranStore.getState().updatePrefs(patch);
 const updateCompanion = (patch: Partial<QuranCompanionPrefs>) =>
   quranCompanionPrefsStore.getState().update(patch);
@@ -123,10 +126,9 @@ export const QURAN_SETTINGS: AnySettingDef[] = [
     keywordsKey: "settingsPanel.kw.translation",
     scope: "account",
     control: { kind: "custom", Component: QuranEditionControl },
-    read: (s) =>
-      s.quran.preferredTranslationIds[0] ?? DEFAULT_QURAN_PREFS.preferredTranslationIds[0],
+    read: (s) => s.quran.preferredTranslationIds[0] ?? DEFAULT_PRIMARY_TRANSLATION_ID,
     write: (v) => updateQuran({ preferredTranslationIds: [v] }),
-    defaultValue: DEFAULT_QURAN_PREFS.preferredTranslationIds[0],
+    defaultValue: DEFAULT_PRIMARY_TRANSLATION_ID,
     shortcuts: ["/quran/[surah]"],
     fields: ["quran.preferredTranslationIds"],
   }),

@@ -9,7 +9,7 @@ import type {
 } from "@munib-tracker/shared/types";
 import { aggregateByDate, type DayActivity, getLocalDateString } from "@munib-tracker/shared/utils";
 import { useFocusEffect } from "expo-router";
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type ScrollViewInstance, StyleSheet, View } from "react-native";
 import { PrayerStatusSheet } from "@/components/prayer-status-sheet";
@@ -21,6 +21,7 @@ import { Spacing } from "@/constants/theme";
 import { PrayerRepository, ZikrRepository } from "@/db";
 import { useAfterSalahAdhkarReminder } from "@/hooks/use-after-salah-adhkar-reminder";
 import { usePrayerTimesForDate } from "@/hooks/use-prayer-times-for-date";
+import { useToday } from "@/hooks/use-today";
 import { formatCalendarDateFromIso } from "@/lib/calendar-format";
 import { combinedFromLog, type PrayerCombined } from "@/lib/prayer-combining";
 import { zikrCountKey } from "@/lib/zikr-count-key";
@@ -37,6 +38,7 @@ export function useCalendarDayRecords(date: string) {
   const [jama, setJama] = useState<Record<string, boolean>>({});
   const [atMasjid, setAtMasjid] = useState<Record<string, boolean>>({});
   const [combined, setCombined] = useState<Record<string, PrayerCombined>>({});
+  const [autoQaza, setAutoQaza] = useState<Record<string, boolean>>({});
   const [excusedReason, setExcusedReason] = useState<ExcusedReason | null>(null);
   const [zikrCounts, setZikrCounts] = useState<Record<string, number>>({});
   const [activity, setActivity] = useState<Map<string, DayActivity>>(new Map());
@@ -59,6 +61,7 @@ export function useCalendarDayRecords(date: string) {
     const nextJama: Record<string, boolean> = {};
     const nextAtMasjid: Record<string, boolean> = {};
     const nextCombined: Record<string, PrayerCombined> = {};
+    const nextAutoQaza: Record<string, boolean> = {};
     let nextExcused: ExcusedReason | null = null;
     for (const log of logs) {
       nextStatus[log.prayerId] = log.status;
@@ -67,6 +70,7 @@ export function useCalendarDayRecords(date: string) {
       if (log.atMasjid) nextAtMasjid[log.prayerId] = true;
       const flag = combinedFromLog(log);
       if (flag) nextCombined[log.prayerId] = flag;
+      if (log.autoQaza) nextAutoQaza[log.prayerId] = true;
       if (log.isExcused) nextExcused = log.excusedReason ?? "sick";
     }
     const nextZikrCounts: Record<string, number> = {};
@@ -78,6 +82,7 @@ export function useCalendarDayRecords(date: string) {
     setJama(nextJama);
     setAtMasjid(nextAtMasjid);
     setCombined(nextCombined);
+    setAutoQaza(nextAutoQaza);
     setExcusedReason(nextExcused);
     setZikrCounts(nextZikrCounts);
     setActivity(aggregateByDate(allLogs));
@@ -134,6 +139,7 @@ export function useCalendarDayRecords(date: string) {
     jama,
     atMasjid,
     combined,
+    autoQaza,
     excusedReason,
     zikrCounts,
     activity,
@@ -159,9 +165,12 @@ export function CalendarDayStatusSheet({
   records: ReturnType<typeof useCalendarDayRecords>;
 }) {
   const { t } = useTranslation();
-  const lastActivePrayer = useRef<PrayerId | null>(activePrayer);
-  if (activePrayer) lastActivePrayer.current = activePrayer;
-  const sheetPrayer = activePrayer ?? lastActivePrayer.current;
+  // Keep the last opened prayer so the sheet closes with stable content.
+  // State (React's "info from previous renders" pattern), not a ref cached
+  // during render, which made the compiler skip this component.
+  const [lastActivePrayer, setLastActivePrayer] = useState<PrayerId | null>(activePrayer);
+  if (activePrayer && activePrayer !== lastActivePrayer) setLastActivePrayer(activePrayer);
+  const sheetPrayer = activePrayer ?? lastActivePrayer;
   if (!sheetPrayer) return null;
   return (
     <PrayerStatusSheet
@@ -210,7 +219,7 @@ export function CalendarDayPanel({
   const records = useCalendarDayRecords(date);
   const prayerTimes = usePrayerTimesForDate(date);
   const [activePrayer, setActivePrayer] = useState<PrayerId | null>(null);
-  const today = getLocalDateString();
+  const today = useToday();
   const isToday = date === today;
   const isFuture = date > today;
 
@@ -258,6 +267,7 @@ export function CalendarDayPanel({
           jama={records.jama}
           atMasjid={records.atMasjid}
           combined={records.combined}
+          autoQaza={records.autoQaza}
           zikrCounts={records.zikrCounts}
           excusedReason={records.excusedReason}
           prayerTimes={prayerTimes}

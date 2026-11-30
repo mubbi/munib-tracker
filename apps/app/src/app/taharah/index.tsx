@@ -2,6 +2,7 @@ import type { Href } from "expo-router";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { LearnHubScreen, type LearnHubSection } from "@/components/learn-guide";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { tTv } from "@/lib/i18n/t-tv";
 import type { AppIcon } from "@/lib/names-of-allah-ui";
@@ -32,7 +33,7 @@ const TOPIC_ICONS: Record<string, AppIcon> = {
 };
 
 export default function TaharahScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   useEnsureTaharahProgressLoaded();
   const {
     version: contentVersion,
@@ -40,15 +41,11 @@ export default function TaharahScreen() {
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureTaharahContent, isTaharahContentReady);
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
   const completedCount = useTaharahCompletedCount();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when content finishes loading
-  const lessonTotal = useMemo(() => getTaharahLessonCount(), [contentVersion]);
-  // Recompute per locale so translated topic titles/summaries render on switch.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when the app language changes or content finishes loading
-  const topicsBySection = useMemo(
-    () => getTaharahTopicsBySection(),
-    [i18n.language, contentVersion],
-  );
+  const lessonTotal = useMemo(() => read(getTaharahLessonCount), [read]);
+  const topicsBySection = useMemo(() => read(getTaharahTopicsBySection), [read]);
 
   const sections = useMemo<LearnHubSection[]>(
     () => [

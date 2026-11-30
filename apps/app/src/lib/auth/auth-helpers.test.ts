@@ -16,6 +16,11 @@ jest.mock("expo-apple-authentication", () => ({
   AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
 }));
 jest.mock("expo-web-browser", () => ({ maybeCompleteAuthSession: jest.fn() }));
+jest.mock("expo-crypto", () => ({
+  CryptoDigestAlgorithm: { SHA256: "SHA-256" },
+  randomUUID: jest.fn(() => "uuid"),
+  digestStringAsync: jest.fn(async (_algorithm: string, data: string) => `sha256(${data})`),
+}));
 
 describe("account closure reasons", () => {
   it("lists the API's reason codes and confirmation word", () => {
@@ -35,8 +40,13 @@ describe("native Sign in with Apple (iOS)", () => {
       identityToken: "jwt",
       fullName: { givenName: "Amina", familyName: null },
       email: "a@example.com",
+      // Raw nonce for the API; Apple only ever sees its hash (appleAuth.ios.test.ts).
+      nonce: "uuiduuid",
     });
-    expect(AppleAuthentication.signInAsync).toHaveBeenCalledWith({ requestedScopes: [0, 1] });
+    expect(AppleAuthentication.signInAsync).toHaveBeenCalledWith({
+      requestedScopes: [0, 1],
+      nonce: "sha256(uuiduuid)",
+    });
   });
 });
 

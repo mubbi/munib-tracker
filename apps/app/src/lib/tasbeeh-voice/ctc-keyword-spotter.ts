@@ -72,11 +72,22 @@ export function compilePhrase(variants: readonly LatticeVariant[]): CompiledPhra
   return {
     variants: variants.map((variant) => {
       const length = variant.text.length;
-      const edges: Edge[] = (variant.edges as readonly (readonly number[])[]).map(
-        ([pos, id, len]) => ({ pos, id, end: pos + len }),
-      );
+      const edges: Edge[] = [];
       const byStart: Edge[][] = Array.from({ length: length + 1 }, () => []);
-      for (const edge of edges) byStart[edge.pos].push(edge);
+      for (const [pos, id, len] of variant.edges) {
+        if (pos === undefined || id === undefined || len === undefined) {
+          throw new RangeError(`lattice ${variant.id}: edge needs [position, pieceId, length]`);
+        }
+        const edge: Edge = { pos, id, end: pos + len };
+        const starting = byStart[pos];
+        if (starting === undefined || edge.end < pos || edge.end > length) {
+          throw new RangeError(
+            `lattice ${variant.id}: edge [${pos}, ${id}, ${len}] outside the text`,
+          );
+        }
+        edges.push(edge);
+        starting.push(edge);
+      }
       return { id: variant.id, length, edges, byStart };
     }),
   };
@@ -92,6 +103,11 @@ type Token = {
 };
 
 const EMPTY: Token = { score: -Infinity, start: -1, pieceSum: 0, pieces: 0 };
+
+/** A lattice index (position / edge) outside the compiled phrase: a programming error. */
+const LATTICE_RANGE = "spotPhrase: lattice index out of range";
+/** A blank / filler / piece id outside the model's vocabulary: a vocab mismatch. */
+const VOCAB_RANGE = "spotPhrase: piece id outside the vocabulary";
 
 function better(a: Token, b: Token): Token {
   return b.score > a.score ? b : a;
@@ -118,6 +134,9 @@ export function spotPhrase(
   options: SpotOptions,
 ): SpotHit[] {
   const { logprobs, timeSteps, vocabSize } = matrix;
+  if (logprobs.length < timeSteps * vocabSize) {
+    throw new RangeError(`spotPhrase: ${logprobs.length} log-probs for ${timeSteps}×${vocabSize}`);
+  }
   const minFrames = options.minFrames ?? 2;
   const maxFrames = options.maxFrames ?? Number.POSITIVE_INFINITY;
   const hits: SpotHit[] = [];
@@ -131,20 +150,26 @@ export function spotPhrase(
     // Edges ending at each position (for "from edge state at p").
     const endingAt: number[][] = Array.from({ length: length + 1 }, () => []);
     edges.forEach((edge, i) => {
-      endingAt[edge.end].push(i);
+      const ending = endingAt[edge.end];
+      if (ending === undefined) throw new RangeError(LATTICE_RANGE);
+      ending.push(i);
     });
 
     for (let t = 0; t < timeSteps; t++) {
       const offset = t * vocabSize;
+      // One frame's log-probs; ids outside the vocabulary read undefined here
+      // instead of the next frame's values.
+      const row = logprobs.subarray(offset, offset + vocabSize);
       let maxLp = -Infinity;
-      for (let v = 0; v < vocabSize; v++) {
-        const value = logprobs[offset + v];
+      for (const value of row) {
         if (value > maxLp) maxLp = value;
       }
-      const blankLp = logprobs[offset + vocab.blankId];
+      const blankLp = row[vocab.blankId];
+      if (blankLp === undefined) throw new RangeError(VOCAB_RANGE);
       let fillerLp = -Infinity;
       for (const f of vocab.fillers) {
-        const value = logprobs[offset + f];
+        const value = row[f];
+        if (value === undefined) throw new RangeError(VOCAB_RANGE);
         if (value > fillerLp) fillerLp = value;
       }
       const stayLp = Math.max(blankLp, fillerLp);
@@ -156,33 +181,50 @@ export function spotPhrase(
       const atPos: Token[] = new Array(length + 1).fill(EMPTY);
       for (let p = 1; p <= length; p++) {
         let best = none[p];
-        for (const i of endingAt[p]) best = better(best, edgeTokens[i]);
+        const ending = endingAt[p];
+        if (best === undefined || ending === undefined) throw new RangeError(LATTICE_RANGE);
+        for (const i of ending) {
+          const token = edgeTokens[i];
+          if (token === undefined) throw new RangeError(LATTICE_RANGE);
+          best = better(best, token);
+        }
         atPos[p] = best;
       }
       // Fresh entry at position 0 for this frame (any audio before).
-      atPos[0] = { score: 0, start: t, pieceSum: 0, pieces: 0 };
+      const fresh: Token = { score: 0, start: t, pieceSum: 0, pieces: 0 };
+      atPos[0] = fresh;
 
       // Stay (blank / filler) → none state at the same position (not at 0).
       for (let p = 1; p <= length; p++) {
         const from = atPos[p];
+        if (from === undefined) throw new RangeError(LATTICE_RANGE);
         if (from.score === -Infinity) continue;
         nextNone[p] = { ...from, score: from.score + stayLp - maxLp };
       }
 
       for (let i = 0; i < edges.length; i++) {
         const edge = edges[i];
-        const lp = logprobs[offset + edge.id];
+        const self = edgeTokens[i];
+        if (edge === undefined || self === undefined) throw new RangeError(LATTICE_RANGE);
+        const lp = row[edge.id];
+        if (lp === undefined) throw new RangeError(VOCAB_RANGE);
         const gain = lp - maxLp;
         // Repeat of the same piece (CTC collapse).
         let best: Token = EMPTY;
-        const self = edgeTokens[i];
         if (self.score > -Infinity) best = { ...self, score: self.score + gain };
         // Enter from the position the piece starts at (after blank/filler or another piece).
-        let from = none[edge.pos];
-        if (edge.pos === 0) from = atPos[0];
+        let from: Token;
+        if (edge.pos === 0) from = fresh;
         else {
-          for (const j of endingAt[edge.pos]) {
-            if (edges[j].id !== edge.id) from = better(from, edgeTokens[j]);
+          const waiting = none[edge.pos];
+          const ending = endingAt[edge.pos];
+          if (waiting === undefined || ending === undefined) throw new RangeError(LATTICE_RANGE);
+          from = waiting;
+          for (const j of ending) {
+            const other = edges[j];
+            const token = edgeTokens[j];
+            if (other === undefined || token === undefined) throw new RangeError(LATTICE_RANGE);
+            if (other.id !== edge.id) from = better(from, token);
           }
         }
         if (from.score > -Infinity) {
@@ -201,8 +243,14 @@ export function spotPhrase(
       edgeTokens = nextEdge;
 
       // Completed phrase at this frame?
-      let done: Token = none[length];
-      for (const i of endingAt[length]) done = better(done, edgeTokens[i]);
+      let done = none[length];
+      const ending = endingAt[length];
+      if (done === undefined || ending === undefined) throw new RangeError(LATTICE_RANGE);
+      for (const i of ending) {
+        const token = edgeTokens[i];
+        if (token === undefined) throw new RangeError(LATTICE_RANGE);
+        done = better(done, token);
+      }
       if (done.score === -Infinity) continue;
       const frames = t - done.start + 1;
       if (frames < minFrames) continue;
@@ -233,15 +281,22 @@ export function greedyChars(
   blankId: number,
 ): GreedyChar[] {
   const { logprobs, timeSteps, vocabSize } = matrix;
+  if (logprobs.length < timeSteps * vocabSize) {
+    throw new RangeError(`greedyChars: ${logprobs.length} log-probs for ${timeSteps}×${vocabSize}`);
+  }
   const out: GreedyChar[] = [];
   let prev = -1;
   for (let t = 0; t < timeSteps; t++) {
     const offset = t * vocabSize;
+    const row = logprobs.subarray(offset, offset + vocabSize);
     let best = 0;
-    let bestValue = logprobs[offset];
+    let bestValue = row[0];
+    if (bestValue === undefined) throw new RangeError("greedyChars: empty vocabulary");
     for (let v = 1; v < vocabSize; v++) {
-      if (logprobs[offset + v] > bestValue) {
-        bestValue = logprobs[offset + v];
+      const value = row[v];
+      if (value === undefined) break;
+      if (value > bestValue) {
+        bestValue = value;
         best = v;
       }
     }
@@ -275,17 +330,21 @@ export function greedyFuzzySpot(
     const start = new Array(n + 1).fill(0);
     row[0] = i;
     start[0] = 0;
+    const startAbove = startOf[i - 1];
+    if (startAbove === undefined) throw new RangeError(`greedyFuzzySpot: no start row ${i - 1}`);
     for (let j = 1; j <= n; j++) {
-      const cost = pattern[i - 1] === stream[j - 1].ch ? 0 : 1;
+      const char = stream[j - 1];
+      if (char === undefined) throw new RangeError(`greedyFuzzySpot: no stream char ${j - 1}`);
+      const cost = pattern[i - 1] === char.ch ? 0 : 1;
       const diag = prevRow[j - 1] + cost;
       const up = prevRow[j] + 1;
       const left = row[j - 1] + 1;
       if (diag <= up && diag <= left) {
         row[j] = diag;
-        start[j] = startOf[i - 1][j - 1];
+        start[j] = startAbove[j - 1];
       } else if (up <= left) {
         row[j] = up;
-        start[j] = startOf[i - 1][j];
+        start[j] = startAbove[j];
       } else {
         row[j] = left;
         start[j] = start[j - 1];
@@ -295,9 +354,13 @@ export function greedyFuzzySpot(
     prevRow = row;
   }
   const candidates: { s: number; e: number; d: number }[] = [];
+  const startLast = startOf[m];
+  if (startLast === undefined) throw new RangeError(`greedyFuzzySpot: no start row ${m}`);
   for (let j = 1; j <= n; j++) {
     const d = prevRow[j] / m;
-    if (d <= maxDistance) candidates.push({ s: startOf[m][j], e: j - 1, d });
+    const s = startLast[j];
+    if (s === undefined) throw new RangeError(`greedyFuzzySpot: no start ${j}`);
+    if (d <= maxDistance) candidates.push({ s, e: j - 1, d });
   }
   candidates.sort((a, b) => a.d - b.d || a.e - b.e);
   const taken: { s: number; e: number; d: number }[] = [];
@@ -307,11 +370,18 @@ export function greedyFuzzySpot(
   }
   return taken
     .sort((a, b) => a.s - b.s)
-    .map((c) => ({
-      startFrame: stream[Math.min(c.s, n - 1)].frame,
-      endFrame: stream[c.e].frame,
-      score: -c.d,
-      pieceScore: -c.d,
-      variant,
-    }));
+    .map((c) => {
+      const first = stream[Math.min(c.s, n - 1)];
+      const last = stream[c.e];
+      if (first === undefined || last === undefined) {
+        throw new RangeError(`greedyFuzzySpot: match ${c.s}–${c.e} outside the stream`);
+      }
+      return {
+        startFrame: first.frame,
+        endFrame: last.frame,
+        score: -c.d,
+        pieceScore: -c.d,
+        variant,
+      };
+    });
 }

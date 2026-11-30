@@ -93,6 +93,22 @@ describe("DeferredInviteHost", () => {
     expect(await AsyncStorage.getItem(DB_KEYS.deferredInviteChecked)).toBe("true");
   });
 
+  it("Android: a kids link from the referrer only opens the confirm screen (MOB-SEC-1)", async () => {
+    onPlatform({ OS: "android" });
+    app.getInstallReferrerAsync.mockResolvedValue(
+      "mt_link=%2Fkids%2Flink%3Ftoken%3Dmtl_abcdefghijklmnop1234&utm_source=qr",
+    );
+    await renderWithTheme(<DeferredInviteHost />);
+
+    // The host only routes; `/kids/link` waits for the user's tap before redeeming
+    // (asserted in kids-link-confirm.test.tsx). Nothing is stored for the child here.
+    await waitFor(() =>
+      expect(mockRouter.replace).toHaveBeenCalledWith("/kids/link?token=mtl_abcdefghijklmnop1234"),
+    );
+    expect(mockRouter.replace).toHaveBeenCalledTimes(1);
+    expect(await AsyncStorage.getItem("@munib_tracker_circle_child_session_v1")).toBeNull();
+  });
+
   it("iOS: offers Paste, then opens the pasted invite", async () => {
     onPlatform({ OS: "ios" });
     clipboard.hasStringAsync.mockResolvedValue(true);

@@ -8,6 +8,7 @@ import {
   getLocationPermissionGranted,
   resolvePlaceFromCoordinates,
 } from "@/lib/location";
+import { deferred } from "@/test-support/async";
 import { buildLocationSearchResult, buildStoredLocation } from "@/test-support/fixtures/location";
 
 import {
@@ -217,6 +218,57 @@ describe("setManualLocation", () => {
       buildLocationSearchResult({ countryCode: "IN", name: "Delhi" }),
     );
     expect(state().location.countryCode).toBe("IN");
+  });
+
+  it("drops an older pick's late geocode result after a newer pick (MOB-Q-22)", async () => {
+    const lahore = buildLocationSearchResult({
+      id: "lahore",
+      name: "Lahore",
+      latitude: 31.5204,
+      longitude: 74.3587,
+      label: "Lahore, Pakistan",
+    });
+    const karachi = buildLocationSearchResult();
+    const slowLahore = deferred<{ city: string; country: string; label: string }>();
+    mockResolve.mockImplementation((latitude: number) =>
+      latitude === lahore.latitude
+        ? slowLahore.promise
+        : Promise.resolve({
+            city: "Karachi City",
+            country: "Pakistan",
+            label: "Karachi City, Pakistan",
+          }),
+    );
+
+    const first = state().setManualLocation(lahore);
+    await waitFor(() => expect(mockResolve).toHaveBeenCalledTimes(1));
+    await state().setManualLocation(karachi);
+    slowLahore.resolve({
+      city: "Lahore City",
+      country: "Pakistan",
+      label: "Lahore City, Pakistan",
+    });
+    await first;
+
+    const expected = {
+      latitude: karachi.latitude,
+      longitude: karachi.longitude,
+      city: "Karachi City",
+      label: "Karachi City, Pakistan",
+    };
+    expect(state().location).toMatchObject(expected);
+    expect(await LocationRepository.get()).toMatchObject(expected);
+  });
+
+  it("never shows an older pick's optimistic place after a newer one", async () => {
+    mockResolve.mockResolvedValue({ label: "unknown" });
+    const lahore = buildLocationSearchResult({ name: "Lahore", latitude: 31.5, longitude: 74.3 });
+    await Promise.all([
+      state().setManualLocation(lahore),
+      state().setManualLocation(buildLocationSearchResult()),
+    ]);
+    expect(state().location).toMatchObject({ city: "Karachi", latitude: 24.8607 });
+    expect(await LocationRepository.get()).toMatchObject({ city: "Karachi", latitude: 24.8607 });
   });
 });
 

@@ -35,6 +35,19 @@ import {
   attemptsRemainingBeforeLockout,
   computeLockoutAfterFailure,
 } from "@/features/pin-lock/lib/pin-lockout";
+import {
+  clearWebPinRecord,
+  isWebPinRecordAvailable,
+  isWebPinRecordSessionOnly,
+  postPinLockMessage,
+  readWebPinRecord,
+  readWebPinRecordState,
+  subscribePinLockMessages,
+  updateWebPinRecord,
+  type WebPinRecord,
+  type WebPinRecordRead,
+} from "@/features/pin-lock/lib/web-pin-record";
+import { attempt } from "@/lib/attempt";
 import { isExpoGo } from "@/lib/notifications/platform";
 import { isTV } from "@/lib/platform/is-tv";
 import { deleteSecureItem, getSecureItem, setSecureItem } from "@/lib/storage/safe-secure-store";
@@ -46,31 +59,46 @@ export const LOCK_TIMEOUT_OPTIONS = [
   { value: 300_000, labelKey: "pinLock.after5Min" },
 ] as const;
 
+// Storage: SecureStore keys on iOS / Android; on web one encrypted record
+// (`web-pin-record.ts`) — every write there is cross-tab atomic.
+const web = () => Platform.OS === "web";
+
 async function getStoredPinHash(): Promise<string | null> {
-  if (Platform.OS === "web") return null;
+  if (web()) return (await readWebPinRecord()).hash;
   return getSecureItem(PIN_STORE_KEY);
 }
 
 async function setStoredPinHash(hash: string | null): Promise<boolean> {
-  if (Platform.OS === "web") return false;
+  if (web()) {
+    if (!isWebPinRecordAvailable()) return false;
+    // The record exists only while App Lock is set up: removing the PIN removes it.
+    if (hash == null) await clearWebPinRecord();
+    else await updateWebPinRecord((r) => ({ ...r, hash }));
+    return true;
+  }
   if (hash) return setSecureItem(PIN_STORE_KEY, hash);
   await deleteSecureItem(PIN_STORE_KEY);
   return true;
 }
 
 async function getPinEnabled(): Promise<boolean> {
-  if (Platform.OS === "web") return false;
+  if (web()) return (await readWebPinRecord()).enabled;
   const v = await getSecureItem(PIN_ENABLED_KEY);
   return v === "1";
 }
 
 async function setPinEnabled(enabled: boolean): Promise<boolean> {
-  if (Platform.OS === "web") return false;
+  if (web()) {
+    if (!isWebPinRecordAvailable()) return false;
+    if (enabled) await updateWebPinRecord((r) => ({ ...r, enabled }));
+    else await clearWebPinRecord();
+    return true;
+  }
   return setSecureItem(PIN_ENABLED_KEY, enabled ? "1" : "0");
 }
 
 async function getLockoutUntil(): Promise<number | null> {
-  if (Platform.OS === "web") return null;
+  if (web()) return (await readWebPinRecord()).lockoutUntil;
   const v = await getSecureItem(PIN_LOCKOUT_UNTIL_KEY);
   if (v == null) return null;
   const ts = Number.parseInt(v, 10);
@@ -78,13 +106,16 @@ async function getLockoutUntil(): Promise<number | null> {
 }
 
 async function persistLockoutUntil(ts: number | null): Promise<void> {
-  if (Platform.OS === "web") return;
+  if (web()) {
+    if (isWebPinRecordAvailable()) await updateWebPinRecord((r) => ({ ...r, lockoutUntil: ts }));
+    return;
+  }
   if (ts != null) await setSecureItem(PIN_LOCKOUT_UNTIL_KEY, String(ts));
   else await deleteSecureItem(PIN_LOCKOUT_UNTIL_KEY);
 }
 
 async function getFailedAttempts(): Promise<number> {
-  if (Platform.OS === "web") return 0;
+  if (web()) return (await readWebPinRecord()).failedAttempts;
   const v = await getSecureItem(PIN_FAILED_ATTEMPTS_KEY);
   if (v == null) return 0;
   const n = Number.parseInt(v, 10);
@@ -92,9 +123,45 @@ async function getFailedAttempts(): Promise<number> {
 }
 
 async function setFailedAttempts(n: number): Promise<void> {
-  if (Platform.OS === "web") return;
+  if (web()) {
+    if (isWebPinRecordAvailable()) {
+      await updateWebPinRecord((r) => ({ ...r, failedAttempts: Math.max(0, n) }));
+    }
+    return;
+  }
   if (n > 0) await setSecureItem(PIN_FAILED_ATTEMPTS_KEY, String(n));
   else await deleteSecureItem(PIN_FAILED_ATTEMPTS_KEY);
+}
+
+/**
+ * Counts one wrong PIN and returns the new total. On web the read and write are
+ * one locked update, so two tabs failing at once can't lose an attempt.
+ */
+async function incrementFailedAttempts(): Promise<number> {
+  if (web()) {
+    if (!isWebPinRecordAvailable()) return 0;
+    const next = await updateWebPinRecord((r) => ({ ...r, failedAttempts: r.failedAttempts + 1 }));
+    return next.failedAttempts;
+  }
+  const attempts = (await getFailedAttempts()) + 1;
+  await setFailedAttempts(attempts);
+  return attempts;
+}
+
+// The relock delay is read with the rest of the record on web (`applyRecord`).
+async function setLockTimeoutSetting(ms: number): Promise<void> {
+  if (web()) {
+    if (isWebPinRecordAvailable()) await updateWebPinRecord((r) => ({ ...r, lockTimeoutMs: ms }));
+    return;
+  }
+  await setSecureItem(LOCK_TIMEOUT_STORAGE_KEY, String(ms));
+}
+
+/** Web: App Lock needs the encrypted record store; iOS / Android: always (Expo Go aside). */
+export function isPinLockSupported(): boolean {
+  if (isTV()) return false;
+  if (web()) return isWebPinRecordAvailable();
+  return Platform.OS === "ios" || Platform.OS === "android";
 }
 
 export interface PinLockContextValue {
@@ -126,7 +193,33 @@ export interface PinLockContextValue {
   unlockWithBiometrics: () => Promise<boolean>;
   lock: () => void;
   factoryResetPinLock: () => Promise<void>;
+  /**
+   * App Lock can be turned on here: iOS / Android, and web with WebCrypto —
+   * except a private window without IndexedDB (`webSessionOnly`), where a PIN
+   * could never be read after a reload. Always false on TV.
+   */
+  isSupported: boolean;
+  /** Web private browsing (device key for this page only): App Lock isn't offered. */
+  webSessionOnly: boolean;
+  /**
+   * Web: the stored PIN record can't be opened (`unreadable`: the browser lost
+   * the key — never again) or can't be checked right now (`unavailable`). The
+   * app stays locked either way; the lock screen explains and offers
+   * {@link resetUnreadableAppLock} / {@link retryPinRecord}.
+   */
+  pinRecordProblem: "unreadable" | "unavailable" | null;
+  /** Re-reads the web PIN record after an `unavailable` read. */
+  retryPinRecord: () => Promise<void>;
+  /**
+   * Last resort for an `unreadable` record: erases this device's local data
+   * (what "Reset app data" erases on the device — the private stores sealed with
+   * the same lost key can't be read either) and turns App Lock off.
+   */
+  resetUnreadableAppLock: () => Promise<boolean>;
 }
+
+/** Lazy, so the provider's module graph doesn't pull every store the wipe touches. */
+const loadWipeLocalData = () => import("@/lib/wipe-local-data");
 
 const PinLockContext = createContext<PinLockContextValue | null>(null);
 
@@ -147,6 +240,10 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
   );
   const [lockoutUntil, setLockoutUntil] = useState<number | null>(null);
   const [lockoutRemainingMs, setLockoutRemainingMs] = useState(0);
+  const [webSessionOnly, setWebSessionOnly] = useState(false);
+  const [pinRecordProblem, setPinRecordProblem] = useState<"unreadable" | "unavailable" | null>(
+    null,
+  );
   const appStateRef = useRef<AppStateStatus>(
     (AppState.currentState as AppStateStatus | null) ?? "active",
   );
@@ -161,9 +258,7 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
 
   const setLockTimeoutMs = useCallback((ms: number) => {
     setLockTimeoutMsState(ms);
-    if (Platform.OS !== "web") {
-      setSecureItem(LOCK_TIMEOUT_STORAGE_KEY, String(ms)).catch(() => {});
-    }
+    setLockTimeoutSetting(ms).catch(() => {});
   }, []);
 
   const setBiometricUnlockEnabled = useCallback((enabled: boolean) => {
@@ -173,8 +268,10 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  /** Locks this tab / app; on web the other open tabs lock too. */
   const lock = useCallback(() => {
     setIsLocked(true);
+    if (web()) postPinLockMessage({ type: "locked" });
   }, []);
 
   const resetPinLockState = useCallback(() => {
@@ -192,6 +289,63 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
   const factoryResetPinLock = useCallback(async () => {
     resetPinLockState();
     await clearPinLockStorage();
+  }, [resetPinLockState]);
+
+  /**
+   * Web: mirror the encrypted record into state — on load (`lockIfOn`: every
+   * page load starts locked) and whenever another tab changed it. A record
+   * turned off elsewhere unlocks this tab; a lockout set elsewhere shows here.
+   */
+  const applyRecord = useCallback((record: WebPinRecord, lockIfOn: boolean) => {
+    setIsPinEnabled(record.enabled);
+    setHasStoredPin(record.hash != null);
+    if (record.lockTimeoutMs != null) setLockTimeoutMsState(record.lockTimeoutMs);
+    const now = Date.now();
+    if (record.lockoutUntil != null && now < record.lockoutUntil) {
+      setLockoutUntil(record.lockoutUntil);
+      setLockoutRemainingMs(record.lockoutUntil - now);
+    } else {
+      setLockoutUntil(null);
+      setLockoutRemainingMs(0);
+    }
+    if (!record.enabled || record.hash == null) setIsLocked(false);
+    else if (lockIfOn) setIsLocked(true);
+  }, []);
+
+  /**
+   * A web read: a readable record is mirrored; one that can't be read fails
+   * closed — App Lock stays on and the app locked (never silently unlocked).
+   */
+  const applyRead = useCallback(
+    (read: WebPinRecordRead, lockIfOn: boolean) => {
+      if (read.kind === "ok") {
+        setPinRecordProblem(null);
+        applyRecord(read.record, lockIfOn);
+        return;
+      }
+      setPinRecordProblem(read.kind);
+      setIsPinEnabled(true);
+      setHasStoredPin(true);
+      setIsLocked(true);
+    },
+    [applyRecord],
+  );
+
+  const retryPinRecord = useCallback(async () => {
+    if (!web()) return;
+    applyRead(await readWebPinRecordState(), true);
+  }, [applyRead]);
+
+  const resetUnreadableAppLock = useCallback(async (): Promise<boolean> => {
+    const outcome = await attempt(async () => {
+      const { wipeLocalDeviceData } = await loadWipeLocalData();
+      await wipeLocalDeviceData();
+      await clearPinLockStorage();
+    });
+    if (!outcome.ok) return false;
+    resetPinLockState();
+    setPinRecordProblem(null);
+    return true;
   }, [resetPinLockState]);
 
   const unlock = useCallback(
@@ -220,10 +374,11 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
         setLockoutUntil(null);
         setLockoutRemainingMs(0);
         setIsLocked(false);
+        // Web: unlocking one tab unlocks the others.
+        if (web()) postPinLockMessage({ type: "unlocked" });
         return true;
       }
-      const attempts = (await getFailedAttempts()) + 1;
-      await setFailedAttempts(attempts);
+      const attempts = await incrementFailedAttempts();
       const lockout = computeLockoutAfterFailure(attempts, now);
       if (lockout) {
         await persistLockoutUntil(lockout.until);
@@ -249,7 +404,8 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
   const unlockWithBiometrics = useCallback(async (): Promise<boolean> => {
     if (Platform.OS === "web" || !biometricUnlockEnabled) return false;
     biometricAuthInProgressRef.current = true;
-    try {
+    // `attempt()` instead of try blocks keeps this provider compilable by the React Compiler.
+    const outcome = await attempt(async (): Promise<boolean> => {
       const hasHardware = await LocalAuthentication.hasHardwareAsync();
       const isEnrolled = await LocalAuthentication.isEnrolledAsync();
       if (!hasHardware || !isEnrolled) {
@@ -274,19 +430,17 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
       }
       setUnlockError("pinLock.usePinToUnlock");
       return false;
-    } catch {
-      setUnlockError("pinLock.usePinToUnlock");
-      return false;
-    } finally {
-      biometricAuthInProgressRef.current = false;
-    }
+    });
+    if (!outcome.ok) setUnlockError("pinLock.usePinToUnlock");
+    biometricAuthInProgressRef.current = false;
+    return outcome.ok ? outcome.value : false;
   }, [t, biometricUnlockEnabled]);
 
   const enablePin = useCallback(async (pin: string): Promise<boolean> => {
-    if (Platform.OS === "web") return false;
+    if (!isPinLockSupported()) return false;
     const digits = normalizePin(pin);
     if (!digits) return false;
-    try {
+    const outcome = await attempt(async (): Promise<boolean> => {
       const hash = await hashPin(digits);
       const hashWritten = await setStoredPinHash(hash);
       if (!hashWritten) return false;
@@ -299,9 +453,8 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
       setIsPinEnabled(true);
       setIsLocked(false);
       return true;
-    } catch {
-      return false;
-    }
+    });
+    return outcome.ok ? outcome.value : false;
   }, []);
 
   const disablePin = useCallback(
@@ -329,26 +482,42 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
         const ok = await unlock(currentDigits);
         if (!ok) return false;
       }
-      try {
+      const outcome = await attempt(async (): Promise<boolean> => {
         const hash = await hashPin(nextDigits);
         const written = await setStoredPinHash(hash);
         if (!written) return false;
         setHasStoredPin(true);
         return true;
-      } catch {
-        return false;
-      }
+      });
+      return outcome.ok ? outcome.value : false;
     },
     [unlock],
   );
 
   useEffect(() => {
     void (async () => {
-      if (Platform.OS === "web" || isExpoGo() || isTV()) {
+      if (web()) {
+        // Web: no biometrics (WebAuthn is out of scope); the encrypted record
+        // holds PIN, lockout and relock delay. Locked on every page load.
+        if (isWebPinRecordAvailable()) {
+          await attempt(async () => {
+            const [read, sessionOnly] = await Promise.all([
+              readWebPinRecordState(),
+              isWebPinRecordSessionOnly(),
+            ]);
+            setWebSessionOnly(sessionOnly);
+            applyRead(read, true);
+          });
+        }
         setIsReady(true);
         return;
       }
-      try {
+      if (isExpoGo() || isTV()) {
+        setIsReady(true);
+        return;
+      }
+      // On any init error, stay unlocked so app remains usable.
+      await attempt(async () => {
         const [
           enabled,
           hash,
@@ -395,12 +564,33 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
         if (enabled && pinIsStored) {
           setIsLocked(true);
         }
-      } catch {
-        // On any init error, stay unlocked so app remains usable
-      }
+      });
       setIsReady(true);
     })();
-  }, []);
+  }, [applyRead]);
+
+  // Web, several tabs: a lock / unlock in another tab applies here, and a
+  // record changed there (PIN set or removed, failed attempt, lockout) is re-read.
+  useEffect(() => {
+    if (!web() || !isWebPinRecordAvailable()) return;
+    return subscribePinLockMessages((message) => {
+      if (message.type === "unlocked") {
+        setUnlockError(null);
+        setUnlockErrorParams(null);
+        setLockoutUntil(null);
+        setLockoutRemainingMs(0);
+        setIsLocked(false);
+      } else if (message.type === "locked") {
+        void readWebPinRecordState().then((read) => {
+          if (read.kind !== "ok" || (read.record.enabled && read.record.hash != null)) {
+            setIsLocked(true);
+          }
+        });
+      } else {
+        void readWebPinRecordState().then((read) => applyRead(read, false));
+      }
+    });
+  }, [applyRead]);
 
   useEffect(() => {
     if (lockoutUntil == null) return;
@@ -418,8 +608,11 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(interval);
   }, [lockoutUntil]);
 
+  // Relock after the app was backgrounded for longer than the relock delay. On
+  // web, react-native-web's AppState follows the Page Visibility API (a hidden
+  // tab is "background"), so the same rule covers "tab hidden, then shown".
   useEffect(() => {
-    if (Platform.OS === "web" || !isPinEnabled || !hasStoredPin) return;
+    if (!isPinEnabled || !hasStoredPin) return;
 
     const sub = AppState.addEventListener("change", (nextState) => {
       if (shouldRecordBackgroundTransition(nextState) && !biometricAuthInProgressRef.current) {
@@ -441,6 +634,7 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
           })
         ) {
           setIsLocked(true);
+          if (web()) postPinLockMessage({ type: "locked" });
         }
         wasBackgroundedRef.current = false;
         backgroundedAtRef.current = null;
@@ -451,7 +645,9 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
   }, [isPinEnabled, hasStoredPin, lockTimeoutMs]);
 
   const deferActionsUntilPinUnlock = shouldDeferActionsUntilPinUnlock(isReady, isLocked);
-  const pinSetupRequired = Platform.OS !== "web" && isReady && isPinEnabled && !hasStoredPin;
+  const pinSetupRequired = isReady && isPinEnabled && !hasStoredPin;
+  // Platform capability only (constant for the session): safe to compute in render.
+  const isSupported = isPinLockSupported() && !webSessionOnly;
 
   const value = useMemo<PinLockContextValue>(
     () => ({
@@ -480,8 +676,18 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
       unlockWithBiometrics,
       lock,
       factoryResetPinLock,
+      isSupported,
+      webSessionOnly,
+      pinRecordProblem,
+      retryPinRecord,
+      resetUnreadableAppLock,
     }),
     [
+      isSupported,
+      webSessionOnly,
+      pinRecordProblem,
+      retryPinRecord,
+      resetUnreadableAppLock,
       isPinEnabled,
       hasStoredPin,
       isLocked,

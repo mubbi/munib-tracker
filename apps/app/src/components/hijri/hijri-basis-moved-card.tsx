@@ -6,7 +6,8 @@ import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Spacing } from "@/constants/theme";
-import { useHijriAdjustment } from "@/hooks/use-hijri-adjustment";
+import { useHijriAdjustment, useHijriRead } from "@/hooks/use-hijri-adjustment";
+import { attempt } from "@/lib/attempt";
 import { getHijriObserver } from "@/lib/hijri";
 import { hijriBasisFingerprint, hijriBasisMismatch } from "@/lib/hijri-adjustment";
 import {
@@ -14,7 +15,6 @@ import {
   keepHijriCorrectionsForCurrentPlace,
 } from "@/lib/hijri-adjustment-actions";
 import { isTV } from "@/lib/platform/is-tv";
-import { useLocation } from "@/stores/location-store";
 
 /**
  * One-time card after a move: "Your Hijri corrections were made for <old
@@ -24,21 +24,19 @@ import { useLocation } from "@/stores/location-store";
 export function HijriBasisMovedCard() {
   const { t } = useTranslation();
   const adjustment = useHijriAdjustment();
-  // Subscribing to the location re-renders the card when the observer changes.
-  useLocation();
+  // Re-keys when the location moves the sighting observer, so the basis is re-read.
+  const readHijri = useHijriRead();
   const [busy, setBusy] = useState(false);
-  const currentBasis = hijriBasisFingerprint(getHijriObserver());
+  const currentBasis = hijriBasisFingerprint(readHijri(getHijriObserver));
 
   if (isTV() || !hijriBasisMismatch(adjustment, currentBasis)) return null;
 
   const place = adjustment?.basisPlace ?? t("hijriAdjust.previousPlace");
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
-    try {
-      await action();
-    } finally {
-      setBusy(false);
-    }
+    const result = await attempt(action);
+    setBusy(false);
+    if (!result.ok) throw result.error;
   };
 
   return (

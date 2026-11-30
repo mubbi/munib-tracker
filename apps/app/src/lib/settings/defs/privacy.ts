@@ -34,7 +34,9 @@ export const PRIVACY_SETTINGS: AnySettingDef[] = [
     // PIN, change PIN and lock timeout live on /settings/app-lock; the custom
     // row reads the provider's PIN state for its value.
     control: { kind: "custom", Component: AppLockRow },
-    available: nativeOnly,
+    // Web too: the PIN record is sealed with the browser's device key
+    // (`features/pin-lock/lib/web-pin-record.ts`). Biometric unlock stays native.
+    available: notOnTv,
   }),
   // Face ID / fingerprint unlock — was automatic, now a device toggle (default on).
   // Stored with the PIN (SecureStore), so the custom row reads the provider.

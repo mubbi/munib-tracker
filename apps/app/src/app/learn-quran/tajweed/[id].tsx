@@ -22,9 +22,10 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useTajweedDrillAvailable } from "@/hooks/use-recite-along-available";
-import { goBackOrReplace } from "@/lib/navigation";
+import { firstParam, goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import {
   ensureQuranGuideContent,
@@ -39,26 +40,22 @@ export function generateStaticParams(): Array<{ id: string }> {
   return getQuranGuideTajweedLessons().map((item) => ({ id: item.id }));
 }
 
-function paramId(raw: string | string[] | undefined): string | undefined {
-  if (Array.isArray(raw)) return raw[0];
-  return raw;
-}
-
 export default function LearnQuranTajweedDetailScreen() {
   const router = useRouter();
   const { maxContentWidth } = useLearnWideLayout();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { id: idParam } = useLocalSearchParams<{ id: string }>();
-  const id = paramId(idParam);
+  const id = firstParam(idParam);
   const { ready: contentReady } = useEnsureContent(
     ensureQuranGuideContent,
     isQuranGuideContentReady,
   );
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when language or corpus is ready
+  // Re-read per locale / overlay pack.
+  const read = useContentRead();
   const lesson = useMemo(
-    () => (contentReady ? getQuranGuideTajweedLesson(id) : undefined),
-    [id, i18n.language, contentReady],
+    () => (contentReady ? read(() => getQuranGuideTajweedLesson(id)) : undefined),
+    [id, contentReady, read],
   );
 
   // Phase 6: a pronunciation drill only for sounds the loaded calibration validates.

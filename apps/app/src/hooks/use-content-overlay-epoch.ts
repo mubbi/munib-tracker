@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 import {
   getContentOverlaysReadyVersion,
@@ -7,11 +7,14 @@ import {
 
 /**
  * Epoch that advances when Learn overlays for the active locale finish loading.
- * Include in `useMemo` deps alongside `i18n.language` so screens refresh after
- * the English fallback is replaced by translated overlays.
+ * Subscribes before the first commit (`useSyncExternalStore`), so a pack that
+ * lands between render and effect is not missed. Screens read it through
+ * `useContentRead()` rather than directly.
  */
 export function useContentOverlayEpoch(): number {
-  const [epoch, setEpoch] = useState(getContentOverlaysReadyVersion);
-  useEffect(() => subscribeContentOverlays(() => setEpoch(getContentOverlaysReadyVersion())), []);
-  return epoch;
+  return useSyncExternalStore(
+    subscribeContentOverlays,
+    getContentOverlaysReadyVersion,
+    getContentOverlaysReadyVersion,
+  );
 }

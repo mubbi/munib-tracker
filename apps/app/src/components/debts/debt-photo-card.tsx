@@ -15,6 +15,7 @@ import {
   pickAttachmentFromGallery,
 } from "@/lib/attachments/attachment-file-manager";
 import { discardPickedFile } from "@/lib/attachments/discard-picked-file";
+import { attempt } from "@/lib/attempt";
 import { loadDebtPhoto, preparePickedPhoto } from "@/lib/debts/debt-photo";
 import { debtsActions } from "@/lib/debts/debts-store";
 
@@ -68,7 +69,7 @@ export function DebtPhotoCard({
     setError(null);
     setBusy(true);
     let pickedUri: string | null = null;
-    try {
+    const result = await attempt(async () => {
       const outcome = await pick();
       if (outcome.kind === "permission_denied") return setError("permission");
       if (outcome.kind !== "picked") return;
@@ -76,13 +77,11 @@ export function DebtPhotoCard({
       const prepared = await preparePickedPhoto(pickedUri);
       if (!prepared.ok) return setError(prepared.reason);
       await debtsActions.setDocumentPhoto(debtId, prepared.bytes, prepared.mimeType);
-    } catch {
-      setError("save-failed");
-    } finally {
-      // The picker's plaintext copy in the cache must not outlive the sealed one.
-      discardPickedFile(pickedUri);
-      setBusy(false);
-    }
+    });
+    if (!result.ok) setError("save-failed");
+    // The picker's plaintext copy in the cache must not outlive the sealed one.
+    discardPickedFile(pickedUri);
+    setBusy(false);
   };
 
   const hasPhoto = !!documentUri;

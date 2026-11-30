@@ -2,8 +2,10 @@ import { fireEvent, screen } from "@testing-library/react-native";
 
 import { PrayerCombinePicker } from "@/components/prayer-combine-picker";
 import type { PrayerCombined } from "@/lib/prayer-combining";
+import { usePlatformSwitch } from "@/test-support/platform";
 import { resetPreferences, setPreferences } from "@/test-support/preferences";
 import { renderWithTheme } from "@/test-support/render";
+import { flattenStyle } from "@/test-support/style";
 
 /** The theme provider re-saves prefs on mount, so seed the madhhab after the first render. */
 async function renderPicker(
@@ -11,7 +13,10 @@ async function renderPicker(
   {
     prayerId = "asr" as const,
     combined = null as PrayerCombined | null,
-  }: { prayerId?: "fajr" | "asr" | "isha"; combined?: PrayerCombined | null } = {},
+  }: {
+    prayerId?: "fajr" | "dhuhr" | "asr" | "maghrib" | "isha";
+    combined?: PrayerCombined | null;
+  } = {},
 ) {
   const onChange = jest.fn();
   await renderWithTheme(
@@ -74,5 +79,48 @@ describe("PrayerCombinePicker", () => {
     ).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Compare views" }));
     expect(screen.getAllByText("All views").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("names the later Salah as the partner and offers rain-only combining", async () => {
+    // Travel follows Hanafi (no combining); Salah rulings follow Shafi'i (rain).
+    await renderPicker(
+      { madhhab: "hanafi", madhhabOverrides: { salah: "shafii" } },
+      {
+        prayerId: "maghrib",
+      },
+    );
+    expect(screen.getByText("Combined with Isha (jam')")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Your school allows combining these for rain. Conditions apply; see the travel guide.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("does not report the option that is already selected", async () => {
+    const onChange = await renderPicker(
+      { madhhab: "shafii" },
+      { prayerId: "dhuhr", combined: { with: "asr", mode: "taqdim" } },
+    );
+    const selected = screen.getByRole("radio", { name: "Taqdim: both at Dhuhr time" });
+    expect(selected.props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
+    await fireEvent.press(selected);
+    expect(onChange).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("radio", { name: "Ta'khir: both at Asr time" }));
+    expect(onChange).toHaveBeenCalledWith("takhir");
+  });
+});
+
+describe("PrayerCombinePicker on TV", () => {
+  const onPlatform = usePlatformSwitch();
+
+  it("keeps the selected option to a soft fill with a hairline (the ring is focus only)", async () => {
+    onPlatform({ isTV: true });
+    await renderPicker({ madhhab: "shafii" }, { combined: { with: "dhuhr", mode: "takhir" } });
+    const selected = screen.getByRole("radio", { name: "Ta'khir: both at Asr time" });
+    const idle = screen.getByRole("radio", { name: "Not combined" });
+    const border = (node: typeof selected) => flattenStyle(node.props.style).borderColor;
+    expect(border(idle)).toBe("transparent");
+    expect(border(selected)).not.toBe("transparent");
   });
 });

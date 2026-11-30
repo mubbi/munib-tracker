@@ -1,7 +1,14 @@
 import type { Request } from "express";
 
-/** Upper bound for `TRUST_PROXY_HOPS` — anything deeper is a misconfiguration. */
-export const MAX_TRUST_PROXY_HOPS = 10;
+import { MAX_TRUST_PROXY_HOPS } from "../config/env.schema";
+
+export { MAX_TRUST_PROXY_HOPS };
+
+/** `TRUST_PROXY_HOPS` as validated config (number) or a raw env string, plus `VERCEL`. */
+export type TrustProxyEnv = {
+  TRUST_PROXY_HOPS?: number | string;
+  VERCEL?: string;
+};
 
 /**
  * How many reverse-proxy hops in front of the API Express should trust when
@@ -15,9 +22,12 @@ export const MAX_TRUST_PROXY_HOPS = 10;
  * Cloudflare → load balancer, `0` to disable). Local `pnpm dev:api` talks to
  * clients directly, so it trusts nothing and `req.ip` is the socket address.
  */
-export function trustProxyHops(env: NodeJS.ProcessEnv = process.env): number {
-  const raw = env.TRUST_PROXY_HOPS?.trim();
-  if (raw) {
+export function trustProxyHops(env: TrustProxyEnv = process.env): number {
+  // The app passes the validated `TRUST_PROXY_HOPS` (env.schema.ts); the range
+  // check stays here so a raw value can never widen the trust either.
+  const configured = env.TRUST_PROXY_HOPS;
+  const raw = typeof configured === "string" ? configured.trim() : configured;
+  if (raw !== undefined && raw !== "") {
     const hops = Number(raw);
     if (Number.isInteger(hops) && hops >= 0 && hops <= MAX_TRUST_PROXY_HOPS) return hops;
   }

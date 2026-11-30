@@ -1,13 +1,30 @@
+import type { CircleRole, CircleType } from "@munib-tracker/shared/circles";
 import {
   CIRCLE_PART_PUSH_COLLAPSE_MS,
   type CircleEventRef,
+  type CircleMembershipEventType,
   circleEventHref,
+  circleMembershipEventHref,
+  circleMembershipPushCopy,
   circlePushCopy,
 } from "@munib-tracker/shared/circles/push";
 import { Injectable, Logger } from "@nestjs/common";
 import { DataSource, In, IsNull, Like, MoreThan } from "typeorm";
 import { CircleMemberEntity, InAppNotificationEntity } from "../database/entities";
 import { CirclePushService } from "./circle-push.service";
+
+/** A membership event for specific members (never fanned out to the circle). */
+export type CircleMembershipEvent = {
+  type: CircleMembershipEventType;
+  circleId: string;
+  circleType: CircleType;
+  /** Inbox only (never pushed): the circle the recipient already knew. */
+  circleName?: string | null;
+  /** `circle_role_changed`: the new role. */
+  role?: CircleRole;
+  /** Unique per recipient (`in_app_notifications_user_dedupe`). */
+  dedupeKey: string;
+};
 
 export type CircleEvent =
   | { type: "khatm_part_done"; circleId: string; khatmId: string; round: number; partNo: number }
@@ -87,6 +104,53 @@ export class CircleEventsService {
         ),
       );
       if (pushTo.length) await this.push.deliver(ref, pushTo);
+    } catch (error) {
+      this.logger.warn(
+        `circle event ${event.type} not delivered: ${error instanceof Error ? error.name : "error"}`,
+      );
+    }
+  }
+
+  /**
+   * Removal, role change and ownership events: an inbox row plus the
+   * content-free push for each recipient (users only — callers never pass a
+   * child profile). Same rules as `emit`: a push only for a newly written row,
+   * best effort, nothing user-written logged.
+   */
+  async emitMembership(event: CircleMembershipEvent, userIds: readonly string[]): Promise<void> {
+    try {
+      const targets = [...new Set(userIds)];
+      if (!targets.length) return;
+      const href = circleMembershipEventHref(event.type, event.circleId, event.circleType);
+      const repo = this.dataSource.getRepository(InAppNotificationEntity);
+      const existing = await repo.find({
+        where: { userId: In(targets), dedupeKey: event.dedupeKey },
+        select: { userId: true },
+      });
+      const already = new Set(existing.map((row) => row.userId));
+      const fresh = targets.filter((userId) => !already.has(userId));
+      if (!fresh.length) return;
+      const copy = circleMembershipPushCopy("en", event.type);
+      await repo.save(
+        fresh.map((userId) =>
+          repo.create({
+            userId,
+            kind: "circle",
+            ...copy,
+            routeData: {
+              type: "circle",
+              event: event.type,
+              circleId: event.circleId,
+              circleType: event.circleType,
+              ...(event.circleName ? { circleName: event.circleName } : {}),
+              ...(event.role ? { role: event.role } : {}),
+              href,
+            },
+            dedupeKey: event.dedupeKey,
+          }),
+        ),
+      );
+      await this.push.deliverMembershipEvent(event.type, event.circleId, href, fresh);
     } catch (error) {
       this.logger.warn(
         `circle event ${event.type} not delivered: ${error instanceof Error ? error.name : "error"}`,

@@ -7,6 +7,7 @@ import {
   LearnHubScreen,
   type LearnHubSection,
 } from "@/components/learn-guide/learn-hub-screen";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import {
   ensureBattlesContent,
@@ -57,19 +58,17 @@ const TOPIC_ICONS: Record<string, AppIcon> = {
  * timeline, Badr and progress (C-16) and the "V1" pill (C-15) are gone.
  */
 export default function BattlesScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   useEnsureBattlesProgressLoaded();
   const content = useEnsureContent(ensureBattlesContent, isBattlesContentReady);
-  const contentVersion = content.version;
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(content.version);
   const completedCount = useBattlesCompletedCount();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when content finishes loading
-  const lessonTotal = useMemo(() => getBattlesLessonCount(), [contentVersion]);
+  const lessonTotal = useMemo(() => read(getBattlesLessonCount), [read]);
 
-  // Recompute per locale so translated topic titles/summaries render on switch.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize when the app language changes or content finishes loading
   const sections = useMemo<LearnHubSection[]>(() => {
-    const bySection = getBattlesTopicsBySection();
-    return getBattlesSectionOrder().map((section) => ({
+    const bySection = read(getBattlesTopicsBySection);
+    return read(getBattlesSectionOrder).map((section) => ({
       id: String(section),
       title: t(`battles.section.${section}`),
       hint: t(`battles.section.${section}Hint`),
@@ -82,7 +81,7 @@ export default function BattlesScreen() {
         href: { pathname: "/battles/[topic]", params: { topic: topic.id } } as Href,
       })),
     }));
-  }, [i18n.language, contentVersion, t]);
+  }, [read, t]);
 
   const tools = useMemo<LearnHubItem[]>(
     () => [

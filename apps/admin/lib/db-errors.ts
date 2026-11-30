@@ -1,3 +1,6 @@
+import "server-only";
+import { DrizzleQueryError } from "drizzle-orm";
+
 export type AdminDbErrorCode = "db_connect" | "db_schema" | "db_unavailable";
 
 const PG_UNDEFINED_TABLE = "42P01";
@@ -37,6 +40,68 @@ export function extractPgError(error: unknown): PgErrorLike | null {
   return null;
 }
 
+/**
+ * SQLSTATE as `pg` reports it on a server error (`DatabaseError.code`): five
+ * characters whose class is two digits or one of the letter classes Postgres
+ * defines (F0, HV, P0, XX). Node errno codes (`EPIPE`, `ECONNREFUSED` …) never
+ * match.
+ */
+const SQLSTATE_RE = /^(?:\d{2}|F0|HV|P0|XX)[0-9A-Z]{3}$/;
+/** Errors the `pg` client / pool throw without a SQLSTATE (socket lost, pool timeout). */
+const PG_CLIENT_MESSAGE_RE =
+  /^(?:Connection terminated|timeout exceeded when trying to connect|Client has encountered a connection error|The server does not support SSL connections)/;
+/** Thrown by `getDb()` (`lib/db.ts`) before any connection is attempted. */
+const DATABASE_URL_UNSET = "DATABASE_URL is not set";
+
+function errorChain(error: unknown): unknown[] {
+  const chain: unknown[] = [];
+  let current: unknown = error;
+  for (let depth = 0; depth < 6 && current; depth += 1) {
+    chain.push(current);
+    current = current instanceof Error ? current.cause : undefined;
+  }
+  return chain;
+}
+
+/**
+ * Whether `error` positively came from the database layer: Drizzle's
+ * `DrizzleQueryError` (wraps every failed query, connection errors included),
+ * a Postgres server error carrying a SQLSTATE, a `pg` client connection error,
+ * or `getDb()`'s missing-URL error. Anything else (an OAuth `fetch` failure
+ * with an `ECONNREFUSED` cause, a JWT error …) is not a database error.
+ */
+export function isAdminDatabaseError(error: unknown): boolean {
+  return errorChain(error).some((node) => {
+    if (node instanceof DrizzleQueryError) return true;
+    if (typeof node !== "object" || node === null) return false;
+    const { code, message } = node as PgErrorLike;
+    if (typeof code === "string" && SQLSTATE_RE.test(code)) return true;
+    if (node instanceof Error) {
+      return message === DATABASE_URL_UNSET || PG_CLIENT_MESSAGE_RE.test(node.message);
+    }
+    return false;
+  });
+}
+
+/**
+ * The database error code for an error positively identified as coming from
+ * the database layer ({@link isAdminDatabaseError}), else `null` — so callers
+ * mixing DB work with other work (the OAuth callback) never mislabel a
+ * non-database failure as a database one.
+ */
+export function identifyAdminDatabaseError(error: unknown): AdminDbErrorCode | null {
+  if (!isAdminDatabaseError(error)) return null;
+  const texts = errorChain(error).map((node) => (node instanceof Error ? node.message : ""));
+  if (texts.includes(DATABASE_URL_UNSET)) return "db_connect";
+  if (texts.some((text) => PG_CLIENT_MESSAGE_RE.test(text))) return "db_connect";
+  return classifyAdminDatabaseError(error);
+}
+
+/**
+ * Classify an error already known to be a database failure (e.g. the DB health
+ * probe). Defaults to `db_unavailable`; use {@link identifyAdminDatabaseError}
+ * when the error may not be a database error at all.
+ */
 export function classifyAdminDatabaseError(error: unknown): AdminDbErrorCode {
   const pg = extractPgError(error);
   if (pg?.code === PG_UNDEFINED_TABLE) {

@@ -21,6 +21,7 @@ import { clearVaultUnlockSession } from "@/lib/vault/vault-lock";
 import { quranListenerStore } from "@/stores/quran-listener-store";
 import { wipePronunciationModels } from "@/stores/quran-pronunciation-store";
 import { reloadAllStores } from "@/stores/reload-all-stores";
+import { flushPendingZikrWrites } from "@/stores/tracker-store";
 
 /**
  * Full local wipe used by account deletion and “Reset app data”. It preserves
@@ -32,6 +33,9 @@ import { reloadAllStores } from "@/stores/reload-all-stores";
  * afterward so in-memory UI matches disk.
  */
 export async function wipeLocalDeviceData(): Promise<void> {
+  // Tasbeeh taps are buffered for up to ~400 ms; land them first so the reload
+  // after the wipe can't write stale counts back into the cleared storage.
+  await flushPendingZikrWrites().catch(() => undefined);
   await resetDatabase();
   await Promise.all([
     clearDownloadedAudio(),
@@ -65,6 +69,10 @@ export async function wipeLocalDeviceData(): Promise<void> {
     clearPendingExternalCommands().catch(() => {}),
     // Web OCR: the download consent flag + Tesseract's cached language data.
     clearOcrBrowserData().catch(() => {}),
+    // Armed reminders (Salah, Qaza nudges, auto-qaza notices …) were built from the
+    // wiped data. Nothing re-arms them until onboarding is done again, so drop them
+    // now (native OS schedule / web in-tab timers). Lazy: keeps the scheduler graph out.
+    import("@/notifications/scheduler").then((scheduler) => scheduler.cancelAll()).catch(() => {}),
   ]);
   // In-memory "vault unlocked" grace window: the next vault screen asks again.
   clearVaultUnlockSession();

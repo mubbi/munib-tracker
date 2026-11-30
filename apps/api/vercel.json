@@ -6,6 +6,6 @@
   "framework": null,
   "outputDirectory": ".",
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
-  "buildCommand": "cd ../.. && pnpm --filter api migration:run && pnpm exec turbo run build --filter=api",
+  "buildCommand": "cd ../.. && node apps/api/scripts/run-migrations.mjs && pnpm exec turbo run build --filter=api",
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
 }

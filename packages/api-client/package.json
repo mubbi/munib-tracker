@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "./src/provider.tsx"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./datetime": "./src/datetime.ts",
@@ -13,6 +16,8 @@
     "generate": "orval",
     "lint": "biome check .",
     "check-types": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "transit": "echo transit"
   },
   "dependencies": {
@@ -21,10 +26,13 @@
   },
   "devDependencies": {
     "@munib-tracker/typescript-config": "workspace:*",
+    "@munib-tracker/vitest-config": "workspace:*",
     "@types/node": "^24",
     "@typescript/native": "npm:typescript@^7.0.2",
+    "@vitest/coverage-v8": "^5.1.1",
     "orval": "^8.49.0",
-    "typescript": "npm:@typescript/typescript6@^6.0.2"
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^5.1.1"
   },
   "peerDependencies": {
     "react": "^19.0.0"

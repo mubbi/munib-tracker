@@ -1,8 +1,8 @@
 import { NEARBY_LIMITS } from "@munib-tracker/shared/circles/nearby";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useReducer, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef } from "react";
 import { AppState } from "react-native";
-
+import { attempt } from "@/lib/attempt";
 import {
   circleErrorStatus,
   createNearbySession,
@@ -74,8 +74,11 @@ export function useNearbyHost({ circleId, role, childId }: NearbyHostOptions): N
   const queryClient = useQueryClient();
   const [state, dispatch] = useReducer(nearbyHostReducer, NEARBY_HOST_IDLE);
   const sessionRef = useRef<NearbySession | null>(null);
+  // Latest token for callbacks (teardown, queries, decisions), synced at commit.
   const tokenRef = useRef(auth.token);
-  tokenRef.current = auth.token;
+  useLayoutEffect(() => {
+    tokenRef.current = auth.token;
+  }, [auth.token]);
 
   /** Stop the radio and end the server session (best effort, never throws). */
   const teardown = useCallback(
@@ -99,7 +102,7 @@ export function useNearbyHost({ circleId, role, childId }: NearbyHostOptions): N
   );
 
   const begin = useCallback(async () => {
-    try {
+    const started = await attempt(async () => {
       const session = await createNearbySession(
         tokenRef.current,
         circleId,
@@ -113,15 +116,15 @@ export function useNearbyHost({ circleId, role, childId }: NearbyHostOptions): N
       );
       if (sessionRef.current !== session) return; // stopped meanwhile
       dispatch({ type: "visible", session });
-    } catch (error) {
-      const session = sessionRef.current;
-      sessionRef.current = null;
-      teardown(session);
-      const code = nearbyErrorCode(error);
-      if (code === "ERR_CANCELLED") return;
-      const reason = blockReasonForError(code);
-      dispatch(reason ? { type: "blocked", reason } : { type: "stopped", reason: "error" });
-    }
+    });
+    if (started.ok) return;
+    const session = sessionRef.current;
+    sessionRef.current = null;
+    teardown(session);
+    const code = nearbyErrorCode(started.error);
+    if (code === "ERR_CANCELLED") return;
+    const reason = blockReasonForError(code);
+    dispatch(reason ? { type: "blocked", reason } : { type: "stopped", reason: "error" });
   }, [circleId, childId, role, teardown]);
 
   const start = useCallback(async () => {
@@ -199,17 +202,11 @@ export function useNearbyHost({ circleId, role, childId }: NearbyHostOptions): N
     async (requestId: string, decision: "accept" | "decline") => {
       const session = sessionRef.current;
       if (!session) return;
-      try {
-        await decideNearbyRequest(
-          tokenRef.current,
-          circleId,
-          session.sessionId,
-          requestId,
-          decision,
-        );
-      } finally {
-        await queryClient.invalidateQueries({ queryKey: circleKeys.root(auth.userId) });
-      }
+      const result = await attempt(() =>
+        decideNearbyRequest(tokenRef.current, circleId, session.sessionId, requestId, decision),
+      );
+      await queryClient.invalidateQueries({ queryKey: circleKeys.root(auth.userId) });
+      if (!result.ok) throw result.error;
     },
     [auth.userId, circleId, queryClient],
   );

@@ -69,3 +69,79 @@ describe("BattlesTopicContent", () => {
     );
   });
 });
+
+describe("BattlesTopicContent battle details", () => {
+  const base = topics.find((topic) => topic.battleDetails) ?? topics[0];
+
+  it("shows only the required detail rows when optional facts are missing", async () => {
+    const topic = {
+      ...base,
+      battleDetails: {
+        location: "Test plain",
+        outcome: "Decisive outcome",
+        keyEvents: [],
+        leadershipLesson: "Lead from the front",
+        spiritualLesson: "Trust and patience",
+      },
+    };
+    await renderWithTheme(<BattlesTopicContent topic={topic} />);
+    expect(screen.getByText("Location")).toBeTruthy();
+    expect(screen.getByText("Test plain")).toBeTruthy();
+    expect(screen.getByText("Outcome")).toBeTruthy();
+    expect(screen.getByText("Decisive outcome")).toBeTruthy();
+    for (const label of [
+      "Modern location",
+      "Hijri date",
+      "Year (CE)",
+      "Muslim forces",
+      "Opposing forces",
+      "Muslim commander",
+      "Opposing commander",
+      "Conditions",
+      "Key events",
+      "Notable facts",
+    ]) {
+      expect(screen.queryByText(label)).toBeNull();
+    }
+  });
+
+  it("shows every optional detail row, key event and fact when present", async () => {
+    const topic = {
+      ...base,
+      battleDetails: {
+        location: "Test plain",
+        modernLocation: "Modern town",
+        hijriDate: "Ramadan 2 AH",
+        gregorianYear: 624,
+        muslimForces: "313",
+        opposingForces: "1000",
+        muslimCommander: "Commander A",
+        opposingCommander: "Commander B",
+        weather: "Rain the night before",
+        outcome: "Decisive outcome",
+        keyEvents: ["First event"],
+        leadershipLesson: "Lead from the front",
+        spiritualLesson: "Trust and patience",
+        facts: ["A notable fact"],
+      },
+    };
+    await renderWithTheme(<BattlesTopicContent topic={topic} />);
+    for (const [label, value] of [
+      ["Modern location", "Modern town"],
+      ["Hijri date", "Ramadan 2 AH"],
+      ["Year (CE)", "624"],
+      ["Muslim forces", "313"],
+      ["Opposing forces", "1000"],
+      ["Muslim commander", "Commander A"],
+      ["Opposing commander", "Commander B"],
+      ["Conditions", "Rain the night before"],
+    ]) {
+      expect(screen.getByText(label as string)).toBeTruthy();
+      expect(screen.getByText(value as string)).toBeTruthy();
+    }
+    expect(screen.getByText("Key events")).toBeTruthy();
+    expect(screen.getByText("• First event")).toBeTruthy();
+    expect(screen.getByText("Notable facts")).toBeTruthy();
+    expect(screen.getByText("• A notable fact")).toBeTruthy();
+  });
+});

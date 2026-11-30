@@ -242,16 +242,6 @@ export function useCircleAction<TResult>(fn: (token: CircleToken) => Promise<TRe
   return useCircleMutation<void, TResult>((token) => fn(token));
 }
 
-/** Invalidate every circles query for the signed-in user (pull-to-refresh, focus). */
-export function useInvalidateCircles(): () => Promise<void> {
-  const queryClient = useQueryClient();
-  const { userId } = useCircleAuth();
-  return useCallback(
-    () => queryClient.invalidateQueries({ queryKey: circleKeys.root(userId) }),
-    [queryClient, userId],
-  );
-}
-
 /**
  * Log fard statuses on someone's behalf (parent view, child detail, parent
  * "Child: <nickname>" kids mode) with an **optimistic** update of the signals

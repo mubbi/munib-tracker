@@ -1,6 +1,4 @@
 import { DB_KEYS } from "@/db/keys";
-import { readJSON } from "@/db/store";
-import { isTV } from "@/lib/platform/is-tv";
 import { type HeldMerge, heldMerge } from "@/sync/blob-hold";
 
 import { isVaultEnvelope, VAULT_MAX_RECORD_BYTES } from "./envelope";
@@ -11,13 +9,7 @@ import {
   releaseVaultRecord,
   stashVaultRecord,
 } from "./sync-state";
-import {
-  canSyncVaultDocs,
-  getVaultStatus,
-  mergeDocEnvelopes,
-  notifyVaultChange,
-  processVaultInbox,
-} from "./vault";
+import { canSyncVaultDocs, mergeDocEnvelopes, notifyVaultChange, processVaultInbox } from "./vault";
 import {
   VAULT_DOC_IDS,
   VAULT_DOC_STORAGE_KEYS,
@@ -139,25 +131,3 @@ export const VAULT_BLOB_ENTITIES: readonly VaultBlobEntity[] = [
   keyringEntity,
   ...VAULT_DOC_IDS.map(docEntity),
 ];
-
-/** For the settings row / sync-status UI. */
-export async function describeVaultSync(): Promise<{
-  enabled: boolean;
-  needsUnlock: boolean;
-}> {
-  const status = await getVaultStatus();
-  return { enabled: status.syncEnabled, needsUnlock: status.state === "locked" };
-}
-
-/** Whether any vault ciphertext exists locally (drives "you have private journals" copy). */
-export async function hasLocalVaultData(): Promise<boolean> {
-  for (const docId of VAULT_DOC_IDS) {
-    if ((await readJSON<unknown>(VAULT_DOC_STORAGE_KEYS[docId], null)) != null) return true;
-  }
-  return false;
-}
-
-/** Vault sync UI is hidden on TV (no text entry for passphrases / recovery codes). */
-export function isVaultSyncAvailable(): boolean {
-  return !isTV();
-}

@@ -197,6 +197,11 @@ export function useEnsureListenerLoaded(engine: EngineId, ready: boolean): void 
   }, [engine, ready]);
 }
 
+/** True once the store has read the installed manifest (status is known). */
+export function useListenerLoaded(): boolean {
+  return useStore(quranListenerStore, (s) => s.isReady);
+}
+
 export function useListenerState(): ListenerState {
   return useStore(quranListenerStore, (s) => s.listener);
 }

@@ -1,5 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react-native";
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import {
   LEARN_SPLIT_MAX_WIDTH,
@@ -146,5 +146,96 @@ describe("LearnTopicGrid", () => {
     await fireEvent.press(screen.getByLabelText("Ghusl"));
     expect(bare.onPress).toHaveBeenCalled();
     expect(screen.getByText("New")).toBeTruthy();
+  });
+});
+
+describe("LearnGrid defaults", () => {
+  afterEach(resetMockWindowSize);
+
+  it("wraps children in a grid by default even on phones", async () => {
+    await renderWithTheme(
+      <LearnGrid>
+        <Text>only</Text>
+      </LearnGrid>,
+    );
+    expect(screen.getByText("only")).toBeTruthy();
+  });
+});
+
+describe("LearnSplitLayout on web", () => {
+  usePlatform({ OS: "web" });
+  afterEach(resetMockWindowSize);
+
+  async function renderSplit(asideHeight: number) {
+    setMockWindowSize(1300, 900);
+    await renderWithTheme(
+      <LearnSplitLayout aside={<View testID="aside" />}>
+        <Text>main</Text>
+      </LearnSplitLayout>,
+    );
+    const asideWrap = screen.getByTestId("aside").parent;
+    if (!asideWrap) throw new Error("aside wrapper missing");
+    await fireEvent(asideWrap, "layout", { nativeEvent: { layout: { height: asideHeight } } });
+    return asideWrap;
+  }
+
+  it("marks the aside as a complementary landmark and pins it while it fits", async () => {
+    const asideWrap = await renderSplit(300);
+    expect(asideWrap.props.role).toBe("complementary");
+    expect(StyleSheet.flatten(asideWrap.props.style)).toMatchObject({ position: "sticky" });
+  });
+
+  it("does not pin an aside taller than the viewport", async () => {
+    const asideWrap = await renderSplit(5000);
+    expect(StyleSheet.flatten(asideWrap.props.style).position).not.toBe("sticky");
+  });
+});
+
+describe("LearnTopicGrid disabled rows and TV columns", () => {
+  afterEach(resetMockWindowSize);
+
+  it("keeps a coming-soon topic unpressable in the wide grid", async () => {
+    setMockWindowSize(1300);
+    const soon = topic({ id: "soon", title: "Tafsir", disabled: true });
+    const bare = topic({
+      id: "bare",
+      title: "Seerah",
+      subtitle: undefined,
+      badge: undefined,
+      disabled: true,
+    });
+    await renderWithTheme(<LearnTopicGrid items={[soon, bare]} />);
+    const row = screen.getByTestId("learn-disabled-soon");
+    expect(row.props.accessibilityLabel).toBe("Tafsir. Steps. New");
+    expect(row.props.accessibilityState).toEqual({ disabled: true });
+    expect(screen.getByText("Steps")).toBeTruthy();
+    expect(screen.getByText("New")).toBeTruthy();
+    expect(screen.getByTestId("learn-disabled-bare").props.accessibilityLabel).toBe("Seerah");
+    await fireEvent.press(row);
+    expect(soon.onPress).not.toHaveBeenCalled();
+  });
+
+  describe("on TV", () => {
+    usePlatform({ isTV: true });
+
+    it("wraps rows into the requested columns on the landscape canvas", async () => {
+      const a = topic({ id: "a", title: "Wudu" });
+      const b = topic({ id: "b", title: "Ghusl", subtitle: undefined, badge: undefined });
+      const soon = topic({ id: "soon", title: "Tafsir", disabled: true });
+      await renderWithTheme(<LearnTopicGrid items={[a, b, soon]} tvColumns={2} />);
+      expect(screen.getByTestId("learn-disabled-soon").props.accessibilityState).toEqual({
+        disabled: true,
+      });
+      await fireEvent.press(screen.getByLabelText("Ghusl"));
+      expect(b.onPress).toHaveBeenCalled();
+      expect(screen.getByLabelText("Wudu. Steps. New")).toBeTruthy();
+    });
+
+    it("stacks rows in one column by default", async () => {
+      const a = topic();
+      await renderWithTheme(<LearnTopicGrid items={[a]} />);
+      await fireEvent.press(screen.getByLabelText("Wudu. Steps. New"));
+      expect(a.onPress).toHaveBeenCalled();
+    });
   });
 });

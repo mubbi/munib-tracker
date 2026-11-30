@@ -6,7 +6,9 @@ import i18n from "@/i18n";
 import { computeLocationPrayerTimes, type StoredLocation } from "@/lib/location";
 import type { BuiltReminder } from "@/lib/notifications/build-reminders";
 import { priorityForKind } from "@/lib/notifications/reminder-budget";
+import { withEstimateNote } from "@/lib/polar-estimate-note";
 import { isPrayerAlertEnabled } from "@/lib/prayer-alerts";
+import { estimatedSlotsOf, type PrayerSlotId } from "@/lib/prayer-times";
 import {
   PREFERRED_WINDOW_PRAYERS,
   type PreferredWindowPrayer,
@@ -50,6 +52,13 @@ export const PREFERRED_TIME_PRIORITY = priorityForKind("preferredTime", 30);
 export const PREFERRED_TIME_ROUTE = "/tracker";
 
 const MIN = 60_000;
+
+/** The day's markers each preferred band is drawn between. */
+const BAND_MARKERS: Record<PreferredWindowPrayer, readonly PrayerSlotId[]> = {
+  fajr: ["fajr", "sunrise"],
+  asr: ["asr", "maghrib"],
+  isha: ["maghrib", "isha"],
+};
 
 /** True when the user opted in, chose a school for Salah, and nothing pauses reminders. */
 export function preferredTimeRemindersActive(prefs: UserPreferences): boolean {
@@ -122,6 +131,8 @@ export function pushPreferredTimeReminders(
       nextFajr: tomorrow.fajr,
     };
     const dayKey = getLocalDateString(day);
+    const estimatedToday = estimatedSlotsOf(today);
+    const nextFajrEstimated = estimatedSlotsOf(tomorrow).has("fajr");
 
     for (const prayer of PREFERRED_WINDOW_PRAYERS) {
       if (!isPrayerAlertEnabled(prefs, prayer)) continue;
@@ -133,7 +144,13 @@ export function pushPreferredTimeReminders(
         id: `preferredTime:${prayer}:${dayKey}`,
         fireAt,
         title: i18n.t("preferredTimeReminder.title", { prayer: label }),
-        body: i18n.t("preferredTimeReminder.body", { prayer: label }),
+        // A band between estimated Salah times (polar regions) says so.
+        body: withEstimateNote(
+          i18n.t("preferredTimeReminder.body", { prayer: label }),
+          BAND_MARKERS[prayer].some((id) => estimatedToday.has(id)) ||
+            (prayer === "isha" && nextFajrEstimated),
+          (key) => i18n.t(key),
+        ),
         channelId: "prayer",
         repeat: "date",
         route: PREFERRED_TIME_ROUTE,

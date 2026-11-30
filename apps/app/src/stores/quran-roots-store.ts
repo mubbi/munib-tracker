@@ -13,7 +13,7 @@ import {
   isRootIndexCurrent,
   type RootIndex,
 } from "@/lib/quran-morphology/build-index";
-import { deleteStoredMorphology, storedMorphologyBytes } from "@/lib/quran-morphology/raw-store";
+import { deleteStoredMorphology } from "@/lib/quran-morphology/raw-store";
 import {
   MorphologyError,
   type MorphologyErrorCode,
@@ -241,11 +241,6 @@ export function useRootDataStatus(): {
   const progress = useStore(quranRootsStore, (s) => s.progress);
   const error = useStore(quranRootsStore, (s) => s.error);
   return { status, progress, error };
-}
-
-/** Bytes on the device: the raw file (the index is counted by its DB_KEYS tree). */
-export function rootDataFileBytes(): Promise<number> {
-  return storedMorphologyBytes();
 }
 
 /** Forget the in-memory index after a data reset (reload-all-stores). */

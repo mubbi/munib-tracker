@@ -112,7 +112,8 @@ jest.mock("react-native-reanimated", () => {
   return {
     __esModule: true,
     default: { View: AnimatedView, createAnimatedComponent: passthrough },
-    useSharedValue: (initial: unknown) => React.useRef({ value: initial }).current,
+    useSharedValue: (initial: unknown) =>
+      React.useRef(require("@/test-support/mocks/reanimated").mockSharedValue(initial)).current,
     useAnimatedStyle: (worklet: () => unknown) => worklet(),
     useReducedMotion: () => false,
     withSpring: passthrough,

@@ -1,6 +1,6 @@
-import { type Href, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Platform,
@@ -11,6 +11,8 @@ import {
   type ViewInstance,
 } from "react-native";
 import { useQuranRootsSearchGroup } from "@/components/quran/roots/use-roots-search-group";
+import { SearchIdleState, type SearchSuggestion } from "@/components/search/search-idle-state";
+import { type CategoryVisual, SearchResultRow } from "@/components/search/search-result-row";
 import { Seo } from "@/components/seo/seo";
 import { useSettingsSearch } from "@/components/settings/settings-search-results";
 import { VoiceInputButton } from "@/components/stt/voice-input-button";
@@ -26,7 +28,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { SkeletonPlaceholder } from "@/components/ui/skeleton";
 import { TvFocusGuide } from "@/components/ui/tv-focus-guide";
 import { TvScrollView } from "@/components/ui/tv-scroll-view";
-import { BorderWidth, Breakpoints, Radius, Spacing } from "@/constants/theme";
+import { Breakpoints, Radius, Spacing } from "@/constants/theme";
 import { TvLayout } from "@/constants/tv-layout";
 import { useAppSafeAreaInsets } from "@/hooks/use-app-safe-area-insets";
 import { useHorizontalWheelScroll } from "@/hooks/use-horizontal-wheel-scroll";
@@ -39,7 +41,7 @@ import {
   libraryMenuForDevice,
   useDestinationScope,
 } from "@/lib/library-menu";
-import { type AppIcon, NAMES_OF_ALLAH_ICON } from "@/lib/names-of-allah-ui";
+import { NAMES_OF_ALLAH_ICON } from "@/lib/names-of-allah-ui";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { useQuranNotesSearchGroup } from "@/lib/quran-notes/use-notes-search-group";
@@ -59,19 +61,18 @@ import {
   tokenize,
 } from "@/lib/search";
 import { clearRecentSearches, loadRecentSearches, pushRecentSearch } from "@/lib/search-history";
+import { type SearchNavigationDeps, searchResultTarget } from "@/lib/search-navigation";
 import {
   LIBRARY_SEARCH_CATEGORY,
   SEARCH_FILTER_ORDER,
   type SearchFilterCategory,
 } from "@/lib/search-types";
 import { routeMetadata } from "@/lib/seo/route-metadata";
-import { settingHref, settingsGroupPath } from "@/lib/settings/routes";
+import { settingsGroupPath } from "@/lib/settings/routes";
 import type { SttErrorKind } from "@/lib/stt";
 import { ensureZikrCorpus, getZikrById } from "@/lib/zikr";
-import { zikrListRowProgress } from "@/lib/zikr-list-progress";
-import { pushZikrDetail, zikrQuranHref } from "@/lib/zikr-quran";
+import { zikrQuranHref } from "@/lib/zikr-quran";
 import { useToast } from "@/providers/toast-provider";
-import { useZikrCounts } from "@/stores/tracker-store";
 
 const DEBOUNCE_MS = 180;
 /** Matches fetched per light group; ample for a filtered view, cheap for tiny corpora. */
@@ -80,12 +81,9 @@ const AYAH_FETCH_LIMIT = 30;
 /** Rows shown per group in the combined "All" view before "see all". */
 const PREVIEW_LIMIT = 4;
 
-/**
- * Seed prompts shown when the field is empty — tap to search. `key` selects the
- * localized chip label (`search.suggestion.*`); `query` is the language-neutral
- * transliteration the offline index matches, so results are consistent in every
- * locale.
- */
+/** Corpus lookups a zikr hit needs to pick its destination (session / reader / detail). */
+const NAVIGATION_DEPS: SearchNavigationDeps = { getZikrById, zikrQuranHref };
+
 /**
  * Wide-screen layout (never TV): centred column caps that match `ScreenLayout`,
  * side filter list at ≥1024, multi-column results.
@@ -99,7 +97,13 @@ function searchColumnMaxWidth(width: number): number {
 /** Focusable result/term controls inside the results body (RN-web Pressables). */
 const WEB_FOCUSABLE_SELECTOR = '[role="button"], [tabindex="0"]';
 
-const SUGGESTIONS: { key: string; query: string }[] = [
+/**
+ * Seed prompts shown when the field is empty — tap to search. `key` selects the
+ * localized chip label (`search.suggestion.*`); `query` is the language-neutral
+ * transliteration the offline index matches, so results are consistent in every
+ * locale.
+ */
+const SUGGESTIONS: SearchSuggestion[] = [
   { key: "kursi", query: "Ayat al-Kursi" },
   { key: "forgiveness", query: "Forgiveness" },
   { key: "morning", query: "Morning" },
@@ -109,12 +113,6 @@ const SUGGESTIONS: { key: string; query: string }[] = [
   { key: "sleep", query: "Sleep" },
   { key: "istighfar", query: "Istighfar" },
 ];
-
-type CategoryVisual = {
-  icon: AppIcon;
-  tint: string;
-  soft: string;
-};
 
 /** "all" or one result category — incl. `library` (Library destinations, P5-33). */
 type FilterKey = SearchFilterCategory | "all";
@@ -203,8 +201,12 @@ export default function SearchScreen() {
     if (stt.listening) stt.abort();
     setQuery(value);
   };
+  // Read by the web keydown listener; refreshed after each commit (never during
+  // render, which would make the React Compiler skip this screen).
   const setQueryFromInputRef = useRef(setQueryFromInput);
-  setQueryFromInputRef.current = setQueryFromInput;
+  useEffect(() => {
+    setQueryFromInputRef.current = setQueryFromInput;
+  });
   const categoryVisual = useMemo<Record<SearchFilterCategory, CategoryVisual>>(
     () => ({
       library: {
@@ -480,116 +482,14 @@ export default function SearchScreen() {
     void pushRecentSearch(raw).then(setRecent);
   }, []);
 
+  // Rows show the results for `debounced`, so a tap is remembered (and the hadith
+  // reader primed) with that query — and the callback only changes with the results.
   const openResult = useCallback(
     (result: SearchResult) => {
-      remember(query.trim() || result.title);
-      if (result.category === "settings") {
-        router.push(settingHref(result.params?.focus ?? "") as Href);
-        return;
-      }
-      switch (result.href) {
-        case "/quran/[surah]":
-          router.push({
-            pathname: result.href,
-            params: {
-              surah: result.params?.surah ?? "1",
-              ...(result.params?.ayah ? { ayah: result.params.ayah } : {}),
-            },
-          });
-          break;
-        case "/hadith/[collection]":
-          router.push({
-            pathname: result.href,
-            params: { collection: result.params?.collection ?? "", q: query.trim() },
-          });
-          break;
-        case "/dua/detail/[id]":
-        case "/duroods/[id]":
-          router.push({ pathname: result.href, params: { id: result.params?.id ?? "" } });
-          break;
-        case "/zikr/detail/[id]": {
-          // B-68: a zikr row opens in the guided session at that zikr; Qur'an-backed
-          // zikr and rows whose corpus has not loaded keep the detail route.
-          const zikrId = result.params?.id ?? "";
-          const zikrItem = zikrQuranHref(zikrId) ? undefined : getZikrById(zikrId);
-          if (zikrItem) {
-            router.push({
-              pathname: "/zikr/session/[category]",
-              params: { category: zikrItem.categoryId, start: zikrItem.id },
-            });
-          } else {
-            pushZikrDetail(router, zikrId);
-          }
-          break;
-        }
-        case "/jannah/[topic]":
-          router.push({
-            pathname: result.href,
-            params: { topic: result.params?.topic ?? "about" },
-          });
-          break;
-        case "/jahannam/[topic]":
-          router.push({
-            pathname: result.href,
-            params: { topic: result.params?.topic ?? "introduction" },
-          });
-          break;
-        case "/salah-guide/[topic]":
-        case "/battles/[topic]":
-        case "/last-day/[topic]":
-        case "/taharah/[topic]":
-        case "/prophets/[topic]":
-        case "/aqeedah/[topic]":
-        case "/learn-dua/[topic]":
-        case "/learn-quran/[topic]":
-        case "/ruqyah/[topic]":
-        case "/eid/[topic]":
-        case "/friday/[topic]":
-        case "/new-muslim/[topic]":
-        case "/laylat-al-qadr/[topic]":
-        case "/finance/[topic]":
-        case "/zakat/[topic]":
-        case "/fidyah/[topic]":
-        case "/janazah/[topic]":
-          router.push({
-            pathname: result.href,
-            params: { topic: result.params?.topic ?? "" },
-          });
-          break;
-        case "/quran/roots/[root]":
-          router.push({ pathname: result.href, params: { root: result.params?.root ?? "" } });
-          break;
-        case "/sahaba/[id]":
-        case "/fiqh/[id]":
-          router.push({
-            pathname: result.href,
-            params: { id: result.params?.id ?? "" },
-          });
-          break;
-        case "/seerah":
-        case "/history":
-        case "/travel":
-        case "/hayd":
-        case "/sick":
-        case "/duroods":
-        case "/names-of-allah":
-        case "/prophets/tree":
-        case "/sadaqah":
-        case "/fidyah":
-        case "/janazah":
-          router.push(result.href);
-          break;
-        case "/hajj/[topic]":
-          router.push({
-            pathname: "/hajj/[topic]",
-            params: { topic: result.params?.topic ?? "" },
-          } as unknown as Href);
-          break;
-        default:
-          router.push(result.href);
-      }
+      remember(debounced || result.title);
+      router.push(searchResultTarget(result, debounced, NAVIGATION_DEPS));
     },
-    [router, query, remember],
+    [router, debounced, remember],
   );
 
   const runSuggestion = (term: string) => {
@@ -717,7 +617,7 @@ export default function SearchScreen() {
       >
         <View ref={resultsRef}>
           {showIdle ? (
-            <IdleState
+            <SearchIdleState
               recent={recent}
               suggestions={SUGGESTIONS}
               tv={tv}
@@ -763,10 +663,10 @@ export default function SearchScreen() {
                     <View style={rowColumns > 1 ? styles.rowsGrid : styles.rows}>
                       {preview.map((result) => {
                         const row = (
-                          <ResultRow
+                          <SearchResultRow
                             key={result.key}
                             result={result}
-                            query={query}
+                            query={debounced}
                             visual={visual}
                             category={group.category}
                             tv={tv}
@@ -840,7 +740,7 @@ export default function SearchScreen() {
                           icon={entry.icon}
                           label={entry.label}
                           onPress={() => {
-                            remember(query.trim() || entry.label);
+                            remember(debounced || entry.label);
                             router.push(entry.route);
                           }}
                         />
@@ -1011,301 +911,6 @@ function SearchLoading() {
   return <SkeletonPlaceholder preset="rows" count={5} accessibilityLabel={t("search.searching")} />;
 }
 
-function ResultRow({
-  result,
-  query,
-  visual,
-  category,
-  tv = false,
-  onPress,
-}: {
-  result: SearchResult;
-  query: string;
-  visual: CategoryVisual;
-  category?: SearchCategory;
-  tv?: boolean;
-  onPress: () => void;
-}) {
-  const { t } = useTranslation();
-  const { colors, tokens } = useThemeTokens();
-  const zikrCounts = useZikrCounts();
-  const zikrItem =
-    result.category === "zikr" && result.params?.id ? getZikrById(result.params.id) : undefined;
-  const zikrProgress = zikrItem ? zikrListRowProgress(zikrItem, zikrCounts) : null;
-  const statusLabel = zikrProgress
-    ? zikrProgress.completed
-      ? (zikrProgress.progressLabel ?? t("zikr.done"))
-      : zikrProgress.progressLabel
-    : undefined;
-  const badgeLabel = statusLabel ?? result.badge;
-  const badgeCompleted = Boolean(zikrProgress?.completed);
-  const accessibilityHint =
-    tv && (category === "quran" || category === "hadith")
-      ? t(`search.suggestion.${category}Tv`)
-      : undefined;
-  return (
-    <PressableScale
-      haptic="light"
-      accessibilityRole="button"
-      accessibilityLabel={statusLabel ? `${result.title}, ${statusLabel}` : result.title}
-      accessibilityHint={accessibilityHint}
-      onPress={onPress}
-      style={[
-        styles.row,
-        tv ? { minHeight: TvLayout.minFocusTarget } : null,
-        { backgroundColor: colors.muted },
-      ]}
-    >
-      <IconWell
-        icon={visual.icon}
-        size={16}
-        well={38}
-        tint={visual.tint}
-        background={visual.soft}
-      />
-      <View style={styles.rowBody}>
-        <View style={styles.rowTitleLine}>
-          <Highlight
-            text={result.title}
-            query={query}
-            type="small"
-            numberOfLines={2}
-            style={styles.rowTitle}
-          />
-          {badgeLabel ? (
-            <View
-              style={[
-                styles.badge,
-                {
-                  backgroundColor: badgeCompleted ? tokens.status.success.soft : colors.card,
-                },
-              ]}
-            >
-              <ThemedText
-                type="caption"
-                themeColor={badgeCompleted ? undefined : "mutedForeground"}
-                numberOfLines={1}
-                style={badgeCompleted ? { color: tokens.status.success.onSoft } : undefined}
-              >
-                {badgeLabel}
-              </ThemedText>
-            </View>
-          ) : null}
-        </View>
-        {result.arabic ? (
-          <ThemedText
-            type="arabic"
-            accessibilityLanguage="ar"
-            themeColor="mutedForeground"
-            numberOfLines={1}
-            style={styles.rowArabic}
-          >
-            {result.arabic}
-          </ThemedText>
-        ) : null}
-        {result.subtitle ? (
-          <Highlight
-            text={result.subtitle}
-            query={query}
-            type="caption"
-            themeColor="mutedForeground"
-            numberOfLines={1}
-          />
-        ) : null}
-      </View>
-    </PressableScale>
-  );
-}
-
-function IdleState({
-  recent,
-  suggestions,
-  tv = false,
-  onPick,
-  onClearRecent,
-  onReciteToFind,
-}: {
-  recent: string[];
-  suggestions: { key: string; query: string }[];
-  tv?: boolean;
-  onPick: (term: string) => void;
-  onClearRecent: () => void;
-  onReciteToFind?: () => void;
-}) {
-  const { t } = useTranslation();
-  const { colors } = useThemeTokens();
-  return (
-    <View style={styles.idle}>
-      {onReciteToFind ? <ReciteToFindShortcut onPress={onReciteToFind} /> : null}
-      {recent.length > 0 ? (
-        <View style={styles.idleSection}>
-          <View style={styles.idleHeader}>
-            <ThemedText type="smallBold" themeColor="mutedForeground">
-              {t("search.recent")}
-            </ThemedText>
-            <PressableScale
-              accessibilityRole="button"
-              onPress={onClearRecent}
-              hitSlop={8}
-              style={tv ? styles.clearRecentTv : undefined}
-            >
-              <ThemedText type="smallBold" style={{ color: colors.accentText }}>
-                {t("search.clearRecent")}
-              </ThemedText>
-            </PressableScale>
-          </View>
-          <View style={styles.tagRow}>
-            {recent.map((term) => (
-              <TermChip key={term} label={term} icon="clock" tv={tv} onPress={() => onPick(term)} />
-            ))}
-          </View>
-        </View>
-      ) : null}
-
-      <View style={styles.idleSection}>
-        <ThemedText type="smallBold" themeColor="mutedForeground">
-          {t("search.suggestions")}
-        </ThemedText>
-        <View style={styles.tagRow}>
-          {suggestions.map((item) => (
-            <TermChip
-              key={item.key}
-              label={t(`search.suggestion.${item.key}`)}
-              tv={tv}
-              onPress={() => onPick(item.query)}
-            />
-          ))}
-        </View>
-      </View>
-    </View>
-  );
-}
-
-/** Opens the verse detector on its Recite tab (on-device listener, D68). */
-function ReciteToFindShortcut({ onPress }: { onPress: () => void }) {
-  const { t } = useTranslation();
-  const { colors, tokens } = useThemeTokens();
-  const chevron = useChevronForward();
-  return (
-    <PressableScale
-      haptic="light"
-      accessibilityRole="button"
-      accessibilityLabel={t("reciteToFind.shortcut.title")}
-      accessibilityHint={t("reciteToFind.shortcut.subtitle")}
-      onPress={onPress}
-      scaleTo={0.98}
-      style={[
-        styles.reciteShortcut,
-        { backgroundColor: tokens.accentSoft, borderColor: colors.border },
-      ]}
-    >
-      <IconWell
-        icon={{ ios: "waveform", android: "graphic_eq", web: "graphic_eq" }}
-        size={18}
-        well={38}
-        tint={colors.accent}
-        background={colors.card}
-      />
-      <View style={styles.reciteShortcutText}>
-        <ThemedText type="smallBold">{t("reciteToFind.shortcut.title")}</ThemedText>
-        <ThemedText type="caption" themeColor="mutedForeground">
-          {t("reciteToFind.shortcut.subtitle")}
-        </ThemedText>
-      </View>
-      <SymbolView name={chevron} size={14} tintColor={colors.mutedForeground} />
-    </PressableScale>
-  );
-}
-
-function TermChip({
-  label,
-  icon,
-  tv = false,
-  onPress,
-}: {
-  label: string;
-  icon?: "clock";
-  tv?: boolean;
-  onPress: () => void;
-}) {
-  const { colors } = useThemeTokens();
-  return (
-    <PressableScale
-      haptic="light"
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      scaleTo={0.95}
-      style={[styles.termChip, tv ? styles.termChipTv : null, { backgroundColor: colors.muted }]}
-    >
-      {icon === "clock" ? (
-        <SymbolView
-          name={{ ios: "clock.arrow.circlepath", android: "history", web: "history" }}
-          size={13}
-          tintColor={colors.mutedForeground}
-        />
-      ) : null}
-      <ThemedText type="small" themeColor="foreground">
-        {label}
-      </ThemedText>
-    </PressableScale>
-  );
-}
-
-/** Escapes a token for safe use inside a RegExp. */
-function escapeRegExp(token: string): string {
-  return token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/** Bolds/accents the raw query tokens where they literally occur in `text`. */
-function Highlight({
-  text,
-  query,
-  ...textProps
-}: {
-  text: string;
-  query: string;
-} & ComponentProps<typeof ThemedText>) {
-  const { colors } = useThemeTokens();
-  const segments = useMemo(() => {
-    const tokens = query
-      .trim()
-      .toLowerCase()
-      .split(/\s+/)
-      .map(escapeRegExp)
-      .filter((tk) => tk.length >= 2);
-    if (tokens.length === 0) return [{ text, match: false }];
-    const re = new RegExp(`(${tokens.join("|")})`, "ig");
-    const parts: Array<{ text: string; match: boolean }> = [];
-    let last = 0;
-    let m = re.exec(text);
-    while (m !== null) {
-      if (m.index > last) parts.push({ text: text.slice(last, m.index), match: false });
-      parts.push({ text: m[0], match: true });
-      last = m.index + m[0].length;
-      if (m.index === re.lastIndex) re.lastIndex++;
-      m = re.exec(text);
-    }
-    if (last < text.length) parts.push({ text: text.slice(last), match: false });
-    return parts;
-  }, [text, query]);
-
-  return (
-    <ThemedText {...textProps}>
-      {segments.map((part, i) =>
-        part.match ? (
-          // biome-ignore lint/suspicious/noArrayIndexKey: static split, index is stable
-          <ThemedText weight="bold" key={i} style={{ color: colors.accentText }}>
-            {part.text}
-          </ThemedText>
-        ) : (
-          part.text
-        ),
-      )}
-    </ThemedText>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: {
@@ -1383,32 +988,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.one,
     paddingBottom: Spacing.two,
   },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.three,
-    padding: Spacing.three,
-    borderRadius: Radius.md,
-    borderCurve: "continuous",
-  },
-  rowBody: { flex: 1, gap: Spacing.half },
-  rowTitleLine: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.two,
-  },
-  rowTitle: { flex: 1 },
-  badge: {
-    maxWidth: 132,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: 1,
-    borderRadius: Radius.sm,
-    borderCurve: "continuous",
-  },
-  rowArabic: {
-    fontSize: 15,
-    writingDirection: "rtl",
-  },
   seeAll: {
     flexDirection: "row",
     alignItems: "center",
@@ -1421,50 +1000,6 @@ const styles = StyleSheet.create({
     minHeight: TvLayout.chipMinHeight,
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.md,
-  },
-  clearRecentTv: {
-    minHeight: TvLayout.chipMinHeight,
-    justifyContent: "center",
-    paddingHorizontal: Spacing.three,
-    borderRadius: Radius.md,
-  },
-  loading: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: Spacing.two,
-    paddingTop: Spacing.six,
-  },
-  idle: { gap: Spacing.five, paddingTop: Spacing.two },
-  idleSection: { gap: Spacing.three },
-  idleHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },
-  reciteShortcut: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.three,
-    padding: Spacing.three,
-    borderRadius: Radius.lg,
-    borderCurve: "continuous",
-    borderWidth: BorderWidth.hairline,
-  },
-  reciteShortcutText: { flex: 1, minWidth: 0, gap: Spacing.half },
-  termChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.oneHalf,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.twoHalf,
-    borderRadius: Radius.pill,
-    borderCurve: "continuous",
-  },
-  termChipTv: {
-    minHeight: TvLayout.chipMinHeight,
-    paddingHorizontal: Spacing.four,
   },
 });
 

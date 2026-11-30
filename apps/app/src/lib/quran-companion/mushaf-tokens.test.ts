@@ -115,3 +115,110 @@ describe("mapMushafTokens", () => {
     ).toBe(true);
   });
 });
+
+describe("mapMushafTokens edge cases", () => {
+  const text = (glyphs: string, verseRange?: string) =>
+    ({ type: "text", alignment: "justified", glyphs, verseRange }) as MushafPageLayout["lines"][0];
+  const page = (n: number, lines: MushafPageLayout["lines"]): MushafPageLayout => ({
+    page: n,
+    lines,
+  });
+  const ayahWords = (result: ReturnType<typeof mapMushafTokens>, line: number) =>
+    result.lines[line].map((t) => [t.ayah, t.word, t.end]);
+
+  it("leaves lines with a missing or malformed verse range out of the block", () => {
+    const layout = page(3, [
+      text("a"),
+      text("b", "-5:1"),
+      text("c", "x:1-5:1"),
+      text("d", "5:1-x:1"),
+      text("e f", "5:1"),
+    ]);
+    const result = mapMushafTokens(layout, 5, { 1: 1 }, null, null);
+    expect(result.mapped).toBe(true);
+    for (const line of [0, 1, 2, 3]) {
+      expect(result.lines[line][0]).toMatchObject({ ayah: null, word: null, end: false });
+    }
+    // "5:1" with no end reads as a single-ayah range.
+    expect(ayahWords(result, 4)).toEqual([
+      [1, 0, false],
+      [1, null, true],
+    ]);
+  });
+
+  it("falls back to line-level ayahs when an ayah's word count is missing or invalid", () => {
+    const missing = mapMushafTokens(PAGE_1, 1, { ...FATIHA, 3: 0 }, null, PAGE_2);
+    expect(missing.mapped).toBe(false);
+    expect(missing.lines[2].every((t) => t.ayah === 2)).toBe(true);
+    const negative = mapMushafTokens(PAGE_1, 1, { ...FATIHA, 3: -1 }, null, PAGE_2);
+    expect(negative.mapped).toBe(false);
+  });
+
+  it("is unmapped when the block has fewer tokens than words and no neighbour continues it", () => {
+    const result = mapMushafTokens(PAGE_1, 1, { ...FATIHA, 7: 10 }, null, PAGE_2);
+    expect(result.mapped).toBe(false);
+    expect(result.lines[7].every((t) => t.ayah === 7 && t.word === null)).toBe(true);
+  });
+
+  it("checks the neighbours only when the block touches the page edge", () => {
+    // The page opens on a text line, but there is no previous page to continue from.
+    const layout = page(4, [text("", "5:10-5:10"), text("a b", "5:10-5:10")]);
+    const result = mapMushafTokens(layout, 5, { 10: 1 }, null, null);
+    // The empty first line cannot be fitted to any word.
+    expect(result.mapped).toBe(false);
+    expect(result.lines[1].every((t) => t.ayah === 10 && t.word === null)).toBe(true);
+  });
+
+  it("aligns from the start when the last ayah runs on to the next page", () => {
+    const layout = page(5, [{ type: "surah_name", surah: 5, text: "x" }, text("a b", "5:1-5:1")]);
+    const next = page(6, [text("c d", "5:1-5:2")]);
+    const result = mapMushafTokens(layout, 5, { 1: 3, 2: 1 }, null, next);
+    expect(result.mapped).toBe(true);
+    expect(ayahWords(result, 1)).toEqual([
+      [1, 0, false],
+      [1, 1, false],
+    ]);
+  });
+
+  it("does not treat a next page that opens elsewhere as a continuation", () => {
+    const layout = page(5, [{ type: "surah_name", surah: 5, text: "x" }, text("a b", "5:1-5:1")]);
+    for (const next of [page(6, [text("c", "5:2-5:2")]), page(6, [text("c")])]) {
+      const result = mapMushafTokens(layout, 5, { 1: 3 }, null, next);
+      expect(result.mapped).toBe(false);
+    }
+  });
+
+  it("finds the single offset that fits when the block continues on both sides", () => {
+    const prev = page(7, [text("p", "5:10-5:10")]);
+    const next = page(9, [text("n", "5:12-5:12")]);
+    const layout = page(8, [text("a b", "5:10-5:10"), text("c d e", "5:11-5:12")]);
+    const result = mapMushafTokens(layout, 5, { 10: 3, 11: 1, 12: 3 }, prev, next);
+    expect(result.mapped).toBe(true);
+    expect(ayahWords(result, 0)).toEqual([
+      [10, 2, false],
+      [10, null, true],
+    ]);
+    expect(ayahWords(result, 1)).toEqual([
+      [11, 0, false],
+      [11, null, true],
+      [12, 0, false],
+    ]);
+  });
+
+  it("is unmapped when several offsets fit a block that continues on both sides", () => {
+    const prev = page(7, [text("p", "5:10-5:10")]);
+    const next = page(9, [text("n", "5:10-5:10")]);
+    const layout = page(8, [text("c d", "5:10-5:10")]);
+    const result = mapMushafTokens(layout, 5, { 10: 6 }, prev, next);
+    expect(result.mapped).toBe(false);
+    expect(result.lines[0].every((t) => t.ayah === 10 && t.word === null)).toBe(true);
+  });
+
+  it("ignores a previous page without text lines", () => {
+    const prev = page(7, [{ type: "surah_name", surah: 5, text: "x" }]);
+    const layout = page(8, [text("a b", "5:1-5:1")]);
+    const result = mapMushafTokens(layout, 5, { 1: 1 }, prev, null);
+    expect(result.mapped).toBe(true);
+    expect(result.lines[0][1]).toMatchObject({ ayah: 1, end: true });
+  });
+});

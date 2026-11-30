@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BackHandler, Platform } from "react-native";
 
@@ -14,6 +14,7 @@ import {
   type SetupStepProps,
 } from "@/components/onboarding/setup-steps";
 import { Seo } from "@/components/seo/seo";
+import { useStableEvent } from "@/hooks/use-stable-event";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { useMarkColdStartReady } from "@/lib/boot/cold-start";
 import { goBackOrReplace } from "@/lib/navigation";
@@ -126,17 +127,16 @@ export default function SetupScreen() {
   // Android back / TV remote Back walk the steps instead of leaving setup.
   // Web has no hardware back (RN Web's BackHandler only logs an error); the
   // browser Back button walks the `?step=` history instead.
-  const goBackRef = useRef(goBack);
-  goBackRef.current = goBack;
+  const onHardwareBack = useStableEvent(() => goBack());
   useFocusEffect(
     useCallback(() => {
       if (Platform.OS === "web") return;
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-        goBackRef.current();
+        onHardwareBack();
         return true;
       });
       return () => sub.remove();
-    }, []),
+    }, [onHardwareBack]),
   );
 
   const { position, total } = setupStepPosition(step, steps);

@@ -13,6 +13,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { PAUSE_CIRCLE_ICON, PLAY_CIRCLE_ICON } from "@/constants/media-icons";
 import { Radius, Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { prefetchAudioUri } from "@/lib/audio-cache";
@@ -146,16 +147,16 @@ function PhraseCard({
 }
 
 export default function SalahGuidePhrasesScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const {
     version: contentVersion,
     ready: contentReady,
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureSalahGuideContent, isSalahGuideContentReady);
-  // Recompute per locale so translated phrases render on language switch.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-localize / content ready
-  const phrases = useMemo(() => getSalahGuidePhrases(), [i18n.language, contentVersion]);
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const phrases = useMemo(() => read(getSalahGuidePhrases), [read]);
   const phrasesTitle = t("salahGuide.phrasesTitle");
   const phrasesSubtitle = t("salahGuide.phrasesSubtitle");
   const topic = useMemo(

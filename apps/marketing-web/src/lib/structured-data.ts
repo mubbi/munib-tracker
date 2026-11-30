@@ -5,6 +5,7 @@ import {
   OFFICIAL_ANDROID_PLAY_STORE_URL,
   OFFICIAL_IOS_APP_STORE_URL,
 } from "@munib-tracker/shared/constants";
+import { LOCALE_REGISTRY } from "@munib-tracker/shared/i18n";
 import type { FaqItem } from "@/content/types";
 import { LOCALE_META } from "@/i18n/locales";
 import type { Locale } from "@/i18n/routing";
@@ -35,33 +36,8 @@ function inLanguage(locale: Locale): string {
   return LOCALE_META[locale].hreflang;
 }
 
-/** The app's 24 interface locales (packages/shared/src/i18n/locale-registry.ts). */
-const APP_LOCALES = [
-  "en",
-  "ar",
-  "ur",
-  "id",
-  "tr",
-  "bn",
-  "ms",
-  "fa",
-  "fr",
-  "ha",
-  "sw",
-  "ru",
-  "az",
-  "ps",
-  "so",
-  "uz",
-  "kk",
-  "ku",
-  "bs",
-  "sq",
-  "ky",
-  "tg",
-  "tk",
-  "hi",
-];
+/** The app's interface locales, in registry order (`@munib-tracker/shared/i18n`). */
+const APP_LOCALES = LOCALE_REGISTRY.map((l) => l.code);
 
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 export const WEBSITE_ID = `${SITE_URL}/#website`;

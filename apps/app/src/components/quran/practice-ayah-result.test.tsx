@@ -133,4 +133,98 @@ describe("PracticeAyahResult", () => {
     await fireEvent.press(screen.getByText("Hear"));
     expect(onHear).toHaveBeenCalled();
   });
+
+  describe("pronunciation pass (D77)", () => {
+    const ayah = ayahWith(["matched", "matched", "matched"]);
+    const base = {
+      ayah,
+      timing: "ayah" as FeedbackTiming,
+      isLast: false,
+      canFinish: true,
+      onNext: jest.fn(),
+      onRetry: jest.fn(),
+      onHear: jest.fn(),
+      onFinish: jest.fn(),
+    };
+
+    it("lists the words that sounded skipped or unclear, tap to hear", async () => {
+      const onHearWord = jest.fn();
+      await renderWithTheme(
+        <PracticeAyahResult
+          {...base}
+          onHearWord={onHearWord}
+          pronunciation={{
+            status: "ok",
+            mode: "skipped-only",
+            partial: false,
+            mostlyUnclear: false,
+            verdicts: [
+              { index: 0, state: "clear" },
+              { index: 1, state: "listen-again" },
+              { index: 2, state: "not-sure" },
+            ],
+          }}
+        />,
+      );
+      expect(screen.getByText("Pronunciation")).toBeTruthy();
+      fireEvent.press(screen.getByLabelText(new RegExp(`^${WORDS[1]}, Skipped or unclear`)));
+      expect(onHearWord).toHaveBeenCalledWith(1);
+    });
+
+    it("never shows a still-hidden word", async () => {
+      await renderWithTheme(
+        <PracticeAyahResult
+          {...base}
+          onHearWord={jest.fn()}
+          hidden={new Set([1])}
+          pronunciation={{
+            status: "ok",
+            mode: "skipped-only",
+            partial: false,
+            mostlyUnclear: false,
+            verdicts: [{ index: 1, state: "listen-again" }],
+          }}
+        />,
+      );
+      expect(screen.queryByLabelText(new RegExp(`^${WORDS[1]}, Skipped`))).toBeNull();
+    });
+
+    it("says when nothing sounded off, and while it is still checking", async () => {
+      const view = await renderWithTheme(
+        <PracticeAyahResult
+          {...base}
+          onHearWord={jest.fn()}
+          pronunciation={{ status: "checking" }}
+        />,
+      );
+      expect(screen.getByText("Checking pronunciation…")).toBeTruthy();
+      await view.rerender(
+        <PracticeAyahResult
+          {...base}
+          onHearWord={jest.fn()}
+          pronunciation={{
+            status: "ok",
+            mode: "skipped-only",
+            partial: false,
+            mostlyUnclear: false,
+            verdicts: [{ index: 0, state: "clear" }],
+          }}
+        />,
+      );
+      expect(screen.getByText("No words sounded skipped or unclear.")).toBeTruthy();
+    });
+
+    it("links to the live word-by-word check", async () => {
+      const onCheckPronunciation = jest.fn();
+      await renderWithTheme(
+        <PracticeAyahResult
+          {...base}
+          onHearWord={jest.fn()}
+          onCheckPronunciation={onCheckPronunciation}
+        />,
+      );
+      fireEvent.press(screen.getByText("Check pronunciation word by word"));
+      expect(onCheckPronunciation).toHaveBeenCalled();
+    });
+  });
 });

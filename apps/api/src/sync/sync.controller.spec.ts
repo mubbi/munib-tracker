@@ -21,6 +21,20 @@ describe("SyncController", () => {
     expect(service.pull).toHaveBeenCalledWith(TEST_ACCESS_TOKEN, "2026-01-01T00:00:00Z");
   });
 
+  it("passes paging options only when the client sends them", async () => {
+    const { service, controller, req } = setup();
+    await controller.pull(TEST_BEARER, req, { since: "2026-01-01T00:00:00Z", limit: 200 });
+    expect(service.pull).toHaveBeenLastCalledWith(TEST_ACCESS_TOKEN, "2026-01-01T00:00:00Z", {
+      limit: 200,
+      cursor: undefined,
+    });
+    await controller.pull(TEST_BEARER, req, { cursor: "abc" });
+    expect(service.pull).toHaveBeenLastCalledWith(TEST_ACCESS_TOKEN, undefined, {
+      limit: undefined,
+      cursor: "abc",
+    });
+  });
+
   it("returns the pull response", async () => {
     const { controller, req } = setup();
     await expect(controller.pull(TEST_BEARER, req, {})).resolves.toEqual({

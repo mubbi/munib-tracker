@@ -100,4 +100,64 @@ describe("CoachingPanel", () => {
     expect(screen.getByText(/Riyad as-Salihin 315/)).toBeTruthy();
     expect(screen.getByText(/audio never leaves it/)).toBeTruthy();
   });
+
+  it("says it is offline when the build fails, and keeps the stored plan with a note", async () => {
+    rebuild.mockRejectedValue(new Error("offline"));
+    await renderWithTheme(<CoachingPanel />);
+    await settle();
+    await fireEvent.press(screen.getByText("Update my plan"));
+    await settle();
+    expect(screen.getByText(/^Connect to the internet once so the app can fetch/)).toBeTruthy();
+    // No "Open practice" button while offline.
+    expect(screen.queryByText("Open Qur'an practice")).toBeNull();
+
+    await act(async () => {
+      await tajweedCoachingStore.getState().setPlan({
+        createdAt: "2026-11-24T00:00:00.000Z",
+        items: [{ head: "ghunna", words: [] }],
+      });
+    });
+    expect(screen.getByText("Ghunnah (nasal sound)")).toBeTruthy();
+    expect(screen.getByText(/^Connect to the internet once so the app can fetch/)).toBeTruthy();
+  });
+
+  it("explains an empty plan and shows the updating state while it builds", async () => {
+    let finish: (outcome: "empty") => void = () => {};
+    rebuild.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    await renderWithTheme(<CoachingPanel />);
+    await settle();
+    await fireEvent.press(screen.getByText("Update my plan"));
+    expect(screen.getByText("Building your plan from your practice…")).toBeTruthy();
+    expect(screen.getByText("Updating…")).toBeTruthy();
+    expect(screen.queryByText("Open Qur'an practice")).toBeNull();
+
+    await act(async () => finish("empty"));
+    expect(
+      screen.getByText(/^The ayahs you practiced recently don't include a sound/),
+    ).toBeTruthy();
+    expect(screen.queryByText("Open Qur'an practice")).toBeNull();
+    expect(rebuild).toHaveBeenCalledWith("en");
+  });
+
+  it("lists the Phase B word cards and listen-and-repeat progress", async () => {
+    await tajweedCoachingStore.getState().setPlan({
+      createdAt: "2999-01-01T00:00:00.000Z",
+      items: [{ head: "listen:madd", words: [] }],
+      wordCards: [{ surah: 112, ayah: 3, wordIndex: 1, categories: ["qalqalah"] }],
+    });
+    await tajweedCoachingStore.getState().recordListen("madd");
+    await renderWithTheme(<CoachingPanel />);
+    await settle();
+    expect(screen.getByText("Words to listen to again")).toBeTruthy();
+    expect(
+      screen.getByText("This word has qalqalah — listen to the reciter and try it again."),
+    ).toBeTruthy();
+    expect(screen.getAllByText("Madd (lengthening)")).toHaveLength(2); // card + progress row
+    expect(screen.getByText(/^Practiced 1 time · /)).toBeTruthy();
+  });
 });

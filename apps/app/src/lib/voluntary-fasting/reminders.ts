@@ -16,6 +16,7 @@ import { computeLocationPrayerTimes, type StoredLocation } from "@/lib/location"
 import type { BuiltReminder } from "@/lib/notifications/build-reminders";
 import { priorityForKind } from "@/lib/notifications/reminder-budget";
 import { addMinutes, isPastFireTime, wallClockOnDay } from "@/lib/notifications/reminder-clock";
+import { estimatedSlotsOf } from "@/lib/prayer-times";
 import { prayerDayAnchor, shiftPrayerDay } from "@/lib/time";
 
 import { buildFastingContext } from "./context";
@@ -147,16 +148,19 @@ export function pushVoluntaryFastingReminders(
     const key = getLocalDateString(day);
     const entry = entries[key];
     if (!isLiveFastEntry(entry) || entry.status !== "intended") continue;
-    const fireAt = addMinutes(
-      computeLocationPrayerTimes(location, day).fajr,
-      -SUHOOR_MINUTES_BEFORE_FAJR,
-    );
+    const dayTimes = computeLocationPrayerTimes(location, day);
+    const fireAt = addMinutes(dayTimes.fajr, -SUHOOR_MINUTES_BEFORE_FAJR);
     if (isPastFireTime(fireAt, now)) continue;
     reminders.push({
       id: `suhoor:${key}`,
       fireAt,
       title: i18n.t("voluntaryFasting.notif.suhoorTitle"),
-      body: i18n.t("voluntaryFasting.notif.suhoorBody"),
+      // A polar-region estimate of Fajr is announced as one.
+      body: i18n.t(
+        estimatedSlotsOf(dayTimes).has("fajr")
+          ? "voluntaryFasting.notif.suhoorBodyEstimated"
+          : "voluntaryFasting.notif.suhoorBody",
+      ),
       channelId: "zikr",
       repeat: "date",
       route: `/fasting?date=${key}`,

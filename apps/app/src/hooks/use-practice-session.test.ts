@@ -52,6 +52,19 @@ jest.mock(
   "@/providers/audio-player-provider",
   () => require("@/test-support/mocks/audio-player-provider").audioPlayerProviderMock,
 );
+// The D77 pronunciation pass has its own tests (use-practice-pronunciation.test.ts).
+const mockPronunciationPass = {
+  available: false,
+  results: {},
+  beginTake: jest.fn(),
+  feed: jest.fn(),
+  finishTake: jest.fn(),
+  cancelTake: jest.fn(),
+  clear: jest.fn(),
+};
+jest.mock("./use-practice-pronunciation", () => ({
+  usePracticePronunciation: () => mockPronunciationPass,
+}));
 jest.mock("@/stores/create-store", () => ({
   useStore: (_store: unknown, selector: (s: unknown) => unknown) =>
     selector({ isReady: mockListenerLoaded }),

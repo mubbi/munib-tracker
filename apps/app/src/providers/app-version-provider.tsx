@@ -11,6 +11,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -69,7 +70,10 @@ export function AppVersionProvider({ children }: { children: ReactNode }) {
   const [localDismissed, setLocalDismissed] = useState(false);
   const [modalForcedOpen, setModalForcedOpen] = useState(false);
   const versionMetaRef = useRef<AppVersionMeta | null>(null);
-  versionMetaRef.current = versionMeta;
+  // Read by the stable handlers / sync callback; synced after commit.
+  useLayoutEffect(() => {
+    versionMetaRef.current = versionMeta;
+  }, [versionMeta]);
 
   const targetVersion = versionMeta?.latestVersion ?? "";
 

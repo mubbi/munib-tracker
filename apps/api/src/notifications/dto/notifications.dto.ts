@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from "class-validator";
+import { Allow, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from "class-validator";
 
 export class VapidPublicKeyResponseDto {
   @ApiPropertyOptional({ nullable: true, description: "Web Push VAPID public key, if configured" })
@@ -34,6 +34,24 @@ export class UpsertPushTokenDto {
   @IsString()
   @MaxLength(32)
   clientPlatform?: string;
+
+  /**
+   * Device IANA time zone for per-user local-time broadcasts. Deliberately not
+   * validated here: an unknown, malformed or non-string value is stored as
+   * NULL instead of failing the registration (old and odd clients must keep
+   * registering). See `normalizeIanaTimeZone`.
+   */
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: 64,
+    example: "Asia/Karachi",
+    description:
+      "Device IANA time zone (Intl resolvedOptions().timeZone). Invalid or unknown values are stored as null.",
+  })
+  @IsOptional()
+  @Allow()
+  timeZone?: string | null;
 }
 
 /**
@@ -79,6 +97,9 @@ export class PushTokenResponseDto {
 
   @ApiPropertyOptional({ nullable: true })
   clientPlatform?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: "Asia/Karachi" })
+  timeZone?: string | null;
 
   @ApiProperty()
   updatedAt!: string;

@@ -66,9 +66,9 @@ export function ListenerStatusStrip({
           total: formatBytes(listener.bytesTotal),
         })
       : listener.status === "failed"
-        ? `${t(PRACTICE_ERROR_COPY[listener.error ?? "unknown"])}. ${t("quranCompanion.listenerStatus.stillListen")}`
+        ? `${t(PRACTICE_ERROR_COPY[listener.error ?? "unknown"])}. ${t("quranCompanion.listenerStatus.neededSub")}`
         : listener.status === "unsupported"
-          ? t("quranCompanion.listenerStatus.stillListen")
+          ? t("quranCompanion.listenerStatus.neededSub")
           : online
             ? t("quranCompanion.listenerStatus.missingSub", { size: sizeMb })
             : t("quranCompanion.listenerStatus.offlineSub");

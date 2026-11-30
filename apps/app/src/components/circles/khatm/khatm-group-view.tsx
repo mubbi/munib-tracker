@@ -1,11 +1,14 @@
-import { addDays, getLocalDateString } from "@munib-tracker/shared/utils";
+import { addDays } from "@munib-tracker/shared/utils";
 import { type Href, useRouter } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View, type ViewInstance } from "react-native";
 import { InvitePanel } from "@/components/circles/invite-panel";
+import { ManageCircleEntry } from "@/components/circles/manage/manage-circle-entry";
+import { CircleDetailError } from "@/components/circles/membership-states";
 import { MyMembershipCard } from "@/components/circles/my-membership-card";
-import { CircleLoading, CircleRetryCard } from "@/components/circles/query-state";
+import { OwnershipOfferCard } from "@/components/circles/ownership/ownership-offer-card";
+import { CircleLoading } from "@/components/circles/query-state";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useReciteAlongLauncher } from "@/components/quran/quran-recite-launcher";
 import { ReciteAlongButton } from "@/components/quran/recite-along-button";
@@ -15,6 +18,7 @@ import { Card } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Spacing } from "@/constants/theme";
+import { useToday } from "@/hooks/use-today";
 import {
   type CircleMember,
   type KhatmPart,
@@ -89,7 +93,7 @@ export function KhatmGroupView({
   const [confirming, setConfirming] = useState<"nextRound" | "openRemaining" | "deal" | null>(null);
   const recite = useReciteAlongLauncher();
   const shareRef = useRef<ViewInstance | null>(null);
-  const today = getLocalDateString();
+  const today = useToday();
 
   const patch = useCircleMutation((token, input: UpdateKhatmInput) =>
     updateKhatm(token, circleId, khatmId as string, input),
@@ -107,7 +111,13 @@ export function KhatmGroupView({
   // khatm. Any of the three queries failing shows Retry, which refetches all of them.
   if (circle.isError || !circle.data || khatms.isError || (khatmId && khatm.isError)) {
     return (
-      <CircleRetryCard
+      <CircleDetailError
+        circleId={circleId}
+        // The circle read decides "no longer in this group"; any other failure retries all.
+        error={circle.error ?? khatms.error ?? khatm.error}
+        // Only circle-level reads decide membership (a deleted khatm's 404 is just a failure).
+        membershipError={circle.error ?? khatms.error}
+        hadData={circle.error != null && circle.data != null}
         message={t("khatmGroups.loadError")}
         retryLabel={t("khatmGroups.retry")}
         onRetry={() => {
@@ -227,6 +237,7 @@ export function KhatmGroupView({
 
   return (
     <View style={styles.stack}>
+      {circle.data.pendingOwnershipTransfer ? <OwnershipOfferCard circle={circle.data} /> : null}
       {detail && progress ? (
         <View ref={shareRef} collapsable={false}>
           <Card style={styles.gap}>
@@ -424,6 +435,8 @@ export function KhatmGroupView({
           {t("khatmGroups.intentionNote.body")}
         </ThemedText>
       </Card>
+
+      <ManageCircleEntry circleId={circleId} type="khatm_group" myRole={circle.data.myRole} />
 
       {!tv ? (
         <MyMembershipCard circleId={circleId} me={me} showPause={false} onLeft={onLeft} />

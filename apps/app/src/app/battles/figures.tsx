@@ -1,4 +1,5 @@
 import { type Href, useLocalSearchParams, useRouter } from "expo-router";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
@@ -21,6 +22,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
 import { BorderWidth, Spacing } from "@/constants/theme";
+import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import {
@@ -38,11 +40,14 @@ export default function BattlesFiguresScreen() {
   const { colors } = useThemeTokens();
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   const {
+    version: contentVersion,
     ready: contentReady,
     error: contentError,
     retry: retryContent,
   } = useEnsureContent(ensureBattlesContent, isBattlesContentReady);
-  const figures = getBattlesFigures();
+  // Re-read per locale / overlay pack / once the corpus lands.
+  const read = useContentRead(contentVersion);
+  const figures = useMemo(() => read(getBattlesFigures), [read]);
   const wide = useLearnHubLayout();
   // Wide web / tablets: figure profiles flow into 2–3 columns.
   const columns = learnColumnsFor(wide.contentWidth, { minCell: 340, gap: Spacing.four, max: 3 });

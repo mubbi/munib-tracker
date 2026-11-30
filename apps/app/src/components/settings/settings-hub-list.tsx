@@ -15,7 +15,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { useCategoryHue } from "@/components/ui/use-category-hue";
 import { BorderWidth, Spacing } from "@/constants/theme";
 import { tvDp } from "@/constants/tv-density";
-import { useHijriAdjustment } from "@/hooks/use-hijri-adjustment";
+import { useHijriAdjustment, useHijriRead } from "@/hooks/use-hijri-adjustment";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { getHijriObserver } from "@/lib/hijri";
 import { hijriBasisFingerprint, hijriBasisMismatch } from "@/lib/hijri-adjustment";
@@ -43,7 +43,6 @@ import { useSettingsSelector } from "@/lib/settings/use-setting";
 import { useAppVersion } from "@/providers/app-version-provider";
 import { useAuth } from "@/providers/auth-provider";
 import { useStore } from "@/stores/create-store";
-import { useLocation } from "@/stores/location-store";
 import { usePreferences } from "@/stores/preferences-store";
 
 import { SyncNowButton, useManualSync } from "./editors/sync-status-card";
@@ -70,7 +69,7 @@ export function SettingsHubList({
 }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const ctx = useMemo(getPlatformCtx, []);
+  const ctx = useMemo(() => getPlatformCtx(), []);
   const groups = useMemo(() => availableGroups(ctx), [ctx]);
   const [query, setQuery] = useState("");
   const results = useSettingsSearch(query);
@@ -140,11 +139,12 @@ type HubNoticeId = "update" | "hijri" | "setup" | "layoutTip";
 
 /** Which single notice the hub shows: app update > Hijri move > setup checklist > layout tip. */
 function useHubNotice(): HubNoticeId | null {
-  const ctx = useMemo(getPlatformCtx, []);
+  const ctx = useMemo(() => getPlatformCtx(), []);
   const { versionMeta, hasPendingUpdate, updatePromptDismissed } = useAppVersion();
   const adjustment = useHijriAdjustment();
-  // Subscribing to the location re-evaluates the Hijri basis when the observer changes.
-  useLocation();
+  // Re-keys when the location moves the sighting observer, so the basis is re-read.
+  const readHijri = useHijriRead();
+  const observer = readHijri(getHijriObserver);
   const dismissed = useDismissedSetupItems();
   const tipReady = useStore(setupDismissStore, (s) => s.isReady);
   const pending = useSettingsSelector((s) => pendingSetupItems(s, ctx));
@@ -156,7 +156,7 @@ function useHubNotice(): HubNoticeId | null {
   ) {
     return "update";
   }
-  if (!ctx.tv && hijriBasisMismatch(adjustment, hijriBasisFingerprint(getHijriObserver()))) {
+  if (!ctx.tv && hijriBasisMismatch(adjustment, hijriBasisFingerprint(observer))) {
     return "hijri";
   }
   if (pending.some((item) => !dismissed.includes(item.id))) return "setup";
@@ -302,7 +302,7 @@ function GroupRow({
 }) {
   const { t } = useTranslation();
   const { colors } = useThemeTokens();
-  const ctx = useMemo(getPlatformCtx, []);
+  const ctx = useMemo(() => getPlatformCtx(), []);
   const summary = useSettingsSelector((s) => groupSummary(group, s, t, ctx));
   return (
     <SettingsRow

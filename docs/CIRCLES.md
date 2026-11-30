@@ -30,7 +30,8 @@ this document covers the server.
 `circles`, `circle_members` (PK `circleId, memberId`), `circle_invites`, `child_profiles`,
 `daily_signals` (PK `circleId, memberId, date, kind`), `group_khatms`, `khatm_parts`
 (PK `khatmId, partNo`), `circle_nudges`, `circle_nearby_sessions`, `circle_nearby_requests`
-(NF-3.25, see "Nearby join" below). Column names follow the existing camelCase convention.
+(NF-3.25, see "Nearby join" below), `circle_ownership_transfers` (migration
+`1720000023000-CircleOwnershipTransfers`, see "Ownership transfer" below). Column names follow the existing camelCase convention.
 CHECK constraints (types, roles, kinds, units, statuses, part ranges) and RLS (enabled + forced,
 like every other table) are in the migration. Differences from the plan's sketch:
 
@@ -56,13 +57,17 @@ redeems it at `POST /circle-child/session` (rate-limited per IP; consumed by a c
 UPDATE, so it is single-use) and receives a scoped bearer `mtc_…` (stored as SHA-256 only;
 one linked device per child; the parent revokes it with `DELETE …/device`). Child bearers are
 rejected (403) everywhere except endpoints marked `@AllowChildSession()`: `GET /circle-child/me`,
-`GET /circles/:id` (sees itself and the adults only), `GET /circles/:id/signals` (own only),
+`GET /circles/:id/signals` (own only),
 `PUT /circles/:id/signals/fard-status` (own only) and `DELETE /circles/:id/signals/:kind/:date`. Both
 writes return 403 `CHILD_CONSENT_PENDING` while the profile awaits re-confirmed consent (D34, below).
 
 ## Privacy model
 
-- **Membership gate.** Non-members and departed members get **404** for every circle URL.
+- **Membership gate.** Non-members and departed members get **404** for every circle URL. A
+  departed member (left or removed) gets the same 404 with a stable code —
+  `{ statusCode: 404, message: "Circle not found", error: "Not Found", code: "NOT_A_MEMBER" }` —
+  so the app can show "you're no longer in this circle"; a never-member gets the plain 404.
+  The code is available until the departed membership row is purged (30 days).
 - **Closed signal schemas.** `fard_status` = exactly `{fajr, dhuhr, asr, maghrib, isha}`
   booleans; `rest_day` = `{rest: true}` (generic — never a reason, no hayd UI); `goal_done` =
   `{done: true}`. The DTOs reject any other field (`forbidNonWhitelisted`), so notes, qaza and
@@ -70,6 +75,15 @@ writes return 403 `CHILD_CONSENT_PENDING` while the profile awaits re-confirmed 
 - **Family (D7).** Parents see **children's fard status only** (plus generic rest days). A
   parent's own salah is never shared. Adult members (13+, including graduated children) share
   nothing unless they opt in with `shareFardStatus`. Children never see siblings.
+- **Child details (API-SEC-16).** Child profile details — birth year, age band, avatar, consent
+  state — go only to the child's **parents**: the owner / `parent` roles, the same rule
+  (`isParentRole`) that allows editing child profiles. Other adult members of the family
+  (`member`, `admin`) see in circle detail that a child exists and its nickname only
+  (`child: { nickname, avatar: null }`, the other fields omitted). This applies to every
+  response built from circle detail (`GET /circles/:id`, create, rename, join, membership
+  and role updates). `GET …/children` stays parents-only; a child session keeps its own full
+  profile (`/circle-child/me`, and its own row in circle detail) and never sees siblings.
+  Signals, nudges, the weekly digest and push payloads carry no child attributes.
 - **Partner (NF-3.17).** Only `goal_done` is shared; the goal itself stays on the device.
   Pausing stops sharing and hides that member's signals from others. Nudges are anonymous
   ("Someone made dua for you") and `GET …/nudges` never returns the sender.
@@ -141,13 +155,91 @@ family per ISO week: an inbox row (`kind = "circle"`, `routeData = { type: "circ
   (Friday → Thursday). A week with nothing logged sends nothing.
 - **When:** Friday 18:00 UTC (the server stores no timezone) until the end of that ISO week; a
   week whose window was missed entirely is skipped. Driven by the existing surface-push cron
-  (`POST /surface-push/internal/dispatch-due`, every 1–5 min — no new cron, env var or table),
-  throttled to one pass per 15 min per process.
+  (`POST /surface-push/internal/dispatch-due`, every 1–5 min — no new cron or env var), one
+  pass per 15-minute window across instances (Redis lock on the window, `tryAcquireCronLock`);
+  without Redis each process falls back to its own 15-minute throttle.
 - **Idempotent:** the inbox row's `dedupeKey` `circle:digest:<circleId>:<isoWeek>` is unique per
-  user (`in_app_notifications_user_dedupe`); a push goes out only when that run wrote the row.
+  user (`in_app_notifications_user_dedupe`); a push goes out only for rows that run wrote, and
+  `in_app_notifications.pushedAt` is stamped once it went out (migration
+  `1720000025000-InAppNotificationPushedAt`). A pass killed between the insert and the push
+  leaves `pushedAt` NULL; every later pass first pushes such digest rows inserted within the
+  last 6 hours (older than 2 minutes, so a running pass isn't raced) and stamps them — a
+  digest push is neither lost nor repeated. Only a kill in the instant between the provider
+  accepting the push and the stamp can repeat it. Other inbox rows leave `pushedAt` NULL.
 - **Gating:** `notificationPrefs.circleFamilyDigest` (unset ⇒ on; Settings › Family & circles ›
   Notifications) plus the master switch, read from the synced preferences like the D33 toggles.
   The inbox row is written either way. Guests never get it.
+### Membership events (removal, role change, ownership)
+
+Sent to the **affected member only**, never fanned out: an inbox row (`kind: "circle"`,
+`routeData.event` = the event) plus the content-free OS push. Gated by the master switch only
+(no per-kind toggle — it's about the recipient's own membership); guests get the inbox row but
+no push. Event names, href rules and the push copy live in `@munib-tracker/shared/circles/push`
+(`CIRCLE_MEMBERSHIP_EVENT_TYPES`, `circleMembershipEventHref`, `CIRCLE_MEMBERSHIP_PUSH_COPY`).
+The push text is translated into all 24 app locales, verbatim from the app's neutral
+`circles.inbox.<event>.title|body` keys (`push.test.ts` keeps them equal), and each device gets
+it in its app language like every circle push: the locale the push token was registered with
+(`push_tokens.locale`), else the synced UI locale (`preferences` sync record), else English.
+Inbox rows store the English copy and the app re-localizes them by `routeData.event`.
+
+| Event                      | Recipient                                                               | Inbox `routeData` extras | Opens               |
+| -------------------------- | ----------------------------------------------------------------------- | ------------------------ | ------------------- |
+| `circle_removed`           | the removed member                                                      | `circleName`             | `/circles`          |
+| `circle_role_changed`      | the member whose role changed (not no-ops)                              | `circleName`, `role`     | the circle's screen |
+| `circle_ownership_offer`   | the member offered ownership                                            | `circleName`             | the circle's screen |
+| `circle_ownership_changed` | old and new owner (accept); the successor on an owner's leave hand-over | `circleName`             | the circle's screen |
+
+`routeData` always carries `type: "circle"`, `event`, `circleId`, `circleType` and `href`; the
+push `data` carries ids and the route only (`type`, `event`, `circleId`, `route`, `url`) — no
+circle or member names. A removed member stops receiving circle events because every fan-out
+reads active members only.
+
+## Ownership transfer
+
+| Route                                                       | Who                | Result                                         |
+| ----------------------------------------------------------- | ------------------ | ---------------------------------------------- |
+| `POST /circles/:circleId/ownership-transfer` `{ memberId }` | owner              | 201 `CircleDetailDto` (with the pending offer) |
+| `DELETE /circles/:circleId/ownership-transfer`              | owner              | 204                                            |
+| `POST /circles/:circleId/ownership-transfer/accept`         | the offered member | 200 `CircleDetailDto`                          |
+| `POST /circles/:circleId/ownership-transfer/decline`        | the offered member | 204                                            |
+
+- **Offer.** `memberId` is the opaque per-circle id of an **active adult member** (never a
+  child profile, never yourself). One pending offer per circle (partial unique index); a new
+  offer replaces the pending one. It expires after **7 days** — applied lazily on read and on
+  answer (no cron). 10 offers per owner per rolling day. The target gets `circle_ownership_offer`.
+- **Accept.** One transaction: the circle row is locked, the offer is claimed with a
+  conditional `UPDATE … WHERE status = 'pending'`, owner/target are re-read, then the target
+  becomes `owner` (and `circles.ownerId`) and the previous owner keeps the highest non-owner
+  role — family `parent`, group khatm `admin`, partner `member`. Both get
+  `circle_ownership_changed`; other members get nothing.
+- **Family.** Becoming owner grants parent-level access to the children's data, like a parent
+  promotion: the target's explicit accept is the consent step. The `circle_ownership_transfers`
+  row is kept after it is answered as the record (`fromMemberId`, `toMemberId`, `createdAt` =
+  offer, `respondedAt` + `status` = acceptance).
+- **Invariant: exactly one owner.** Leave, remove, role change, accept and cancel all lock the
+  circle row and re-read membership under the lock. The owner can't leave while an unexpired
+  offer is pending (cancel it first); the target leaving, being removed, or either party
+  deleting their account voids / deletes the offer; removal and role changes re-check that the
+  target isn't (now) the owner.
+- **Detail.** `CircleDetailDto.pendingOwnershipTransfer = { toMemberId, createdAt, expiresAt }`
+  is present only for the owner and the offered member, while an unexpired offer is pending.
+
+Errors (all `{ statusCode, message, error, code }`):
+
+| Status | `code`                       | Message                                              | When                                |
+| ------ | ---------------------------- | ---------------------------------------------------- | ----------------------------------- |
+| 403    | `NOT_CIRCLE_OWNER`           | Only the owner can transfer ownership                | offer / cancel by a non-owner       |
+| 400    | `INVALID_TRANSFER_TARGET`    | Ownership can only go to another adult member        | child profile or yourself           |
+| 404    | `NO_PENDING_TRANSFER`        | No pending ownership transfer                        | cancel / accept / decline with none |
+| 403    | `NOT_TRANSFER_TARGET`        | Only the member offered ownership can answer         | accept / decline by anyone else     |
+| 410    | `TRANSFER_EXPIRED`           | Ownership transfer expired                           | accept / decline after expiry       |
+| 409    | `TRANSFER_NOT_PENDING`       | Ownership transfer is no longer pending              | lost a race (claimed or voided)     |
+| 409    | `OWNERSHIP_TRANSFER_PENDING` | Cancel the pending ownership transfer before leaving | owner leaves with an offer pending  |
+
+Plus the existing uncoded ones: 404 `Member not found` (unknown `memberId`), 429 `Too many
+ownership transfers`, 403 `Not available in a child session`, and `NOT_A_MEMBER` for a former
+member.
+
 ## Rate limits & caps
 
 | What                  | Limit                                                                                           | Where                                                            |
@@ -172,6 +264,21 @@ members), it is always **single-use** whatever `maxUses` asks for, and it expire
 invites are owner-only too. The child-link redeem limit is keyed on the trusted client IP
 (`common/client-ip.ts`, see [PRODUCTION.md](./PRODUCTION.md)), not a spoofable first
 `X-Forwarded-For` hop.
+
+**Removing members and changing roles.** `DELETE …/members/:memberId` needs a manager
+(otherwise 403 `Only circle managers can do this`) and never removes the owner (403) or the
+caller (400, use leave). On top of that, each circle type has an owner-only case. All three
+return the same 403 shape (`{ statusCode: 403, message, error: "Forbidden" }`):
+
+| Circle      | Owner-only                                                   | 403 message                          |
+| ----------- | ------------------------------------------------------------ | ------------------------------------ |
+| Family      | removing a parent (D34)                                      | `Only the owner can remove a parent` |
+| Partner     | removing any other member                                    | `Only the owner can remove a member` |
+| Khatm group | removing an admin (admins may still remove ordinary members) | `Only the owner can remove an admin` |
+
+`PATCH …/members/:memberId` (role change, including demoting a khatm admin) is owner-only in
+every circle (`Only the owner can change roles`). Leaving yourself (`DELETE …/members/me`) is
+never restricted, and partners can still rename the circle and invite.
 
 **Nudge day (D32).** The limit counts per circle, as the plan states ("per member pair"), and
 the day is the **UTC calendar day** of the send (`nudgeLimitDay` in `@munib-tracker/shared/circles`).

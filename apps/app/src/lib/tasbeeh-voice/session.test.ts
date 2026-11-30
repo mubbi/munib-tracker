@@ -122,3 +122,53 @@ describe("voice session state machine", () => {
     });
   });
 });
+
+describe("voice session state machine — ignored events", () => {
+  const idle = INITIAL_VOICE_SESSION;
+  const preparing = run([{ type: "prepare", at: 0 }]).state;
+  const stopped = run([{ type: "stop", at: 10, reason: "user" }], listening).state;
+
+  it("keeps an active session when asked to prepare again", () => {
+    expect(reduceVoiceSession(listening, { type: "prepare", at: 500 }).state).toBe(listening);
+    expect(reduceVoiceSession(preparing, { type: "prepare", at: 500 }).state).toBe(preparing);
+  });
+
+  it("only enters listening from preparing", () => {
+    expect(reduceVoiceSession(idle, { type: "listening", at: 5 }).state).toBe(idle);
+    expect(reduceVoiceSession(stopped, { type: "listening", at: 5 }).state).toBe(stopped);
+  });
+
+  it("ignores speech and ticks unless listening", () => {
+    expect(reduceVoiceSession(preparing, { type: "speech", at: 5 }).state).toBe(preparing);
+    expect(
+      reduceVoiceSession(preparing, { type: "tick", at: 999_999, silenceStopSec: 30 }).state,
+    ).toBe(preparing);
+  });
+
+  it("keeps the first uncounted speech time across more speech", () => {
+    const { state } = run(
+      [
+        { type: "speech", at: 1000 },
+        { type: "speech", at: 4000 },
+      ],
+      listening,
+    );
+    expect(state.uncountedSpeechSince).toBe(1000);
+    expect(state.lastActivityAt).toBe(4000);
+  });
+
+  it("ignores a stop when nothing is running, and an unknown event", () => {
+    expect(reduceVoiceSession(idle, { type: "stop", at: 5, reason: "user" }).state).toBe(idle);
+    expect(reduceVoiceSession(stopped, { type: "stop", at: 5, reason: "error" }).state).toBe(
+      stopped,
+    );
+    const result = reduceVoiceSession(listening, { type: "bogus", at: 5 } as unknown as never);
+    expect(result).toEqual({ state: listening, count: false });
+  });
+
+  it("stops without an error code when none is given", () => {
+    expect(
+      reduceVoiceSession(preparing, { type: "stop", at: 5, reason: "left" }).state,
+    ).toMatchObject({ status: "stopped", stopReason: "left", errorCode: null });
+  });
+});

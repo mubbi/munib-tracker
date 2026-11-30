@@ -154,7 +154,8 @@
       "learn": "Belajar",
       "notes": "Nota saya",
       "roots": "Akar",
-      "library": "Pustaka"
+      "library": "Pustaka",
+      "settings": "Tetapan"
     },
     "stt": {
       "dictate": "Cari melalui suara",
@@ -371,7 +372,8 @@
       "tapToCount": "Ketik untuk mengira",
       "sequenceDone": "Tasbih selesai",
       "undo": "Buat asal",
-      "markedUndoHint": "Ditandakan — ketik Buat asal untuk mengubah"
+      "markedUndoHint": "Ditandakan — ketik Buat asal untuk mengubah",
+      "appLocked": "Buka aplikasi di telefon anda untuk menanda"
     },
     "adhkar": "Zikir",
     "voiceNextSalah": "Solat seterusnya ialah {{prayer}} pada {{time}}.",
@@ -887,7 +889,11 @@
     "moreRemindersHint": "Memaparkan peringatan lain hari ini",
     "moreReminders": "+{{count}} lagi",
     "moreReminders_one": "+{{count}} lagi",
-    "moreReminders_other": "+{{count}} lagi"
+    "moreReminders_other": "+{{count}} lagi",
+    "excusedShortHint": "Haid, sakit atau musafir? Jeda penjejakan — rentetan anda kekal.",
+    "excusedChoose": "Pilih",
+    "excusedChooseA11y": "Membuka sebab untuk menjeda penjejakan fardu",
+    "excusedResume": "Sambung semula"
   },
   "update": {
     "title": "Kemas kini tersedia",
@@ -1315,7 +1321,8 @@
       "acceptanceHourBodyAsr": "Waktu Asar telah masuk — carilah saat mustajab dengan doa, istighfar dan selawat sehingga Maghrib.",
       "acceptanceHourBodyMid": "Masih ada masa sebelum Maghrib — isilah minit-minit ini dengan doa yang ikhlas.",
       "whiteDaysTitle": "Puasa Hari-hari Putih",
-      "whiteDaysBody": "Hari ini salah satu Hari-hari Putih (Ayyamul Bidh) — berpuasa pada 13, 14 atau 15 haribulan ialah amalan sunnah yang dicintai."
+      "whiteDaysBody": "Hari ini salah satu Hari-hari Putih (Ayyamul Bidh) — berpuasa pada 13, 14 atau 15 haribulan ialah amalan sunnah yang dicintai.",
+      "prayerTitleEstimated": "Waktu {{prayer}} (anggaran)"
     },
     "items": {
       "prayer": {
@@ -2303,7 +2310,9 @@
       "needCurrentAge": "Masukkan umur semasa anda untuk menganggarkan solat yang tertinggal.",
       "pubertyAfterAge": "Umur baligh tidak boleh lebih lewat daripada umur sekarang.",
       "yearsPrayedExceed": "Tahun bersolat ({{entered}}) tidak boleh melebihi tahun sejak baligh ({{obligatedYears}}).",
-      "exemptExceedsYear": "Hari dikecualikan ({{entered}}) tidak boleh melebihi panjang tahun yang anda pilih ({{maxDays}})."
+      "exemptExceedsYear": "Hari dikecualikan ({{entered}}) tidak boleh melebihi panjang tahun yang anda pilih ({{maxDays}}).",
+      "invalidNumber": "Masukkan nombor yang sah.",
+      "negativeNumber": "Masukkan 0 atau lebih."
     },
     "enterAgePromptTv": "Tetapkan umur semasa anda di atas untuk melihat anggaran.",
     "confirmTotalsMsg": "Ini menggantikan baki qada bagi setiap solat fardu dan Witir dengan anggaran di atas. Baki qada anda berubah daripada {{from}} kepada {{to}}. Kiraan yang telah diqada dikekalkan.",
@@ -2957,7 +2966,7 @@
     "locationError": "Tidak dapat menentukan lokasi anda. Cuba lagi di luar bangunan.",
     "locating": "Mencari lokasi…",
     "distanceKm": "{{km}} km ke Kaabah",
-    "webHint": "Penderia kompas tidak tersedia dalam pelayar. Anak panah menunjukkan arah kiblat dari utara — gunakan kompas fizikal untuk menyelaraskannya.",
+    "webHint": "Tiada kompas ditemui dalam pelayar ini. Buka halaman ini pada telefon anda untuk menggunakan kompasnya, atau selaraskan arah kiblat dari utara dengan kompas sebenar.",
     "noCompassHint": "Tiada penderia kompas dikesan. Anak panah menunjuk ke arah kiblat yang diukur mengikut arah jam dari utara benar.",
     "calibrateHint": "Untuk ketepatan, pegang peranti anda rata dan gerakkannya membentuk angka lapan untuk menentukur kompas, jauh daripada logam dan magnet.",
     "tryAgain": "Cuba lagi",
@@ -2989,7 +2998,10 @@
       "medium": "sederhana",
       "low": "rendah",
       "unreliable": "tidak boleh dipercayai"
-    }
+    },
+    "webEnableHint": "Gunakan kompas telefon anda untuk menghadap kiblat. Ketik «Dayakan kompas», kemudian benarkan akses gerakan dan orientasi.",
+    "webEnableCompass": "Dayakan kompas",
+    "webCompassDenied": "Akses kompas disekat. Benarkan akses gerakan dan orientasi untuk laman ini dalam tetapan pelayar, kemudian muat semula halaman."
   },
   "profile": {
     "eyebrow": "Akaun",
@@ -3004,7 +3016,7 @@
     "deleteMsgAccount": "Ini memadamkan akaun anda dan semua data anda yang disegerakkan daripada pelayan kami secara kekal, serta mengosongkan peranti ini. Ini tidak boleh dibuat asal.",
     "deleteFailed": "Tidak dapat memadamkan akaun anda. Semak sambungan anda dan cuba lagi.",
     "signOutTitle": "Log keluar?",
-    "signOutMsg": "Anda akan kembali ke sesi tetamu pada peranti ini. Akaun dan data disegerakkan anda kekal selamat — log masuk semula pada bila-bila masa untuk meneruskan penyegerakan.",
+    "signOutMsg": "Anda akan kembali ke sesi tetamu pada peranti ini. Akaun dan data disegerakkan anda kekal selamat — log masuk semula pada bila-bila masa untuk meneruskan penyegerakan. Jika akaun lain log masuk di sini, data peranti ini dipadamkan dahulu.",
     "deleteAccountSuccess": "Akaun dan data anda telah dipadam",
     "deleteAccountStep1Title": "Sebelum anda pergi",
     "deleteAccountStep1Body": "Memadamkan akaun anda akan membuang semua data solat, zikir dan qada yang disegerakkan daripada pelayan kami dan mengosongkan peranti ini. E-mel log masuk anda akan dibebaskan supaya anda boleh membuat akaun baharu kemudian, tetapi tindakan ini tidak boleh dibuat asal.",
@@ -3061,7 +3073,9 @@
     "eraseFailed": "Tidak dapat memadam data anda. Cuba lagi.",
     "eraseStep3Title": "Sahkan pemadaman",
     "eraseStep3Body": "Taip DELETE di bawah untuk mengesahkan anda mahu memadam semua data pada peranti ini secara kekal.",
-    "eraseAcknowledge": "Saya faham ini memadam semua data pada peranti ini secara kekal."
+    "eraseAcknowledge": "Saya faham ini memadam semua data pada peranti ini secara kekal.",
+    "handoffTitle": "Mula baharu untuk akaun ini",
+    "handoffBody": "Peranti ini menyimpan data akaun lain, jadi data itu dipadamkan. Data disegerakkan anda sedang dimuatkan."
   },
   "sync": {
     "title": "Penyegerakan awan",
@@ -3264,7 +3278,9 @@
     "error": {
       "invalid_json": "Itu tidak kelihatan seperti fail sandaran yang sah.",
       "wrong_format": "Fail ini bukan sandaran Munib Tracker.",
-      "unsupported_version": "Sandaran ini dibuat oleh versi aplikasi yang lebih baharu."
+      "unsupported_version": "Sandaran ini dibuat oleh versi aplikasi yang lebih baharu.",
+      "corrupt": "Sandaran ini rosak atau tidak lengkap. Tiada apa yang dipulihkan.",
+      "wrong_passphrase": "Frasa laluan itu tidak membuka sandaran ini. Tiada apa yang dipulihkan."
     },
     "saveFile": "Simpan fail sandaran",
     "saveDialogTitle": "Simpan sandaran anda",
@@ -3296,7 +3312,19 @@
     "chooseAnother": "Pilih yang lain",
     "restoreFailed": "Sandaran tidak dapat dipulihkan. Cuba lagi.",
     "copyFallbackHint": "Tidak dapat menyalin ke papan keratan. Pilih teks di bawah dan salin sendiri.",
-    "copyFallbackLabel": "Teks sandaran"
+    "copyFallbackLabel": "Teks sandaran",
+    "encrypt": {
+      "label": "Lindungi dengan frasa laluan",
+      "description": "Menyulitkan sandaran. Anda memerlukan frasa laluan ini untuk memulihkannya — ia tidak boleh dipulihkan semula.",
+      "plainWarning": "Tanpa frasa laluan, sesiapa yang membuka fail boleh membacanya, termasuk log solat, jurnal, nota tempoh uzur dan lokasi tepat anda."
+    },
+    "copyWarningPlain": "Teks ini boleh dibaca oleh sesiapa. Teks yang disalin atau dikongsi boleh sampai ke aplikasi lain dan papan keratan yang disegerakkan — menyimpan fail lebih selamat.",
+    "copyWarningEncrypted": "Teks ini disulitkan, tetapi teks yang disalin atau dikongsi boleh sampai ke aplikasi lain dan papan keratan yang disegerakkan. Simpan frasa laluan di tempat lain.",
+    "encryptedTitle": "Sandaran disulitkan",
+    "encryptedHint": "Sandaran ini dilindungi frasa laluan. Masukkannya untuk melihat kandungan — tiada apa berubah sehingga anda mengesahkan pemulihan.",
+    "unlockLabel": "Frasa laluan sandaran",
+    "unlockAction": "Buka sandaran",
+    "unlockFailed": "Tidak dapat membuka sandaran pada peranti ini. Cuba lagi."
   },
   "reminderOffsets": {
     "title": "Masa peringatan",
@@ -4276,7 +4304,12 @@
       "recommended": "Disyorkan"
     },
     "occasionsIntroTv": "Pilih satu keadaan untuk membuka pelajaran atau semak imbas pustaka doa penuh.",
-    "relatedTitle": "Panduan berkaitan"
+    "relatedTitle": "Panduan berkaitan",
+    "occasionsCategory": {
+      "daily": "Harian",
+      "situational": "Pelbagai keadaan",
+      "quranic": "Daripada Al-Quran"
+    }
   },
   "learnQuran": {
     "eyebrow": "Belajar",
@@ -5701,7 +5734,16 @@
     "sayPhraseEnglish": "Sebut dalam bahasa Inggeris: “{{phrase}}”",
     "openShortcuts": "Buka aplikasi Pintasan",
     "markedAsPrayed": "{{salah}} ditandakan sebagai telah ditunaikan",
-    "marking": "Menandakan solat anda…"
+    "marking": "Menandakan solat anda…",
+    "markConfirm": {
+      "title": "Tandakan {{salah}} sebagai telah ditunaikan?",
+      "body": "Ini dibuka daripada pautan atau aplikasi lain. Tiada apa-apa ditanda selagi anda tidak mengesahkan.",
+      "confirm": "Tandakan {{salah}}",
+      "confirmHint": "Menandakan {{salah}} sebagai telah ditunaikan dalam senarai anda",
+      "cancelHint": "Keluar tanpa menanda apa-apa",
+      "checking": "Menyemak solat yang sedang masuk waktu…"
+    },
+    "siriLocked": "Aplikasi dikunci. Buka aplikasi untuk menandakan solat anda."
   },
   "pinLock": {
     "title": "Kunci aplikasi",
@@ -5756,7 +5798,44 @@
     "digitsEntered_one": "{{count}} daripada {{total}} digit dimasukkan",
     "digitsEntered_other": "{{count}} daripada {{total}} digit dimasukkan",
     "wrongPinAttemptsRemaining_one": "PIN salah. Tinggal {{count}} cubaan lagi sebelum dikunci.",
-    "wrongPinAttemptsRemaining_other": "PIN salah. Tinggal {{count}} cubaan lagi sebelum dikunci."
+    "wrongPinAttemptsRemaining_other": "PIN salah. Tinggal {{count}} cubaan lagi sebelum dikunci.",
+    "limits": {
+      "title": "Apa yang berubah dengan kunci aplikasi",
+      "intro": "Kunci aplikasi memastikan Munib Tracker kekal peribadi. Semasa ia dihidupkan:",
+      "pinOnOpen": "Munib Tracker meminta PIN anda apabila dibuka.",
+      "hiddenInSwitcher": "Aplikasi disembunyikan dalam penukar aplikasi.",
+      "hiddenInRecentsNoScreenshots": "Aplikasi disembunyikan dalam aplikasi terkini, dan tangkapan skrin serta rakaman skrinnya disekat.",
+      "markOpensAppIos": "Menandakan solat daripada widget, Aktiviti Langsung, peringatan solat atau butang “Saya sudah solat” pada kunci fokus akan membuka aplikasi. Selepas PIN, anda mengesahkan tanda itu.",
+      "markOpensAppAndroid": "Menandakan solat daripada widget skrin utama atau skrin kunci, pemberitahuan berterusan, peringatan solat, pintasan ikon aplikasi atau butang “Saya sudah solat” pada kunci fokus akan membuka aplikasi. Selepas PIN, anda mengesahkan tanda itu.",
+      "reminderNeedsDeviceUnlock": "Butang “Tandakan sudah solat” pada peringatan juga meminta anda membuka kunci iPhone dahulu.",
+      "siriCantMark": "Siri dan Pintasan tidak boleh menandakan solat. Ia meminta anda membuka aplikasi.",
+      "watchCantMark": "Apple Watch tidak boleh menandakan solat. Ia memaparkan “Buka aplikasi di telefon anda untuk menanda”.",
+      "wearCantMark": "Jam Wear OS tidak boleh menandakan solat. Ia memaparkan “Buka aplikasi di telefon anda untuk menanda”.",
+      "heldUntilUnlock": "Jika tanda tiba semasa aplikasi dikunci, ia menunggu dan ditambah selepas anda memasukkan PIN.",
+      "continue": "Teruskan",
+      "continueHint": "Pergi ke pemilihan PIN",
+      "cancelHint": "Menutup tanpa menghidupkan kunci aplikasi",
+      "gotIt": "Faham",
+      "rowTitle": "Apa yang diubah oleh kunci aplikasi",
+      "rowSubtitle": "Widget, peringatan, jam dan lagi",
+      "webPinOnOpenOrReturn": "Munib Tracker meminta PIN anda setiap kali dibuka, dan apabila anda kembali ke tabnya selepas masa kunci yang anda pilih.",
+      "webHiddenWhenTabHidden": "Semasa tabnya di latar belakang, kandungan aplikasi disembunyikan.",
+      "webThisBrowserOnly": "PIN hanya berfungsi dalam pelayar ini pada peranti ini.",
+      "webForgotPin": "Jika anda terlupa PIN, mengosongkan data laman ini dalam pelayar akan mematikan kunci aplikasi dan memadam semua yang disimpan Munib Tracker dalam pelayar ini.",
+      "webBrowserLimits": "Dalam pelayar, kunci aplikasi menghalang orang lain yang menggunakan komputer ini daripada masuk. Ia tidak dapat melindungi daripada sambungan pelayar berbahaya atau perisian lain pada komputer."
+    },
+    "webPrivateTitle": "Tidak tersedia dalam tetingkap peribadi",
+    "webPrivateHint": "Tetingkap peribadi ini melupakan kunci penyulitannya apabila ditutup, jadi PIN yang ditetapkan sekarang tidak boleh disemak kemudian. Buka Munib Tracker dalam tetingkap biasa untuk menggunakan kunci aplikasi.",
+    "record": {
+      "title": "Kunci aplikasi tidak dapat menyemak PIN anda",
+      "unreadable": "PIN anda tidak lagi boleh dibaca pada peranti ini. Tetapkan semula kunci aplikasi untuk meneruskan.",
+      "unavailable": "PIN anda tidak dapat disemak sekarang. Cuba lagi sebentar lagi.",
+      "retry": "Cuba lagi",
+      "reset": "Tetapkan semula kunci aplikasi",
+      "resetHint": "Menunjukkan apa yang dipadam oleh penetapan semula sebelum apa-apa berlaku",
+      "resetConfirm": "Penetapan semula memadam data Munib Tracker yang disimpan dalam pelayar ini dan mematikan kunci aplikasi. Jika anda log masuk, apa yang anda segerakkan ke akaun akan kembali semasa penyegerakan.",
+      "resetConfirmCta": "Padam dan tetapkan semula"
+    }
   },
   "notifications": {
     "adminAnnouncement": "Pengumuman"
@@ -5974,7 +6053,12 @@
       "duas": "Doa",
       "janazah": "Jenazah",
       "fidyah": "Fidyah",
-      "whiteDays": "Hari-hari Putih (Ayyamul Bidh)"
+      "whiteDays": "Hari-hari Putih (Ayyamul Bidh)",
+      "friday": "Jumaat",
+      "finance": "Kewangan Islam",
+      "zikr": "Zikir",
+      "duroods": "Selawat",
+      "zakat": "Zakat"
     },
     "skipHint": "Langkau kad ini dan lihat soalan lain.",
     "skipDisabledHint": "Jawab kad terakhir ini untuk memulakan susunan baharu.",
@@ -6211,7 +6295,6 @@
       "subtitle": "Baca, sembunyi lalu dedahkan, dan ulang kaji hafalan anda",
       "continue": "Teruskan",
       "start": "Mula",
-      "listen": "Dengar",
       "manage": "Urus",
       "rangeTitle": "Julat",
       "modeTitle": "Mod",
@@ -6223,7 +6306,6 @@
       "captionFailed": "Modul pendengar tidak bermula. Anda masih boleh mendengar.",
       "captionWebUnsupported": "Pelayar ini tidak dapat menjalankan modul pendengar.",
       "captionUnsupported": "Modul pendengar tidak tersedia pada peranti ini. Anda masih boleh mendengar.",
-      "captionManualMode": "Tanpa modul pendengar, mod ini memaparkan teks untuk anda dedahkan sendiri dan tidak menandakan perkataan.",
       "downloadListener": "Muat turun modul pendengar ({{size}} MB)",
       "reviseTitle_other": "{{count}} ayat untuk diulang kaji",
       "reviseTitle_one": "{{count}} ayat untuk diulang kaji",
@@ -6235,7 +6317,10 @@
       "ayahCount_one": "{{count}} ayat",
       "ayahCount_other": "{{count}} ayat",
       "recentTitle": "Terkini",
-      "recentHint": "Mulakan petikan ini semula dalam mod yang sama"
+      "recentHint": "Mulakan petikan ini semula dalam mod yang sama",
+      "downloadRequired": "Latihan memerlukan pendengar pada peranti untuk mendengar bacaan anda. Muat turun sekali ({{size}} MB) untuk bermula — selepas itu ia berfungsi di luar talian.",
+      "practiceUnsupported": "Peranti ini tidak dapat menjalankan pendengar, jadi latihan tidak tersedia di sini. Anda masih boleh mendengar dalam pembaca Al-Quran.",
+      "downloadToStart": "Muat turun pendengar · {{size}} MB"
     },
     "session": {
       "loading": "Memuatkan ayat…",
@@ -6543,9 +6628,9 @@
       "downloading": "Memuat turun modul pendengar · {{percent}}%",
       "failed": "Muat turun tidak selesai",
       "missing": "Ikut suara anda",
-      "missingSub": "Muat turun modul pendengar pada peranti ({{size}} MB). Tanpanya anda masih boleh mendengar dan mendedahkan perkataan.",
-      "offlineSub": "Sambung sekali untuk memuat turun modul pendengar. Mendengar berfungsi di luar talian.",
-      "stillListen": "Anda masih boleh mendengar dan mendedahkan perkataan."
+      "missingSub": "Latihan memerlukan pendengar pada peranti ({{size}} MB). Muat turun sekali untuk bermula.",
+      "offlineSub": "Sambung sekali untuk memuat turun pendengar. Latihan memerlukannya untuk mendengar anda.",
+      "neededSub": "Latihan memerlukan pendengar untuk mendengar bacaan anda."
     },
     "picker": {
       "title": "Pilih apa yang hendak dilatih",
@@ -6580,11 +6665,22 @@
       "moveOn": "Teruskan ke ayat seterusnya",
       "finish": "Selesai dan lihat ringkasan",
       "headNothingHeard": "Modul pendengar tidak menangkap sebarang perkataan",
-      "nothingHeardTip": "Baca sedikit lebih kuat, dekat dengan mikrofon, dan mulakan dari perkataan pertama."
+      "nothingHeardTip": "Baca sedikit lebih kuat, dekat dengan mikrofon, dan mulakan dari perkataan pertama.",
+      "pronTitle": "Sebutan",
+      "pronChecking": "Menyemak sebutan…",
+      "pronClear": "Tiada perkataan yang kedengaran tertinggal atau kurang jelas.",
+      "pronOpen": "Semak sebutan perkataan demi perkataan"
     },
     "view": {
       "title": "Paparan",
       "mushafCoarse": "Tanda perkataan dalam mushaf memerlukan senarai perkataan. Sambung sekali untuk memuat turunnya — ayat masih dipaparkan."
+    },
+    "gate": {
+      "title": "Muat turun pendengar untuk berlatih",
+      "body": "Latihan mengikuti bacaan anda dan menandakan setiap perkataan, jadi ia memerlukan pendengar pada peranti ({{size}} MB). Muat turun sekali — selepas itu ia berfungsi di luar talian, dan suara anda tidak pernah meninggalkan peranti ini.",
+      "unsupportedTitle": "Latihan tidak tersedia pada peranti ini",
+      "unsupportedBody": "Peranti ini tidak dapat menjalankan pendengar yang diperlukan latihan untuk mendengar anda. Anda masih boleh mendengar bacaan dalam pembaca Al-Quran.",
+      "openReader": "Buka dalam pembaca"
     }
   },
   "zikrSession": {
@@ -7098,6 +7194,13 @@
           "shafii": "Menunaikannya awal lebih afdal (satu pandangan lain dalam mazhab ini mengutamakan melewatkannya).",
           "maliki": "Menunaikannya awal lebih afdal, terutamanya bagi solat berjemaah.",
           "hanbali": "Melewatkannya hingga sepertiga malam lebih afdal, jika tidak menyusahkan orang lain."
+        },
+        "noTime": {
+          "title": "Apabila waktu Isyak tidak pernah masuk",
+          "hanafi": "Dua pendapat, yang kedua-duanya disebut oleh Ibn 'Abidin sebagai telah disahihkan. Pertama: Isyak dan Witir tetap wajib dan waktunya dianggarkan — fatwa al-Burhan al-Kabir, yang dipilih oleh Ibn al-Humam. Kedua: kedua-duanya tidak wajib, kerana sebabnya (waktu) tiada — fatwa al-Baqqali, yang kepadanya al-Halwani kembali. Radd al-Muhtar 1/362–366.",
+          "shafii": "Isyak ditunaikan setelah berlalu tempoh selama yang diambil oleh senja untuk hilang di negeri terdekat (al-Nawawi, Raudhah al-Talibin 1/182). Syarah-syarah yang terkemudian menerapkannya mengikut nisbah kepada panjang malam (Mughni al-Muhtaj 1/302; Tuhfah al-Muhtaj 1/424).",
+          "maliki": "Kami tidak menemui hukum yang tersendiri dalam kitab-kitab muktamad mazhab ini. Al-Hattab menyamakan kes ini dengan anggaran dalam hadis Dajjal dan menukilkan, melalui al-Qarafi, satu pandangan Syafie bahawa Isyak tidak ditunaikan sehingga senja hilang dan bahawa Subuh mengikut fajar negeri-negeri berjiran. Mawahib al-Jalil 1/388.",
+          "hanbali": "Kami tidak menemui nas yang jelas bagi kes ini. Bagi hari-hari panjang Dajjal, al-Buhuti menyatakan bahawa waktu-waktu solat dianggarkan mengikut tempoh yang diambilnya pada hari-hari biasa, dan bahawa malam yang panjang diperlakukan seperti siang yang panjang. Kasysyaf al-Qina' 1/256–257."
         }
       },
       "witr": {
@@ -7575,7 +7678,8 @@
       "wordByWord": "kata demi kata, maksud perkataan",
       "readingDisplay": "terjemahan, transliterasi, maksud, rumi, sembunyi terjemahan",
       "masjidFinder": "masjid, surau, masjid utama, iqamah, jemaah, berjemaah, jumaat, berhampiran, arah, masa berjalan, bertolak sekarang",
-      "tvFinanceTools": "zakat, sedekah, sadaqah, fidyah, mirath, pusaka, kewangan, wang, kalkulator"
+      "tvFinanceTools": "zakat, sedekah, sadaqah, fidyah, mirath, pusaka, kewangan, wang, kalkulator",
+      "polar": "kutub, matahari tengah malam, malam kutub, artik, latitud tinggi, anggaran, Norway, Sweden, Finland, Iceland"
     },
     "listenerModelsSub": "Model pendengar bacaan yang dimuat turun",
     "liveActivitySub": "Kira detik solat seterusnya pada skrin kunci",
@@ -7892,7 +7996,8 @@
       "ashuraAheadTitle": "Asyura dua hari lagi",
       "ashuraAheadBody": "Rancang untuk berpuasa Asyura, bersama 9 haribulan (Tasua) atau 11 haribulan.",
       "suhoorTitle": "Waktu sahur",
-      "suhoorBody": "Subuh dalam 45 minit."
+      "suhoorBody": "Subuh dalam 45 minit.",
+      "suhoorBodyEstimated": "Subuh (anggaran) dalam 45 minit."
     },
     "calendar": {
       "recommended": "Puasa sunat",
@@ -10012,8 +10117,8 @@
       "done": "Selesai"
     },
     "confirm": {
-      "title": "Ketik untuk mengesahkan solat anda",
-      "body": "Buka Munib Tracker untuk menandakannya. Tempoh fokus tamat sebaik sahaja anda berbuat demikian."
+      "title": "Senarai Salah anda",
+      "body": "Buka Munib Tracker untuk melihatnya. Tempoh fokus tamat sebaik sahaja Salah anda ditandakan."
     },
     "ongoing": {
       "title": "Fokus solat aktif",
@@ -10140,7 +10245,8 @@
         "body": "Mulakan tempoh ujian 1 minit untuk melihat apa yang berlaku.",
         "start": "Mulakan ujian 1 minit",
         "running": "Ujian sedang berjalan: buka salah satu aplikasi pilihan anda.",
-        "callsNote": "Panggilan dan SMS tetap masuk semasa ujian, dan semasa setiap tetingkap solat."
+        "callsNote": "Panggilan dan SMS tetap masuk semasa ujian, dan semasa setiap tetingkap solat.",
+        "failed": "Ujian tidak dapat dimulakan. Semak kebenaran, kemudian cuba lagi."
       },
       "confirmAlert": "Amaran “Ketik untuk sahkan”",
       "confirmAlertHint": "Selepas anda mengetik “Saya sudah solat” pada skrin sekatan, pemberitahuan akan membuka Munib Tracker untuk menandakan solat anda.",
@@ -10178,6 +10284,27 @@
       "family_digest": {
         "title": "Minggu keluarga anda",
         "body": "{{prayed}} daripada {{possible}} solat direkodkan minggu ini — masya-Allah."
+      },
+      "circle_removed": {
+        "title": "Dikeluarkan daripada kumpulan",
+        "body": "Anda bukan lagi ahli salah satu kumpulan anda.",
+        "bodyNamed": "Anda telah dikeluarkan daripada \"{{circle}}\"."
+      },
+      "circle_role_changed": {
+        "title": "Peranan anda berubah",
+        "body": "Peranan anda dalam salah satu kumpulan anda telah berubah.",
+        "bodyNamedRole": "Peranan anda dalam \"{{circle}}\" kini: {{role}}.",
+        "bodyNamed": "Peranan anda dalam \"{{circle}}\" telah berubah."
+      },
+      "circle_ownership_offer": {
+        "title": "Pemilikan kumpulan ditawarkan",
+        "body": "Anda ditawarkan pemilikan salah satu kumpulan anda. Bukanya untuk terima atau tolak.",
+        "bodyNamed": "Anda diminta menjadi pemilik \"{{circle}}\". Bukanya untuk terima atau tolak."
+      },
+      "circle_ownership_changed": {
+        "title": "Pemilik kumpulan bertukar",
+        "body": "Salah satu kumpulan anda ada pemilik baharu.",
+        "bodyNamed": "\"{{circle}}\" ada pemilik baharu."
       }
     },
     "common": {
@@ -10294,6 +10421,195 @@
         "server": "Pelayan tidak dapat memulakan sesi anda sekarang. Sila cuba lagi sebentar lagi.",
         "rateLimited": "Terlalu banyak percubaan dari peranti ini. Tunggu beberapa minit, kemudian cuba lagi."
       }
+    },
+    "manage": {
+      "entry": "Urus kumpulan",
+      "entrySubtitle": "Nama, ahli dan jemputan",
+      "entrySubtitleKhatm": "Nama, ahli, jemputan dan khatam",
+      "loading": "Memuatkan kumpulan…",
+      "back": "Kembali",
+      "goneTitle": "Kumpulan ini tidak tersedia",
+      "goneBody": "Mungkin ia telah dipadam, atau anda bukan ahli lagi.",
+      "notManagerTitle": "Hanya pengurus kumpulan boleh menukar ini",
+      "notManagerBody": "Tanya pemilik kumpulan jika ada yang perlu ditukar.",
+      "tvTitle": "Urus kumpulan ini dari telefon anda",
+      "tvBody": "Nama, ahli dan jemputan diurus dalam apl pada telefon anda atau di web.",
+      "offline": "Anda di luar talian. Perubahan pada kumpulan ini memerlukan sambungan internet.",
+      "rename": {
+        "title": "Nama kumpulan",
+        "label": "Nama",
+        "hint": "Semua ahli kumpulan ini melihat nama ini.",
+        "save": "Simpan nama",
+        "saveHint": "Menukar nama kumpulan ini untuk semua ahlinya",
+        "saved": "Nama kumpulan ditukar",
+        "empty": "Masukkan nama untuk kumpulan ini.",
+        "tooLong": "Gunakan {{max}} aksara atau kurang."
+      },
+      "roles": {
+        "owner": "Pemilik",
+        "admin": "Pentadbir",
+        "parent": "Ibu bapa",
+        "member": "Ahli",
+        "child": "Anak"
+      },
+      "members": {
+        "title": "Ahli",
+        "you": "Anda",
+        "unnamed": "Ahli tanpa nama",
+        "empty": "Belum ada orang lain yang menyertai. Jemput seseorang dari skrin kumpulan.",
+        "note": {
+          "self": "Untuk keluar daripada kumpulan ini, gunakan Keluar daripada kumpulan pada skrin kumpulan.",
+          "owner": "Pemilik tidak boleh dikeluarkan.",
+          "child": "Urus anak ini dari profilnya.",
+          "ownerOnlyParent": "Hanya pemilik boleh mengeluarkan ibu bapa.",
+          "ownerOnlyPartner": "Hanya pemilik boleh mengeluarkan sesiapa daripada kumpulan ini.",
+          "ownerOnlyAdmin": "Hanya pemilik boleh mengeluarkan pentadbir atau menukar peranannya."
+        },
+        "makeRole": {
+          "admin": "Jadikan pentadbir",
+          "parent": "Jadikan ibu bapa",
+          "member": "Jadikan ahli"
+        },
+        "makeRoleHint": "Menukar peranan {{name}} dalam kumpulan ini",
+        "remove": "Keluarkan",
+        "removeHint": "Mengeluarkan {{name}} daripada kumpulan ini",
+        "openChild": "Buka profil",
+        "openChildHint": "Membuka profil {{name}}",
+        "roleChanged": "Peranan ditukar",
+        "removed": "Ahli dikeluarkan",
+        "confirm": {
+          "roleTitle": {
+            "admin": "Jadikan {{name}} pentadbir?",
+            "parent": "Jadikan {{name}} ibu bapa?",
+            "member": "Jadikan {{name}} ahli?"
+          },
+          "removeTitle": "Keluarkan {{name}}?",
+          "removeButton": "Keluarkan ahli",
+          "role": {
+            "family": {
+              "parent": "Dia akan melihat solat anak-anak ini: {{children}}. Dia juga boleh menambah dan mengurus anak serta menjemput ahli.",
+              "member": "Dia tidak akan melihat solat anak-anak lagi. Anak yang dia tambah berpindah kepada ibu bapa lain, yang ada 30 hari untuk mengesahkan semula persetujuan.",
+              "parentNoChildren": "Belum ada anak dalam keluarga ini. Dia akan melihat solat setiap anak yang ditambah kemudian, serta boleh menambah dan mengurus anak dan menjemput ahli."
+            },
+            "khatm_group": {
+              "admin": "Dia boleh menukar nama kumpulan, membahagikan bahagian, menjemput orang, mengeluarkan ahli dan memadam khatam.",
+              "member": "Dia tidak lagi mengurus kumpulan. Bahagian yang sedang dibacanya kekal padanya."
+            }
+          },
+          "remove": {
+            "family": "Mereka akan kehilangan akses kepada keluarga ini serta-merta dan menerima pemberitahuan bahawa mereka telah dikeluarkan.",
+            "familyParent": "Dia terus hilang akses kepada keluarga ini dan solat anak-anak. Anak yang dia tambah berpindah kepada ibu bapa lain, yang ada 30 hari untuk mengesahkan semula persetujuan.",
+            "partner": "Mereka tidak lagi dapat melihat bulatan ini dan apa yang dikongsi di dalamnya, dan akan menerima pemberitahuan bahawa mereka telah dikeluarkan.",
+            "khatm_group": "Dia terus keluar daripada kumpulan. Bahagian yang belum disiapkannya kembali kepada kumpulan untuk diambil orang lain."
+          },
+          "typeName": "Taip namanya, {{name}}, untuk mengesahkan",
+          "typeFallback": "Ahli ini tiada nama dalam kumpulan ini. Taip {{word}} untuk mengesahkan",
+          "typeFallbackWord": "ibu bapa",
+          "typeHint": "Butang aktif apabila teks sepadan. Huruf besar dan aksen tidak penting."
+        },
+        "listSeparator": ", "
+      },
+      "invites": {
+        "title": "Jemputan belum digunakan",
+        "subtitle": "Belum digunakan dan belum tamat tempoh",
+        "loading": "Memuatkan jemputan…",
+        "loadError": "Tidak dapat memuatkan jemputan.",
+        "emptyTitle": "Tiada jemputan yang menunggu",
+        "emptyBody": "Jemputan yang anda cipta muncul di sini sehingga digunakan atau tamat tempoh.",
+        "role": {
+          "parent": "Jemputan ibu bapa",
+          "member": "Jemputan ahli",
+          "admin": "Jemputan pentadbir"
+        },
+        "uses": "Digunakan {{used}} daripada {{max}}",
+        "expires": "Tamat {{when}}",
+        "revoke": "Tarik balik",
+        "revokeHint": "Menghentikan kod dan pautan jemputan ini",
+        "confirmTitle": "Tarik balik jemputan ini?",
+        "confirmBody": "Kod dan pautannya terus berhenti berfungsi. Sesiapa yang sudah menyertai kekal dalam kumpulan.",
+        "confirmButton": "Tarik balik jemputan",
+        "revoked": "Jemputan ditarik balik"
+      },
+      "khatms": {
+        "title": "Khatam",
+        "loading": "Memuatkan khatam…",
+        "loadError": "Tidak dapat memuatkan khatam kumpulan ini.",
+        "emptyTitle": "Belum ada khatam",
+        "emptyBody": "Khatam yang dimulakan dalam kumpulan ini muncul di sini.",
+        "delete": "Padam",
+        "deleteHint": "Memadam {{title}} dan semua kemajuannya",
+        "confirmTitle": "Padam {{title}}?",
+        "confirmBody": "Semua bahagian dan semua kemajuan dalam khatam ini dipadam untuk semua ahli kumpulan. Tindakan ini tidak boleh dibuat asal.",
+        "confirmButton": "Padam khatam",
+        "deleted": "Khatam dipadam"
+      },
+      "error": {
+        "forbidden": "Tidak dapat membuat perubahan ini. Hanya pemilik kumpulan boleh melakukannya, atau peranan anda dalam kumpulan ini telah berubah.",
+        "notFound": "Tidak dapat membuat perubahan ini. Mungkin orang lain sudah menukarnya.",
+        "rejected": "Tidak dapat membuat perubahan ini. Ia tidak dibenarkan dalam kumpulan ini.",
+        "unknown": "Tidak dapat membuat perubahan ini. Cuba lagi."
+      }
+    },
+    "removed": {
+      "title": "Anda bukan lagi dalam kumpulan ini",
+      "body": "Anda telah dikeluarkan, atau anda keluar dari peranti lain. Tiada lagi yang dikongsi dengan anda daripadanya.",
+      "back": "Kembali ke kumpulan"
+    },
+    "ownership": {
+      "title": "Pemilikan",
+      "intro": "Tawarkan pemilikan kepada ahli dewasa lain. Tiada apa berubah melainkan dia menerima dalam 7 hari.",
+      "lastOfferExpired": "Tawaran terakhir anda tamat tanpa jawapan.",
+      "noCandidates": "Belum ada ahli dewasa lain untuk menerima pemilikan.",
+      "transfer": "Pindahkan pemilikan",
+      "transferHint": "Menunjukkan ahli yang boleh ditawarkan pemilikan",
+      "pickTitle": "Pilih pemilik baharu",
+      "choose": "Pilih",
+      "chooseHint": "Menawarkan pemilikan kepada {{name}}",
+      "confirmTitle": "Tawarkan pemilikan kepada {{name}}?",
+      "confirmButton": "Tawarkan pemilikan",
+      "offered": "Pemilikan ditawarkan",
+      "consequence": {
+        "family": "Jika dia menerima, {{name}} menjadi pemilik dengan akses penuh kepada data anak-anak: {{children}}. Anda menjadi ibu bapa dan tidak boleh lagi mengeluarkan ibu bapa atau menukar peranan.",
+        "familyNoChildren": "Jika dia menerima, {{name}} menjadi pemilik dengan akses penuh kepada data setiap anak yang ditambah ke keluarga ini. Anda menjadi ibu bapa dan tidak boleh lagi mengeluarkan ibu bapa atau menukar peranan.",
+        "khatm_group": "Jika dia menerima, {{name}} menjadi pemilik kumpulan ini. Anda menjadi pentadbir dan tidak boleh lagi mengeluarkan pentadbir atau menukar peranan.",
+        "partner": "Jika dia menerima, {{name}} menjadi pemilik kumpulan ini. Anda kekal sebagai ahli dan tidak boleh lagi mengeluarkan sesiapa."
+      },
+      "pendingTitle": "Menunggu jawapan {{name}}",
+      "pendingBody": "Anda telah menawarkan pemilikan kumpulan ini kepadanya. Tiada apa berubah melainkan dia menerima.",
+      "expiresSoon": "Tamat dalam sehari",
+      "cancel": "Batalkan pemindahan",
+      "cancelHint": "Menarik balik tawaran pemilikan anda",
+      "cancelled": "Pemindahan dibatalkan",
+      "typeFallbackWord": "pemilik",
+      "offerTitle": "Anda ditawarkan pemilikan",
+      "offerBody": {
+        "family": "{{name}} mahu anda menjadi pemilik keluarga ini. Anda akan ada akses penuh kepada data anak-anak: {{children}}. {{name}} akan menjadi ibu bapa.",
+        "familyNoChildren": "{{name}} mahu anda menjadi pemilik keluarga ini. Anda akan ada akses penuh kepada data setiap anak yang ditambah. {{name}} akan menjadi ibu bapa.",
+        "khatm_group": "{{name}} mahu anda menjadi pemilik kumpulan ini. Anda akan mengurus pentadbir, ahli dan khatamnya. {{name}} akan menjadi pentadbir.",
+        "partner": "{{name}} mahu anda menjadi pemilik kumpulan ini. Anda akan menentukan siapa yang kekal. {{name}} akan kekal sebagai ahli."
+      },
+      "offerExpired": "Tawaran pemilikan ini telah tamat. Minta pemilik menghantar tawaran baharu jika anda mahu mengambil alih.",
+      "accept": "Terima pemilikan",
+      "acceptHint": "Meminta pengesahan sebelum anda menjadi pemilik",
+      "decline": "Tolak",
+      "declineHint": "Menolak tawaran; tiada apa berubah",
+      "acceptTitle": "Menjadi pemilik {{circle}}?",
+      "acceptButton": "Jadi pemilik",
+      "accepted": "Anda kini pemiliknya",
+      "declined": "Tawaran ditolak",
+      "ownerFallback": "Pemilik semasa",
+      "pendingBlocksLeave": "Belum boleh dibuat. Batalkan dahulu pemindahan pemilikan yang menunggu, atau tunggu jawapan.",
+      "error": {
+        "notOwner": "Hanya pemilik boleh melakukan ini. Pemilikan mungkin telah berubah.",
+        "invalidTarget": "Pemilikan hanya boleh diberikan kepada ahli dewasa lain.",
+        "noPending": "Tiada lagi tawaran pemilikan yang menunggu.",
+        "notTarget": "Tawaran pemilikan ini untuk orang lain.",
+        "expired": "Tawaran pemilikan ini telah tamat.",
+        "notPending": "Tawaran ini baru sahaja dijawab atau ditarik balik.",
+        "tooMany": "Anda telah membuat terlalu banyak tawaran pemilikan hari ini. Cuba lagi esok."
+      },
+      "expiresIn_one": "Tamat dalam {{count}} hari",
+      "expiresIn_other": "Tamat dalam {{count}} hari"
     }
   },
   "circleMembership": {
@@ -11008,7 +11324,12 @@
       "rateLimited": "Terlalu banyak cubaan. Sila tunggu beberapa minit.",
       "already": "Peranti ini sudah dipautkan kepada profil anak.",
       "open": "Buka mod kanak-kanak",
-      "privacy": "Tiada e-mel atau kata laluan digunakan. Ibu atau bapa boleh menyahpaut peranti ini bila-bila masa."
+      "privacy": "Tiada e-mel atau kata laluan digunakan. Ibu atau bapa boleh menyahpaut peranti ini bila-bila masa.",
+      "confirmTitle": "Pautkan peranti ini kepada profil anak?",
+      "confirmBody": "Peranti ini akan menjadi peranti anak yang dipautkan kepada bulatan keluarga. Sehingga pautannya dibuang, aplikasi hanya dibuka dalam mod kanak-kanak, dan Solat yang ditanda di sini dikongsi dengan keluarga tersebut.",
+      "confirmSignedIn": "Anda telah log masuk pada peranti ini. Anda tidak boleh menggunakan akaun anda sendiri di sini sehingga pautan peranti ini dibuang.",
+      "confirmTrust": "Teruskan hanya jika pautan atau kod QR ini datang daripada keluarga anda sendiri.",
+      "confirmCta": "Pautkan peranti ini"
     },
     "salahPath": {
       "title": "Laluan solat",
@@ -11179,13 +11500,10 @@
   },
   "quranPronunciation": {
     "title": "Semak sebutan",
-    "intro": "Baca ayat pada skrin dengan kuat, kemudian ketik Selesai. Setiap perkataan akan ditanda Jelas, Dengar semula atau Tidak pasti. Semuanya kekal pada peranti anda.",
     "start": "Mula membaca",
     "again": "Baca semula",
     "done": "Selesai",
     "previous": "Ayat sebelumnya",
-    "listening": "Mendengar… bacalah mengikut rentak anda sendiri, kemudian ketik Selesai.",
-    "assessing": "Menyemak bacaan anda…",
     "unavailable": "Semakan sebutan tidak tersedia pada peranti ini.",
     "micDenied": "Mikrofon dimatikan untuk aplikasi ini. Hidupkannya dalam Tetapan untuk menyemak bacaan anda.",
     "openSettings": "Buka Tetapan",
@@ -11206,13 +11524,19 @@
       "notSureNote": "Perkataan yang ditanda Tidak pasti tidak dapat dinilai sama ada betul atau tidak — itu bukan masalah.",
       "announceListen_one": "{{count}} perkataan untuk didengar semula",
       "announceListen_other": "{{count}} perkataan untuk didengar semula",
-      "announceDone": "Bacaan telah disemak"
+      "announceDone": "Bacaan telah disemak",
+      "headMostly": "Kebanyakan perkataan sukar didengar",
+      "mostlyHint": "Baca ayat sekali lagi dengan lebih perlahan, di tempat yang lebih senyap dan lebih dekat dengan telefon. Ketik perkataan bertanda untuk mendengar qari.",
+      "headPartial": "Anda berhenti pada perkataan {{n}} daripada {{total}}",
+      "partialHint": "Perkataan yang belum anda capai kekal kelabu. Baca keseluruhan ayat untuk menyemaknya juga."
     },
     "noFit": {
       "too-short": "Bacaan itu terlalu pendek untuk diikuti. Baca keseluruhan ayat, kemudian ketik Selesai.",
       "different-passage": "Tidak dapat mengikuti ayat ini. Pastikan ia ayat pada skrin dan cuba lagi.",
       "too-many-flags": "Tidak dapat mengikuti ayat ini dengan jelas. Cuba lagi di tempat yang lebih senyap, sedikit lebih dekat dengan telefon.",
-      "no-text": "Ayat ini belum boleh disemak dengan modul pendengar yang dipasang."
+      "no-text": "Ayat ini belum boleh disemak dengan modul pendengar yang dipasang.",
+      "no-speech": "Tiada bacaan kedengaran. Pastikan mikrofon tidak disenyapkan atau ditutup, kemudian baca ayat dengan kuat.",
+      "not-heard": "Tiada perkataan daripada ayat ini kedengaran. Pastikan ia ayat pada skrin, kemudian bacanya dengan kuat dari perkataan pertama."
     },
     "calibrate": {
       "cta": "Baca satu ayat untuk menentukur mengikut suara anda",
@@ -11263,7 +11587,18 @@
       "calibrationSub": "Lupakan penentukuran suara yang disimpan pada peranti ini.",
       "calibrationResetConfirm": "Set semula penentukuran sebutan pada peranti ini?"
     },
-    "introSkipped": "Baca ayat pada skrin dengan kuat, kemudian ketik Selesai. Perkataan yang seolah-olah tertinggal atau tidak jelas akan ditanda supaya anda boleh mendengarnya semula. Semuanya kekal pada peranti anda."
+    "live": {
+      "intro": "Baca ayat dengan kuat. Setiap perkataan disemak sebaik anda membacanya, dan semakan tamat sendiri apabila anda berhenti di hujung ayat. Semuanya kekal pada peranti anda.",
+      "introSkipped": "Baca ayat dengan kuat. Semasa anda membaca, perkataan yang kelihatan tertinggal atau kurang jelas ditanda, dan semakan tamat sendiri apabila anda berhenti di hujung ayat. Semuanya kekal pada peranti anda.",
+      "preparing": "Menyediakan pendengar…",
+      "listening": "Sedang mendengar — baca mengikut rentak anda",
+      "checking": "Menyemak keseluruhan ayat…",
+      "autoDone": "Anda sampai ke hujung — menyemak keseluruhan ayat…",
+      "progress": "Perkataan {{n}} daripada {{total}}",
+      "progressA11y": "Perkataan yang sudah dibaca",
+      "lost": "Perkataan ayat ini belum ditemui. Pastikan ia ayat pada skrin dan mulakan dari perkataan pertamanya.",
+      "doneHint": "Berhenti di hujung ayat untuk selesai, atau ketik Selesai."
+    }
   },
   "settingsWiring": {
     "section": {
@@ -11921,5 +12256,126 @@
     "paste": "Tampal pautan jemputan",
     "notNow": "Bukan sekarang",
     "notALink": "Itu bukan pautan jemputan Munib Tracker."
+  },
+  "autoQaza": {
+    "setting": {
+      "title": "Tambah solat tertinggal ke qada secara automatik",
+      "subtitle": "Apabila waktu solat tamat dan ia belum ditanda, ia ditanda tertinggal dan ditambah pada kiraan qada anda, berserta pemberitahuan."
+    },
+    "notice": {
+      "title": "{{prayer}} ditambah ke qada",
+      "body": "{{prayer}} tidak ditanda sebelum {{next}}, jadi ia ditanda tertinggal dan ditambah pada kiraan qada anda. Jika anda sudah menunaikannya, ubah dalam Penjejak.",
+      "titleWithWitr": "{{prayer}} dan Witir ditambah ke qada",
+      "bodyWithWitr": "{{prayer}} dan Witir tidak ditanda sebelum {{next}}, jadi ditanda tertinggal dan ditambah pada kiraan qada anda. Jika anda sudah menunaikannya, ubah dalam Penjejak."
+    },
+    "rowLabel": "Ditambah ke qada secara automatik",
+    "witr": {
+      "title": "Sertakan Witir",
+      "subtitle": "Tambah juga Witir yang belum ditanda apabila Subuh masuk. \"Ikut mazhab saya\" menggunakan pilihan qada Witir anda atau mazhab anda (aktif untuk Hanafi). Jika tiada kedua-duanya, anda akan ditanya.",
+      "askTitle": "Adakah qada automatik termasuk Witir?",
+      "askBody": "Witir tidak ditanda sebelum Subuh. Mazhab anda belum ditetapkan, jadi ia tidak ditambah ke qada. Ketik untuk memilih sama ada qada automatik termasuk Witir."
+    }
+  },
+  "polar": {
+    "estimated": "Anggaran",
+    "timeEstimated": "{{time}} (anggaran)",
+    "listSeparator": ", ",
+    "kind": {
+      "normal": "Semua waktu berlaku",
+      "noTrueNight": "Tiada malam sebenar",
+      "midnightSun": "Matahari tengah malam",
+      "polarNight": "Malam kutub"
+    },
+    "note": {
+      "noTrueNight": "Hari ini senja berlarutan sepanjang malam di sini, maka tanda Isyak atau Subuh tidak muncul. Waktu-waktu itu mengikut kaedah latitud tinggi anda.",
+      "midnightSun": "Hari ini matahari tidak terbenam di sini, maka sebahagian waktu solat tidak berlaku. Waktu bertanda ≈ ialah anggaran daripada kaedah yang anda pilih.",
+      "midnightSunUnavailable": "Hari ini matahari tidak terbenam di sini, maka sebahagian waktu solat tidak berlaku dan dipaparkan sebagai —. Majlis-majlis yang dipetik dalam panduan berpendapat bahawa solat lima waktu tetap wajib ditunaikan.",
+      "polarNight": "Hari ini matahari tidak terbit di sini, atau terbit sedikit sahaja, maka sebahagian waktu solat tidak berlaku. Waktu bertanda ≈ ialah anggaran daripada kaedah yang anda pilih.",
+      "polarNightUnavailable": "Hari ini matahari tidak terbit di sini, atau terbit sedikit sahaja, maka sebahagian waktu solat tidak berlaku dan dipaparkan sebagai —. Majlis-majlis yang dipetik dalam panduan berpendapat bahawa solat lima waktu tetap wajib ditunaikan.",
+      "link": "Cara waktu-waktu ini dikira"
+    },
+    "setting": {
+      "title": "Kawasan kutub",
+      "subtitle": "Cara waktu solat dianggarkan pada hari-hari matahari tidak terbenam atau tidak terbit.",
+      "guideTitle": "Waktu solat di latitud tinggi",
+      "guideSub": "Apa yang berlaku di tempat anda, dalilnya, dan kaedah-kaedahnya"
+    },
+    "method": {
+      "latitude45": "Latitud 45°",
+      "nearestLatitude": "Latitud terdekat",
+      "nearestDay": "Hari terdekat",
+      "unavailable": "Tiada anggaran"
+    },
+    "methodDesc": {
+      "latitude45": "Waktu jam bagi latitud 45° pada meridian anda sendiri. Majlis Fiqh Islam di bawah Liga Dunia Islam menamakan rujukan ini bagi tempat di atas 66° (keputusan 6, 1406 H), dan Majlis Eropah bagi Fatwa dan Penyelidikan mengesahkannya.",
+      "nearestLatitude": "Waktu-waktu bagi latitud terdekat pada meridian anda yang semua waktunya berlaku hari ini — \"negeri terdekat\" dalam keputusan Majlis Ulama Kanan Arab Saudi (keputusan 61, 1398 H) dan Majlis Fiqh Islam (keputusan 3, 1402 H). Berhampiran had itu malam amat pendek, maka Maghrib, Isyak dan Subuh jatuh berdekatan.",
+      "nearestDay": "Waktu jam bagi tarikh terdekat ketika semua waktu berlaku di tempat anda sendiri. Ia mengikut pemahaman hadis berdasarkan hari-hari biasa di negeri yang sama; tiada keputusan majlis yang kami temui menamakannya bagi matahari yang tidak terbenam.",
+      "unavailable": "Waktu yang tidak berlaku dipaparkan sebagai —. Gunakan ini jika anda mengikut jadual waktu tempatan."
+    },
+    "guide": {
+      "eyebrow": "Waktu solat",
+      "title": "Kawasan kutub",
+      "subtitle": "Apabila matahari tidak terbenam, tidak terbit, atau senja tidak pernah berakhir",
+      "today": {
+        "title": "Keadaan di tempat anda hari ini",
+        "normal": "Setiap waktu solat berlaku di sini hari ini, masing-masing dengan tandanya sendiri di langit. Tiada yang dianggarkan.",
+        "noTrueNight": "Hari ini matahari terbit dan terbenam di sini, tetapi ia tidak pernah turun cukup jauh di bawah ufuk untuk senja berakhir. Tanda Isyak, tanda Subuh, atau kedua-duanya tidak muncul. Syuruk, Zohor, Asar dan Maghrib berlaku seperti biasa; Isyak dan Subuh ditentukan oleh kaedah latitud tinggi anda.",
+        "midnightSun": "Hari ini matahari tidak terbenam di sini, atau terbenam begitu singkat sehingga hampir tiada malam. Tiada Maghrib untuk memulakan malam dan tiada fajar untuk mengakhirinya, maka beberapa waktu solat tidak berlaku langsung.",
+        "polarNight": "Hari ini matahari tidak terbit di sini, atau terbit begitu singkat dan begitu rendah sehingga bayang yang digunakan untuk Asar tidak dapat dibaca. Beberapa waktu solat tidak berlaku langsung.",
+        "missing": "Tiada waktunya sendiri hari ini: {{list}}.",
+        "usingMethod": "Aplikasi memaparkan anggaran daripada kaedah yang anda pilih ({{method}}), ditandai ≈ atau \"Anggaran\".",
+        "usingNone": "Anda memilih tiada anggaran, maka waktu-waktu ini dipaparkan sebagai —.",
+        "upcoming": "Ini akan berubah dalam tempoh 30 hari akan datang apabila musim beralih.",
+        "noLocation": "Tetapkan lokasi anda untuk melihat apa yang terpakai di tempat anda.",
+        "highLatitudeRule": "Kaedah latitud tinggi"
+      },
+      "hadith": {
+        "title": "Hadis yang menjadi sandaran anggaran",
+        "intro": "Para ulama mengambil arahan untuk menganggarkan waktu solat daripada hadis tentang hari-hari panjang Dajjal ini. Hadis itu berbicara tentang hari-hari tersebut, bukan tentang latitud; penerapannya kepada kawasan kutub ialah qiyas yang dibuat oleh para ulama dan majlis di bawah.",
+        "reference": "Sahih Muslim {{number}}, Kitab Fitnah",
+        "open": "Baca hadis penuh",
+        "unavailable": "Petikan ini tidak dapat dipaparkan di sini. Buka hadis penuh dalam pustaka."
+      },
+      "schools": {
+        "title": "Empat mazhab",
+        "intro": "Kitab-kitab klasik membincangkan negeri yang senjanya tidak hilang sebelum fajar, maka waktu Isyak tidak pernah masuk. Tiada satu pun petikan di bawah memutuskan hukum tentang matahari yang kekal di atas ufuk selama berminggu-minggu; majlis-majlis di bahagian seterusnya menangani kes itu."
+      },
+      "councils": {
+        "title": "Majlis-majlis kontemporari",
+        "intro": "Badan-badan ini menangani persoalan moden itu secara langsung. Setiap ringkasan hanya menyatakan apa yang disebut oleh keputusan tersebut.",
+        "mwl1406": {
+          "title": "Majlis Fiqh Islam, Liga Dunia Islam — keputusan 6, sesi ke-9 (1406 H)",
+          "body": "Antara 45° dan 48°: solat pada waktunya sendiri. Antara 48° dan 66°, pada hari-hari sesuatu tanda tiada: Isyak dan Subuh mengikut nisbah kepada malam di tempat terdekat yang kedua-dua tandanya muncul, yang baginya Majlis mencadangkan latitud 45°. Di atas 66°: semua waktu mengikut waktu jam latitud 45°, secara qiyas kepada anggaran dalam hadis Dajjal."
+        },
+        "mwl1402": {
+          "title": "Majlis Fiqh Islam, Liga Dunia Islam — keputusan 3, sesi ke-5 (1402 H / 1982)",
+          "body": "Di tempat siang atau malam berlangsung 24 jam atau lebih: waktu solat dan puasa mengikut kawasan terdekat yang mempunyai siang dan malam yang jelas berbeza dalam 24 jam. Di tempat senja tidak hilang sebelum fajar: Isyak, Subuh dan permulaan puasa mengikut tempoh terakhir ketika kedua-dua senja jelas berbeza. Di tempat siang dan malam jelas berbeza: solat pada waktunya sendiri."
+        },
+        "saudi61": {
+          "title": "Majlis Ulama Kanan, Arab Saudi — keputusan 61 (1398 H), dinyatakan semula dalam fatwa Jawatankuasa Tetap 2769",
+          "body": "Di tempat siang dan malam dapat dibezakan melalui fajar dan terbenamnya matahari, solat lima waktu ditunaikan pada waktunya sendiri, sepanjang mana pun siangnya. Di tempat matahari tidak terbenam pada musim panas atau tidak terbit pada musim sejuk, solat lima waktu ditunaikan dalam setiap 24 jam, dengan waktunya ditetapkan mengikut negeri terdekat yang waktu-waktu solat lima waktunya dapat dibezakan. Puasa mengikut hukum yang sama."
+        },
+        "ecfr": {
+          "title": "Majlis Eropah bagi Fatwa dan Penyelidikan — keputusan 2/12 (Dublin, 1424 H) dan keputusan 3/3 (Köln, 1420 H / 1999)",
+          "body": "Mengesahkan keputusan 6 Majlis Fiqh dan menasihatkan agar ia diikuti, sambil melihat tiada salahnya anggaran lain yang dikeluarkan oleh badan fatwa yang diiktiraf, kerana perkara ini termasuk dalam ijtihad. Secara berasingan membenarkan Maghrib dan Isyak dijamakkan pada musim panas apabila Isyak sangat lewat atau tandanya tiada, hanya apabila ada keperluan."
+        }
+      },
+      "methods": {
+        "title": "Kaedah-kaedah, dengan waktu hari ini",
+        "intro": "Setiap kaedah memaparkan waktu yang diberikannya di tempat anda hari ini. Waktu bertanda ≈ ialah anggaran. Pilih kaedah yang diikuti oleh komuniti anda.",
+        "introNormal": "Setiap waktu berlaku di sini hari ini, maka semua kaedah memaparkan waktu yang sama. Kaedah-kaedah itu berbeza pada hari matahari tengah malam atau malam kutub.",
+        "selected": "Dipilih",
+        "select": "Gunakan kaedah ini",
+        "selectA11y": "Gunakan {{method}}",
+        "noTimeA11y": "{{name}}: tidak berlaku",
+        "fasting": "Sahur dan berbuka puasa mengikut kaedah yang sama: Majlis Ulama Kanan Arab Saudi dan Majlis Fiqh Islam menerapkan anggaran itu kepada puasa juga.",
+        "autoQaza": "Pada hari yang ada waktu yang tiada atau yang dianggarkan, aplikasi tidak sekali-kali menandakan solat sebagai tertinggal secara automatik."
+      },
+      "masjid": {
+        "title": "Ikut masjid tempatan anda",
+        "body": "Jika masjid atau ulama yang dipercayai di tempat tinggal anda telah menetapkan jadual waktu, ikutlah jadual itu. Panduan ini membentangkan dalil, pendapat-pendapat dan kaedah yang anda pilih; ia bukan fatwa."
+      }
+    },
+    "basedOnEstimate": "Berdasarkan waktu solat anggaran."
   }
 }

@@ -8,6 +8,7 @@ import { HadithRepository } from "@/db";
 import { useRemoteCollection } from "@/hooks/use-hadith";
 import i18n from "@/i18n";
 import { ensureBundledCollectionData } from "@/lib/hadith";
+import { createHadithSearch } from "@/lib/search";
 import { ToastHost } from "@/providers/toast-provider";
 import {
   mockRouter,
@@ -109,6 +110,25 @@ describe("Hadith collection list–detail (D-UX11)", () => {
     const row = screen.getByLabelText(first.name);
     expect(row.props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
     expect(screen.queryByText(i18n.t("hadith.chooseBookTitle"))).toBeNull();
+  });
+
+  it("searches the collection once typing pauses and pages long hit lists", async () => {
+    setMockSearchParams({ collection: "riyad_assalihin" });
+    const data = await ensureBundledCollectionData("riyad_assalihin");
+    const items = data?.items ?? [];
+    const total = createHadithSearch(items).count("allah");
+    // The fixture must overflow one 200-hit page for "Load more" to apply.
+    expect(total).toBeGreaterThan(200);
+    await renderWithProviders(<HadithCollectionScreen />);
+    const books = i18n.t("hadith.bookCount", { count: data?.sections.length ?? 0 });
+    expect(await screen.findByText(books)).toBeTruthy();
+
+    fireEvent.changeText(screen.getByPlaceholderText(i18n.t("hadith.searchPlaceholder")), "allah");
+    // Not on the keystroke: the book list stays until the debounce fires.
+    expect(screen.getByText(books)).toBeTruthy();
+    // The label counts every hit, though only the first page is fetched.
+    expect(await screen.findByText(i18n.t("hadith.hadithCount", { count: total }))).toBeTruthy();
+    expect(screen.getByLabelText(i18n.t("hadith.loadMore"))).toBeTruthy();
   });
 
   it("keeps the phone book grid (no list–detail prompt) below the breakpoint", async () => {

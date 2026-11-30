@@ -315,23 +315,20 @@ export const LEARN_SUBGROUPS: readonly LearnSubgroup[] = [
 ];
 
 /**
- * Splits the Learn entries into their sub-groups (menu order kept inside a
- * group). Entries no sub-group claims land in a trailing group so a destination
- * added later is never unreachable.
+ * Splits the Learn entries into their sub-groups, keeping the input order inside
+ * each group (the Library tab passes them sorted by label). Entries no sub-group
+ * claims land in a trailing group so a destination added later is never
+ * unreachable.
  */
 export function groupLearnEntries<T extends { id: string }>(
   entries: readonly T[],
 ): { group: LearnSubgroup; entries: T[] }[] {
-  const byId = new Map(entries.map((entry) => [entry.id, entry]));
   const claimed = new Set<string>();
   const out: { group: LearnSubgroup; entries: T[] }[] = [];
   for (const group of LEARN_SUBGROUPS) {
-    const rows = group.ids.flatMap((id) => {
-      const entry = byId.get(id);
-      if (!entry) return [];
-      claimed.add(id);
-      return [entry];
-    });
+    const ids = new Set(group.ids);
+    const rows = entries.filter((entry) => ids.has(entry.id) && !claimed.has(entry.id));
+    for (const entry of rows) claimed.add(entry.id);
     if (rows.length > 0) out.push({ group, entries: rows });
   }
   const rest = entries.filter((entry) => !claimed.has(entry.id));
@@ -408,7 +405,20 @@ export function orderLibrarySections<T extends { id: string }>(
   return out;
 }
 
-/** Groups library entries into their section cards. */
+/**
+ * Library entries in alphabetical order of their translated label, compared
+ * with the UI locale's collation (case- and accent-insensitive). Ties keep the
+ * catalog order. Returns a new array.
+ */
+export function sortLibraryEntriesByLabel<T extends { label: string }>(
+  entries: readonly T[],
+  locale?: string,
+): T[] {
+  const collator = new Intl.Collator(locale, { sensitivity: "base", numeric: true });
+  return [...entries].sort((a, b) => collator.compare(a.label, b.label));
+}
+
+/** Groups library entries into their section cards (input order kept inside each section). */
 export function groupLibraryMenuBySection(
   entries: LibraryMenuDef[],
 ): Record<LibrarySectionId, LibraryMenuDef[]> {

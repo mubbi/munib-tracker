@@ -79,3 +79,40 @@ describe("timetable OCR enhancement (LED boards)", () => {
     expect(lit && pixel(lit, 8, 2)).toBe(0);
   });
 });
+
+describe("timetable OCR enhancement — blur and degenerate input", () => {
+  it("averages a dot grid into a solid stroke with a box blur", () => {
+    const board = image(20, 20, dotBar, [240, 30, 20], [10, 60, 20]);
+    const plain = enhanceForOcr(board);
+    const blurred = enhanceForOcr(board, { blur: 1 });
+    // The gap between two dots is panel in the plain read, text once blurred.
+    expect(plain && pixel(plain, 9, 1)).toBe(255);
+    expect(blurred && pixel(blurred, 9, 1)).toBe(0);
+    expect(blurred && pixel(blurred, 2, 2)).toBe(255);
+    expect(blurred && pixel(blurred, 16, 10)).toBe(255);
+  });
+
+  it("has no dark background in an empty image", () => {
+    expect(isDarkBackground(new Uint8Array(0))).toBe(false);
+  });
+
+  it("keeps the first split when nothing is brighter than it (lit-only on a black frame)", () => {
+    const black = image(4, 4, () => false, [0, 0, 0], [0, 0, 0]);
+    const out = enhanceForOcr(black, { litOnly: true });
+    expect(out).not.toBeNull();
+    expect(Array.from(out?.data ?? []).every((v) => v === 255)).toBe(true);
+  });
+
+  it("reads pixels missing from a short buffer as black", () => {
+    // 2×2 image whose buffer only holds the first pixel (bright).
+    const short: RgbaImage = {
+      data: new Uint8ClampedArray([250, 250, 250, 255]),
+      width: 2,
+      height: 2,
+    };
+    const out = enhanceForOcr(short);
+    expect(out && pixel(out, 0, 0)).toBe(0);
+    expect(out && pixel(out, 1, 0)).toBe(255);
+    expect(out && pixel(out, 1, 1)).toBe(255);
+  });
+});

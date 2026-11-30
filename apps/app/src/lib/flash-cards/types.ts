@@ -27,10 +27,26 @@ export type StudySourceId =
   | "newMuslim"
   | "janazah"
   | "fidyah"
+  | "friday"
+  | "finance"
   | "names"
   | "hadith"
   | "quran"
-  | "duas";
+  | "duas"
+  | "zikr"
+  | "duroods"
+  | "zakat";
+
+/** Global corpora — feed the Flash cards deck only, never a hub quiz. */
+export const GLOBAL_STUDY_SOURCES = [
+  "names",
+  "hadith",
+  "quran",
+  "duas",
+  "zikr",
+  "duroods",
+  "zakat",
+] as const;
 
 /** Multiple-choice study item for section quizzes and Flash cards. */
 export type StudyMcq = {

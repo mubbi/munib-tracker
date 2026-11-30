@@ -5,7 +5,11 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type pg from "pg";
 import { getAdminEnv } from "./env";
 
-type AdminDb = NodePgDatabase<typeof schema>;
+export type AdminDb = NodePgDatabase<typeof schema>;
+/** Transaction handle passed to `db.transaction(async (tx) => …)`. */
+export type AdminTx = Parameters<Parameters<AdminDb["transaction"]>[0]>[0];
+/** Either the pooled db or an open transaction — for helpers that join a caller's transaction. */
+export type AdminExecutor = AdminDb | AdminTx;
 
 let pool: pg.Pool | null = null;
 let db: AdminDb | null = null;

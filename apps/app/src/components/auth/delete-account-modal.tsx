@@ -9,6 +9,7 @@ import { Callout } from "@/components/ui/callout";
 import { Sheet } from "@/components/ui/sheet";
 import { TvScrollView } from "@/components/ui/tv-scroll-view";
 import { Spacing } from "@/constants/theme";
+import { attempt } from "@/lib/attempt";
 import {
   type AccountClosureReasonCode,
   buildDeleteAccountRequest,
@@ -81,15 +82,13 @@ export function DeleteAccountModal({
     if (!canConfirm || loading || !primaryReason) return;
     setLoading(true);
     setError(null);
-    try {
+    const result = await attempt(async () => {
       await deleteAccount(buildDeleteAccountRequest(primaryReason, details));
       onDeleted();
       onClose();
-    } catch {
-      setError(t(guest ? "profile.eraseFailed" : "profile.deleteFailed"));
-    } finally {
-      setLoading(false);
-    }
+    });
+    if (!result.ok) setError(t(guest ? "profile.eraseFailed" : "profile.deleteFailed"));
+    setLoading(false);
   };
 
   return (

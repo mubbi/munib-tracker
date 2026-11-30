@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { buttonClasses } from "@/components/ui/button";
+import type { ActionResult } from "@/lib/action-errors";
 import { cancelAdminBroadcast, resumeAdminBroadcast } from "@/lib/actions/broadcasts";
 import type { AdminBroadcastRow } from "@/lib/queries/broadcasts";
 
@@ -13,6 +14,7 @@ type BroadcastRowActionsProps = {
 export function BroadcastRowActions({ broadcast }: BroadcastRowActionsProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   const canCancel =
     broadcast.status === "pending" ||
@@ -26,15 +28,22 @@ export function BroadcastRowActions({ broadcast }: BroadcastRowActionsProps) {
 
   if (!canCancel && !canResume) return null;
 
-  const run = (action: () => Promise<void>) => {
+  const run = (action: () => Promise<ActionResult<null>>) => {
+    setError(null);
     startTransition(async () => {
-      await action();
+      try {
+        const result = await action();
+        if (!result.ok) setError(result.error);
+      } catch {
+        // Unexpected server error — production hides its message anyway.
+        setError("Something went wrong. Please try again.");
+      }
       router.refresh();
     });
   };
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {canResume ? (
         <button
           type="button"
@@ -54,6 +63,11 @@ export function BroadcastRowActions({ broadcast }: BroadcastRowActionsProps) {
         >
           Cancel
         </button>
+      ) : null}
+      {error ? (
+        <p role="alert" className="w-full text-xs text-danger">
+          {error}
+        </p>
       ) : null}
     </div>
   );

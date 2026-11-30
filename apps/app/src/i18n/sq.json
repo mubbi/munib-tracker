@@ -154,7 +154,8 @@
       "learn": "Mëso",
       "notes": "Shënimet e mia",
       "roots": "Rrënjët",
-      "library": "Biblioteka"
+      "library": "Biblioteka",
+      "settings": "Cilësimet"
     },
     "stt": {
       "dictate": "Kërko me zë",
@@ -371,7 +372,8 @@
       "tapToCount": "Prekni për të numëruar",
       "sequenceDone": "Tesbihu përfundoi",
       "undo": "Zhbër",
-      "markedUndoHint": "Shënuar — prekni Zhbër për ta ndryshuar"
+      "markedUndoHint": "Shënuar — prekni Zhbër për ta ndryshuar",
+      "appLocked": "Hapni aplikacionin në telefon për të shënuar"
     },
     "adhkar": "Ezkaret",
     "voiceNextSalah": "Namazi i radhës është {{prayer}} në {{time}}.",
@@ -887,7 +889,11 @@
     "moreRemindersHint": "Shfaq kujtesat e tjera të sotme",
     "moreReminders": "+{{count}} të tjera",
     "moreReminders_one": "+{{count}} tjetër",
-    "moreReminders_other": "+{{count}} të tjera"
+    "moreReminders_other": "+{{count}} të tjera",
+    "excusedShortHint": "Hajd, sëmundje apo udhëtim? Ndërprisni ndjekjen — seria juaj ruhet.",
+    "excusedChoose": "Zgjidh",
+    "excusedChooseA11y": "Hap arsyet për ndërprerjen e ndjekjes farz",
+    "excusedResume": "Rifillo"
   },
   "update": {
     "title": "Përditësim i disponueshëm",
@@ -1315,7 +1321,8 @@
       "acceptanceHourBodyAsr": "Ka hyrë ikindia — kërkoni orën e pranimit me dua, istigfar dhe salavat deri në aksham.",
       "acceptanceHourBodyMid": "Ka ende kohë para akshamit — mbushini këto minuta me dua të sinqertë.",
       "whiteDaysTitle": "Agjërimi i Ditëve të Bardha",
-      "whiteDaysBody": "Sot është një nga Ditët e Bardha (Ejjamul-Bid) — agjërimi më 13, 14 ose 15 të muajit është sunet i dashur."
+      "whiteDaysBody": "Sot është një nga Ditët e Bardha (Ejjamul-Bid) — agjërimi më 13, 14 ose 15 të muajit është sunet i dashur.",
+      "prayerTitleEstimated": "{{prayer}}: erdhi koha (e vlerësuar)"
     },
     "items": {
       "prayer": {
@@ -2303,7 +2310,9 @@
       "needCurrentAge": "Vendosni moshën aktuale për të vlerësuar namazet e lëna.",
       "pubertyAfterAge": "Mosha e pubertetit nuk mund të jetë më vonë se mosha aktuale.",
       "yearsPrayedExceed": "Vitet me namaz ({{entered}}) nuk mund të tejkalojnë vitet që nga puberteti ({{obligatedYears}}).",
-      "exemptExceedsYear": "Ditët e përjashtuara ({{entered}}) nuk mund të tejkalojnë gjatësinë e vitit që zgjodhët ({{maxDays}})."
+      "exemptExceedsYear": "Ditët e përjashtuara ({{entered}}) nuk mund të tejkalojnë gjatësinë e vitit që zgjodhët ({{maxDays}}).",
+      "invalidNumber": "Shkruani një numër të vlefshëm.",
+      "negativeNumber": "Shkruani 0 ose më shumë."
     },
     "enterAgePromptTv": "Caktoni moshën tuaj aktuale më lart për të parë një vlerësim.",
     "confirmTotalsMsg": "Kjo zëvendëson numrin e mbetur të kazave për çdo namaz farz dhe vitrin me vlerësimin e mësipërm. Kazaja juaj e mbetur ndryshon nga {{from}} në {{to}}. Numrat e plotësuar ruhen.",
@@ -2957,7 +2966,7 @@
     "locationError": "Vendndodhja juaj nuk u përcaktua dot. Provoni përsëri në hapësirë të hapur.",
     "locating": "Po lokalizohet…",
     "distanceKm": "{{km}} km deri te Qabja",
-    "webHint": "Sensorët e busullës nuk disponohen në shfletues. Shigjeta tregon drejtimin e kiblës nga veriu — përdorni një busullë fizike për t'u drejtuar.",
+    "webHint": "Në këtë shfletues nuk u gjet busull. Hapeni këtë faqe në telefon për të përdorur busullën e tij, ose drejtojeni kiblën nga veriu me një busull të vërtetë.",
     "noCompassHint": "Nuk u gjet sensor busulle. Shigjeta tregon drejtimin e kiblës, të matur në drejtim të akrepave të orës nga veriu i vërtetë.",
     "calibrateHint": "Për saktësi, mbajeni pajisjen rrafsh dhe lëvizeni në formë tetëshi për të kalibruar busullën, larg metaleve dhe magneteve.",
     "tryAgain": "Provoni përsëri",
@@ -2989,7 +2998,10 @@
       "medium": "e mesme",
       "low": "e ulët",
       "unreliable": "e pabesueshme"
-    }
+    },
+    "webEnableHint": "Përdorni busullën e telefonit për t'u kthyer nga kibla. Prekni «Aktivizo busullën», pastaj lejoni qasjen te lëvizja dhe orientimi.",
+    "webEnableCompass": "Aktivizo busullën",
+    "webCompassDenied": "Qasja te busulla u bllokua. Në cilësimet e shfletuesit lejoni këtë faqe të ketë qasje te lëvizja dhe orientimi, pastaj ringarkoni faqen."
   },
   "profile": {
     "eyebrow": "Llogaria",
@@ -3004,7 +3016,7 @@
     "deleteMsgAccount": "Kjo fshin përgjithmonë llogarinë tuaj dhe të gjitha të dhënat tuaja të sinkronizuara nga serverët tanë dhe fshin këtë pajisje. Kjo nuk mund të zhbëhet.",
     "deleteFailed": "Llogaria juaj nuk u fshi dot. Kontrolloni lidhjen dhe provoni sërish.",
     "signOutTitle": "Të dilni nga llogaria?",
-    "signOutMsg": "Do të ktheheni në një sesion vizitori në këtë pajisje. Llogaria dhe të dhënat tuaja të sinkronizuara mbeten të sigurta — identifikohuni përsëri në çdo kohë për të vazhduar sinkronizimin.",
+    "signOutMsg": "Do të ktheheni në një sesion vizitori në këtë pajisje. Llogaria dhe të dhënat tuaja të sinkronizuara mbeten të sigurta — identifikohuni përsëri në çdo kohë për të vazhduar sinkronizimin. Nëse këtu identifikohet një llogari tjetër, të dhënat e kësaj pajisjeje fshihen më parë.",
     "deleteAccountSuccess": "Llogaria dhe të dhënat tuaja u fshinë",
     "deleteAccountStep1Title": "Para se të ikni",
     "deleteAccountStep1Body": "Fshirja e llogarisë heq nga serverët tanë të gjitha të dhënat e sinkronizuara të namazit, dhikrit dhe kazasë dhe pastron këtë pajisje. Email-i i hyrjes do të lirohet që të krijoni një llogari të re më vonë, por ky veprim nuk mund të kthehet mbrapsht.",
@@ -3061,7 +3073,9 @@
     "eraseFailed": "Të dhënat nuk u fshinë. Provoni përsëri.",
     "eraseStep3Title": "Konfirmo fshirjen",
     "eraseStep3Body": "Shkruani DELETE më poshtë për të konfirmuar se doni të fshini përgjithmonë të gjitha të dhënat në këtë pajisje.",
-    "eraseAcknowledge": "E kuptoj që kjo fshin përgjithmonë të gjitha të dhënat në këtë pajisje."
+    "eraseAcknowledge": "E kuptoj që kjo fshin përgjithmonë të gjitha të dhënat në këtë pajisje.",
+    "handoffTitle": "Fillim i ri për këtë llogari",
+    "handoffBody": "Kjo pajisje mbante të dhënat e një llogarie tjetër, prandaj u fshinë. Të dhënat tuaja të sinkronizuara po ngarkohen."
   },
   "sync": {
     "title": "Sinkronizimi në re",
@@ -3264,7 +3278,9 @@
     "error": {
       "invalid_json": "Ky nuk duket si një skedar i vlefshëm rezervë.",
       "wrong_format": "Ky skedar nuk është një kopje rezervë e Munib Tracker.",
-      "unsupported_version": "Kjo kopje rezervë është bërë nga një version më i ri i aplikacionit."
+      "unsupported_version": "Kjo kopje rezervë është bërë nga një version më i ri i aplikacionit.",
+      "corrupt": "Kjo kopje rezervë është e dëmtuar ose e paplotë. Asgjë nuk u rikthye.",
+      "wrong_passphrase": "Ky frazëkalim nuk e hap këtë kopje rezervë. Asgjë nuk u rikthye."
     },
     "saveFile": "Ruaj skedarin e kopjes rezervë",
     "saveDialogTitle": "Ruaj kopjen rezervë",
@@ -3296,7 +3312,19 @@
     "chooseAnother": "Zgjidh një tjetër",
     "restoreFailed": "Kopja rezervë nuk u rikthye. Provoni përsëri.",
     "copyFallbackHint": "Kopjimi në kujtesën e fragmenteve dështoi. Përzgjidhni tekstin më poshtë dhe kopjojeni vetë.",
-    "copyFallbackLabel": "Teksti i kopjes rezervë"
+    "copyFallbackLabel": "Teksti i kopjes rezervë",
+    "encrypt": {
+      "label": "Mbroje me frazëkalim",
+      "description": "E enkripton kopjen rezervë. Do t'ju duhet ky frazëkalim për ta rikthyer — nuk mund të rikuperohet.",
+      "plainWarning": "Pa frazëkalim, kushdo që hap skedarin mund ta lexojë, përfshirë regjistrimet e namazit, ditarët, shënimet e periudhës së përjashtimit dhe vendndodhjen tuaj të saktë."
+    },
+    "copyWarningPlain": "Ky tekst lexohet nga kushdo. Teksti i kopjuar ose i ndarë mund të arrijë në aplikacione të tjera dhe në kujtesa të sinkronizuara — ruajtja e skedarit është më e sigurt.",
+    "copyWarningEncrypted": "Teksti është i enkriptuar, por teksti i kopjuar ose i ndarë mund të arrijë në aplikacione të tjera dhe në kujtesa të sinkronizuara. Mbajeni frazëkalimin diku tjetër.",
+    "encryptedTitle": "Kopje rezervë e enkriptuar",
+    "encryptedHint": "Kjo kopje rezervë mbrohet me frazëkalim. Shkruajeni për të parë përmbajtjen — asgjë nuk ndryshon derisa të konfirmoni rikthimin.",
+    "unlockLabel": "Frazëkalimi i kopjes rezervë",
+    "unlockAction": "Hap kopjen rezervë",
+    "unlockFailed": "Kopja rezervë nuk u hap në këtë pajisje. Provoni përsëri."
   },
   "reminderOffsets": {
     "title": "Koha e kujtesës",
@@ -4276,7 +4304,12 @@
       "recommended": "E rekomanduar"
     },
     "occasionsIntroTv": "Zgjidhni një rast për të hapur mësimin ose për të shfletuar bibliotekën e plotë të duave.",
-    "relatedTitle": "Udhëzues të lidhur"
+    "relatedTitle": "Udhëzues të lidhur",
+    "occasionsCategory": {
+      "daily": "Të përditshme",
+      "situational": "Situata",
+      "quranic": "Nga Kur'ani"
+    }
   },
   "learnQuran": {
     "eyebrow": "Mëso",
@@ -5701,7 +5734,16 @@
     "sayPhraseEnglish": "Thoni në anglisht: “{{phrase}}”",
     "openShortcuts": "Hap aplikacionin Shortcuts",
     "markedAsPrayed": "{{salah}} u shënua si i falur",
-    "marking": "Po shënohet namazi juaj…"
+    "marking": "Po shënohet namazi juaj…",
+    "markConfirm": {
+      "title": "Ta shënosh {{salah}} si të falur?",
+      "body": "Kjo u hap nga një lidhje ose nga një aplikacion tjetër. Asgjë nuk shënohet pa e konfirmuar ti.",
+      "confirm": "Shëno {{salah}}",
+      "confirmHint": "Shënon {{salah}} si të falur në listën tënde",
+      "cancelHint": "Del pa shënuar asgjë",
+      "checking": "Po kontrollohet cili namaz është në kohë…"
+    },
+    "siriLocked": "Aplikacioni është i kyçur. Hapni aplikacionin për të shënuar namazin."
   },
   "pinLock": {
     "title": "Kyçja e aplikacionit",
@@ -5756,7 +5798,44 @@
     "digitsEntered_one": "U fut {{count}} nga {{total}} shifra",
     "digitsEntered_other": "U futën {{count}} nga {{total}} shifra",
     "wrongPinAttemptsRemaining_one": "PIN i gabuar. Ju mbetet {{count}} përpjekje para bllokimit.",
-    "wrongPinAttemptsRemaining_other": "PIN i gabuar. Ju mbeten {{count}} përpjekje para bllokimit."
+    "wrongPinAttemptsRemaining_other": "PIN i gabuar. Ju mbeten {{count}} përpjekje para bllokimit.",
+    "limits": {
+      "title": "Çfarë ndryshon me kyçjen e aplikacionit",
+      "intro": "Kyçja e aplikacionit e mban Munib Tracker privat. Sa kohë që është aktive:",
+      "pinOnOpen": "Munib Tracker kërkon PIN-in tënd kur e hap.",
+      "hiddenInSwitcher": "Aplikacioni fshihet në ndërruesin e aplikacioneve.",
+      "hiddenInRecentsNoScreenshots": "Aplikacioni fshihet te aplikacionet e fundit, dhe pamjet e ekranit e regjistrimet e ekranit të tij bllokohen.",
+      "markOpensAppIos": "Shënimi i një namazi nga një widget, Live Activity, një kujtues namazi ose butoni „U fala” i kyçjes së fokusit e hap aplikacionin. Pas PIN-it, e konfirmon shënimin.",
+      "markOpensAppAndroid": "Shënimi i një namazi nga një widget i ekranit kryesor ose të kyçur, njoftimi i vazhdueshëm, një kujtues namazi, shkurtorja e ikonës së aplikacionit ose butoni „U fala” i kyçjes së fokusit e hap aplikacionin. Pas PIN-it, e konfirmon shënimin.",
+      "reminderNeedsDeviceUnlock": "Butoni „Shëno si të falur” i kujtuesit të kërkon gjithashtu të shkyçësh fillimisht iPhone-in.",
+      "siriCantMark": "Siri dhe Shortcuts nuk mund të shënojnë namazin. Ata të kërkojnë të hapësh aplikacionin.",
+      "watchCantMark": "Apple Watch nuk mund të shënojë namazin. Shfaq „Hapni aplikacionin në telefon për të shënuar”.",
+      "wearCantMark": "Orët Wear OS nuk mund të shënojnë namazin. Shfaqin „Hapni aplikacionin në telefon për të shënuar”.",
+      "heldUntilUnlock": "Nëse një shënim vjen kur aplikacioni është i kyçur, pret dhe shtohet pasi të fusësh PIN-in.",
+      "continue": "Vazhdo",
+      "continueHint": "Kalon te zgjedhja e PIN-it",
+      "cancelHint": "Mbyll pa e aktivizuar kyçjen",
+      "gotIt": "E kuptova",
+      "rowTitle": "Çfarë ndryshon kyçja e aplikacionit",
+      "rowSubtitle": "Widget-et, kujtuesit, ora dhe më shumë",
+      "webPinOnOpenOrReturn": "Munib Tracker kërkon PIN-in tënd sa herë e hap, dhe kur kthehesh te skeda e tij pas kohës së kyçjes që zgjedh.",
+      "webHiddenWhenTabHidden": "Sa kohë skeda e tij është në sfond, përmbajtja e aplikacionit fshihet.",
+      "webThisBrowserOnly": "PIN-i funksionon vetëm në këtë shfletues në këtë pajisje.",
+      "webForgotPin": "Nëse e harron PIN-in, pastrimi i të dhënave të kësaj faqeje në shfletues e çaktivizon kyçjen dhe fshin gjithçka që Munib Tracker ka ruajtur në këtë shfletues.",
+      "webBrowserLimits": "Në shfletues, kyçja i mban jashtë njerëzit e tjerë që përdorin këtë kompjuter. Nuk mbron dot nga shtesat e dëmshme të shfletuesit apo nga programe të tjera në kompjuter."
+    },
+    "webPrivateTitle": "Nuk ofrohet në dritare private",
+    "webPrivateHint": "Kjo dritare private e harron çelësin e enkriptimit kur mbyllet, prandaj një PIN i vendosur tani nuk do të mund të kontrollohej më vonë. Hape Munib Tracker në një dritare të zakonshme për të përdorur kyçjen.",
+    "record": {
+      "title": "Kyçja nuk mund ta kontrollojë PIN-in tënd",
+      "unreadable": "PIN-i yt nuk mund të lexohet më në këtë pajisje. Rivendos kyçjen për të vazhduar.",
+      "unavailable": "PIN-i yt nuk mund të kontrollohet tani. Provo sërish pas pak.",
+      "retry": "Provo sërish",
+      "reset": "Rivendos kyçjen",
+      "resetHint": "Tregon çfarë fshin rivendosja para se të ndodhë diçka",
+      "resetConfirm": "Rivendosja fshin të dhënat e Munib Tracker të ruajtura në këtë shfletues dhe e çaktivizon kyçjen. Nëse je i identifikuar, ajo që ke sinkronizuar me llogarinë kthehet gjatë sinkronizimit.",
+      "resetConfirmCta": "Fshi dhe rivendos"
+    }
   },
   "notifications": {
     "adminAnnouncement": "Njoftim"
@@ -5974,7 +6053,12 @@
       "duas": "Duatë",
       "janazah": "Xhenaze",
       "fidyah": "Fidje",
-      "whiteDays": "Ditët e Bardha"
+      "whiteDays": "Ditët e Bardha",
+      "friday": "Xhumaja",
+      "finance": "Financa islame",
+      "zikr": "Dhikri",
+      "duroods": "Salavatet",
+      "zakat": "Zekati"
     },
     "skipHint": "Kapërceni këtë kartë dhe shihni një pyetje tjetër.",
     "skipDisabledHint": "Përgjigjuni kësaj karte të fundit për të filluar një përzierje të re.",
@@ -6211,7 +6295,6 @@
       "subtitle": "Lexoni, fshihni dhe zbuloni, dhe përsëritni atë që po mësoni përmendsh",
       "continue": "Vazhdo",
       "start": "Fillo",
-      "listen": "Dëgjo",
       "manage": "Menaxho",
       "rangeTitle": "Shtrirja",
       "modeTitle": "Mënyra",
@@ -6223,7 +6306,6 @@
       "captionFailed": "Dëgjuesi nuk nisi. Mund të dëgjoni gjithsesi.",
       "captionWebUnsupported": "Ky shfletues nuk mund ta ekzekutojë dëgjuesin.",
       "captionUnsupported": "Dëgjuesi nuk është i disponueshëm në këtë pajisje. Dëgjimi funksionon ende.",
-      "captionManualMode": "Pa dëgjuesin, kjo mënyrë shfaq tekstin që ta zbuloni vetë dhe nuk shënon fjalët.",
       "downloadListener": "Shkarko dëgjuesin ({{size}} MB)",
       "reviseTitle_other": "{{count}} ajete për përsëritje",
       "reviseTitle_one": "{{count}} ajet për përsëritje",
@@ -6235,7 +6317,10 @@
       "ayahCount_one": "{{count}} ajet",
       "ayahCount_other": "{{count}} ajete",
       "recentTitle": "Së fundi",
-      "recentHint": "E nis sërish këtë pjesë në të njëjtën mënyrë"
+      "recentHint": "E nis sërish këtë pjesë në të njëjtën mënyrë",
+      "downloadRequired": "Ushtrimi ka nevojë për dëgjuesin në pajisje që të dëgjojë leximin tuaj. Shkarkojeni një herë ({{size}} MB) për të filluar — pas kësaj punon pa internet.",
+      "practiceUnsupported": "Kjo pajisje nuk mund të ekzekutojë dëgjuesin, prandaj ushtrimi nuk është i disponueshëm këtu. Mund të dëgjoni ende te lexuesi i Kur'anit.",
+      "downloadToStart": "Shkarko dëgjuesin · {{size}} MB"
     },
     "session": {
       "loading": "Po ngarkohet ajeti…",
@@ -6543,9 +6628,9 @@
       "downloading": "Po shkarkohet dëgjuesi · {{percent}}%",
       "failed": "Shkarkimi nuk përfundoi",
       "missing": "Ndjekja e zërit tuaj",
-      "missingSub": "Shkarkoni dëgjuesin në pajisje ({{size}} MB). Pa të mund të dëgjoni dhe të zbuloni.",
-      "offlineSub": "Lidhuni një herë për ta shkarkuar dëgjuesin. Dëgjimi funksionon edhe pa internet.",
-      "stillListen": "Mund të dëgjoni dhe të zbuloni fjalët prapëseprapë."
+      "missingSub": "Ushtrimi ka nevojë për dëgjuesin në pajisje ({{size}} MB). Shkarkojeni një herë për të filluar.",
+      "offlineSub": "Lidhuni një herë për të shkarkuar dëgjuesin. Ushtrimi ka nevojë për të që t'ju dëgjojë.",
+      "neededSub": "Ushtrimi ka nevojë për dëgjuesin që të dëgjojë leximin tuaj."
     },
     "picker": {
       "title": "Zgjidhni çfarë të ushtroni",
@@ -6580,11 +6665,22 @@
       "moveOn": "Kalo te ajeti tjetër",
       "finish": "Përfundo dhe shiko përmbledhjen",
       "headNothingHeard": "Dëgjuesi nuk kapi asnjë fjalë",
-      "nothingHeardTip": "Lexoni pak më me zë, pranë mikrofonit, dhe filloni nga fjala e parë."
+      "nothingHeardTip": "Lexoni pak më me zë, pranë mikrofonit, dhe filloni nga fjala e parë.",
+      "pronTitle": "Shqiptimi",
+      "pronChecking": "Po kontrollohet shqiptimi…",
+      "pronClear": "Asnjë fjalë nuk tingëlloi e kapërcyer ose e paqartë.",
+      "pronOpen": "Kontrolloni shqiptimin fjalë për fjalë"
     },
     "view": {
       "title": "Pamja",
       "mushafCoarse": "Shenjat e fjalëve në mus'haf kërkojnë listën e fjalëve. Lidhuni një herë për ta shkarkuar — ajetet shfaqen gjithsesi."
+    },
+    "gate": {
+      "title": "Shkarkoni dëgjuesin për të ushtruar",
+      "body": "Ushtrimi ndjek leximin tuaj dhe shënon çdo fjalë, prandaj ka nevojë për dëgjuesin në pajisje ({{size}} MB). Shkarkojeni një herë — pas kësaj punon pa internet dhe zëri juaj nuk largohet kurrë nga kjo pajisje.",
+      "unsupportedTitle": "Ushtrimi nuk është i disponueshëm në këtë pajisje",
+      "unsupportedBody": "Kjo pajisje nuk mund të ekzekutojë dëgjuesin që i nevojitet ushtrimit për t'ju dëgjuar. Mund ta dëgjoni ende leximin te lexuesi i Kur'anit.",
+      "openReader": "Hape te lexuesi"
     }
   },
   "zikrSession": {
@@ -7098,6 +7194,13 @@
           "shafii": "Preferohet falja herët (një pikëpamje tjetër në medhheb preferon vonimin).",
           "maliki": "Preferohet falja herët, sidomos për xhematet.",
           "hanbali": "Preferohet vonimi deri në një të tretën e natës, nëse kjo nuk i vështirëson të tjerët."
+        },
+        "noTime": {
+          "title": "Kur koha e jacisë nuk hyn kurrë",
+          "hanafi": "Dy qëndrime, për të cilat Ibn Abidini thotë se të dyja janë vërtetuar si të sakta. I pari: jacia dhe vitri mbeten detyrim dhe për to vlerësohet një kohë — fetvaja e el-Burhan el-Kebirit, e parapëlqyer nga Ibn el-Humami. Tjetri: nuk janë detyrim, sepse shkaku i tyre (koha) mungon — fetvaja e el-Bekaliut, te e cila u kthye el-Halvani. Redd el-Muhtar 1/362–366.",
+          "shafii": "Jacia falet pasi të ketë kaluar aq kohë sa i duhet muzgut për t'u zhdukur në tokën më të afërt (en-Neveviu, Revdat et-Talibin 1/182). Komentimet e mëvonshme e zbatojnë këtë në përpjesëtim me gjatësinë e natës (Mugni el-Muhtaxh 1/302; Tuhfet el-Muhtaxh 1/424).",
+          "maliki": "Nuk gjetëm gjykim të veçantë në librat e mbështetur të medhhebit. El-Hatabi e krahason rastin me vlerësimin në hadithin e Dexhallit dhe citon, përmes el-Karafiut, një mendim shafii se jacia nuk falet derisa të zhduket muzgu dhe se sabahu ndjek agimin e tokave fqinje. Mevahib el-Xhelil 1/388.",
+          "hanbali": "Nuk gjetëm tekst të qartë për këtë rast. Për ditët e gjata të Dexhallit, el-Buhuti thotë se kohët e namazit vlerësohen sipas kohës që zinin në ditët e zakonshme, dhe se një natë e gjatë trajtohet si një ditë e gjatë. Keshaf el-Kina' 1/256–257."
         }
       },
       "witr": {
@@ -7575,7 +7678,8 @@
       "wordByWord": "fjalë për fjalë, shënime",
       "readingDisplay": "përkthim, transliterim, kuptim, fshih përkthimin",
       "masjidFinder": "xhami, mosque, masjid, xhamia kryesore, ikamet, iqamah, xhemat, xhuma, aty pranë, drejtime, kohë ecjeje, nisuni tani",
-      "tvFinanceTools": "zekat, sadaka, fidje, mirath, trashëgimi, financë, para, kalkulator"
+      "tvFinanceTools": "zekat, sadaka, fidje, mirath, trashëgimi, financë, para, kalkulator",
+      "polar": "polar, dielli i mesnatës, natë polare, Arktik, gjerësi e lartë gjeografike, vlerësim, Norvegji, Suedi, Finlandë, Islandë"
     },
     "listenerModelsSub": "Modelet e shkarkuara të dëgjuesit të recitimit",
     "liveActivitySub": "Numërimi mbrapsht deri te namazi i radhës në ekranin e kyçjes",
@@ -7892,7 +7996,8 @@
       "ashuraAheadTitle": "Ashura është pas dy ditësh",
       "ashuraAheadBody": "Planifikoni të agjëroni Ashuren, bashkë me datën 9 (Tasua) ose 11.",
       "suhoorTitle": "Koha e syfyrit",
-      "suhoorBody": "Sabahu është pas 45 minutash."
+      "suhoorBody": "Sabahu është pas 45 minutash.",
+      "suhoorBodyEstimated": "Sabahu (i vlerësuar) është pas 45 minutash."
     },
     "calendar": {
       "recommended": "Agjërim i rekomanduar",
@@ -10012,8 +10117,8 @@
       "done": "U krye"
     },
     "confirm": {
-      "title": "Prekni për të konfirmuar namazin",
-      "body": "Hapni Munib Tracker për ta shënuar. Koha e fokusit mbaron atëherë."
+      "title": "Lista juaj e Namazit",
+      "body": "Hapni Munib Tracker për ta parë. Dritarja e fokusit mbaron sapo namazi juaj të shënohet."
     },
     "ongoing": {
       "title": "Fokusi për namaz është aktiv",
@@ -10140,7 +10245,8 @@
         "body": "Nisni një kohë prove 1-minutëshe për të parë çfarë ndodh.",
         "start": "Nis provën 1-minutëshe",
         "running": "Prova po zhvillohet: hapni një nga aplikacionet e zgjedhura.",
-        "callsNote": "Thirrjet dhe mesazhet vijnë edhe gjatë provës, edhe gjatë çdo kohe namazi."
+        "callsNote": "Thirrjet dhe mesazhet vijnë edhe gjatë provës, edhe gjatë çdo kohe namazi.",
+        "failed": "Prova nuk mund të nisej. Kontrolloni lejet, pastaj provoni përsëri."
       },
       "confirmAlert": "Njoftimi „Prekni për të konfirmuar”",
       "confirmAlertHint": "Pasi të prekni „U fala” në ekranin e bllokimit, një njoftim hap Munib Tracker për të shënuar namazin.",
@@ -10178,6 +10284,27 @@
       "family_digest": {
         "title": "Java e familjes suaj",
         "body": "{{prayed}} nga {{possible}} namaze të regjistruara këtë javë — mashallah."
+      },
+      "circle_removed": {
+        "title": "U hoqët nga një rreth",
+        "body": "Nuk jeni më anëtar i njërit prej rretheve tuaja.",
+        "bodyNamed": "U hoqët nga \"{{circle}}\"."
+      },
+      "circle_role_changed": {
+        "title": "Roli juaj ndryshoi",
+        "body": "Roli juaj në njërin prej rretheve tuaja ndryshoi.",
+        "bodyNamedRole": "Roli juaj në \"{{circle}}\" tani është: {{role}}.",
+        "bodyNamed": "Roli juaj në \"{{circle}}\" ndryshoi."
+      },
+      "circle_ownership_offer": {
+        "title": "U ofrua pronësia e rrethit",
+        "body": "Ju është ofruar pronësia e njërit prej rretheve tuaja. Hapeni për ta pranuar ose refuzuar.",
+        "bodyNamed": "Ju kërkohet të bëheni pronar i \"{{circle}}\". Hapeni për ta pranuar ose refuzuar."
+      },
+      "circle_ownership_changed": {
+        "title": "Pronari i rrethit ndryshoi",
+        "body": "Njëri prej rretheve tuaja ka pronar të ri.",
+        "bodyNamed": "\"{{circle}}\" ka pronar të ri."
       }
     },
     "common": {
@@ -10294,6 +10421,195 @@
         "server": "Serveri nuk mundi ta nisë seancën tuaj tani. Ju lutemi provoni përsëri pas pak.",
         "rateLimited": "Shumë përpjekje nga kjo pajisje. Prisni disa minuta, pastaj provoni përsëri."
       }
+    },
+    "manage": {
+      "entry": "Menaxho rrethin",
+      "entrySubtitle": "Emri, anëtarët dhe ftesat",
+      "entrySubtitleKhatm": "Emri, anëtarët, ftesat dhe hatmet",
+      "loading": "Po ngarkohet rrethi…",
+      "back": "Kthehu",
+      "goneTitle": "Ky rreth nuk është i disponueshëm",
+      "goneBody": "Mund të jetë fshirë, ose nuk jeni më anëtar.",
+      "notManagerTitle": "Këtë mund ta ndryshojnë vetëm menaxherët e rrethit",
+      "notManagerBody": "Pyesni pronarin e rrethit nëse diçka duhet ndryshuar.",
+      "tvTitle": "Menaxhojeni këtë rreth nga telefoni",
+      "tvBody": "Emri, anëtarët dhe ftesat menaxhohen në aplikacion në telefon ose në ueb.",
+      "offline": "Jeni jashtë linje. Ndryshimet në këtë rreth kërkojnë lidhje interneti.",
+      "rename": {
+        "title": "Emri i rrethit",
+        "label": "Emri",
+        "hint": "Të gjithë në këtë rreth e shohin këtë emër.",
+        "save": "Ruaj emrin",
+        "saveHint": "Riemërton këtë rreth për të gjithë anëtarët",
+        "saved": "Rrethi u riemërtua",
+        "empty": "Shkruani një emër për këtë rreth.",
+        "tooLong": "Përdorni deri në {{max}} karaktere."
+      },
+      "roles": {
+        "owner": "Pronar",
+        "admin": "Administrator",
+        "parent": "Prind",
+        "member": "Anëtar",
+        "child": "Fëmijë"
+      },
+      "members": {
+        "title": "Anëtarët",
+        "you": "Ju",
+        "unnamed": "Anëtar pa emër",
+        "empty": "Ende nuk është bashkuar askush tjetër. Ftoni dikë nga ekrani i rrethit.",
+        "note": {
+          "self": "Për të dalë nga ky rreth, përdorni Dilni nga rrethi në ekranin e rrethit.",
+          "owner": "Pronari nuk mund të hiqet.",
+          "child": "Menaxhojeni këtë fëmijë nga profili i tij.",
+          "ownerOnlyParent": "Vetëm pronari mund të heqë një prind.",
+          "ownerOnlyPartner": "Vetëm pronari mund të heqë dikë nga ky rreth.",
+          "ownerOnlyAdmin": "Vetëm pronari mund të heqë një administrator ose t'i ndryshojë rolin."
+        },
+        "makeRole": {
+          "admin": "Bëje administrator",
+          "parent": "Bëje prind",
+          "member": "Bëje anëtar"
+        },
+        "makeRoleHint": "Ndryshon rolin e {{name}} në këtë rreth",
+        "remove": "Hiq",
+        "removeHint": "Heq {{name}} nga ky rreth",
+        "openChild": "Hap profilin",
+        "openChildHint": "Hap profilin e {{name}}",
+        "roleChanged": "Roli u ndryshua",
+        "removed": "Anëtari u hoq",
+        "confirm": {
+          "roleTitle": {
+            "admin": "Ta bëni {{name}} administrator?",
+            "parent": "Ta bëni {{name}} prind?",
+            "member": "Ta bëni {{name}} anëtar?"
+          },
+          "removeTitle": "Ta hiqni {{name}}?",
+          "removeButton": "Hiq anëtarin",
+          "role": {
+            "family": {
+              "parent": "Do të shohë namazin e këtyre fëmijëve: {{children}}. Do të mund edhe të shtojë dhe menaxhojë fëmijë dhe të ftojë anëtarë.",
+              "member": "Nuk do ta shohë më namazin e fëmijëve. Fëmijët që ka shtuar kalojnë te një prind tjetër, i cili ka 30 ditë për ta rikonfirmuar pëlqimin.",
+              "parentNoChildren": "Ende nuk ka fëmijë në këtë familje. Do të shohë namazin e çdo fëmije të shtuar më vonë dhe do të mund të shtojë e menaxhojë fëmijë dhe të ftojë anëtarë."
+            },
+            "khatm_group": {
+              "admin": "Do të mund të riemërtojë grupin, të ndajë pjesët, të ftojë njerëz, të heqë anëtarë dhe të fshijë hatme.",
+              "member": "Nuk do ta menaxhojë më grupin. Pjesët që po lexon mbeten te ai."
+            }
+          },
+          "remove": {
+            "family": "Do të humbasë menjëherë qasjen në këtë familje dhe do të marrë një njoftim se është hequr.",
+            "familyParent": "E humb menjëherë qasjen në këtë familje dhe në namazin e fëmijëve. Fëmijët që ka shtuar kalojnë te një prind tjetër, i cili ka 30 ditë për ta rikonfirmuar pëlqimin.",
+            "partner": "Nuk do ta shohë më këtë rreth dhe çfarë ndahet në të, dhe do të marrë një njoftim se është hequr.",
+            "khatm_group": "Del menjëherë nga grupi. Pjesët që nuk i ka përfunduar kthehen në grup që t'i marrin të tjerët."
+          },
+          "typeName": "Për ta konfirmuar, shkruani emrin: {{name}}",
+          "typeFallback": "Ky anëtar nuk ka emër në këtë rreth. Për ta konfirmuar, shkruani {{word}}",
+          "typeFallbackWord": "prind",
+          "typeHint": "Butoni aktivizohet kur teksti përputhet. Shkronjat e mëdha dhe theksat nuk kanë rëndësi."
+        },
+        "listSeparator": ", "
+      },
+      "invites": {
+        "title": "Ftesat në pritje",
+        "subtitle": "Ende të papërdorura dhe të paskaduara",
+        "loading": "Po ngarkohen ftesat…",
+        "loadError": "Ftesat në pritje nuk u ngarkuan.",
+        "emptyTitle": "Asnjë ftesë në pritje",
+        "emptyBody": "Ftesat që krijoni shfaqen këtu derisa të përdoren ose të skadojnë.",
+        "role": {
+          "parent": "Ftesë për prind",
+          "member": "Ftesë për anëtar",
+          "admin": "Ftesë për administrator"
+        },
+        "uses": "Përdorur {{used}} nga {{max}}",
+        "expires": "Skadon {{when}}",
+        "revoke": "Revoko",
+        "revokeHint": "Ndalon kodin dhe lidhjen e kësaj ftese",
+        "confirmTitle": "Ta revokoni këtë ftesë?",
+        "confirmBody": "Kodi dhe lidhja e saj ndalojnë menjëherë së punuari. Kush është bashkuar tashmë mbetet në rreth.",
+        "confirmButton": "Revoko ftesën",
+        "revoked": "Ftesa u revokua"
+      },
+      "khatms": {
+        "title": "Hatmet",
+        "loading": "Po ngarkohen hatmet…",
+        "loadError": "Hatmet e këtij grupi nuk u ngarkuan.",
+        "emptyTitle": "Ende pa hatme",
+        "emptyBody": "Hatmet e nisura në këtë grup shfaqen këtu.",
+        "delete": "Fshi",
+        "deleteHint": "Fshin {{title}} dhe gjithë përparimin e saj",
+        "confirmTitle": "Ta fshini {{title}}?",
+        "confirmBody": "Të gjitha pjesët dhe gjithë përparimi i kësaj hatmeje fshihen për të gjithë në grup. Kjo nuk mund të zhbëhet.",
+        "confirmButton": "Fshi hatmen",
+        "deleted": "Hatmja u fshi"
+      },
+      "error": {
+        "forbidden": "Ndryshimi nuk u bë. Këtë mund ta bëjë vetëm pronari i rrethit, ose roli juaj në këtë rreth ka ndryshuar.",
+        "notFound": "Ndryshimi nuk u bë. Dikush tjetër mund ta ketë ndryshuar tashmë.",
+        "rejected": "Ndryshimi nuk u bë. Nuk lejohet në këtë rreth.",
+        "unknown": "Ndryshimi nuk u bë. Provoni përsëri."
+      }
+    },
+    "removed": {
+      "title": "Nuk jeni më në këtë rreth",
+      "body": "U hoqët prej tij, ose dolët nga një pajisje tjetër. Nuk ndahet më asgjë me ju prej tij.",
+      "back": "Kthehu te rrethet"
+    },
+    "ownership": {
+      "title": "Pronësia",
+      "intro": "Ofrojani pronësinë një anëtari tjetër të rritur. Asgjë nuk ndryshon nëse nuk e pranon brenda 7 ditëve.",
+      "lastOfferExpired": "Oferta juaj e fundit skadoi pa përgjigje.",
+      "noCandidates": "Ende nuk ka anëtar tjetër të rritur për t'i dhënë pronësinë.",
+      "transfer": "Transfero pronësinë",
+      "transferHint": "Shfaq anëtarët të cilëve mund t'u ofroni pronësinë",
+      "pickTitle": "Zgjidhni pronarin e ri",
+      "choose": "Zgjidh",
+      "chooseHint": "I ofron pronësinë {{name}}",
+      "confirmTitle": "T'i ofrohet pronësia {{name}}?",
+      "confirmButton": "Ofro pronësinë",
+      "offered": "Pronësia u ofrua",
+      "consequence": {
+        "family": "Nëse pranon, {{name}} bëhet pronar, me qasje të plotë në të dhënat e fëmijëve: {{children}}. Ju bëheni prind dhe nuk mund të hiqni më prindër ose të ndryshoni role.",
+        "familyNoChildren": "Nëse pranon, {{name}} bëhet pronar, me qasje të plotë në të dhënat e çdo fëmije që shtohet në këtë familje. Ju bëheni prind dhe nuk mund të hiqni më prindër ose të ndryshoni role.",
+        "khatm_group": "Nëse pranon, {{name}} bëhet pronar i këtij grupi. Ju bëheni administrator dhe nuk mund të hiqni më administratorë ose të ndryshoni role.",
+        "partner": "Nëse pranon, {{name}} bëhet pronar i këtij rrethi. Ju mbeteni anëtar dhe nuk mund të hiqni më askënd."
+      },
+      "pendingTitle": "Në pritje të përgjigjes së {{name}}",
+      "pendingBody": "I keni ofruar pronësinë e këtij rrethi. Asgjë nuk ndryshon derisa ta pranojë.",
+      "expiresSoon": "Skadon brenda një dite",
+      "cancel": "Anulo transferimin",
+      "cancelHint": "Tërheq ofertën tuaj të pronësisë",
+      "cancelled": "Transferimi u anulua",
+      "typeFallbackWord": "pronar",
+      "offerTitle": "Ju është ofruar pronësia",
+      "offerBody": {
+        "family": "{{name}} dëshiron që ju të bëheni pronar i kësaj familjeje. Do të keni qasje të plotë në të dhënat e fëmijëve: {{children}}. {{name}} do të bëhet prind.",
+        "familyNoChildren": "{{name}} dëshiron që ju të bëheni pronar i kësaj familjeje. Do të keni qasje të plotë në të dhënat e çdo fëmije që shtohet. {{name}} do të bëhet prind.",
+        "khatm_group": "{{name}} dëshiron që ju të bëheni pronar i këtij grupi. Do të menaxhoni administratorët, anëtarët dhe hatmet e tij. {{name}} do të bëhet administrator.",
+        "partner": "{{name}} dëshiron që ju të bëheni pronar i këtij rrethi. Ju do të vendosni kush mbetet në të. {{name}} do të mbetet anëtar."
+      },
+      "offerExpired": "Kjo ofertë pronësie ka skaduar. Nëse doni ta merrni përsipër, kërkojini pronarit të dërgojë një të re.",
+      "accept": "Prano pronësinë",
+      "acceptHint": "Kërkon konfirmim para se të bëheni pronar",
+      "decline": "Refuzo",
+      "declineHint": "Refuzon ofertën; asgjë nuk ndryshon",
+      "acceptTitle": "Të bëheni pronar i {{circle}}?",
+      "acceptButton": "Bëhu pronar",
+      "accepted": "Tani jeni pronari",
+      "declined": "Oferta u refuzua",
+      "ownerFallback": "Pronari aktual",
+      "pendingBlocksLeave": "Kjo nuk u bë dot tani. Anuloni më parë transferimin e pronësisë në pritje, ose prisni përgjigjen.",
+      "error": {
+        "notOwner": "Këtë mund ta bëjë vetëm pronari. Pronësia mund të ketë ndryshuar.",
+        "invalidTarget": "Pronësia mund t'i kalojë vetëm një anëtari tjetër të rritur.",
+        "noPending": "Nuk ka më ofertë pronësie në pritje.",
+        "notTarget": "Kjo ofertë pronësie është për dikë tjetër.",
+        "expired": "Kjo ofertë pronësie ka skaduar.",
+        "notPending": "Kësaj oferte sapo iu përgjigj dikush ose u tërhoq.",
+        "tooMany": "Sot keni bërë shumë oferta pronësie. Provoni nesër."
+      },
+      "expiresIn_one": "Skadon për {{count}} ditë",
+      "expiresIn_other": "Skadon për {{count}} ditë"
     }
   },
   "circleMembership": {
@@ -11008,7 +11324,12 @@
       "rateLimited": "Shumë përpjekje. Ju lutemi prisni disa minuta.",
       "already": "Kjo pajisje është tashmë e lidhur me një profil fëmije.",
       "open": "Hap modalitetin për fëmijë",
-      "privacy": "Nuk përdoret email ose fjalëkalim. Një prind mund ta shkëpusë këtë pajisje në çdo kohë."
+      "privacy": "Nuk përdoret email ose fjalëkalim. Një prind mund ta shkëpusë këtë pajisje në çdo kohë.",
+      "confirmTitle": "Ta lidhësh këtë pajisje me një profil fëmije?",
+      "confirmBody": "Kjo pajisje do të bëhet pajisje fëmije e lidhur me një rreth familjar. Derisa të shkëputet, aplikacioni hapet vetëm në modalitetin për fëmijë dhe namazet e shënuara këtu ndahen me atë familje.",
+      "confirmSignedIn": "Je identifikuar në këtë pajisje. Nuk do të mund ta përdorësh llogarinë tënde këtu derisa kjo pajisje të shkëputet.",
+      "confirmTrust": "Vazhdo vetëm nëse kjo lidhje ose ky kod QR erdhi nga familja jote.",
+      "confirmCta": "Lidh këtë pajisje"
     },
     "salahPath": {
       "title": "Rruga e namazit",
@@ -11179,13 +11500,10 @@
   },
   "quranPronunciation": {
     "title": "Kontrolloni shqiptimin",
-    "intro": "Lexojeni me zë ajetin në ekran, pastaj prekni «U krye». Çdo fjalë kthehet si E qartë, Dëgjojeni sërish ose E pasigurt. Gjithçka mbetet në pajisjen tuaj.",
     "start": "Filloni leximin",
     "again": "Lexoni përsëri",
     "done": "U krye",
     "previous": "Ajeti i mëparshëm",
-    "listening": "Po dëgjoj… lexoni me ritmin tuaj, pastaj prekni «U krye».",
-    "assessing": "Po shqyrtoj leximin tuaj…",
     "unavailable": "Kontrollet e shqiptimit nuk janë të disponueshme në këtë pajisje.",
     "micDenied": "Mikrofoni është i fikur për këtë aplikacion. Aktivizojeni te Cilësimet për të kontrolluar leximin tuaj.",
     "openSettings": "Hapni Cilësimet",
@@ -11206,13 +11524,19 @@
       "notSureNote": "Fjalët e shënuara E pasigurt nuk mund të vlerësoheshin në asnjë drejtim — kjo nuk është problem.",
       "announceListen_one": "{{count}} fjalë për ta dëgjuar sërish",
       "announceListen_other": "{{count}} fjalë për t'i dëgjuar sërish",
-      "announceDone": "Leximi u kontrollua"
+      "announceDone": "Leximi u kontrollua",
+      "headMostly": "Shumica e fjalëve u dëgjuan me vështirësi",
+      "mostlyHint": "Lexojeni ajetin përsëri pak më ngadalë, në një vend më të qetë dhe më afër telefonit. Prekni një fjalë të shënuar për ta dëgjuar nga lexuesi.",
+      "headPartial": "U ndalët te fjala {{n}} nga {{total}}",
+      "partialHint": "Fjalët ku nuk arritët mbeten gri. Lexoni të gjithë ajetin për t'i kontrolluar edhe ato."
     },
     "noFit": {
       "too-short": "Ishte shumë e shkurtër për t'u ndjekur. Lexoni të gjithë ajetin, pastaj prekni «U krye».",
       "different-passage": "Ky ajet nuk u ndoq dot. Sigurohuni që është ajeti në ekran dhe provoni përsëri.",
       "too-many-flags": "Ky ajet nuk u ndoq dot qartë. Provoni përsëri në një vend më të qetë, pak më afër telefonit.",
-      "no-text": "Ky ajet ende nuk mund të kontrollohet me dëgjuesin e instaluar."
+      "no-text": "Ky ajet ende nuk mund të kontrollohet me dëgjuesin e instaluar.",
+      "no-speech": "Nuk u dëgjua asnjë lexim. Sigurohuni që mikrofoni nuk është i heshtur ose i mbuluar, pastaj lexojeni ajetin me zë.",
+      "not-heard": "Nuk u dëgjua asnjë fjalë e këtij ajeti. Sigurohuni që është ajeti në ekran, pastaj lexojeni me zë nga fjala e parë."
     },
     "calibrate": {
       "cta": "Lexoni një ajet për kalibrim sipas zërit tuaj",
@@ -11263,7 +11587,18 @@
       "calibrationSub": "Harrojeni kalibrimin e zërit të ruajtur në këtë pajisje.",
       "calibrationResetConfirm": "Të rivendoset kalibrimi i shqiptimit në këtë pajisje?"
     },
-    "introSkipped": "Lexojeni me zë ajetin në ekran, pastaj prekni «U krye». Fjalët që duken të kapërcyera ose të paqarta shënohen që t'i dëgjoni sërish. Gjithçka mbetet në pajisjen tuaj."
+    "live": {
+      "intro": "Lexojeni ajetin me zë. Çdo fjalë kontrollohet ndërsa e lexoni, dhe kontrolli mbaron vetë kur ndaleni në fund. Gjithçka mbetet në pajisjen tuaj.",
+      "introSkipped": "Lexojeni ajetin me zë. Ndërsa lexoni, shënohen fjalët që duken të kapërcyera ose të paqarta, dhe kontrolli mbaron vetë kur ndaleni në fund. Gjithçka mbetet në pajisjen tuaj.",
+      "preparing": "Po përgatitet dëgjuesi…",
+      "listening": "Po dëgjon — lexoni me ritmin tuaj",
+      "checking": "Po kontrollohet i gjithë ajeti…",
+      "autoDone": "Arritët në fund — po kontrollohet i gjithë ajeti…",
+      "progress": "Fjala {{n}} nga {{total}}",
+      "progressA11y": "Fjalët e lexuara deri tani",
+      "lost": "Fjalët e këtij ajeti ende nuk u gjetën. Sigurohuni që është ajeti në ekran dhe filloni nga fjala e tij e parë.",
+      "doneHint": "Ndaluni në fund të ajetit për të përfunduar, ose prekni «U krye»."
+    }
   },
   "settingsWiring": {
     "section": {
@@ -11921,5 +12256,126 @@
     "paste": "Ngjit lidhjen e ftesës",
     "notNow": "Jo tani",
     "notALink": "Kjo nuk është lidhje ftese e Munib Tracker."
+  },
+  "autoQaza": {
+    "setting": {
+      "title": "Shto automatikisht namazin e lënë te kazaja",
+      "subtitle": "Kur mbaron koha e një namazi dhe ai nuk është shënuar, shënohet si i lënë dhe shtohet te numri juaj i kazave, me një njoftim."
+    },
+    "notice": {
+      "title": "{{prayer}} u shtua te kazaja",
+      "body": "{{prayer}} nuk u shënua para {{next}}, ndaj u shënua si i lënë dhe u shtua te numri juaj i kazave. Nëse e keni falur, ndryshojeni te Gjurmuesi.",
+      "titleWithWitr": "{{prayer}} dhe vitri u shtuan te kazaja",
+      "bodyWithWitr": "{{prayer}} dhe vitri nuk u shënuan para {{next}}, ndaj u shënuan si të lënë dhe u shtuan te numri juaj i kazave. Nëse i keni falur, ndryshojini te Gjurmuesi."
+    },
+    "rowLabel": "U shtua automatikisht te kazaja",
+    "witr": {
+      "title": "Përfshi vitrin",
+      "subtitle": "Shto edhe vitrin e pashënuar kur hyn sabahu. \"Ndiq medhhebin tim\" përdor zgjedhjen tuaj për kazanë e vitrit ose medhhebin tuaj (aktiv për hanefitë). Nëse nuk ka asnjërën, do t'ju pyesim.",
+      "askTitle": "A ta përfshijë kazaja automatike vitrin?",
+      "askBody": "Vitri nuk u shënua para sabahut. Medhhebi juaj nuk është caktuar, ndaj nuk u shtua te kazaja. Prekni për të zgjedhur nëse kazaja automatike e përfshin vitrin."
+    }
+  },
+  "polar": {
+    "estimated": "E vlerësuar",
+    "timeEstimated": "{{time}} (e vlerësuar)",
+    "listSeparator": ", ",
+    "kind": {
+      "normal": "Të gjitha kohët ndodhin",
+      "noTrueNight": "Nuk ka natë të vërtetë",
+      "midnightSun": "Dielli i mesnatës",
+      "polarNight": "Nata polare"
+    },
+    "note": {
+      "noTrueNight": "Muzgu këtu sot zgjat gjithë natën, prandaj shenja e jacisë ose e sabahut nuk shfaqet. Këto kohë ndjekin rregullin tuaj të gjerësive të larta.",
+      "midnightSun": "Dielli këtu sot nuk perëndon, prandaj disa kohë të namazit nuk ndodhin. Kohët e shënuara me ≈ janë vlerësime sipas metodës që keni zgjedhur.",
+      "midnightSunUnavailable": "Dielli këtu sot nuk perëndon, prandaj disa kohë të namazit nuk ndodhin dhe shfaqen si —. Këshillat e cituara në udhëzues mbajnë qëndrimin se pesë namazet ditore mbeten detyrim.",
+      "polarNight": "Dielli këtu sot nuk lind, ose lind vetëm paksa, prandaj disa kohë të namazit nuk ndodhin. Kohët e shënuara me ≈ janë vlerësime sipas metodës që keni zgjedhur.",
+      "polarNightUnavailable": "Dielli këtu sot nuk lind, ose lind vetëm paksa, prandaj disa kohë të namazit nuk ndodhin dhe shfaqen si —. Këshillat e cituara në udhëzues mbajnë qëndrimin se pesë namazet ditore mbeten detyrim.",
+      "link": "Si përcaktohen këto kohë"
+    },
+    "setting": {
+      "title": "Rajonet polare",
+      "subtitle": "Si vlerësohen kohët e namazit në ditët kur dielli nuk perëndon ose nuk lind.",
+      "guideTitle": "Kohët e namazit në gjerësi të larta gjeografike",
+      "guideSub": "Çfarë po ndodh aty ku ndodheni, argumentet dhe metodat"
+    },
+    "method": {
+      "latitude45": "Gjerësia 45°",
+      "nearestLatitude": "Gjerësia më e afërt",
+      "nearestDay": "Dita më e afërt",
+      "unavailable": "Pa vlerësim"
+    },
+    "methodDesc": {
+      "latitude45": "Kohët sipas orës të gjerësisë 45° në meridianin tuaj. Këshilli Islam i Fikhut i Lidhjes Botërore Islame e përmend këtë referencë për vendet mbi 66° (vendimi 6, 1406 h.), dhe Këshilli Evropian për Fetva dhe Kërkime e konfirmon.",
+      "nearestLatitude": "Kohët e gjerësisë më të afërt në meridianin tuaj ku sot ndodhin të gjitha kohët — „toka më e afërt“ në vendimet e Këshillit të Dijetarëve të Mëdhenj të Arabisë Saudite (vendimi 61, 1398 h.) dhe të Këshillit Islam të Fikhut (vendimi 3, 1402 h.). Pranë këtij kufiri nata është shumë e shkurtër, prandaj akshami, jacia dhe sabahu bien afër njëri-tjetrit.",
+      "nearestDay": "Kohët sipas orës të datës më të afërt në të cilën të gjitha kohët kanë ndodhur në vendin tuaj. Ndjek leximin e hadithit sipas ditëve të zakonshme të së njëjtës tokë; asnjë vendim këshilli që gjetëm nuk e përmend atë për një diell që nuk perëndon.",
+      "unavailable": "Një kohë që nuk ndodh shfaqet si —. Përdoreni këtë nëse në vend të kësaj ndiqni një takvim vendor."
+    },
+    "guide": {
+      "eyebrow": "Kohët e namazit",
+      "title": "Rajonet polare",
+      "subtitle": "Kur dielli nuk perëndon, nuk lind, ose muzgu nuk mbaron kurrë",
+      "today": {
+        "title": "Ku ndodheni sot",
+        "normal": "Çdo kohë namazi ndodh këtu sot, secila me shenjën e vet në qiell. Asgjë nuk vlerësohet.",
+        "noTrueNight": "Dielli këtu sot lind dhe perëndon, por nuk zbret kurrë aq poshtë horizontit sa të mbarojë muzgu. Shenja e jacisë, e sabahut, ose e të dyjave nuk shfaqet. Lindja e diellit, dreka, ikindia dhe akshami ndodhin si zakonisht; jacia dhe sabahu vendosen sipas rregullit tuaj të gjerësive të larta.",
+        "midnightSun": "Dielli këtu sot nuk perëndon, ose perëndon aq shkurt sa nuk ka natë për t'u përmendur. Nuk ka aksham që ta fillojë natën dhe as agim që ta mbarojë, prandaj disa kohë namazi nuk ndodhin fare.",
+        "polarNight": "Dielli këtu sot nuk lind, ose lind aq shkurt dhe aq ulët sa hija që përdoret për ikindinë nuk mund të lexohet. Disa kohë namazi nuk ndodhin fare.",
+        "missing": "Sot pa kohë të vetën: {{list}}.",
+        "usingMethod": "Aplikacioni shfaq vlerësime sipas metodës që keni zgjedhur ({{method}}), të shënuara me ≈ ose „E vlerësuar“.",
+        "usingNone": "Keni zgjedhur pa vlerësim, prandaj këto kohë shfaqen si —.",
+        "upcoming": "Kjo do të ndryshojë brenda 30 ditëve të ardhshme, me ndërrimin e stinës.",
+        "noLocation": "Vendosni vendndodhjen për të parë çfarë vlen aty ku ndodheni.",
+        "highLatitudeRule": "Rregulli i gjerësive të larta"
+      },
+      "hadith": {
+        "title": "Hadithi mbi të cilin mbështetet vlerësimi",
+        "intro": "Dijetarët e marrin udhëzimin për të vlerësuar kohët e namazit nga ky hadith për ditët e gjata të Dexhallit. Ai flet për ato ditë, jo për gjerësi gjeografike; zbatimi i tij në rajonet polare është një analogji e bërë nga dijetarët dhe këshillat më poshtë.",
+        "reference": "Sahih Muslim {{number}}, Libri i Sprovave",
+        "open": "Lexo hadithin e plotë",
+        "unavailable": "Pjesa nuk mund të shfaqej këtu. Hapeni hadithin e plotë në bibliotekë."
+      },
+      "schools": {
+        "title": "Katër medhhebet",
+        "intro": "Librat klasikë diskutojnë një tokë ku muzgu nuk zhduket para agimit, kështu që koha e jacisë nuk hyn kurrë. Asnjë nga pjesët më poshtë nuk jep gjykim për një diell që qëndron lart me javë; këshillat më tej e trajtojnë atë rast."
+      },
+      "councils": {
+        "title": "Këshillat bashkëkohore",
+        "intro": "Këto organe e trajtojnë drejtpërdrejt çështjen bashkëkohore. Çdo përmbledhje thotë vetëm atë që thotë vendimi.",
+        "mwl1406": {
+          "title": "Këshilli Islam i Fikhut, Lidhja Botërore Islame — vendimi 6, sesioni i 9-të (1406 h.)",
+          "body": "Midis 45° dhe 48°: namazi në kohët e veta. Midis 48° dhe 66°, në ditët kur një shenjë mungon: jacia dhe sabahu në përpjesëtim me natën e vendit më të afërt ku shfaqen të dyja shenjat, për të cilin Këshilli propozon gjerësinë 45°. Mbi 66°: të gjitha kohët sipas kohëve të orës të gjerësisë 45°, me analogji me vlerësimin në hadithin e Dexhallit."
+        },
+        "mwl1402": {
+          "title": "Këshilli Islam i Fikhut, Lidhja Botërore Islame — vendimi 3, sesioni i 5-të (1402 h. / 1982)",
+          "body": "Aty ku dita ose nata zgjat 24 orë ose më shumë: kohët e namazit dhe të agjërimit ndjekin rajonin më të afërt që ka ditë dhe natë të dallueshme brenda 24 orëve. Aty ku muzgu nuk zhduket para agimit: jacia, sabahu dhe fillimi i agjërimit ndjekin periudhën e fundit në të cilën dy muzgjet ishin të dallueshme. Aty ku dita dhe nata janë të dallueshme: namazi në kohët e veta."
+        },
+        "saudi61": {
+          "title": "Këshilli i Dijetarëve të Mëdhenj, Arabia Saudite — vendimi 61 (1398 h.), i ripohuar në fetvanë 2769 të Komisionit të Përhershëm",
+          "body": "Aty ku dita dhe nata dallohen me agimin dhe perëndimin e diellit, pesë namazet falen në kohët e veta, sado e gjatë të jetë dita. Aty ku dielli nuk perëndon në verë ose nuk lind në dimër, pesë namazet falen në çdo 24 orë, dhe kohët e tyre caktohen sipas tokës më të afërt në të cilën kohët e pesë namazeve mund të dallohen. Agjërimi ndjek të njëjtin rregull."
+        },
+        "ecfr": {
+          "title": "Këshilli Evropian për Fetva dhe Kërkime — vendimi 2/12 (Dublin, 1424 h.) dhe vendimi 3/3 (Këln, 1420 h. / 1999)",
+          "body": "Konfirmon vendimin 6 të Këshillit të Fikhut dhe këshillon që të ndiqet, ndërkohë që nuk sheh të keqe në vlerësime të tjera të nxjerra nga organe të njohura të fetvasë, meqë çështja është çështje ixhtihadi. Veçmas lejon bashkimin e akshamit dhe jacisë në verë kur jacia është shumë vonë ose shenja e saj mungon, vetëm kur ka nevojë."
+        }
+      },
+      "methods": {
+        "title": "Metodat, me kohët e sotme",
+        "intro": "Çdo metodë tregon kohët që jep aty ku ndodheni sot. Kohët e shënuara me ≈ janë vlerësime. Zgjidhni atë që ndjek bashkësia juaj.",
+        "introNormal": "Çdo kohë ndodh këtu sot, prandaj të gjitha metodat tregojnë të njëjtat kohë. Ato ndryshojnë në një ditë me diell mesnate ose me natë polare.",
+        "selected": "E zgjedhur",
+        "select": "Përdor këtë metodë",
+        "selectA11y": "Përdor {{method}}",
+        "noTimeA11y": "{{name}}: nuk ndodh",
+        "fasting": "Syfyri dhe iftari ndjekin të njëjtën metodë: Këshilli i Dijetarëve të Mëdhenj i Arabisë Saudite dhe Këshilli Islam i Fikhut e zbatojnë vlerësimin edhe për agjërimin.",
+        "autoQaza": "Në një ditë me një kohë që mungon ose është e vlerësuar, aplikacioni nuk e shënon kurrë automatikisht një namaz si të lënë."
+      },
+      "masjid": {
+        "title": "Ndiqni xhaminë tuaj vendore",
+        "body": "Nëse një xhami ose një dijetar i besuar aty ku jetoni ka caktuar një takvim, ndiqeni atë. Ky udhëzues paraqet argumentet, qëndrimet dhe metodën që keni zgjedhur; ai nuk është fetva."
+      }
+    },
+    "basedOnEstimate": "Bazuar në një kohë të vlerësuar të namazit."
   }
 }

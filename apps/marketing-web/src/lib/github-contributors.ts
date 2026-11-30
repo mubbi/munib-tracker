@@ -22,9 +22,34 @@ export type GitHubContributor = {
   type: string;
 };
 
+/** True when `value` is an https URL on exactly one of `hosts` (no credentials). */
+function isHttpsUrlOnHosts(value: unknown, hosts: readonly string[]): boolean {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" && !url.username && !url.password && hosts.includes(url.hostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Profile links must be on github.com; avatars on GitHub's avatar CDN (or github.com/<user>.png). */
+export function hasTrustedGitHubUrls(c: GitHubContributor): boolean {
+  return (
+    isHttpsUrlOnHosts(c.html_url, ["github.com"]) &&
+    isHttpsUrlOnHosts(c.avatar_url, ["github.com", "avatars.githubusercontent.com"])
+  );
+}
+
 export function filterHumanContributors(data: GitHubContributor[]): GitHubContributor[] {
   return data.filter(
-    (c) => c.type === "User" && !BOT_LOGINS.has(c.login) && !c.login.endsWith("[bot]"),
+    (c) =>
+      c.type === "User" &&
+      !BOT_LOGINS.has(c.login) &&
+      !c.login.endsWith("[bot]") &&
+      hasTrustedGitHubUrls(c),
   );
 }
 

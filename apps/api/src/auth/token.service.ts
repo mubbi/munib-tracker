@@ -2,6 +2,7 @@ import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtService, type JwtSignOptions } from "@nestjs/jwt";
 import type { EnvironmentVariables } from "../config/env.schema";
+import { resolveAccessTtl } from "../config/production-warnings";
 
 export interface AccessTokenClaims {
   /** User id. */
@@ -24,7 +25,16 @@ export class TokenService {
   ) {}
 
   signAccessToken(userId: string, sessionId: string): SignedAccessToken {
-    const expiresIn = this.configService.get("JWT_ACCESS_TTL", { infer: true });
+    const configured = this.configService.get("JWT_ACCESS_TTL", { infer: true });
+    // Bound the lifetime: a misconfigured `30d` (or `1y`, `2w`, a bare
+    // millisecond count …) must not turn the access token into a long-lived
+    // credential. The value is read with the signer's own grammar, then always
+    // signed as normalised whole seconds, so nothing reaches `jsonwebtoken`
+    // that it could read differently. Unset/unusable values use the 15m
+    // default. Capped rather than refused at boot so an existing deployment
+    // keeps running (clients just refresh sooner).
+    const lifetimeSeconds = resolveAccessTtl(configured).seconds;
+    const expiresIn = `${lifetimeSeconds}s`;
     const token = this.jwtService.sign(
       { sub: userId, sid: sessionId } satisfies AccessTokenClaims,
       {
@@ -36,8 +46,7 @@ export class TokenService {
       } as JwtSignOptions,
     );
     const decoded = this.jwtService.decode(token) as { exp?: number; iat?: number } | null;
-    const ttlSeconds =
-      decoded?.exp && decoded.iat ? decoded.exp - decoded.iat : this.fallbackSeconds(expiresIn);
+    const ttlSeconds = decoded?.exp && decoded.iat ? decoded.exp - decoded.iat : lifetimeSeconds;
     return { token, expiresIn: ttlSeconds };
   }
 
@@ -53,14 +62,5 @@ export class TokenService {
     } catch {
       throw new UnauthorizedException("Invalid or expired access token");
     }
-  }
-
-  private fallbackSeconds(ttl: string | undefined): number {
-    const match = /^(\d+)([smhd])?$/.exec(ttl?.trim() ?? "");
-    if (!match) return 900;
-    const amount = Number(match[1]);
-    const unit = match[2] ?? "s";
-    const multipliers = { s: 1, m: 60, h: 3600, d: 86_400 } as const;
-    return amount * multipliers[unit as keyof typeof multipliers];
   }
 }

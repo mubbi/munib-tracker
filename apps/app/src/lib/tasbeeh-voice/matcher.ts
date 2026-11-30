@@ -119,9 +119,9 @@ export function thresholdForTemplates(
   if (templates.length < 2) return tuning.singleThreshold;
   let spread = 0;
   let pairs = 0;
-  for (let a = 0; a < templates.length; a++) {
-    for (let b = a + 1; b < templates.length; b++) {
-      const d = dtwDistance(templates[a], templates[b]);
+  for (const [a, first] of templates.entries()) {
+    for (const second of templates.slice(a + 1)) {
+      const d = dtwDistance(first, second);
       if (Number.isFinite(d)) {
         spread = Math.max(spread, d);
         pairs += 1;
@@ -254,9 +254,16 @@ export function matchCandidates(
   maxCost: number,
   tuning: MatcherTuning = DEFAULT_TUNING,
 ): SubsequenceMatch[] {
-  if (templates.length === 0 || features.frames === 0) return [];
+  // Without an energy value per frame no match can pass the energy check below.
+  if (
+    templates.length === 0 ||
+    features.frames === 0 ||
+    features.energyDb.length < features.frames
+  ) {
+    return [];
+  }
   let peak = -100;
-  for (let f = 0; f < features.frames; f++) peak = Math.max(peak, features.energyDb[f]);
+  for (const db of features.energyDb.subarray(0, features.frames)) peak = Math.max(peak, db);
   return templates.flatMap((template) =>
     subsequenceCandidates(template, features, {
       maxCost,
@@ -265,7 +272,7 @@ export function matchCandidates(
     }).filter((match) => {
       // Energy sanity: the match must carry the voice, not a quiet tail or echo.
       let sum = 0;
-      for (let f = match.start; f < match.end; f++) sum += features.energyDb[f];
+      for (const db of features.energyDb.subarray(match.start, match.end)) sum += db;
       return sum / Math.max(1, match.end - match.start) >= peak - tuning.maxQuietDb;
     }),
   );

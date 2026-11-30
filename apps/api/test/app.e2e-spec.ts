@@ -4,6 +4,7 @@ process.env.JWT_ACCESS_TTL = "15m";
 
 import { type INestApplication, RequestMethod, ValidationPipe } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
+import cookieParser from "cookie-parser";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AppModule } from "../src/app.module";
@@ -22,6 +23,8 @@ describe("API (e2e)", () => {
       .compile();
 
     app = moduleFixture.createNestApplication();
+    // As in create-app.ts: cookie sessions (web clients) need the parser.
+    app.use(cookieParser());
 
     app.setGlobalPrefix("api/v1", {
       exclude: [{ path: "/", method: RequestMethod.GET }],
@@ -49,15 +52,14 @@ describe("API (e2e)", () => {
   it("GET /", async () => {
     const response = await http().get("/").expect(200);
 
-    expect(response.body.status).toBe("ok");
-    expect(response.body.service).toBe("Munib Tracker");
+    expect(response.body).toEqual({ status: "ok" });
   });
 
   it("GET /api/v1/health", async () => {
     const response = await http().get("/api/v1/health").expect(200);
 
-    expect(response.body.status).toBe("ok");
-    expect(response.body.service).toBe("Munib Tracker");
+    // No Redis / uptime telemetry for unauthenticated callers.
+    expect(response.body).toEqual({ status: "ok" });
   });
 
   it("POST /api/v1/auth/guest issues a signed JWT session", async () => {
@@ -86,11 +88,255 @@ describe("API (e2e)", () => {
     expect(refreshed.body.refreshToken).not.toBe(guest.body.refreshToken);
     expect(refreshed.body.accessToken).toBeTruthy();
 
-    // Reusing the rotated-out refresh token is rejected.
-    await http()
+    // An immediate retry with the rotated-out token (a refresh whose response
+    // was lost) gets the same rotated token again - no second rotation and no
+    // sign-out. Reuse after the grace window revokes the session; that path is
+    // covered in src/auth/auth.service.security.spec.ts.
+    const retried = await http()
       .post("/api/v1/auth/refresh")
       .send({ refreshToken: guest.body.refreshToken })
+      .expect(201);
+    expect(retried.body.refreshToken).toBe(refreshed.body.refreshToken);
+
+    // A token the server never issued is still a 401.
+    await http()
+      .post("/api/v1/auth/refresh")
+      .send({ refreshToken: `${guest.body.refreshToken}x` })
       .expect(401);
+  });
+
+  it("POST /api/v1/auth/logout-all revokes every session of the account", async () => {
+    const first = await http().post("/api/v1/auth/oauth/google").send({ code: "all-1" });
+    const second = await http().post("/api/v1/auth/oauth/google").send({ code: "all-2" });
+
+    await http().post("/api/v1/auth/logout-all").expect(401);
+    await http()
+      .post("/api/v1/auth/logout-all")
+      .set("Authorization", `Bearer ${first.body.accessToken}`)
+      .expect(204);
+
+    for (const session of [first, second]) {
+      await http()
+        .get("/api/v1/auth/me")
+        .set("Authorization", `Bearer ${session.body.accessToken}`)
+        .expect(401);
+      await http()
+        .post("/api/v1/auth/refresh")
+        .send({ refreshToken: session.body.refreshToken })
+        .expect(401);
+    }
+  });
+
+  it("TV pairing: the on-screen code alone cannot collect a secret-protected session", async () => {
+    const phone = await http().post("/api/v1/auth/oauth/google").send({ code: "tv-phone" });
+    const created = await http()
+      .post("/api/v1/auth/tv/pairing")
+      .send({ pollSecret: true })
+      .expect(201);
+    expect(created.body.pollSecret).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(created.body.claimUrl).not.toContain(created.body.pollSecret);
+
+    await http()
+      .post("/api/v1/auth/tv/pairing/claim")
+      .set("Authorization", `Bearer ${phone.body.accessToken}`)
+      .send({ code: created.body.code })
+      .expect(204);
+
+    // Poll without the secret (legacy route), with a wrong one, and with none.
+    const byCode = await http().get(`/api/v1/auth/tv/pairing/${created.body.code}`).expect(200);
+    expect(byCode.body).toEqual({ status: "expired" });
+    const wrong = await http()
+      .post("/api/v1/auth/tv/pairing/poll")
+      .send({ code: created.body.code, pollSecret: "not-the-secret" })
+      .expect(200);
+    expect(wrong.body).toEqual({ status: "expired" });
+    await http().post("/api/v1/auth/tv/pairing/poll").send({ code: created.body.code }).expect(400);
+
+    const ready = await http()
+      .post("/api/v1/auth/tv/pairing/poll")
+      .send({ code: created.body.code, pollSecret: created.body.pollSecret })
+      .expect(200);
+    expect(ready.body.status).toBe("ready");
+    expect(ready.body.session.userId).toBe(phone.body.userId);
+  });
+
+  it("TV pairing: the legacy code-only flow is refused cleanly for older TV builds", async () => {
+    // What a TV build that predates poll secrets sends: no body at all. It
+    // treats any failed create as "couldn't start TV sign-in / Try again".
+    const refused = await http().post("/api/v1/auth/tv/pairing").expect(410);
+    expect(refused.body).not.toHaveProperty("code");
+    await http().post("/api/v1/auth/tv/pairing").send({}).expect(410);
+    await http().post("/api/v1/auth/tv/pairing").send({ pollSecret: false }).expect(410);
+
+    // Its poll (for a code it got before the change) answers the `expired`
+    // state it already handles - 200, never a session.
+    const poll = await http().get("/api/v1/auth/tv/pairing/ABCD2345").expect(200);
+    expect(poll.body).toEqual({ status: "expired" });
+  });
+
+  describe("web guest sessions as HttpOnly cookies", () => {
+    const WEB = { "x-munib-tracker-client": "web" };
+    const cookieHeader = (response: { headers: Record<string, unknown> }) =>
+      ([] as string[])
+        .concat((response.headers["set-cookie"] as string[] | undefined) ?? [])
+        .map((cookie) => cookie.split(";")[0])
+        .join("; ");
+    const webGuest = (deviceId: string) =>
+      http().post("/api/v1/auth/guest").set(WEB).send({ deviceId, cookieSession: true });
+
+    it("sets HttpOnly cookies and returns no tokens in the body", async () => {
+      const guest = await webGuest("web-guest-device-0001").expect(201);
+
+      expect(guest.body).not.toHaveProperty("accessToken");
+      expect(guest.body).not.toHaveProperty("refreshToken");
+      expect(JSON.stringify(guest.body)).not.toMatch(/eyJ/);
+      expect(guest.body.user.accountType).toBe("guest");
+      const cookies = ([] as string[]).concat(guest.headers["set-cookie"] ?? []);
+      for (const name of ["mt_access_token", "mt_refresh_token"]) {
+        const cookie = cookies.find((c) => c.startsWith(`${name}=`));
+        expect(cookie).toMatch(/HttpOnly/i);
+        expect(cookie).toMatch(/Secure/i);
+        expect(cookie).toMatch(/SameSite=Lax/i);
+      }
+
+      // The cookies are the session.
+      const me = await http().get("/api/v1/auth/me").set("Cookie", cookieHeader(guest)).expect(200);
+      expect(me.body.userId).toBe(guest.body.user.userId);
+    });
+
+    it("leaves native clients, and web bundles that do not opt in, on the token response", async () => {
+      const native = await http()
+        .post("/api/v1/auth/guest")
+        .send({ deviceId: "web-guest-device-0002", cookieSession: true })
+        .expect(201);
+      expect(native.body.accessToken).toBeTruthy();
+      expect(native.body.refreshToken).toBeTruthy();
+      expect(native.headers["set-cookie"]).toBeUndefined();
+
+      const oldWeb = await http()
+        .post("/api/v1/auth/guest")
+        .set(WEB)
+        .send({ deviceId: "web-guest-device-0002" })
+        .expect(201);
+      expect(oldWeb.body.accessToken).toBeTruthy();
+      expect(oldWeb.headers["set-cookie"]).toBeUndefined();
+    });
+
+    it("resumes the same guest by device id and rotates through the refresh cookie", async () => {
+      const first = await webGuest("web-guest-device-0003").expect(201);
+      const again = await webGuest("web-guest-device-0003").expect(201);
+      expect(again.body.user.userId).toBe(first.body.user.userId);
+
+      const refreshed = await http()
+        .post("/api/v1/auth/refresh")
+        .set(WEB)
+        .set("Cookie", cookieHeader(again))
+        .send({})
+        .expect(201);
+      expect(refreshed.body).not.toHaveProperty("refreshToken");
+      expect(refreshed.body.user.userId).toBe(first.body.user.userId);
+      await http().get("/api/v1/auth/me").set("Cookie", cookieHeader(refreshed)).expect(200);
+    });
+
+    it("exchanges a stored web guest token for cookies (one-time client migration)", async () => {
+      const legacy = await http()
+        .post("/api/v1/auth/guest")
+        .set(WEB)
+        .send({ deviceId: "web-guest-device-0004" })
+        .expect(201);
+      const exchanged = await http()
+        .post("/api/v1/auth/refresh")
+        .set(WEB)
+        .send({ refreshToken: legacy.body.refreshToken })
+        .expect(201);
+      expect(exchanged.body).not.toHaveProperty("accessToken");
+      expect(exchanged.body.user.userId).toBe(legacy.body.userId);
+      await http().get("/api/v1/auth/me").set("Cookie", cookieHeader(exchanged)).expect(200);
+    });
+
+    it("links a cookie guest to a provider account, keeping the user id and cookies", async () => {
+      const guest = await webGuest("web-guest-device-0005").expect(201);
+      const linked = await http()
+        .post("/api/v1/auth/link")
+        .set(WEB)
+        .set("Cookie", cookieHeader(guest))
+        .send({ provider: "apple", code: "link-web-guest" })
+        .expect(201);
+
+      expect(linked.body).not.toHaveProperty("accessToken");
+      expect(linked.body.user).toMatchObject({
+        userId: guest.body.user.userId,
+        accountType: "user",
+        provider: "apple",
+      });
+      // Linking revoked the guest's sessions: only the new cookies work.
+      await http().get("/api/v1/auth/me").set("Cookie", cookieHeader(guest)).expect(401);
+      await http().get("/api/v1/auth/me").set("Cookie", cookieHeader(linked)).expect(200);
+    });
+
+    it("deletes a cookie guest's account and clears the cookies", async () => {
+      const guest = await webGuest("web-guest-device-0006").expect(201);
+      const deleted = await http()
+        .post("/api/v1/auth/delete-account")
+        .set(WEB)
+        .set("Cookie", cookieHeader(guest))
+        .send({ confirmation: "DELETE", primaryReason: "other" })
+        .expect(204);
+      const cleared = ([] as string[]).concat(deleted.headers["set-cookie"] ?? []);
+      expect(cleared.some((c) => /^mt_access_token=;/.test(c))).toBe(true);
+      expect(cleared.some((c) => /^mt_refresh_token=;/.test(c))).toBe(true);
+      await http().get("/api/v1/auth/me").set("Cookie", cookieHeader(guest)).expect(401);
+    });
+
+    it("logs a cookie guest out", async () => {
+      const guest = await webGuest("web-guest-device-0007").expect(201);
+      await http().post("/api/v1/auth/logout").set("Cookie", cookieHeader(guest)).expect(204);
+      await http().get("/api/v1/auth/me").set("Cookie", cookieHeader(guest)).expect(401);
+    });
+  });
+
+  it("generic OAuth gives web clients HttpOnly cookies instead of tokens in the body", async () => {
+    const web = await http()
+      .post("/api/v1/auth/oauth/facebook")
+      .set("x-munib-tracker-client", "web")
+      .send({ code: "fb-web" })
+      .expect(201);
+    expect(web.body).not.toHaveProperty("accessToken");
+    expect(web.body).not.toHaveProperty("refreshToken");
+    expect(web.body.user.accountType).toBe("user");
+    const cookies = ([] as string[]).concat(web.headers["set-cookie"] ?? []);
+    expect(cookies.some((c) => c.startsWith("mt_access_token=") && /HttpOnly/i.test(c))).toBe(true);
+    expect(cookies.some((c) => c.startsWith("mt_refresh_token=") && /HttpOnly/i.test(c))).toBe(
+      true,
+    );
+
+    // Native clients keep the JSON token response.
+    const native = await http()
+      .post("/api/v1/auth/oauth/facebook")
+      .send({ code: "fb-native" })
+      .expect(201);
+    expect(native.body.accessToken).toBeTruthy();
+    expect(native.body.refreshToken).toBeTruthy();
+    expect(native.headers["set-cookie"]).toBeUndefined();
+  });
+
+  it("bounds OAuth string fields and display names", async () => {
+    await http()
+      .post("/api/v1/auth/oauth/google")
+      .send({ code: "c", displayName: "n".repeat(121) })
+      .expect(400);
+    await http()
+      .post("/api/v1/auth/oauth/google")
+      .send({ code: "c".repeat(4097) })
+      .expect(400);
+    await http()
+      .post("/api/v1/auth/apple")
+      .send({ identityToken: "t".repeat(8193) })
+      .expect(400);
+    await http()
+      .post("/api/v1/auth/oauth/google")
+      .send({ code: "c", displayName: "n".repeat(120) })
+      .expect(201);
   });
 
   it("validates auth bodies but strips unknown fields (LenientBody)", async () => {

@@ -34,6 +34,14 @@ export function whiteDaysCheckKey(itemId: string, monthKey: string): string {
 
 const collection = new KeyedCollection<WhiteDaysCheckRow>(DB_KEYS.whiteDaysChecklist);
 
+/** `done` with `key` ticked or cleared (a new object; `done` is left untouched). */
+function withKey(done: Record<string, boolean>, key: string, on: boolean): Record<string, boolean> {
+  const next = { ...done };
+  if (on) next[key] = true;
+  else delete next[key];
+  return next;
+}
+
 interface WhiteDaysChecklistState {
   /** Composite key → true when completed. */
   done: Record<string, boolean>;
@@ -62,31 +70,39 @@ export const whiteDaysChecklistStore = createStore<WhiteDaysChecklistState>((set
 
   async toggle(itemId, monthKey) {
     const key = whiteDaysCheckKey(itemId, monthKey);
-    const done = { ...get().done };
-    if (done[key]) {
-      await collection.remove(key);
-      delete done[key];
-    } else {
-      await collection.upsert(key, {
-        id: itemId,
-        monthKey,
-        completedAt: new Date().toISOString(),
-      });
-      done[key] = true;
+    // Decide and apply from the current state synchronously, so two quick taps
+    // each see the other's tick (an await before `set` made the second drop the first).
+    const wasDone = get().done[key] === true;
+    set((s) => ({ done: withKey(s.done, key, !wasDone) }));
+    try {
+      // Both writes go through the collection's per-key lock, in tap order.
+      if (wasDone) {
+        await collection.remove(key);
+      } else {
+        await collection.upsert(key, {
+          id: itemId,
+          monthKey,
+          completedAt: new Date().toISOString(),
+        });
+      }
+    } catch (error) {
+      set((s) => ({ done: withKey(s.done, key, wasDone) }));
+      throw error;
     }
-    set({ done });
   },
 
   async resetMonth(monthKey) {
-    const map = await collection.getMap();
-    const next = { ...get().done };
-    for (const [key, row] of Object.entries(map)) {
-      if (row.monthKey === monthKey) {
-        await collection.remove(key);
-        delete next[key];
+    const suffix = `::${monthKey}`;
+    set((s) => ({
+      done: Object.fromEntries(Object.entries(s.done).filter(([key]) => !key.endsWith(suffix))),
+    }));
+    const stored = await collection.getAll();
+    if (!stored.some((row) => row.monthKey === monthKey)) return;
+    await collection.mutate((map) => {
+      for (const [key, row] of Object.entries(map)) {
+        if (row.monthKey === monthKey) delete map[key];
       }
-    }
-    set({ done: next });
+    });
   },
 }));
 

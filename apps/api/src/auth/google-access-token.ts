@@ -9,7 +9,11 @@ export interface GoogleTokenInfo {
   picture?: string;
 }
 
-/** Thrown when tokeninfo succeeds but azp/aud is not in `GOOGLE_OAUTH_CLIENT_IDS`. */
+/**
+ * Thrown when tokeninfo succeeds but azp/aud is not in `GOOGLE_OAUTH_CLIENT_IDS`.
+ * `message` is operator detail (env var name, the foreign client id): log it
+ * server-side, never return it to the caller.
+ */
 export class GoogleAccessTokenAudienceError extends Error {
   readonly clientId: string | undefined;
 
@@ -23,6 +27,18 @@ export class GoogleAccessTokenAudienceError extends Error {
     this.clientId = clientId;
   }
 }
+
+/** Thrown when the server lacks the Google client configuration it needs. */
+export class GoogleAccessTokenConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "GoogleAccessTokenConfigError";
+  }
+}
+
+/** Caller-facing text for the two errors above (no env names, no client ids). */
+export const GOOGLE_TOKEN_REJECTED_MESSAGE = "Invalid Google token";
+export const GOOGLE_NOT_CONFIGURED_MESSAGE = "Google sign-in is not available right now";
 
 function isGoogleEmailVerified(value: unknown): boolean {
   return value === true || value === "true";
@@ -126,7 +142,7 @@ export async function verifyGoogleAccessToken(
   const allowed = getAllowedGoogleClientIds(config);
   const isProduction = config.get("NODE_ENV", { infer: true }) === NodeEnvironment.Production;
   if (isProduction && allowed.length === 0) {
-    throw new Error(
+    throw new GoogleAccessTokenConfigError(
       "GOOGLE_OAUTH_CLIENT_IDS or GOOGLE_OAUTH_WEB_CLIENT_ID is required in production for Google sign-in.",
     );
   }

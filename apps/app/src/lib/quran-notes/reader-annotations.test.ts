@@ -139,3 +139,33 @@ describe("segmentAyahForSpans", () => {
     expect(segmentAyahForSpans(TEXT, [])).toEqual([{ text: TEXT, color: null }]);
   });
 });
+
+describe("reader annotation edge cases", () => {
+  it("ignores an empty note (no colour, no text) but still opens it as the latest", () => {
+    const a = resolveAyahAnnotation([note("empty")], 2, TEXT);
+    expect(a).toEqual({
+      color: null,
+      wordSpans: [],
+      hasNote: false,
+      latestNoteId: "empty",
+      ayahNoteIds: [],
+    });
+  });
+
+  it("wordSpanAt is null when no span covers the word", () => {
+    expect(wordSpanAt([{ start: 0, end: 0, color: null, noteId: "a", hasNote: true }], 3)).toBe(
+      null,
+    );
+  });
+
+  it("keeps leading and trailing whitespace uncoloured around a span", () => {
+    const text = ` ${TEXT} `;
+    const segments = segmentAyahForSpans(text, [
+      { start: 0, end: 3, color: "green", noteId: "n", hasNote: true },
+    ]);
+    expect(segments.map((s) => s.text).join("")).toBe(text);
+    expect(segments[0]).toEqual({ text: " ", color: null });
+    expect(segments[1]).toEqual({ text: TEXT, color: "green", noteId: "n" });
+    expect(segments[2]).toEqual({ text: " ", color: null });
+  });
+});

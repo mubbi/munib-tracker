@@ -5,11 +5,14 @@ import type { PracticeHistory } from "@/lib/quran-companion/types";
 import { quranCompanionPrefsStore } from "@/stores/quran-companion-prefs-store";
 import { quranPracticeStore } from "@/stores/quran-practice-store";
 
+import { PINNED_CALIBRATION } from "./calibration";
 import {
+  alignmentBoundaryReliable,
   clearWordWindows,
   flaggedWordsFromHistory,
   getFlaggedWords,
   getWordWindows,
+  loadFlaggedWords,
   rememberWordWindows,
 } from "./flagged-words";
 import { buildPronunciationSummary, countStates, isPronunciationSummary } from "./summary";
@@ -112,5 +115,66 @@ describe("flagged words for NF-3.15", () => {
     expect(getWordWindows(1, 2)).toEqual([{ word: 0, startMs: 0, endMs: 400 }]);
     clearWordWindows();
     expect(getWordWindows(1, 2)).toBeNull();
+  });
+});
+
+describe("loadFlaggedWords", () => {
+  const prefsLoad = quranCompanionPrefsStore.getState().load;
+  const practiceLoad = quranPracticeStore.getState().load;
+
+  afterEach(() => {
+    quranCompanionPrefsStore.setState({ load: prefsLoad });
+    quranPracticeStore.setState({ load: practiceLoad });
+  });
+
+  it("loads both lazy stores first when they aren't ready", async () => {
+    const loadPrefs = jest.fn(async () => {
+      quranCompanionPrefsStore.setState({
+        prefs: { ...DEFAULT_COMPANION_PREFS, feedCoachingFromAssessment: true },
+        isReady: true,
+      });
+    });
+    const loadPractice = jest.fn(async () => {
+      quranPracticeStore.setState({ history, isReady: true });
+    });
+    quranCompanionPrefsStore.setState({ isReady: false, load: loadPrefs });
+    quranPracticeStore.setState({ history: EMPTY_HISTORY, isReady: false, load: loadPractice });
+    await expect(loadFlaggedWords({ limit: 2 })).resolves.toHaveLength(2);
+    expect(loadPrefs).toHaveBeenCalledTimes(1);
+    expect(loadPractice).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads ready stores without reloading them", async () => {
+    const loadPrefs = jest.fn(async () => {});
+    const loadPractice = jest.fn(async () => {});
+    quranCompanionPrefsStore.setState({
+      prefs: { ...DEFAULT_COMPANION_PREFS, feedCoachingFromAssessment: true },
+      isReady: true,
+      load: loadPrefs,
+    });
+    quranPracticeStore.setState({ history, isReady: true, load: loadPractice });
+    await expect(loadFlaggedWords()).resolves.toHaveLength(3);
+    expect(loadPrefs).not.toHaveBeenCalled();
+    expect(loadPractice).not.toHaveBeenCalled();
+  });
+});
+
+describe("alignmentBoundaryReliable", () => {
+  const gate = PINNED_CALIBRATION.gate as { boundaryP90Ms: number | null };
+  const pinned = gate.boundaryP90Ms;
+  afterEach(() => {
+    gate.boundaryP90Ms = pinned;
+  });
+
+  it("trusts word boundaries only when the pinned p90 error is at most 80 ms", () => {
+    gate.boundaryP90Ms = 80;
+    expect(alignmentBoundaryReliable()).toBe(true);
+    gate.boundaryP90Ms = 81;
+    expect(alignmentBoundaryReliable()).toBe(false);
+  });
+
+  it("does not trust boundaries that were never measured", () => {
+    gate.boundaryP90Ms = null;
+    expect(alignmentBoundaryReliable()).toBe(false);
   });
 });

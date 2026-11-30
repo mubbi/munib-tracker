@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Spacing } from "@/constants/theme";
+import { useKeyedRead } from "@/hooks/use-keyed-read";
 import { getPlatformCtx } from "@/lib/settings/platform";
 import {
   buildSettingsEntries,
@@ -20,13 +21,15 @@ const RESULT_LIMIT = 30;
 /** Memoised settings index for the current locale (+ English), rebuilt on language change. */
 export function useSettingsSearch(query: string): SettingSearchEntry[] {
   const { t, i18n } = useTranslation();
-  const language = i18n.language;
   const active = query.trim().length >= 2;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: rebuild per UI language.
+  // Rebuild per UI language (the catalogs are read through `t` at build time).
+  const readLocale = useKeyedRead(i18n.language);
   const index = useMemo(() => {
     if (!active) return null;
-    return createSettingsIndex(buildSettingsEntries(t, i18n.getFixedT("en"), getPlatformCtx()));
-  }, [active, language]);
+    return readLocale(() =>
+      createSettingsIndex(buildSettingsEntries(t, i18n.getFixedT("en"), getPlatformCtx())),
+    );
+  }, [active, readLocale, t, i18n]);
   return useMemo(() => (index ? index.search(query, RESULT_LIMIT) : []), [index, query]);
 }
 

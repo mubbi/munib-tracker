@@ -181,49 +181,60 @@ export async function setChildDayStatus(date: string, value: FardStatusValue): P
 
 let flushing: Promise<void> | null = null;
 
+/**
+ * Pushes every pending tap. Concurrent calls share one in-flight run.
+ *
+ * The run is stored before it is cleared: an async body that finishes without
+ * awaiting (nothing pending, no session) settles synchronously, so clearing
+ * `flushing` inside it would run before the assignment and leave a settled
+ * promise cached forever — every later flush would then be a no-op.
+ */
 export function flushPendingChildStatuses(): Promise<void> {
   if (flushing) return flushing;
-  flushing = (async () => {
+  const run = flushPendingOnce();
+  flushing = run;
+  const clear = () => {
+    if (flushing === run) flushing = null;
+  };
+  run.then(clear, clear);
+  return run;
+}
+
+async function flushPendingOnce(): Promise<void> {
+  const { token, meta } = childSessionStore.getState();
+  if (!token || !meta) return;
+  for (const [date, entry] of Object.entries(meta.days)) {
+    if (!entry.pending) continue;
     try {
-      const { token, meta } = childSessionStore.getState();
-      if (!token || !meta) return;
-      for (const [date, entry] of Object.entries(meta.days)) {
-        if (!entry.pending) continue;
-        try {
-          await putChildFardStatus(token, meta.child.circleId, { date, ...entry.value });
-          await updateMeta((m) => {
-            const current = m.days[date];
-            // A newer tap during the request stays pending.
-            if (!current || current.value !== entry.value) return m;
-            return { ...m, days: { ...m.days, [date]: { ...current, pending: false } } };
-          });
-        } catch (error) {
-          const status = circleErrorStatus(error);
-          if (status === 403 && circleErrorCode(error) === CHILD_CONSENT_PENDING_CODE) {
-            // D34: keep everything queued; the shell shows a calm waiting note.
-            await updateMeta((m) => ({ ...m, child: { ...m.child, consentPending: true } }));
-            return;
-          }
-          if (status === 401 || status === 403 || status === 404) {
-            await clearChildSession();
-            return;
-          }
-          if (status === 400) {
-            // Outside the writable window — drop it rather than retry forever.
-            await updateMeta((m) => {
-              const { [date]: _dropped, ...rest } = m.days;
-              return { ...m, days: rest };
-            });
-            continue;
-          }
-          return; // offline: keep pending
-        }
+      await putChildFardStatus(token, meta.child.circleId, { date, ...entry.value });
+      await updateMeta((m) => {
+        const current = m.days[date];
+        // A newer tap during the request stays pending.
+        if (!current || current.value !== entry.value) return m;
+        return { ...m, days: { ...m.days, [date]: { ...current, pending: false } } };
+      });
+    } catch (error) {
+      const status = circleErrorStatus(error);
+      if (status === 403 && circleErrorCode(error) === CHILD_CONSENT_PENDING_CODE) {
+        // D34: keep everything queued; the shell shows a calm waiting note.
+        await updateMeta((m) => ({ ...m, child: { ...m.child, consentPending: true } }));
+        return;
       }
-    } finally {
-      flushing = null;
+      if (status === 401 || status === 403 || status === 404) {
+        await clearChildSession();
+        return;
+      }
+      if (status === 400) {
+        // Outside the writable window — drop it rather than retry forever.
+        await updateMeta((m) => {
+          const { [date]: _dropped, ...rest } = m.days;
+          return { ...m, days: rest };
+        });
+        continue;
+      }
+      return; // offline: keep pending
     }
-  })();
-  return flushing;
+  }
 }
 
 export function useChildSession(): ChildSessionState {

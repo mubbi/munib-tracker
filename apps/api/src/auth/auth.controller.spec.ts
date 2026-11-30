@@ -30,6 +30,7 @@ function setup() {
     getCurrentUser: vi.fn().mockResolvedValue(USER),
     linkGuestAccount: vi.fn().mockResolvedValue(SESSION),
     revokeSession: vi.fn().mockResolvedValue(undefined),
+    revokeAllSessions: vi.fn().mockResolvedValue(2),
     resetAppData: vi.fn().mockResolvedValue(undefined),
     deleteAccount: vi.fn().mockResolvedValue(undefined),
   };
@@ -39,6 +40,7 @@ function setup() {
     usesRefreshCookie: vi.fn().mockReturnValue(false),
     revokeCookieRefreshSession: vi.fn().mockResolvedValue(undefined),
     issueSessionResponse: vi.fn().mockResolvedValue(WEB_RESPONSE),
+    isWebClient: vi.fn().mockReturnValue(false),
     completeGoogleNative: vi.fn().mockResolvedValue(SESSION),
     completeGoogleOauth: vi.fn().mockResolvedValue(SESSION),
     completeAppleNative: vi.fn().mockResolvedValue(SESSION),
@@ -75,7 +77,11 @@ describe("AuthController", () => {
     ["no ip at all", {}, "unknown"],
   ])("rate-limits guest creation by the %s", async (_label, overrides, ip) => {
     const { controller, authService } = setup();
-    await controller.createGuestSession({ deviceId: "d" }, buildRequest(overrides));
+    await controller.createGuestSession(
+      { deviceId: "d" },
+      buildRequest(overrides),
+      buildResponse(),
+    );
     expect(authService.createGuestSession).toHaveBeenCalledWith({ deviceId: "d" }, ip);
   });
 
@@ -85,6 +91,7 @@ describe("AuthController", () => {
       await controller.createGuestSession(
         {},
         buildRequest({ headers: { "x-forwarded-for": `${spoof}, 10.0.0.7` } }),
+        buildResponse(),
       );
     }
     expect(authService.createGuestSession.mock.calls.map(([, ip]) => ip)).toEqual([
@@ -93,10 +100,51 @@ describe("AuthController", () => {
     ]);
   });
 
+  it("returns guest tokens in the body to native clients", async () => {
+    const { controller, oauth, req, res } = setup();
+    await expect(controller.createGuestSession({ deviceId: "d" }, req, res)).resolves.toBe(SESSION);
+    // Even if a native client sent the flag, it is not a web client.
+    await expect(
+      controller.createGuestSession({ deviceId: "d", cookieSession: true }, req, res),
+    ).resolves.toBe(SESSION);
+    expect(oauth.issueSessionResponse).not.toHaveBeenCalled();
+  });
+
+  it("issues a web guest session as cookies when the web client asks for it", async () => {
+    const { controller, authService, oauth, req, res } = setup();
+    oauth.isWebClient.mockReturnValue(true);
+    await expect(
+      controller.createGuestSession({ deviceId: "d", cookieSession: true }, req, res),
+    ).resolves.toBe(WEB_RESPONSE);
+    expect(authService.getCurrentUser).toHaveBeenCalledWith(SESSION.accessToken);
+    expect(oauth.issueSessionResponse).toHaveBeenCalledWith(req, res, SESSION, USER);
+  });
+
+  it("keeps the token response for web bundles that do not ask for cookies", async () => {
+    const { controller, oauth, req, res } = setup();
+    oauth.isWebClient.mockReturnValue(true);
+    await expect(controller.createGuestSession({ deviceId: "d" }, req, res)).resolves.toBe(SESSION);
+    expect(oauth.issueSessionResponse).not.toHaveBeenCalled();
+  });
+
   it("creates a TV pairing", async () => {
     const { controller, authService, req } = setup();
-    await expect(controller.createTvPairing(req)).resolves.toEqual({ code: "ABCD2345" });
-    expect(authService.createTvPairing).toHaveBeenCalledWith(CLIENT_IP);
+    await expect(controller.createTvPairing({}, req)).resolves.toEqual({ code: "ABCD2345" });
+    expect(authService.createTvPairing).toHaveBeenCalledWith(CLIENT_IP, { pollSecret: undefined });
+  });
+
+  it("creates a TV pairing with a poll secret when the client asks for one", async () => {
+    const { controller, authService, req } = setup();
+    await controller.createTvPairing({ pollSecret: true }, req);
+    expect(authService.createTvPairing).toHaveBeenCalledWith(CLIENT_IP, { pollSecret: true });
+  });
+
+  it("polls a TV pairing with its poll secret", async () => {
+    const { controller, authService, req } = setup();
+    await expect(
+      controller.pollTvPairingWithSecret({ code: "abcd-2345", pollSecret: "s3cret" }, req),
+    ).resolves.toEqual({ status: "pending" });
+    expect(authService.pollTvPairing).toHaveBeenCalledWith("abcd-2345", CLIENT_IP, "s3cret");
   });
 
   it("polls a TV pairing", async () => {
@@ -104,6 +152,7 @@ describe("AuthController", () => {
     await expect(controller.pollTvPairing("abcd-2345", req)).resolves.toEqual({
       status: "pending",
     });
+    // The legacy code-only route never forwards a secret.
     expect(authService.pollTvPairing).toHaveBeenCalledWith("abcd-2345", CLIENT_IP);
   });
 
@@ -158,15 +207,29 @@ describe("AuthController", () => {
   });
 
   it("completes generic OAuth with the client ip", async () => {
-    const { controller, authService, req } = setup();
-    await expect(controller.completeOAuth(AuthProvider.Facebook, { code: "c" }, req)).resolves.toBe(
-      SESSION,
-    );
+    const { controller, authService, req, res } = setup();
+    await controller.completeOAuth(AuthProvider.Facebook, { code: "c" }, req, res);
     expect(authService.completeOAuth).toHaveBeenCalledWith(
       AuthProvider.Facebook,
       { code: "c" },
       CLIENT_IP,
     );
+  });
+
+  it("issues generic OAuth sessions through the client-appropriate response (web cookies)", async () => {
+    const { controller, authService, oauth, req, res } = setup();
+    await expect(
+      controller.completeOAuth(AuthProvider.Facebook, { code: "c" }, req, res),
+    ).resolves.toBe(WEB_RESPONSE);
+    expect(authService.getCurrentUser).toHaveBeenCalledWith(SESSION.accessToken);
+    expect(oauth.issueSessionResponse).toHaveBeenCalledWith(req, res, SESSION, USER);
+  });
+
+  it("signs out everywhere and clears cookies", async () => {
+    const { controller, authService, oauth, req, res } = setup();
+    await controller.logoutAll(TEST_BEARER, req, res);
+    expect(authService.revokeAllSessions).toHaveBeenCalledWith(TEST_ACCESS_TOKEN);
+    expect(oauth.clearAuthCookies).toHaveBeenCalledWith(res);
   });
 
   it("rotates the refresh token and issues a client-appropriate response", async () => {

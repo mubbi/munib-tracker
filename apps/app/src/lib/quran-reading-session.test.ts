@@ -103,3 +103,59 @@ describe("QuranReadingSession (D40 recorder)", () => {
     expect(commits[0]?.delta.pages).toBe(0);
   });
 });
+
+describe("QuranReadingSession guards", () => {
+  it("ignores a second resume and a pause while already paused", () => {
+    const { session, commits, advance } = setup();
+    session.pause();
+    session.resume();
+    advance(20_000);
+    session.resume(); // must not restart the clock
+    advance(20_000);
+    session.pause();
+    session.pause();
+    expect(commits).toEqual([{ date: "2026-11-24", delta: { seconds: 40, ayahs: 0, pages: 0 } }]);
+  });
+
+  it("counts a page once per visit", () => {
+    const { session, commits, advance } = setup();
+    session.resume();
+    session.notePage(3);
+    advance(READING_MIN_ACTIVE_SECONDS * 1000);
+    session.notePage(3);
+    session.pause();
+    expect(commits.reduce((sum, c) => sum + c.delta.pages, 0)).toBe(1);
+  });
+
+  it("accrues no time for activity noted before the screen resumed", () => {
+    const { session, commits, advance } = setup();
+    session.notePage(1);
+    advance(60_000);
+    session.tick();
+    expect(session.qualified).toBe(false);
+    session.resume();
+    advance(READING_MIN_ACTIVE_SECONDS * 1000);
+    session.pause();
+    expect(commits).toEqual([
+      {
+        date: "2026-11-24",
+        delta: { seconds: READING_MIN_ACTIVE_SECONDS, ayahs: 0, pages: 1 },
+      },
+    ]);
+  });
+
+  it("uses the wall clock by default", () => {
+    jest.useFakeTimers({ now: START });
+    try {
+      const commits: string[] = [];
+      const session = new QuranReadingSession((date) => commits.push(date));
+      session.resume();
+      jest.setSystemTime(START + READING_MIN_ACTIVE_SECONDS * 1000);
+      session.pause();
+      expect(session.qualified).toBe(true);
+      expect(commits).toEqual(["2026-11-24"]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});

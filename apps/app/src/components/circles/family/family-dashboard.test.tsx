@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { FamilyDashboard } from "@/components/circles/family/family-dashboard";
 import i18n from "@/i18n";
 import type { ChildProfile, CircleDetail } from "@/lib/circles/api";
+import { deleteCircle, leaveCircle, updateMyMembership } from "@/lib/circles/api";
 import {
   useChildProfiles,
   useCircle,
@@ -14,6 +15,7 @@ import {
 import { makeChildProfile, makeCircleDetail, makeCircleMember } from "@/test-support/circles";
 import { mockRouter, resetExpoRouterMock } from "@/test-support/mocks/expo-router";
 import { mockToast } from "@/test-support/mocks/toast-provider";
+import { setPlatform } from "@/test-support/platform";
 import { renderWithTheme } from "@/test-support/render";
 
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
@@ -21,6 +23,12 @@ jest.mock(
   "@/providers/toast-provider",
   () => require("@/test-support/mocks/toast-provider").toastProviderMock,
 );
+jest.mock("@/lib/circles/api", () => ({
+  ...jest.requireActual("@/lib/circles/api"),
+  updateMyMembership: jest.fn(async () => undefined),
+  leaveCircle: jest.fn(async () => undefined),
+  deleteCircle: jest.fn(async () => undefined),
+}));
 jest.mock("@/lib/circles/hooks", () => ({
   useCircle: jest.fn(),
   useCircleSignals: jest.fn(),
@@ -221,6 +229,75 @@ describe("FamilyDashboard", () => {
       const leaveButtons = await screen.findAllByText(t("family.leave"));
       await fireEvent.press(leaveButtons[leaveButtons.length - 1]);
       await waitFor(() => expect(leaveOrDelete.mutateAsync).toHaveBeenCalled());
+      await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/circles"));
+    });
+  });
+
+  describe("edge cases", () => {
+    it("hides the sharing adults section when no adult shares", async () => {
+      mockQueries({
+        detail: query({
+          data: familyAs("owner", {
+            members: [makeCircleMember({ memberId: "m-me", isMe: true, role: "owner" })],
+          }),
+        }),
+      });
+      await renderWithTheme(<FamilyDashboard circleId="c-fam" />);
+      expect(screen.queryByText(t("family.adultsTitle"))).toBeNull();
+      expect(screen.queryByText(t("family.shareMine"))).toBeNull();
+    });
+
+    it("opens a child's page from the dashboard", async () => {
+      mockQueries({ children: query({ data: [makeChildProfile()] }) });
+      await renderWithTheme(<FamilyDashboard circleId="c-fam" />);
+      await fireEvent.press(screen.getByText(t("family.child.manage")));
+      expect(mockRouter.push).toHaveBeenCalledWith({
+        pathname: "/family/child/[childId]",
+        params: { childId: "child-1", circleId: "c-fam" },
+      });
+    });
+
+    it("is read-only on TV: no manage, add / invite or leave actions", async () => {
+      const restore = setPlatform({ isTV: true });
+      try {
+        mockQueries({ children: query({ data: [makeChildProfile()] }) });
+        await renderWithTheme(<FamilyDashboard circleId="c-fam" />);
+        expect(screen.getByText(t("family.childrenTitle"))).toBeTruthy();
+        expect(screen.queryByText(t("family.child.manage"))).toBeNull();
+        expect(screen.queryByText(t("family.addChild"))).toBeNull();
+        expect(screen.queryByText(t("family.delete"))).toBeNull();
+      } finally {
+        restore();
+      }
+    });
+
+    it("sends my share choice to the server", async () => {
+      mockQueries({ detail: query({ data: familyAs("member") }) });
+      await renderWithTheme(<FamilyDashboard circleId="c-fam" />);
+      const mutationFn = hooks.mutation.mock.calls[0]?.[0] as (
+        token: string,
+        on: boolean,
+      ) => unknown;
+      await mutationFn("tok", false);
+      expect(updateMyMembership).toHaveBeenCalledWith("tok", "c-fam", { shareFardStatus: false });
+    });
+
+    it("deletes the family after the owner confirms", async () => {
+      mockQueries();
+      await renderWithTheme(<FamilyDashboard circleId="c-fam" />);
+      const [leaveFn, deleteFn] = hooks.action.mock.calls
+        .slice(0, 2)
+        .map((call) => call[0] as (token: string) => unknown);
+      await leaveFn?.("tok");
+      await deleteFn?.("tok");
+      expect(leaveCircle).toHaveBeenCalledWith("tok", "c-fam");
+      expect(deleteCircle).toHaveBeenCalledWith("tok", "c-fam");
+
+      await fireEvent.press(screen.getByText(t("family.delete")));
+      expect(await screen.findByText(t("family.deleteConfirmTitle"))).toBeTruthy();
+      const deleteButtons = screen.getAllByText(t("family.delete"));
+      await fireEvent.press(deleteButtons[deleteButtons.length - 1]);
+      await waitFor(() => expect(leaveOrDelete.mutateAsync).toHaveBeenCalledTimes(1));
       await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/circles"));
     });
   });

@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { Platform } from "react-native";
 
+import { attempt } from "@/lib/attempt";
 import { localeToBcp47 } from "@/lib/locale-bcp47";
 import { isTV } from "@/lib/platform/is-tv";
 import { isTvVoiceSearchAvailable, startTvVoiceSearch } from "@/lib/tv-home/native";
@@ -35,18 +36,16 @@ export function useTvVoiceSearch({ onResult, onUnavailable, uiLocale }: UseTvVoi
       if (!available || busyRef.current) return;
       busyRef.current = true;
       setListening(true);
-      try {
+      const result = await attempt(async () => {
         const text = (
           await startTvVoiceSearch({ prompt, language: localeToBcp47(uiLocale) })
         )?.trim();
         // Null = cancelled with Back or nothing heard; the system prompt already said so.
         if (text) onResult(text);
-      } catch {
-        onUnavailable?.();
-      } finally {
-        busyRef.current = false;
-        setListening(false);
-      }
+      });
+      if (!result.ok) onUnavailable?.();
+      busyRef.current = false;
+      setListening(false);
     },
     [available, onResult, onUnavailable, uiLocale],
   );
