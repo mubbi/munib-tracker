@@ -227,6 +227,12 @@ body::before {
   z-index: 0;
 }
 
+/* Themed scrollbars (kept before `*:focus-visible`: lower specificity first) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
 *:focus-visible {
   @apply outline-2 outline-offset-2;
   outline-color: var(--ring);
@@ -235,12 +241,6 @@ body::before {
 ::selection {
   background: color-mix(in oklab, var(--ring) 28%, transparent);
   color: var(--fg);
-}
-
-/* Themed scrollbars */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
 }
 
 .gradient-text {
