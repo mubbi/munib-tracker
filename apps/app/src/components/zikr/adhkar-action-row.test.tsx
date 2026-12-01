@@ -7,7 +7,15 @@ import { usePlatform } from "@/test-support/platform";
 import { renderWithTheme } from "@/test-support/render";
 
 function audio(overrides: Partial<ZikrAudioControl> = {}): ZikrAudioControl {
-  return { available: true, playing: false, toggle: jest.fn(), stop: jest.fn(), ...overrides };
+  return {
+    available: true,
+    playing: false,
+    toggle: jest.fn(),
+    stop: jest.fn(),
+    playAyah: jest.fn(),
+    activeAyahId: null,
+    ...overrides,
+  };
 }
 
 function handsFree(overrides: Partial<VoiceSteps> = {}): VoiceSteps {

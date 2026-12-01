@@ -1963,7 +1963,8 @@
       "opensActions": "يفتح الإجراءات",
       "surahNavA11y": "{{direction}}: {{name}}، سورة {{number}}",
       "surahNavTitle": "التنقل بين السور",
-      "translationFailed": "تعذّر تحميل هذه الترجمة."
+      "translationFailed": "تعذّر تحميل هذه الترجمة.",
+      "playsFromAyah": "يشغّل التلاوة من هذه الآية"
     },
     "find": {
       "title": "ابحث عن آية",

@@ -1945,7 +1945,8 @@
       "opensActions": "İşlemleri açar",
       "surahNavA11y": "{{direction}}: {{name}}, {{number}}. sure",
       "surahNavTitle": "Sureler arası geçiş",
-      "translationFailed": "Bu meal yüklenemedi."
+      "translationFailed": "Bu meal yüklenemedi.",
+      "playsFromAyah": "Tilaveti bu ayetten itibaren çalar"
     },
     "find": {
       "title": "Ayet bul",

@@ -1971,7 +1971,8 @@
       "opensActions": "विकल्प खोलता है",
       "surahNavA11y": "{{direction}}: {{name}}, सूरह {{number}}",
       "surahNavTitle": "सूरह नेविगेशन",
-      "translationFailed": "यह अनुवाद लोड नहीं हो सका।"
+      "translationFailed": "यह अनुवाद लोड नहीं हो सका।",
+      "playsFromAyah": "इस आयत से तिलावत चलाता है"
     },
     "find": {
       "title": "आयत खोजें",

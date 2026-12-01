@@ -1945,7 +1945,8 @@
       "opensActions": "کړنې پرانیزي",
       "surahNavA11y": "{{direction}}: {{name}}، سورت {{number}}",
       "surahNavTitle": "د سورتونو ترمنځ تګ",
-      "translationFailed": "دا ژباړه پورته نه شوه."
+      "translationFailed": "دا ژباړه پورته نه شوه.",
+      "playsFromAyah": "تلاوت له دې آیت څخه پیلوي"
     },
     "find": {
       "title": "آیت ومومئ",

@@ -1,5 +1,5 @@
 import type { ZikrItem } from "@munib-tracker/shared/types";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
@@ -15,8 +15,21 @@ import {
   resolveReadingFontSizes,
   translationReadingStyle,
 } from "@/lib/reading-typography";
+import { retryableLazy } from "@/lib/retryable-lazy";
 import { useReadingDisplay } from "@/lib/settings/reading-display";
+import { zikrRecitationRanges } from "@/lib/zikr-quran";
 import { usePreferences } from "@/stores/preferences-store";
+
+/**
+ * Qur'anic adhkar read as a mushaf passage. Lazy: it reads the bundled Qur'an
+ * text, which must stay out of the Adhkar screens' first-load graph
+ * (docs/PROFILING.md). The zikr's own text shows meanwhile.
+ */
+const LazyZikrMushafPassage = retryableLazy(() =>
+  import("@/components/zikr/zikr-mushaf-passage").then((m) => ({
+    default: m.ZikrMushafPassage,
+  })),
+);
 
 type AdhkarReadingCardProps = {
   item: ZikrItem;
@@ -30,6 +43,14 @@ type AdhkarReadingCardProps = {
   /** Trailing controls in the header (favorite, details). */
   actions?: ReactNode;
   footer?: ReactNode;
+  /**
+   * Qur'anic adhkar: the recitation the mushaf view follows — the playing ayah
+   * is highlighted and a tap on an ayah plays from it.
+   */
+  quranAudio?: {
+    activeAyahId: string | null;
+    playAyah: (surah: number, ayah: number) => void;
+  };
 };
 
 /**
@@ -47,6 +68,7 @@ export function AdhkarReadingCard({
   emphasis = false,
   actions,
   footer,
+  quranAudio,
 }: AdhkarReadingCardProps) {
   const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
@@ -57,11 +79,49 @@ export function AdhkarReadingCard({
   const arabicSize = Math.round(sizes.arabic * (emphasis ? 1.18 : 1));
   const transliteration = item.transliteration?.trim() ?? "";
   const success = tokens.status.success;
+  const quranRanges = zikrRecitationRanges(item.id);
+
+  const plainText = (
+    <>
+      <ThemedText type="arabic" style={[styles.arabic, arabicReadingLayout(arabicSize, "center")]}>
+        {item.arabic}
+      </ThemedText>
+
+      {showTransliteration && transliteration ? (
+        <ThemedText
+          type="caption"
+          themeColor="mutedForeground"
+          style={[
+            styles.translit,
+            {
+              fontSize: sizes.transliteration,
+              lineHeight: sizes.transliteration * 1.4,
+            },
+          ]}
+        >
+          {transliteration}
+        </ThemedText>
+      ) : null}
+
+      {showTranslation && translation ? (
+        <ThemedText
+          type="default"
+          style={[
+            styles.translation,
+            translationReadingStyle(translationLocale, sizes.translation),
+          ]}
+        >
+          {translation}
+        </ThemedText>
+      ) : null}
+    </>
+  );
 
   return (
     <Card
       variant="muted"
-      padding="four"
+      // The mushaf leaf brings its own margins; keep phone lines wide.
+      padding={quranRanges ? "three" : "four"}
       style={[
         styles.card,
         done && { borderColor: withAlpha(success.color, 0.55), borderWidth: BorderWidth.thick },
@@ -106,37 +166,23 @@ export function AdhkarReadingCard({
         {item.title}
       </ThemedText>
 
-      <ThemedText type="arabic" style={[styles.arabic, arabicReadingLayout(arabicSize, "center")]}>
-        {item.arabic}
-      </ThemedText>
-
-      {showTransliteration && transliteration ? (
-        <ThemedText
-          type="caption"
-          themeColor="mutedForeground"
-          style={[
-            styles.translit,
-            {
-              fontSize: sizes.transliteration,
-              lineHeight: sizes.transliteration * 1.4,
-            },
-          ]}
-        >
-          {transliteration}
-        </ThemedText>
-      ) : null}
-
-      {showTranslation && translation ? (
-        <ThemedText
-          type="default"
-          style={[
-            styles.translation,
-            translationReadingStyle(translationLocale, sizes.translation),
-          ]}
-        >
-          {translation}
-        </ThemedText>
-      ) : null}
+      {quranRanges ? (
+        // A Qur'an span reads as a mushaf passage — ayah by ayah, with surah
+        // banners and numbered verse ends — not as one undivided paragraph.
+        <Suspense fallback={plainText}>
+          <LazyZikrMushafPassage
+            ranges={quranRanges}
+            arabicSize={arabicSize}
+            transliterationSize={sizes.transliteration}
+            translationSize={sizes.translation}
+            activeAyahId={quranAudio?.activeAyahId}
+            onAyahPress={quranAudio?.playAyah}
+            fallback={plainText}
+          />
+        </Suspense>
+      ) : (
+        plainText
+      )}
 
       {optional ? (
         <View style={[styles.note, { backgroundColor: tokens.status.warning.soft }]}>

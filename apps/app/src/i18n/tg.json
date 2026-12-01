@@ -1945,7 +1945,8 @@
       "opensActions": "Амалҳоро мекушояд",
       "surahNavA11y": "{{direction}}: {{name}}, сураи {{number}}",
       "surahNavTitle": "Гузариш байни сураҳо",
-      "translationFailed": "Ин тарҷума бор нашуд."
+      "translationFailed": "Ин тарҷума бор нашуд.",
+      "playsFromAyah": "Тиловатро аз ҳамин оят пахш мекунад"
     },
     "find": {
       "title": "Ёфтани оят",

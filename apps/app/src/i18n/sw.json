@@ -1945,7 +1945,8 @@
       "opensActions": "Hufungua vitendo",
       "surahNavA11y": "{{direction}}: {{name}}, sura {{number}}",
       "surahNavTitle": "Kusogea kati ya sura",
-      "translationFailed": "Tafsiri hii haikuweza kupakiwa."
+      "translationFailed": "Tafsiri hii haikuweza kupakiwa.",
+      "playsFromAyah": "Hucheza kisomo kuanzia aya hii"
     },
     "find": {
       "title": "Tafuta aya",

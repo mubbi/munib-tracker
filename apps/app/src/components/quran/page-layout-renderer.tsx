@@ -20,7 +20,7 @@ import { useArabicFontFamily } from "@/hooks/use-arabic-font-family";
 import { useFinePointerHover } from "@/hooks/use-fine-pointer-hover";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { isTV } from "@/lib/platform/is-tv";
-import { getSurahByNumber } from "@/lib/quran";
+import { getSurahByNumber } from "@/lib/quran-meta";
 import {
   arabicReadingLayout,
   iosInlineAyahMarker,
@@ -52,6 +52,10 @@ type PageLayoutRendererProps = {
   onItemBlur?: () => void;
   /** NF-3.21: tint the user's highlighted ayahs (off for previews / practice). */
   showAnnotations?: boolean;
+  /** A zikr passage, not a whole page: compact leaf (see `MushafPageFrame`). */
+  compactFrame?: boolean;
+  /** Screen-reader hint for an ayah press (default: "Opens actions"). */
+  ayahPressHint?: string;
 };
 
 /** Unicode ARABIC END OF AYAH (۝) — Android/web overlay ornament only; never send this to iOS TextKit. */
@@ -206,6 +210,8 @@ export function PageLayoutRenderer({
   onItemFocus,
   onItemBlur,
   showAnnotations = false,
+  compactFrame = false,
+  ayahPressHint,
 }: PageLayoutRendererProps) {
   const { t } = useTranslation();
   const tv = isTV();
@@ -235,7 +241,7 @@ export function PageLayoutRenderer({
     ]
       .filter(Boolean)
       .join(", ");
-  const opensActionsHint = t("quran.reader.opensActions");
+  const opensActionsHint = ayahPressHint ?? t("quran.reader.opensActions");
   const noteUnderline = (ayah: Ayah) => {
     const color = hintFor(ayah)?.underline;
     return color ? noteUnderlineStyle(color) : null;
@@ -274,7 +280,7 @@ export function PageLayoutRenderer({
   );
 
   return (
-    <MushafPageFrame page={page}>
+    <MushafPageFrame page={page} compact={compactFrame}>
       {groups.map((group) => {
         const meta = getSurahByNumber(group.surah);
         const startsSurah = group.ayahs[0]?.ayah === 1;

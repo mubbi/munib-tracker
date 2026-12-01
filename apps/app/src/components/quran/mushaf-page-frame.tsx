@@ -17,6 +17,12 @@ type MushafPageFrameProps = {
    * this off so the leaf grows naturally with the flowing text.
    */
   fill?: boolean;
+  /**
+   * A passage leaf rather than a page (zikr Qur'an spans inside a card): no
+   * page-height floor and a slimmer margin, so a short span like Al-Ikhlas
+   * doesn't sit in an empty leaf and phone lines keep their width.
+   */
+  compact?: boolean;
 };
 
 /** A small gilt lozenge that anchors each corner of the illuminated border. */
@@ -30,7 +36,13 @@ function CornerLozenge({ color, style }: { color: string; style: StyleProp<ViewS
  * centered page medallion — so each screen reads like a real mushaf leaf rather
  * than an app card. The gold is constant across UI accents (see `Mushaf`).
  */
-export function MushafPageFrame({ children, page, overlay, fill }: MushafPageFrameProps) {
+export function MushafPageFrame({
+  children,
+  page,
+  overlay,
+  fill,
+  compact = false,
+}: MushafPageFrameProps) {
   const { tokens } = useThemeTokens();
   const { mushaf } = tokens;
 
@@ -40,6 +52,7 @@ export function MushafPageFrame({ children, page, overlay, fill }: MushafPageFra
         style={[
           styles.leaf,
           fill && styles.leafFill,
+          compact && styles.leafCompact,
           { backgroundColor: mushaf.paper, borderColor: mushaf.frame },
         ]}
       >
@@ -48,7 +61,14 @@ export function MushafPageFrame({ children, page, overlay, fill }: MushafPageFra
         <CornerLozenge color={mushaf.frame} style={styles.lzBottomStart} />
         <CornerLozenge color={mushaf.frame} style={styles.lzBottomEnd} />
         {overlay}
-        <View style={[styles.inner, fill && styles.innerFill, { borderColor: mushaf.frameSoft }]}>
+        <View
+          style={[
+            styles.inner,
+            fill && styles.innerFill,
+            compact && styles.innerCompact,
+            { borderColor: mushaf.frameSoft },
+          ]}
+        >
           {children}
         </View>
       </View>
@@ -90,6 +110,7 @@ const styles = StyleSheet.create({
   // Grow to fill the viewport when short, but expand with tall content instead
   // of clipping — so vertically-justified lines never spill past the border.
   leafFill: { flexGrow: 1 },
+  leafCompact: { minHeight: 0, padding: Spacing.oneHalf },
   inner: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.sm - 3,
@@ -98,6 +119,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
   },
   innerFill: { flexGrow: 1 },
+  innerCompact: { paddingVertical: Spacing.three, paddingHorizontal: Spacing.two },
   lozenge: {
     position: "absolute",
     width: CORNER,

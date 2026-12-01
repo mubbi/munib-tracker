@@ -1,5 +1,8 @@
-import { screen } from "@testing-library/react-native";
+import { fireEvent, screen } from "@testing-library/react-native";
 import { Text } from "react-native";
+
+import { useQuranAyahCardsRanges } from "@/hooks/use-quran-ayah-range";
+import type { QuranAyahCardsPayload } from "@/lib/quran-ayah-range";
 
 import { buildZikrItem } from "@/test-support/fixtures/zikr";
 import { resetPreferences, setPreferences } from "@/test-support/preferences";
@@ -9,6 +12,24 @@ import { flattenStyle } from "@/test-support/style";
 import { AdhkarReadingCard } from "./adhkar-reading-card";
 
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
+jest.mock("@/hooks/use-quran-ayah-range", () => ({
+  useQuranAyahCardsRanges: jest.fn(() => ({ data: undefined })),
+}));
+
+const rangesMock = jest.mocked(useQuranAyahCardsRanges);
+
+const BAQARAH_END: QuranAyahCardsPayload = {
+  surah: 2,
+  surahName: "Al-Baqarah",
+  nameArabic: "ٱلْبَقَرَة",
+  nameEnglish: "The Cow",
+  revelationPlace: "madinah",
+  ayahCount: 286,
+  ayahs: [
+    { ayah: 285, arabic: "ءَامَنَ ٱلرَّسُولُ", transliteration: "", translation: "", sajda: false },
+    { ayah: 286, arabic: "لَا يُكَلِّفُ ٱللَّهُ", transliteration: "", translation: "", sajda: false },
+  ],
+};
 
 const ITEM = buildZikrItem({
   title: "Basmala",
@@ -108,5 +129,32 @@ describe("AdhkarReadingCard", () => {
     });
     expect(screen.queryByText("Bismillah", { exact: true })).toBeNull();
     expect(screen.queryByText("In the name of Allah")).toBeNull();
+  });
+
+  describe("Qur'anic adhkar", () => {
+    const quranItem = buildZikrItem({
+      id: "before_sleep-baqarah-end",
+      title: "Last two ayahs of Al-Baqarah",
+      arabic: "ءَامَنَ ٱلرَّسُولُ … لَا يُكَلِّفُ ٱللَّهُ",
+    });
+
+    afterEach(() => rangesMock.mockReturnValue({ data: undefined } as never));
+
+    it("reads the span as a mushaf passage, verse by verse, and plays from a tapped ayah", async () => {
+      rangesMock.mockReturnValue({ data: [BAQARAH_END] } as never);
+      const playAyah = jest.fn();
+      await renderCard({ item: quranItem, quranAudio: { activeAyahId: null, playAyah } });
+      const ayah = await screen.findByLabelText(/^2:286, /);
+      expect(screen.getByLabelText(/^2:285, /)).toBeTruthy();
+      // The zikr's joined paragraph gives way to the per-ayah passage.
+      expect(screen.queryByText("ءَامَنَ ٱلرَّسُولُ … لَا يُكَلِّفُ ٱللَّهُ")).toBeNull();
+      await fireEvent.press(ayah);
+      expect(playAyah).toHaveBeenCalledWith(2, 286);
+    });
+
+    it("reads the zikr's own text until the ayahs load", async () => {
+      await renderCard({ item: quranItem });
+      expect(await screen.findByText("ءَامَنَ ٱلرَّسُولُ … لَا يُكَلِّفُ ٱللَّهُ")).toBeTruthy();
+    });
   });
 });

@@ -4,7 +4,9 @@
  * use {@link loadQuranAyahRange} (dynamic import) rather than sync helpers.
  */
 
-import type { RevelationPlace } from "@munib-tracker/shared/types";
+import type { Ayah, RevelationPlace } from "@munib-tracker/shared/types";
+
+import { getPageForAyah, juzForAyah } from "@/lib/quran-meta";
 
 export type QuranAyahRangeTexts = {
   arabic: string;
@@ -28,6 +30,20 @@ export type QuranAyahCardsPayload = {
   ayahCount: number;
   ayahs: QuranAyahCardData[];
 };
+
+/** A loaded card as the reader's `Ayah` (bundled metadata only, no `@/lib/quran`). */
+export function ayahFromCard(surah: number, card: QuranAyahCardData): Ayah {
+  return {
+    surah,
+    ayah: card.ayah,
+    global: 0,
+    arabic: card.arabic,
+    juz: juzForAyah(surah, card.ayah),
+    sajda: card.sajda,
+    page: getPageForAyah(surah, card.ayah),
+    hizb: 0,
+  };
+}
 
 type QuranRangeApi = Pick<
   typeof import("@/lib/quran"),

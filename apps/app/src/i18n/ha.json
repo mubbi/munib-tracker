@@ -1945,7 +1945,8 @@
       "opensActions": "Yana buɗe ayyuka",
       "surahNavA11y": "{{direction}}: {{name}}, sura ta {{number}}",
       "surahNavTitle": "Kewayawa tsakanin surori",
-      "translationFailed": "Ba a iya loda wannan fassarar ba."
+      "translationFailed": "Ba a iya loda wannan fassarar ba.",
+      "playsFromAyah": "Yana kunna karatu daga wannan aya"
     },
     "find": {
       "title": "Nemo aya",

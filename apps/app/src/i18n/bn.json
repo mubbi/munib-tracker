@@ -1946,7 +1946,8 @@
       "opensActions": "অপশনগুলো খোলে",
       "surahNavA11y": "{{direction}}: {{name}}, সূরা {{number}}",
       "surahNavTitle": "সূরা নেভিগেশন",
-      "translationFailed": "এই অনুবাদটি লোড করা যায়নি।"
+      "translationFailed": "এই অনুবাদটি লোড করা যায়নি।",
+      "playsFromAyah": "এই আয়াত থেকে তিলাওয়াত চালায়"
     },
     "find": {
       "title": "আয়াত খুঁজুন",

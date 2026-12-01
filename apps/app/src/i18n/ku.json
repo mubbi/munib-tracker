@@ -1945,7 +1945,8 @@
       "opensActions": "کردارەکان دەکاتەوە",
       "surahNavA11y": "{{direction}}: {{name}}، سوورەتی {{number}}",
       "surahNavTitle": "گەڕان لە نێوان سوورەتەکان",
-      "translationFailed": "ئەم وەرگێڕانە بار نەکرا."
+      "translationFailed": "ئەم وەرگێڕانە بار نەکرا.",
+      "playsFromAyah": "خوێندنەوەکە لەم ئایەتەوە لێدەدات"
     },
     "find": {
       "title": "دۆزینەوەی ئایەت",

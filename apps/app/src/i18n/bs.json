@@ -1957,7 +1957,8 @@
       "opensActions": "Otvara radnje",
       "surahNavA11y": "{{direction}}: {{name}}, sura {{number}}",
       "surahNavTitle": "Kretanje kroz sure",
-      "translationFailed": "Ovaj prijevod nije učitan."
+      "translationFailed": "Ovaj prijevod nije učitan.",
+      "playsFromAyah": "Pušta učenje od ovog ajeta"
     },
     "find": {
       "title": "Pronađi ajet",

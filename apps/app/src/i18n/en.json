@@ -1972,7 +1972,8 @@
       "opensActions": "Opens actions",
       "surahNavA11y": "{{direction}}: {{name}}, surah {{number}}",
       "surahNavTitle": "Surah navigation",
-      "translationFailed": "Couldn't load this translation."
+      "translationFailed": "Couldn't load this translation.",
+      "playsFromAyah": "Plays the recitation from this ayah"
     },
     "find": {
       "title": "Find an ayah",
