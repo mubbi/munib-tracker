@@ -305,7 +305,7 @@ describe("useMushafAnnotations", () => {
         { surah: 1, ayah: 1, noteId: "note-span" },
         false,
       );
-      fireEvent.press(noted);
+      await fireEvent.press(noted);
       expect(mockHandlers.onPress).toHaveBeenCalled();
       // Words without a written span have no hint.
       expect(screen.getByTestId("mushaf-word-tint-1:1:0").props.accessibilityHint).toBeUndefined();

@@ -29,6 +29,11 @@ const LOCAL_SOURCE_READY_MS = 4000;
 
 type PlaybackSource = number | { uri: string };
 
+/** A source the engine streams over the network (not bundled, cached or local). */
+function isRemoteSource(source: PlaybackSource): boolean {
+  return typeof source === "object" && /^https?:/.test(source.uri);
+}
+
 /**
  * Loads expo-audio sources into the double-buffered players: `stageNext`
  * preloads the idle player for a gapless hand-off; `loadFileTrack` starts a
@@ -126,7 +131,11 @@ export function useTrackLoader({
       const isStale = () => playbackEpoch !== playbackEpochRef.current;
       const slotAtStart = activeSlotRef.current;
 
-      const startPlayback = (resolved: PlaybackSource) => {
+      /**
+       * `warmCurrent`: also download this (streamed) clip into the byte cache so
+       * a replay is local — deferred like the staging below.
+       */
+      const startPlayback = (resolved: PlaybackSource, warmCurrent = false) => {
         if (isStale()) return false;
         try {
           const player = playersRef.current[activeSlotRef.current];
@@ -137,7 +146,19 @@ export function useTrackLoader({
           syncLockScreenForTrack(player, track, startIndex, tracks);
           // Stage the immediate next track into the idle player for a gapless
           // hand-off, and warm the ones after it.
-          stageNext(tracks, startIndex + 1);
+          if (!isRemoteSource(resolved)) {
+            stageNext(tracks, startIndex + 1);
+            return true;
+          }
+          // A streamed clip gets the connection to itself until it can play:
+          // downloading the next ayahs (and a cache copy of this one) alongside
+          // it split a weak cellular link several ways, so a short ayah sat on
+          // "Buffering…" for many seconds.
+          void waitForPlayerReady(player).then(() => {
+            if (isStale()) return;
+            stageNext(tracks, startIndex + 1);
+            if (warmCurrent) void resolveCachedAudioUri(track.uri).catch(() => {});
+          });
           return true;
         } catch {
           return false;
@@ -199,8 +220,7 @@ export function useTrackLoader({
           startPlaybackPreferringLocal(localUri);
           return;
         }
-        startPlayback({ uri: track.uri });
-        void resolveCachedAudioUri(track.uri).catch(() => {});
+        startPlayback({ uri: track.uri }, true);
         return;
       }
 
@@ -216,8 +236,7 @@ export function useTrackLoader({
           // Fall through to streaming.
         }
         if (isStale()) return;
-        startPlayback({ uri: track.uri });
-        void resolveCachedAudioUri(track.uri).catch(() => {});
+        startPlayback({ uri: track.uri }, true);
       })();
     },
     [

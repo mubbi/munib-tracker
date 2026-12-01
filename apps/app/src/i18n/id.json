@@ -1945,7 +1945,8 @@
       "opensActions": "Membuka tindakan",
       "surahNavA11y": "{{direction}}: {{name}}, surah {{number}}",
       "surahNavTitle": "Navigasi surah",
-      "translationFailed": "Terjemahan ini tidak dapat dimuat."
+      "translationFailed": "Terjemahan ini tidak dapat dimuat.",
+      "playsFromAyah": "Memutar bacaan mulai dari ayat ini"
     },
     "find": {
       "title": "Temukan ayat",

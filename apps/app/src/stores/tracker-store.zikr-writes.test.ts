@@ -190,10 +190,6 @@ describe("tasbeeh taps (MOB-Q-5)", () => {
     expect(perTapWrites.historyScans).toBeGreaterThanOrEqual(2 * TAPS);
     expect(coalesced.historyScans).toBeLessThanOrEqual(2);
     expect(coalesced.reads * 10).toBeLessThan(perTapWrites.reads);
-    // Printed for the change log.
-    console.info(
-      `[MOB-Q-5] ${TAPS} taps: before ${perTapWrites.historyScans} history scans / ${perTapWrites.reads} storage reads; after ${coalesced.historyScans} / ${coalesced.reads}`,
-    );
   });
 
   it("an explicit flush persists everything before a relaunch reads it back", async () => {

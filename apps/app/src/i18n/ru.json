@@ -1972,7 +1972,8 @@
       "opensActions": "Открывает действия",
       "surahNavA11y": "{{direction}}: {{name}}, сура {{number}}",
       "surahNavTitle": "Переход между сурами",
-      "translationFailed": "Не удалось загрузить этот перевод."
+      "translationFailed": "Не удалось загрузить этот перевод.",
+      "playsFromAyah": "Воспроизводит чтение с этого аята"
     },
     "find": {
       "title": "Найти аят",

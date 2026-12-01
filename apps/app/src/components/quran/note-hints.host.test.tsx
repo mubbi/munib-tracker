@@ -206,8 +206,9 @@ describe("QuranNotePeekHost", () => {
       expect(flattenStyle(card.props.style).opacity).toBe(0);
       expect(flattenStyle(card.props.style).start).toBe(-10_000);
 
-      await act(async () =>
-        fireEvent(card, "layout", { nativeEvent: { layout: { width: 300, height: 120 } } }),
+      await act(
+        async () =>
+          await fireEvent(card, "layout", { nativeEvent: { layout: { width: 300, height: 120 } } }),
       );
       const placed = flattenStyle(screen.getByTestId("note-hover-card").props.style);
       expect(placed.opacity).toBe(1);
@@ -215,10 +216,11 @@ describe("QuranNotePeekHost", () => {
       expect(placed.start).not.toBe(-10_000);
 
       // Same size again keeps the placement.
-      await act(async () =>
-        fireEvent(screen.getByTestId("note-hover-card"), "layout", {
-          nativeEvent: { layout: { width: 300, height: 120 } },
-        }),
+      await act(
+        async () =>
+          await fireEvent(screen.getByTestId("note-hover-card"), "layout", {
+            nativeEvent: { layout: { width: 300, height: 120 } },
+          }),
       );
       expect(flattenStyle(screen.getByTestId("note-hover-card").props.style).start).toBe(
         placed.start,
@@ -237,10 +239,11 @@ describe("QuranNotePeekHost", () => {
         await act(async () => closeQuranNotePeek());
         await renderWithTheme(<QuranNotePeekHost />);
         await openPeek({ surah: 1, ayah: 2, via: "hover", anchor });
-        await act(async () =>
-          fireEvent(screen.getByTestId("note-hover-card"), "layout", {
-            nativeEvent: { layout: { width: 300, height: 120 } },
-          }),
+        await act(
+          async () =>
+            await fireEvent(screen.getByTestId("note-hover-card"), "layout", {
+              nativeEvent: { layout: { width: 300, height: 120 } },
+            }),
         );
         return flattenStyle(screen.getByTestId("note-hover-card").props.style).start as number;
       };

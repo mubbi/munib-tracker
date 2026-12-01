@@ -77,6 +77,12 @@ const mockGroups: TranslationLanguageGroup[] = [
   },
 ];
 
+// FlatList batches its cell updates on a 50 ms setTimeout after every re-render; under
+// load that timer lands after a test's last act. Fake timers keep it pending until
+// RNTL's cleanup unmounts the list (which clears it).
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => jest.useRealTimers());
+
 type Props = Parameters<typeof TranslationPickerSheet>[0];
 
 async function renderPicker(overrides: Partial<Props> = {}) {

@@ -62,12 +62,12 @@ async function openFajrSheetAndSwitchToDhuhr() {
     timeout: 15_000,
   });
   await act(async () => {
-    fireEvent.press(screen.getByLabelText("Reflect on Fajr"));
+    await fireEvent.press(screen.getByLabelText("Reflect on Fajr"));
   });
   await screen.findByText(SHEET_TITLE);
   // Change the Salah pill → the form is dirty.
   await act(async () => {
-    fireEvent.press(screen.getByRole("radio", { name: "Dhuhr" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Dhuhr" }));
   });
 }
 
@@ -81,7 +81,7 @@ describe("Journal sheet confirms (iOS stacked-modal fix)", () => {
   it("Cancel after changing the Salah pill asks to discard inside the same sheet", async () => {
     await openFajrSheetAndSwitchToDhuhr();
     await act(async () => {
-      fireEvent.press(screen.getByText("Cancel"));
+      await fireEvent.press(screen.getByText("Cancel"));
     });
 
     const confirm = await screen.findByTestId("journal-inline-confirm");
@@ -90,7 +90,7 @@ describe("Journal sheet confirms (iOS stacked-modal fix)", () => {
     expect(visibleModals()).toHaveLength(1);
 
     await act(async () => {
-      fireEvent.press(within(confirm).getByText("Discard"));
+      await fireEvent.press(within(confirm).getByText("Discard"));
     });
     await waitFor(() => expect(screen.queryByText(SHEET_TITLE)).toBeNull());
     expect(visibleModals()).toHaveLength(0);
@@ -99,11 +99,11 @@ describe("Journal sheet confirms (iOS stacked-modal fix)", () => {
   it("cancelling the confirm returns to the form with the edit kept", async () => {
     await openFajrSheetAndSwitchToDhuhr();
     await act(async () => {
-      fireEvent.press(screen.getByText("Cancel"));
+      await fireEvent.press(screen.getByText("Cancel"));
     });
     const confirm = await screen.findByTestId("journal-inline-confirm");
     await act(async () => {
-      fireEvent.press(within(confirm).getByText("Cancel"));
+      await fireEvent.press(within(confirm).getByText("Cancel"));
     });
 
     expect(screen.queryByTestId("journal-inline-confirm")).toBeNull();
@@ -122,17 +122,17 @@ describe("Journal sheet confirms (iOS stacked-modal fix)", () => {
     const [fourStars] = screen.getAllByRole("radio", { name: /^4, / });
     if (!fourStars) throw new Error("no rating star");
     await act(async () => {
-      fireEvent.press(fourStars);
+      await fireEvent.press(fourStars);
     });
     await act(async () => {
-      fireEvent.press(screen.getByText("Save"));
+      await fireEvent.press(screen.getByText("Save"));
     });
 
     const confirm = await screen.findByTestId("journal-inline-confirm");
     expect(within(confirm).getByText("Replace existing reflection?")).toBeTruthy();
     expect(visibleModals()).toHaveLength(1);
     await act(async () => {
-      fireEvent.press(within(confirm).getByText("Save"));
+      await fireEvent.press(within(confirm).getByText("Save"));
     });
     await waitFor(() => expect(screen.queryByText(SHEET_TITLE)).toBeNull());
     const dhuhr = khushuStore.getState().items.find((item) => item.prayerId === "dhuhr");

@@ -2,7 +2,7 @@ import { DEFAULT_USER_PREFERENCES } from "@munib-tracker/shared/constants";
 import { WHITE_DAYS_CHECKLIST } from "@munib-tracker/shared/content/white-days-checklist";
 import { getLocalDateString } from "@munib-tracker/shared/utils";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 
 import { WhiteDaysTrackerSection } from "@/components/white-days-tracker-section";
 import { hijriToGregorian } from "@/lib/hijri";
@@ -97,9 +97,12 @@ describe("WhiteDaysTrackerSection", () => {
   it("explains a blocked fast instead of failing silently (nifas)", async () => {
     const futureWhiteDay = firstDateWhere((d) => isWhiteDayDateString(d), "2027-01-01");
     await renderSection(futureWhiteDay);
-    // After render: providers may hydrate preferences on mount.
-    preferencesStore.setState({
-      prefs: { ...preferencesStore.getState().prefs, activeExcusedReason: "nifas" },
+    // After render: providers may hydrate preferences on mount. The theme provider
+    // subscribes to this store, so the write goes through act.
+    await act(async () => {
+      preferencesStore.setState({
+        prefs: { ...preferencesStore.getState().prefs, activeExcusedReason: "nifas" },
+      });
     });
 
     const index = WHITE_DAYS_CHECKLIST.length - 1;

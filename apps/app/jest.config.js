@@ -50,6 +50,11 @@ module.exports = {
     "**/__tests__/**/*.(test|spec|feature.test).[jt]s?(x)",
     "**/*.(test|spec|feature.test).[jt]s?(x)",
   ],
+  // `*.opt-in.test.ts` suites need data that is never committed (e.g. the Qur'an
+  // morphology corpus), so they stay out of the normal run instead of showing up
+  // as skipped. Their scripts (`morphology:verify` / `morphology:bench`) clear
+  // this pattern with `--testPathIgnorePatterns=/node_modules/`.
+  testPathIgnorePatterns: ["/node_modules/", "\\.opt-in\\.test\\.[jt]sx?$"],
   collectCoverageFrom: [
     "src/**/*.{ts,tsx}",
     "!src/**/*.{test,spec,feature.test}.{ts,tsx}",

@@ -39,6 +39,18 @@ export function zikrQuranRanges(zikrId: string | undefined | null): ZikrQuranRan
   return ZIKR_QURAN_RANGES[zikrId] ?? null;
 }
 
+/**
+ * Every ayah a Qur'anic zikr recites — its embedded span(s), or the whole surah
+ * for a full-surah remembrance (Al-Mulk, As-Sajdah). Drives the session's mushaf
+ * view and per-ayah recitation; `null` for non-Qur'anic adhkar.
+ */
+export function zikrRecitationRanges(zikrId: string | undefined | null): ZikrQuranRange[] | null {
+  const ranges = zikrQuranRanges(zikrId);
+  if (ranges) return ranges;
+  const surah = zikrId ? ZIKR_QURAN_FULL_SURAHS[zikrId] : undefined;
+  return surah == null ? null : [fullSurahRange(surah)];
+}
+
 /** Full-surah Qur'an reader destination, or `null` when the zikr card / range view should stay. */
 export function zikrQuranDestination(
   zikrId: string | undefined | null,

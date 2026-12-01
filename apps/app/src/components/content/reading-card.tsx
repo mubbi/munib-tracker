@@ -207,6 +207,13 @@ export function ReadingCard({
   const transliteration = item.transliteration?.trim() ?? "";
   const translationText = displayTranslation.trim();
   const arabicText = item.arabic.trim();
+  // Follow-along: this item's recording is in the player (playing or paused).
+  // Recordings carry no word timings, so the Arabic is banded as a whole.
+  const reciting =
+    Boolean(item.audioUri) &&
+    audio.current?.id === trackId &&
+    audio.current.uri === item.audioUri &&
+    !audio.isQueueFinished;
   const showTranslit = showTransliteration && Boolean(transliteration);
   const showMeaning = showTranslation && Boolean(translationText);
   const recitePassage =
@@ -259,7 +266,12 @@ export function ReadingCard({
         <ThemedText
           type="arabic"
           accessibilityLanguage="ar"
-          style={[styles.arabic, arabicSize ? arabicReadingLayout(arabicSize) : null]}
+          testID={reciting ? "reading-arabic-reciting" : undefined}
+          style={[
+            styles.arabic,
+            arabicSize ? arabicReadingLayout(arabicSize) : null,
+            reciting ? [styles.reciting, { backgroundColor: tokens.recitation.ayah }] : null,
+          ]}
         >
           {arabicText}
         </ThemedText>
@@ -410,6 +422,7 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   arabic: {},
+  reciting: { borderRadius: Radius.sm },
   divider: { height: StyleSheet.hairlineWidth, marginVertical: Spacing.three },
   transliteration: { fontStyle: "italic" },
   translation: { marginTop: Spacing.two },

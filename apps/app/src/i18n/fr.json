@@ -1945,7 +1945,8 @@
       "opensActions": "Ouvre les actions",
       "surahNavA11y": "{{direction}} : {{name}}, sourate {{number}}",
       "surahNavTitle": "Navigation entre sourates",
-      "translationFailed": "Impossible de charger cette traduction."
+      "translationFailed": "Impossible de charger cette traduction.",
+      "playsFromAyah": "Lance la récitation à partir de ce verset"
     },
     "find": {
       "title": "Trouver un verset",

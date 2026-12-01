@@ -143,7 +143,7 @@ describe('"Save audio locally" under Audio & voice (§4.5.3)', () => {
     await renderWithProviders(<AudioSettingsScreen />);
     const toggle = screen.getByRole("switch", { name: "Save audio locally" });
     await act(async () => {
-      fireEvent(toggle, "valueChange", false);
+      await fireEvent(toggle, "valueChange", false);
     });
     await waitFor(() =>
       expect(devicePreferencesStore.getState().prefs.cacheAudioLocally).toBe(false),

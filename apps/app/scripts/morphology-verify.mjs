@@ -56,7 +56,14 @@ async function ensureFile() {
 await ensureFile();
 const result = spawnSync(
   process.platform === "win32" ? "pnpm.cmd" : "pnpm",
-  ["exec", "jest", "--runTestsByPath", "src/lib/quran-morphology/morphology-verify.test.ts"],
+  [
+    "exec",
+    "jest",
+    // `*.opt-in.test.ts` is ignored by the default config; clear that for this run.
+    "--testPathIgnorePatterns=/node_modules/",
+    "--runTestsByPath",
+    "src/lib/quran-morphology/morphology-verify.opt-in.test.ts",
+  ],
   {
     cwd: APP_ROOT,
     stdio: "inherit",

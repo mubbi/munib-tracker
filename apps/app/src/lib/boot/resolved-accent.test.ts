@@ -52,7 +52,10 @@ describe("peekStoredAccent", () => {
 });
 
 describe("resolved accent mirror", () => {
-  afterEach(() => setResolvedAccent("forest", null));
+  // The hook is still mounted here (RNTL unmounts after this afterEach).
+  afterEach(async () => {
+    await act(async () => setResolvedAccent("forest", null));
+  });
 
   it("notifies subscribers only on change", async () => {
     const { result } = await renderHook(() => useResolvedAccent());

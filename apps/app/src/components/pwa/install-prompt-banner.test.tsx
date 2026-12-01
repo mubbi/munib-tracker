@@ -127,8 +127,12 @@ describe("InstallPromptBanner", () => {
     resetInstallPromptForTests();
     await AsyncStorage.clear();
   });
-  afterEach(() => {
-    resetInstallPromptForTests();
+  afterEach(async () => {
+    // The banner is still mounted here (RNTL unmounts after this hook), and the
+    // reset notifies its store subscription — so it re-renders inside act.
+    await act(async () => {
+      resetInstallPromptForTests();
+    });
     browser?.restore();
   });
 

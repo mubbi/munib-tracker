@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
 
 import { ReciteAlongButton } from "@/components/quran/recite-along-button";
 import { ReciteAlongCard } from "@/components/quran/recite-along-card";
@@ -77,7 +77,10 @@ describe("ReciteAlongButton", () => {
       await renderWithTheme(<ReciteAlongButton passage={{ surah: 1, ayahStart: 1, ayahEnd: 7 }} />);
       expect(screen.queryByText(t("reciteAlong.button"))).toBeNull();
     } finally {
-      quranListenerStore.setState({ listener: previous });
+      // The mounted button re-renders (and re-appears) on restore: settle it in act.
+      await act(async () => {
+        quranListenerStore.setState({ listener: previous });
+      });
     }
   });
 

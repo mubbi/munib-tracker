@@ -1945,7 +1945,8 @@
       "opensActions": "Hap veprimet",
       "surahNavA11y": "{{direction}}: {{name}}, sureja {{number}}",
       "surahNavTitle": "Lëvizja ndërmjet sureve",
-      "translationFailed": "Ky përkthim nuk u ngarkua."
+      "translationFailed": "Ky përkthim nuk u ngarkua.",
+      "playsFromAyah": "Luan leximin nga ky ajet"
     },
     "find": {
       "title": "Gjej një ajet",

@@ -81,7 +81,10 @@ jest.mock("@/components/quran/word-by-word", () => {
     ),
   };
 });
-jest.mock("@/lib/quran-ayah-range", () => ({ loadQuranAyahCardsRanges: jest.fn() }));
+jest.mock("@/lib/quran-ayah-range", () => ({
+  ...jest.requireActual("@/lib/quran-ayah-range"),
+  loadQuranAyahCardsRanges: jest.fn(),
+}));
 jest.mock("@/lib/translation-locale", () => ({
   ...jest.requireActual("@/lib/translation-locale"),
   resolveQuranEditionId: jest.fn(() => "en-sahih"),
@@ -117,6 +120,7 @@ const KURSI_RANGE: ZikrQuranRange = { surah: 2, ayahFrom: 255, ayahTo: 255 };
 
 type Props = Parameters<typeof QuranAyahRangeCards>[0];
 
+/** Renders the cards on the ayah study layout (the detail opens on the mushaf passage). */
 async function renderCards(overrides: Partial<Props> = {}, waitForPlay = true) {
   const props: Props = { ranges: [KURSI_RANGE], sourceHref: "/zikr/detail/kursi", ...overrides };
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -125,7 +129,10 @@ async function renderCards(overrides: Partial<Props> = {}, waitForPlay = true) {
       <QuranAyahRangeCards {...props} />
     </QueryClientProvider>,
   );
-  if (waitForPlay) await screen.findByRole("button", { name: /^(Play|Pause)$/ });
+  if (waitForPlay) {
+    await screen.findByRole("button", { name: /^(Play|Pause)$/ });
+    await fireEvent.press(screen.getByRole("radio", { name: "Ayah study" }));
+  }
   return props;
 }
 

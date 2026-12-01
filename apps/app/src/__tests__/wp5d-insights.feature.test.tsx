@@ -75,7 +75,7 @@ describe("Statistics load failure (B-76)", () => {
     const callsBeforeRetry = getAll.mock.calls.length;
     getAll.mockResolvedValue([]);
     await act(async () => {
-      fireEvent.press(screen.getByText("Try again"));
+      await fireEvent.press(screen.getByText("Try again"));
     });
     await waitFor(() => expect(getAll.mock.calls.length).toBeGreaterThan(callsBeforeRetry), {
       timeout: 15_000,
@@ -98,7 +98,9 @@ describe("Achievements refresh errors (B-84)", () => {
   afterEach(() => restoreTrackerStore());
 
   it("shows an error toast when the refresh fails instead of swallowing it", async () => {
-    await seedTrackerStore({ refresh: jest.fn().mockRejectedValue(new Error("nope")) });
+    const failure = new Error("nope");
+    const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+    await seedTrackerStore({ refresh: jest.fn().mockRejectedValue(failure) });
     await renderWithProviders(<AchievementsScreen />);
     await waitFor(
       () =>
@@ -107,6 +109,7 @@ describe("Achievements refresh errors (B-84)", () => {
         ),
       { timeout: 15_000 },
     );
+    expect(errors).toHaveBeenCalledWith("Failed to refresh achievements", failure);
   });
 });
 
@@ -122,7 +125,7 @@ describe("Journal first step (B-80)", () => {
   it("routes the empty state's action to the tracker when nothing is completed", async () => {
     await renderWithProviders(<JournalScreen />);
     await waitFor(() => expect(screen.getByText("No reflections yet")).toBeTruthy());
-    fireEvent.press(screen.getByText("Open tracker"));
+    await fireEvent.press(screen.getByText("Open tracker"));
     expect(mockPush).toHaveBeenCalledWith("/tracker");
   });
 
@@ -133,7 +136,7 @@ describe("Journal first step (B-80)", () => {
     await waitFor(() => expect(screen.getByLabelText("Reflect on Fajr")).toBeTruthy(), {
       timeout: 15_000,
     });
-    fireEvent.press(screen.getByLabelText("Reflect on Fajr"));
+    await fireEvent.press(screen.getByLabelText("Reflect on Fajr"));
 
     const group = await screen.findByLabelText("Khushu (presence)");
     expect(group.props.accessibilityRole).toBe("radiogroup");
@@ -152,7 +155,7 @@ describe("Journal first step (B-80)", () => {
     await waitFor(() => expect(screen.getByText("calm")).toBeTruthy());
 
     await act(async () => {
-      fireEvent.press(screen.getByLabelText("Delete reflection"));
+      await fireEvent.press(screen.getByLabelText("Delete reflection"));
     });
     await waitFor(() => expect(screen.queryByText("calm")).toBeNull());
     const options = mockToast.show.mock.calls.at(-1)?.[1];

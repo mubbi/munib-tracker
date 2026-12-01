@@ -56,6 +56,21 @@ describe("zikrAudioTracks / zikrHasAudio", () => {
     expect(quls.at(-1)?.id).toBe("114:6");
   });
 
+  it("recites a full-surah remembrance ayah by ayah, never as one surah file", () => {
+    const mulk = zikrAudioTracks(buildZikrItem({ id: "before_sleep-mulk" }), RECITER);
+    expect(mulk).toHaveLength(30);
+    expect(mulk[0]?.uri).toContain(`${RECITER}/067001.mp3`);
+    expect(mulk.at(-1)?.id).toBe("67:30");
+  });
+
+  it("plays only the last two ayahs of Al-Baqarah", () => {
+    const tracks = zikrAudioTracks(buildZikrItem({ id: "before_sleep-baqarah-end" }), RECITER);
+    expect(tracks.map((track) => track.uri)).toEqual([
+      expect.stringContaining("/002285.mp3"),
+      expect.stringContaining("/002286.mp3"),
+    ]);
+  });
+
   it("has no audio otherwise (Play stays hidden)", () => {
     const item = buildZikrItem();
     expect(zikrHasAudio(item)).toBe(false);
@@ -112,6 +127,49 @@ describe("useZikrAudio", () => {
     expect(value.current.stop).not.toHaveBeenCalled();
   });
 
+  describe("playAyah (mushaf tap)", () => {
+    const baqarahEnd = buildZikrItem({ id: "before_sleep-baqarah-end" });
+
+    it("plays the zikr's recitation from the tapped ayah", async () => {
+      const value = { current: player() };
+      const { result } = await renderHook(() => useZikrAudio(baqarahEnd, "/zikr/session/x"), {
+        wrapper: wrapperFor(value),
+      });
+      await act(async () => result.current.playAyah(2, 286));
+      expect(value.current.play).toHaveBeenCalledWith(
+        [expect.objectContaining({ id: "2:285" }), expect.objectContaining({ id: "2:286" })],
+        1,
+        { sourceHref: "/zikr/session/x" },
+      );
+    });
+
+    it("pauses / resumes the ayah already playing and reports it for the highlight", async () => {
+      const value = {
+        current: player({ current: { id: "2:285", title: "", uri: "" }, isPlaying: true }),
+      };
+      const { result } = await renderHook(() => useZikrAudio(baqarahEnd), {
+        wrapper: wrapperFor(value),
+      });
+      expect(result.current.activeAyahId).toBe("2:285");
+      await act(async () => result.current.playAyah(2, 285));
+      expect(value.current.toggle).toHaveBeenCalledTimes(1);
+      expect(value.current.play).not.toHaveBeenCalled();
+    });
+
+    it("ignores an ayah outside the zikr and highlights nothing of another queue", async () => {
+      const value = {
+        current: player({ current: { id: "2:255", title: "", uri: "" }, isPlaying: true }),
+      };
+      const { result } = await renderHook(() => useZikrAudio(baqarahEnd), {
+        wrapper: wrapperFor(value),
+      });
+      expect(result.current.activeAyahId).toBeNull();
+      await act(async () => result.current.playAyah(2, 1));
+      expect(value.current.play).not.toHaveBeenCalled();
+      expect(value.current.toggle).not.toHaveBeenCalled();
+    });
+  });
+
   it("works without a mounted player (idle stand-in)", async () => {
     const { result } = await renderHook(() => useZikrAudio(kursi));
     expect(result.current.available).toBe(true);
@@ -146,8 +204,9 @@ describe("useZikrListAudio", () => {
 describe("useZikrAudio edge cases", () => {
   const kursi = buildZikrItem({ id: "after_prayer-ayat-al-kursi", title: "Ayat al-Kursi" });
   const original = quranStore.getState().prefs;
-  afterEach(() => {
-    quranStore.setState({ prefs: original });
+  // The hook is still mounted here (RNTL unmounts after this afterEach).
+  afterEach(async () => {
+    await act(async () => quranStore.setState({ prefs: original }));
     jest.restoreAllMocks();
   });
 

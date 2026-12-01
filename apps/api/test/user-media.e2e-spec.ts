@@ -6,6 +6,7 @@ process.env.CLOUDINARY_API_KEY = "";
 process.env.CLOUDINARY_API_SECRET = "";
 
 import { mkdtempSync, rmSync } from "node:fs";
+import type { Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -18,6 +19,9 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AppModule } from "../src/app.module";
 import { OAuthProviderService } from "../src/auth/oauth-provider.service";
+import { CONTENT_REPORT_MAX_ATTACHMENT_BYTES } from "../src/content-reports/content-reports.controller";
+import { statusForUnfinishedUpload } from "../src/test-support/unfinished-upload";
+import { USER_MEDIA_MAX_BYTES_LIMIT } from "../src/user-media/user-media.service";
 import { StubOAuthProviderService } from "./support/oauth-stub";
 
 const PNG = Buffer.from(
@@ -148,22 +152,30 @@ describe("user-media (e2e)", () => {
   });
 
   it("authenticates before reading the multipart body", async () => {
-    // Over the per-file limit: if the body were parsed first this would be a
-    // 413 from Multer. An anonymous caller must get 401 without it being read.
-    const tooBig = Buffer.concat([PNG, Buffer.alloc(1024 * 1024 + 1)]);
-    await http()
-      .post("/api/v1/user-media")
-      .attach("files", tooBig, { filename: "big.png", contentType: "image/png" })
-      .expect(401);
-    await http()
-      .post("/api/v1/user-media")
-      .set("Authorization", "Bearer not-a-real-token")
-      .attach("files", tooBig, { filename: "big.png", contentType: "image/png" })
-      .expect(401);
-    await http()
-      .post("/api/v1/content-reports")
-      .field("payload", "x".repeat(300 * 1024))
-      .expect(401);
+    // Declared over the per-file limit and never finished: if Multer read the
+    // body first it would wait for the rest (then answer 413), so a 401 here
+    // means the guard answered an anonymous / bad-token caller first.
+    const server = app.getHttpServer() as Server;
+    const upload = {
+      path: "/api/v1/user-media",
+      fileField: "files",
+      fileBytes: USER_MEDIA_MAX_BYTES_LIMIT + 1,
+    };
+    expect(await statusForUnfinishedUpload(server, upload)).toBe(401);
+    expect(
+      await statusForUnfinishedUpload(server, {
+        ...upload,
+        headers: { Authorization: "Bearer not-a-real-token" },
+      }),
+    ).toBe(401);
+    expect(
+      await statusForUnfinishedUpload(server, {
+        path: "/api/v1/content-reports",
+        fileField: "attachments",
+        fileBytes: CONTENT_REPORT_MAX_ATTACHMENT_BYTES + 1,
+        fields: [["payload", "{}"]],
+      }),
+    ).toBe(401);
   });
 
   it("bounds multipart fields, field size and file count", async () => {

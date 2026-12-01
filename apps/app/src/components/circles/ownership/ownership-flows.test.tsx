@@ -1,4 +1,5 @@
 import { ApiError } from "@munib-tracker/api-client";
+import type { QueryClient } from "@tanstack/react-query";
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 
 import { ManageOwnershipSection } from "@/components/circles/manage/manage-ownership-section";
@@ -16,6 +17,7 @@ import { resetAuthMock, setMockAuth } from "@/test-support/mocks/auth-provider";
 import { resetExpoRouterMock } from "@/test-support/mocks/expo-router";
 import { mockToast, resetToastMock } from "@/test-support/mocks/toast-provider";
 import { createQueryWrapper } from "@/test-support/nearby";
+import { settleQueries } from "@/test-support/query-client";
 import { renderWithTheme } from "@/test-support/render";
 
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
@@ -83,9 +85,13 @@ function targetCircle(expiresInMs = 3 * DAY, overrides: Partial<CircleDetail> = 
   });
 }
 
+/** The rendered tree's query client — settle it at the end of a test that ran a mutation. */
+let client: QueryClient;
+
 async function render(ui: React.ReactElement) {
-  const { QueryWrapper } = createQueryWrapper();
-  await renderWithTheme(<QueryWrapper>{ui}</QueryWrapper>);
+  const wrapper = createQueryWrapper();
+  client = wrapper.client;
+  await renderWithTheme(<wrapper.QueryWrapper>{ui}</wrapper.QueryWrapper>);
 }
 
 const confirmButton = (label: string) => {
@@ -133,6 +139,7 @@ describe("owner: transfer ownership", () => {
       expect(mockToast.success).toHaveBeenCalledWith(t("circles.ownership.offered")),
     );
     expect(offerOwnershipTransfer).toHaveBeenCalledWith("tok", "c-1", "m-b");
+    await settleQueries(client);
   });
 
   it("explains the daily offer limit instead of the server's English", async () => {
@@ -147,6 +154,7 @@ describe("owner: transfer ownership", () => {
     await fireEvent.press(confirmButton(t("circles.ownership.confirmButton")));
     expect(await screen.findByText(t("circles.ownership.error.tooMany"))).toBeTruthy();
     expect(screen.queryByText("Too many ownership transfers")).toBeNull();
+    await settleQueries(client);
   });
 
   it("shows a pending offer with its target, expiry and Cancel", async () => {
@@ -164,6 +172,7 @@ describe("owner: transfer ownership", () => {
       expect(mockToast.success).toHaveBeenCalledWith(t("circles.ownership.cancelled")),
     );
     expect(cancelOwnershipTransfer).toHaveBeenCalledWith("tok", "c-1");
+    await settleQueries(client);
   });
 
   it("says when cancelling found no offer left", async () => {
@@ -183,6 +192,7 @@ describe("owner: transfer ownership", () => {
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith(t("circles.ownership.error.noPending")),
     );
+    await settleQueries(client);
   });
 
   it("offers again after the last offer expired", async () => {
@@ -222,6 +232,7 @@ describe("target: answer an ownership offer", () => {
       expect(mockToast.success).toHaveBeenCalledWith(t("circles.ownership.accepted")),
     );
     expect(respondToOwnershipTransfer).toHaveBeenCalledWith("tok", "c-1", "accept");
+    await settleQueries(client);
   });
 
   it("declines in one tap", async () => {
@@ -231,6 +242,7 @@ describe("target: answer an ownership offer", () => {
       expect(mockToast.success).toHaveBeenCalledWith(t("circles.ownership.declined")),
     );
     expect(respondToOwnershipTransfer).toHaveBeenCalledWith("tok", "c-1", "decline");
+    await settleQueries(client);
   });
 
   it("shows an expired offer without accept / decline", async () => {
@@ -250,6 +262,7 @@ describe("target: answer an ownership offer", () => {
     await fireEvent.press(screen.getByText(t("circles.ownership.acceptButton")));
     expect(await screen.findByText(t("circles.ownership.error.expired"))).toBeTruthy();
     expect(mockToast.success).not.toHaveBeenCalled();
+    await settleQueries(client);
   });
 
   it("is shown only to the member the offer is for", async () => {

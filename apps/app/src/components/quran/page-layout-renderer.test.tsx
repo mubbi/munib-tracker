@@ -1,10 +1,12 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, renderHook, screen, waitFor } from "@testing-library/react-native";
 
 import { PageLayoutRenderer } from "@/components/quran/page-layout-renderer";
+import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { iosInlineAyahMarker } from "@/lib/reading-typography";
 import { buildAyah } from "@/test-support/fixtures/quran";
 import { usePlatform } from "@/test-support/platform";
-import { renderWithTheme } from "@/test-support/render";
+import { resetRecitation, setRecitation } from "@/test-support/recitation-follow";
+import { renderWithTheme, ThemeWrapper } from "@/test-support/render";
 import { flattenStyle } from "@/test-support/style";
 
 const BAQARAH_98 = buildAyah({
@@ -23,6 +25,11 @@ const IMRAN_2 = buildAyah({ surah: 3, ayah: 2, arabic: "imran-2", page: 50 });
 const PAGE = [BAQARAH_286, IMRAN_1, IMRAN_2];
 
 type RendererProps = Parameters<typeof PageLayoutRenderer>[0];
+
+async function themeTokens() {
+  const { result } = await renderHook(() => useThemeTokens(), { wrapper: ThemeWrapper });
+  return result.current;
+}
 
 async function renderPage(props: Partial<RendererProps> = {}) {
   const onAyahPress = jest.fn();
@@ -49,6 +56,36 @@ const preferredFocus = () =>
   screen.getAllByRole("button").filter((node) => node.props.hasTVPreferredFocus);
 
 describe("PageLayoutRenderer", () => {
+  describe("recitation follow-along", () => {
+    beforeEach(resetRecitation);
+
+    // "مَن كَانَ عَدُوًّا لِّلَّهِ" — 4 words over a 4 s track: word 2 at 2.5 s.
+    const reciteBaqarah98 = () =>
+      setRecitation({ ayahKey: "2:98", reciting: true, position: 2.5, duration: 4 });
+
+    it("chips the recited word and keeps the iOS marker in the same run", async () => {
+      const { tokens } = await themeTokens();
+      await renderPage({ ayahs: [BAQARAH_98], page: 15, highlightAyah: { surah: 2, ayah: 98 } });
+      await reciteBaqarah98();
+      const chip = screen.getByTestId("recited-word");
+      expect(chip).toHaveTextContent("عَدُوًّا");
+      expect(flattenStyle(chip.props.style).backgroundColor).toBe(tokens.mushaf.recitedWord);
+      expect(screen.getByText(` لِّلَّهِ${iosInlineAyahMarker(98)}`, { exact: false })).toBeTruthy();
+    });
+
+    it("chips the recited word in the interleaved (translated) layout too", async () => {
+      await renderPage({ ayahs: [BAQARAH_98], page: 15, showTranslation: true });
+      await reciteBaqarah98();
+      expect(screen.getByTestId("recited-word")).toHaveTextContent("عَدُوًّا");
+    });
+
+    it("leaves ayahs that are not in the player untouched", async () => {
+      await renderPage();
+      await reciteBaqarah98();
+      expect(screen.queryByTestId("recited-word")).toBeNull();
+    });
+  });
+
   describe("ayah markers", () => {
     it("does not send U+06DD to iOS TextKit", async () => {
       await renderPage({ ayahs: [BAQARAH_98], page: 15 });

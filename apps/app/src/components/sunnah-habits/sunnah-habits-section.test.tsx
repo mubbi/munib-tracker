@@ -26,7 +26,7 @@ describe("SunnahHabitsSection", () => {
     await renderWithTheme(<SunnahHabitsSection date={DAY} />);
 
     expect(screen.getByText(i18n.t("sunnahHabits.emptyHint"))).toBeTruthy();
-    fireEvent.press(screen.getByText(i18n.t("sunnahHabits.choose")));
+    await fireEvent.press(screen.getByText(i18n.t("sunnahHabits.choose")));
     expect(mockRouter.push).toHaveBeenCalledWith("/habits");
   });
 
@@ -36,7 +36,7 @@ describe("SunnahHabitsSection", () => {
 
     const box = screen.getByRole("checkbox", { name: i18n.t("sunnahHabits.items.miswak.title") });
     await act(async () => {
-      fireEvent.press(box);
+      await fireEvent.press(box);
     });
     expect(sunnahHabitsStore.getState().data.checks[habitCheckKey("miswak", DAY)]).toBe(1);
     expect(screen.getByText("1/2")).toBeTruthy();
@@ -48,7 +48,7 @@ describe("SunnahHabitsSection", () => {
 
     // The hint line is part of the one checkbox, so a press on it ticks the habit.
     await act(async () => {
-      fireEvent.press(screen.getByText(i18n.t("sunnahHabits.items.miswak.hint")));
+      await fireEvent.press(screen.getByText(i18n.t("sunnahHabits.items.miswak.hint")));
     });
 
     const box = screen.getByRole("checkbox", { name: i18n.t("sunnahHabits.items.miswak.title") });
@@ -78,7 +78,7 @@ describe("SunnahHabitsSection", () => {
       name: i18n.t("sunnahHabits.items.ayat_kursi_sleep.title"),
     });
     await act(async () => {
-      fireEvent.press(box);
+      await fireEvent.press(box);
     });
     expect(screen.queryByText(i18n.t("reciteAlong.button"))).toBeNull();
   });
@@ -92,7 +92,7 @@ describe("SunnahHabitsSection", () => {
     expect(box.props.accessibilityHint).toContain(i18n.t("sunnahHabits.from.tasbeeh"));
     expect(box.props.accessibilityHint).toContain("0/10");
     await act(async () => {
-      fireEvent.press(box);
+      await fireEvent.press(box);
     });
     expect(sunnahHabitsStore.getState().data.checks[habitCheckKey("salawat", DAY)]).toBe(10);
   });

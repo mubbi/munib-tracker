@@ -73,10 +73,10 @@ describe("Zikr category screen (WP3 Issue B)", () => {
     const list = screen.getByTestId("zikr-category-list");
     // Measure the header, then scroll past it.
     await act(async () => {
-      fireEvent(screen.getByTestId("zikr-list-header"), "layout", {
+      await fireEvent(screen.getByTestId("zikr-list-header"), "layout", {
         nativeEvent: { layout: { height: 200, width: 360, x: 0, y: 0 } },
       });
-      fireEvent.scroll(list, {
+      await fireEvent.scroll(list, {
         nativeEvent: {
           contentOffset: { x: 0, y: 400 },
           contentSize: { height: 2000, width: 360 },

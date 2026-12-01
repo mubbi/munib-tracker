@@ -125,19 +125,23 @@ export type AyahTextSegment = {
   color: AnnotationColorId | null;
   /** Written note on these words (draw the "has note" underline; hover / tap previews it). */
   noteId?: string | null;
+  /** The word being recited right now (recitation follow-along). */
+  recited?: boolean;
 };
 
 /**
  * Splits the bundled ayah text into runs for inline word-span tints and note
  * underlines, keeping every original character (spaces, waqf marks).
  * Marks-only tokens and the spaces between two words of the same span take its
- * colour / note so the band is unbroken.
+ * colour / note so the band is unbroken. `recitedWord` (follow-along) cuts that
+ * word out as its own `recited` run.
  */
 export function segmentAyahForSpans(
   text: string,
   spans: readonly AyahWordSpanMark[],
+  recitedWord?: number | null,
 ): AyahTextSegment[] {
-  if (!spans.length) return [{ text, color: null }];
+  if (!spans.length && recitedWord == null) return [{ text, color: null }];
   const parts = text.split(/(\s+)/);
   const raw: Array<{ text: string; word: number | null }> = [];
   let w = 0;
@@ -172,9 +176,22 @@ export function segmentAyahForSpans(
       const n = wordNoteId(spans, before);
       noteId = n && n === wordNoteId(spans, after) ? n : null;
     }
+    const recited = piece.word != null && piece.word === recitedWord;
     const tail = segments[segments.length - 1];
-    if (tail && tail.color === color && (tail.noteId ?? null) === noteId) tail.text += piece.text;
-    else segments.push(noteId ? { text: piece.text, color, noteId } : { text: piece.text, color });
+    if (
+      tail &&
+      tail.color === color &&
+      (tail.noteId ?? null) === noteId &&
+      Boolean(tail.recited) === recited
+    ) {
+      tail.text += piece.text;
+      return;
+    }
+    const next: AyahTextSegment = noteId
+      ? { text: piece.text, color, noteId }
+      : { text: piece.text, color };
+    if (recited) next.recited = true;
+    segments.push(next);
   });
   return segments;
 }

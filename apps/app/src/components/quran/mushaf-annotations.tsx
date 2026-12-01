@@ -55,9 +55,15 @@ export type MushafLineNote = {
   underline: string;
 };
 
+/** The word being recited on the page (recitation follow-along). */
+export type RecitedWordRef = { surah: number; ayah: number; word: number };
+
 export type MushafAnnotationRender = {
-  /** Per-word glyph runs for a line, or null to draw the plain glyph line. */
-  renderLineGlyphs: (lineIndex: number) => ReactNode | null;
+  /**
+   * Per-word glyph runs for a line, or null to draw the plain glyph line. A
+   * `recited` word on the line gets the recitation chip over any highlight.
+   */
+  renderLineGlyphs: (lineIndex: number, recited?: RecitedWordRef | null) => ReactNode | null;
   /** D24 fallback: whole-line tint on pages that don't map word-exactly. */
   lineTint: (lineIndex: number) => string | null;
   /**
@@ -99,6 +105,7 @@ export function useMushafAnnotations(
   const isDark = tokens.isDark;
   const cardColor = colors.card;
   const accentText = colors.accentText;
+  const recitedColor = tokens.mushaf.recitedWord;
 
   return useMemo(() => {
     if (!enabled || index.live.length === 0) return null;
@@ -185,9 +192,14 @@ export function useMushafAnnotations(
       lineTint: () => null,
       lineLevelNotes: false,
       lineNote,
-      renderLineGlyphs: (lineIndex) => {
+      renderLineGlyphs: (lineIndex, recited) => {
         const lineTokens = map.lines[lineIndex];
         if (!lineTokens?.some((token) => annotationOf(token))) return null;
+        const isRecited = (token: PageWordToken) =>
+          recited != null &&
+          token.surah === recited.surah &&
+          token.ayah === recited.ayah &&
+          token.word === recited.word;
         const colorsOnLine = lineTokens.map(colorOf);
         const notesOnLine = lineTokens.map(noteOf);
         return lineTokens.map((token, i) => {
@@ -230,7 +242,11 @@ export function useMushafAnnotations(
                 onLongPress={hint?.onLongPress}
                 {...(hint ? webHintProps(hint, { keyboard: true }) : {})}
                 style={[
-                  color ? { backgroundColor: tint(color) ?? undefined } : null,
+                  isRecited(token)
+                    ? { backgroundColor: recitedColor }
+                    : color
+                      ? { backgroundColor: tint(color) ?? undefined }
+                      : null,
                   token.end && note ? { color: accentText } : null,
                   note ? noteUnderlineStyle(swatch(note.color)) : null,
                   hint && Platform.OS === "web" ? WEB_NOTED : null,
@@ -243,5 +259,5 @@ export function useMushafAnnotations(
         });
       },
     };
-  }, [accentText, cardColor, enabled, fineHover, index, isDark, layout, page, t]);
+  }, [accentText, cardColor, enabled, fineHover, index, isDark, layout, page, recitedColor, t]);
 }

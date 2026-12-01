@@ -52,7 +52,7 @@ describe("Hadith (P5-34)", () => {
       refetch,
     });
     await renderWithProviders(<HadithCollectionScreen />);
-    fireEvent.press(await screen.findByText("Try again"));
+    await fireEvent.press(await screen.findByText("Try again"));
     expect(refetch).toHaveBeenCalled();
   });
 
@@ -64,7 +64,7 @@ describe("Hadith (P5-34)", () => {
 
   it("filters hub collections and offers a clear action when nothing matches", async () => {
     await renderWithProviders(<HadithHomeScreen />);
-    fireEvent.changeText(await screen.findByPlaceholderText(/Search collections/i), "zzzzqq");
+    await fireEvent.changeText(await screen.findByPlaceholderText(/Search collections/i), "zzzzqq");
     expect(await screen.findByText("No matches found")).toBeTruthy();
     expect(mockRouter.push).not.toHaveBeenCalled();
   });
@@ -93,7 +93,7 @@ describe("Hadith collection list–detail (D-UX11)", () => {
     expect(await screen.findByText(i18n.t("hadith.chooseBookTitle"))).toBeTruthy();
     expect(mockRouter.setParams).not.toHaveBeenCalled();
 
-    fireEvent.press(screen.getByLabelText(first.name));
+    await fireEvent.press(screen.getByLabelText(first.name));
     expect(mockRouter.setParams).toHaveBeenCalledWith({ book: first.id });
   });
 
@@ -123,7 +123,10 @@ describe("Hadith collection list–detail (D-UX11)", () => {
     const books = i18n.t("hadith.bookCount", { count: data?.sections.length ?? 0 });
     expect(await screen.findByText(books)).toBeTruthy();
 
-    fireEvent.changeText(screen.getByPlaceholderText(i18n.t("hadith.searchPlaceholder")), "allah");
+    await fireEvent.changeText(
+      screen.getByPlaceholderText(i18n.t("hadith.searchPlaceholder")),
+      "allah",
+    );
     // Not on the keystroke: the book list stays until the debounce fires.
     expect(screen.getByText(books)).toBeTruthy();
     // The label counts every hit, though only the first page is fetched.
@@ -162,10 +165,10 @@ describe("Hadith saved list (P5-34 / B-26)", () => {
         <ToastHost />
       </>,
     );
-    fireEvent.press(await screen.findByLabelText(i18n.t("hadith.bookmarkRemove")));
+    await fireEvent.press(await screen.findByLabelText(i18n.t("hadith.bookmarkRemove")));
     await waitFor(async () => expect(await HadithRepository.isBookmarked(item.id)).toBe(false));
 
-    fireEvent.press(await screen.findByText(i18n.t("uiFeedback.undo")));
+    await fireEvent.press(await screen.findByText(i18n.t("uiFeedback.undo")));
     await waitFor(async () => expect(await HadithRepository.getBookmarks()).toEqual([original]));
     expect(await screen.findByLabelText(i18n.t("hadith.bookmarkRemove"))).toBeTruthy();
   });
@@ -175,7 +178,7 @@ describe("Hadith saved list (P5-34 / B-26)", () => {
       .spyOn(HadithRepository, "getBookmarkedHadiths")
       .mockRejectedValueOnce(new Error("disk"));
     await renderWithProviders(<HadithBookmarksScreen />);
-    fireEvent.press(await screen.findByText("Try again"));
+    await fireEvent.press(await screen.findByText("Try again"));
     await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
     spy.mockRestore();
   });

@@ -6,7 +6,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     ...ciReporting,
-    setupFiles: [NO_NETWORK_SETUP],
+    setupFiles: [NO_NETWORK_SETUP, "./src/test-support/silence-nest-logger.ts"],
     globals: true,
     root: "./",
     include: ["src/**/*.spec.ts"],

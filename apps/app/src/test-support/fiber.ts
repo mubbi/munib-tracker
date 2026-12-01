@@ -1,3 +1,4 @@
+import { act } from "@testing-library/react-native";
 import type { TestInstance } from "test-renderer";
 
 /**
@@ -22,4 +23,19 @@ export function ancestorProps<P extends Record<string, unknown>>(
 /** RN `Pressable` props (its `style` is a function of the interaction state). */
 export function pressableProps<P extends Record<string, unknown>>(host: TestInstance): P {
   return ancestorProps<P>(host, (props) => typeof props.style === "function");
+}
+
+/**
+ * Presses `host` `times` times inside one `act` — a burst React cannot re-render
+ * between (rapid taps racing a stale count). `fireEvent.press` is an async act of
+ * its own, so looping it inside `act` nests overlapping acts.
+ */
+export async function pressBurst(host: TestInstance, times: number): Promise<void> {
+  const { onPress } = ancestorProps<{ onPress: () => void }>(
+    host,
+    (props) => typeof props.onPress === "function",
+  );
+  await act(async () => {
+    for (let i = 0; i < times; i += 1) onPress();
+  });
 }

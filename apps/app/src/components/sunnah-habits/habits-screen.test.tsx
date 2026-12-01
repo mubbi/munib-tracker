@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import * as Reanimated from "react-native-reanimated";
 
 import SunnahHabitsScreen from "@/app/habits/index";
 import i18n from "@/i18n";
@@ -31,7 +32,11 @@ const today = () => trackerStore.getState().date;
 beforeEach(() => {
   jest.clearAllMocks();
   resetExpoRouterMock();
+  // The progress ring counts up on requestAnimationFrame (real timers); reduced
+  // motion snaps it inside act so no frame lands after a test's last act.
+  jest.spyOn(Reanimated, "useReducedMotion").mockReturnValue(true);
 });
+afterEach(() => jest.restoreAllMocks());
 
 describe("Sunnah habits screen (P5-08, WP3 redesign)", () => {
   it("shows a calm 'Today · n of m' checklist without evidence or dots on the rows", async () => {
@@ -49,7 +54,7 @@ describe("Sunnah habits screen (P5-08, WP3 redesign)", () => {
     await renderWithTheme(<SunnahHabitsScreen />);
 
     await act(async () => {
-      fireEvent.press(screen.getByRole("checkbox", { name: title("miswak") }));
+      await fireEvent.press(screen.getByRole("checkbox", { name: title("miswak") }));
     });
     expect(sunnahHabitsStore.getState().data.checks[habitCheckKey("miswak", today())]).toBe(1);
     expect(screen.getByText(i18n.t("sunnahHabits.todayCount", { done: 1, total: 2 }))).toBeTruthy();
@@ -72,7 +77,7 @@ describe("Sunnah habits screen (P5-08, WP3 redesign)", () => {
     expect(screen.getByText(i18n.t("seasonalEvidence.label"))).toBeTruthy();
 
     await act(async () => {
-      fireEvent.press(screen.getByText(i18n.t("sunnahHabits.detail.remove")));
+      await fireEvent.press(screen.getByText(i18n.t("sunnahHabits.detail.remove")));
     });
     expect(sunnahHabitsStore.getState().data.selected).toEqual(["miswak", "salam_home"]);
     expect(mockToast.show).toHaveBeenCalledTimes(1);
@@ -99,7 +104,7 @@ describe("Sunnah habits screen (P5-08, WP3 redesign)", () => {
       }),
     );
     await act(async () => {
-      fireEvent.press(
+      await fireEvent.press(
         screen.getByRole("button", {
           name: i18n.t("common.increase", {
             label: i18n.t("sunnahHabits.targetA11y", { title: title("salawat") }),
@@ -126,7 +131,7 @@ describe("Sunnah habits screen (P5-08, WP3 redesign)", () => {
     expect(screen.getByText(i18n.t("sunnahHabits.groups.morningEvening"))).toBeTruthy();
 
     await act(async () => {
-      fireEvent.press(
+      await fireEvent.press(
         screen.getByRole("button", { name: i18n.t("sunnahHabits.add", { title: title("smile") }) }),
       );
     });

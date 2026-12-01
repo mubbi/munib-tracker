@@ -66,7 +66,7 @@ export function preloadTrackUri(uri: string): Promise<void> {
   }
 }
 
-/** Warm the byte cache (and expo-audio's web preload cache) for upcoming clips. */
+/** Warm the byte cache (and, on web, expo-audio's preload cache) for upcoming clips. */
 export function warmUpcomingTrackUris(tracks: AudioTrack[], fromIndex: number): void {
   if (!isAudioLocalCacheEnabled()) return;
   const end = Math.min(fromIndex + PREFETCH_AHEAD + 1, tracks.length);
@@ -74,7 +74,9 @@ export function warmUpcomingTrackUris(tracks: AudioTrack[], fromIndex: number): 
     const track = tracks[i];
     if (!track || track.source != null || track.ttsPlayback || !track.uri) continue;
     prefetchAudioUri(track.uri);
-    void preloadTrackUri(track.uri);
+    // Web: also prime the browser's media cache. Native stages the cached file
+    // copy above, so a remote `preload()` there was a second download of each clip.
+    if (Platform.OS === "web") void preloadTrackUri(track.uri);
   }
 }
 

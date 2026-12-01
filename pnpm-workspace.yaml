@@ -62,6 +62,7 @@ overrides:
   "shell-quote@<1.11.0": ^1.11.0
   "markdown-it@>=14.0.0 <14.3.3": ^14.3.3
   "body-parser@>=2.0.0 <2.4.0": ^2.4.0
+  "cross-spawn@>=7.0.0 <7.1.0": ^7.1.2
   # Fixes only exist in new majors; both still ship CJS builds.
   "glob@>=9.0.0 <14.0.2": ^14.0.2
   "minimatch@>=7.0.0 <11.0.1": ^11.0.1
@@ -78,6 +79,10 @@ patchedDependencies:
   expo-quick-actions@6.0.2: patches/expo-quick-actions@6.0.2.patch
   # Drops JSON import attributes (`with { type: "json" }`) and closes long takes in blocks
   # during recording (yazinsai/tilawa#35) so `timing: "stop"` evaluation stays tractable.
+  # Adds `setAnchor` (session + engine): a practice take locks onto its known ayah at once instead of
+  # first searching the whole Qur'an for it (Follow mode showed words late or never on short ayahs).
+  # Adds `takeVerdicts` (session): the settled per-word verdicts of a take, kept across tracker resets,
+  # so practice can tell heard / not sure / said differently / not said (word_progress merges them).
   "@tilawa/core@0.4.0": patches/@tilawa__core@0.4.0.patch
   # Android: pin onnxruntime AARs to 1.24.3, replace Gradle 9-removed VersionNumber. iOS: resolve the JSI
   # runtime dynamically (RN 0.88 dropped RCTCxxBridge), pin onnxruntime-c to the binding version, avoid the

@@ -60,7 +60,10 @@ jest.mock("@/components/content-report/content-report-button", () => ({
   ContentReportButton: () => null,
 }));
 
-jest.mock("@/lib/quran-ayah-range", () => ({ loadQuranAyahCardsRanges: jest.fn() }));
+jest.mock("@/lib/quran-ayah-range", () => ({
+  ...jest.requireActual("@/lib/quran-ayah-range"),
+  loadQuranAyahCardsRanges: jest.fn(),
+}));
 
 jest.mock("@/lib/translation-locale", () => ({
   ...jest.requireActual("@/lib/translation-locale"),
@@ -118,7 +121,12 @@ const KURSI_RANGE: ZikrQuranRange = { surah: 2, ayahFrom: 255, ayahTo: 256 };
 type Props = Parameters<typeof QuranAyahRangeCards>[0];
 
 /** Renders the cards and waits for the (mocked) loader to resolve. */
-async function renderCards(overrides: Partial<Props> = {}) {
+/**
+ * Renders the cards and waits for the (mocked) loader to resolve. The detail
+ * opens on the mushaf passage; `layout: "ayah"` (default here) switches to the
+ * ayah study cards most of these tests exercise.
+ */
+async function renderCards(overrides: Partial<Props> = {}, layout: "ayah" | "mushaf" = "ayah") {
   const props: Props = {
     ranges: [KURSI_RANGE],
     sourceHref: "/zikr/detail/kursi",
@@ -131,7 +139,10 @@ async function renderCards(overrides: Partial<Props> = {}) {
       <QuranAyahRangeCards {...props} />
     </QueryClientProvider>,
   );
-  if (props.ranges.length > 0) await screen.findByRole("button", { name: /^(Play|Pause)$/ });
+  if (props.ranges.length > 0) {
+    await screen.findByRole("button", { name: /^(Play|Pause)$/ });
+    if (layout === "ayah") await fireEvent.press(screen.getByRole("radio", { name: "Ayah study" }));
+  }
   return props;
 }
 
@@ -323,6 +334,70 @@ describe("QuranAyahRangeCards", () => {
         params: expect.objectContaining({ surah: "112", from: "1", to: "4" }),
       }),
     );
+  });
+
+  describe("mushaf layout", () => {
+    it("opens on the mushaf passage, with the ayah study cards one tap away", async () => {
+      await renderCards({}, "mushaf");
+      expect(screen.getByRole("radio", { name: "Mushaf" }).props.accessibilityState).toEqual(
+        expect.objectContaining({ checked: true }),
+      );
+      // The passage reads verse by verse; no per-ayah card controls until switched.
+      expect(screen.getByLabelText(/^2:256, /)).toBeTruthy();
+      expect(screen.queryByLabelText("Play ayah 256")).toBeNull();
+      await fireEvent.press(screen.getByRole("radio", { name: "Ayah study" }));
+      expect(screen.getByLabelText("Play ayah 256")).toBeTruthy();
+    });
+
+    it("flows the Arabic on as one page, revealing transliteration / translation on demand", async () => {
+      // Even with the reader's global defaults on, the mushaf stays continuous Arabic.
+      setReadingDisplayState({ showTransliteration: true, showTranslation: true });
+      await renderCards({}, "mushaf");
+      expect(screen.queryByText("La ikraha fid-din")).toBeNull();
+      expect(screen.queryByText("There is no compulsion in religion")).toBeNull();
+
+      await fireEvent.press(screen.getByRole("switch", { name: "Translation" }));
+      expect(screen.getByText("There is no compulsion in religion")).toBeTruthy();
+      expect(screen.queryByText("La ikraha fid-din")).toBeNull();
+
+      await fireEvent.press(screen.getByRole("switch", { name: "Transliteration" }));
+      expect(screen.getByText("La ikraha fid-din")).toBeTruthy();
+
+      await fireEvent.press(screen.getByRole("switch", { name: "Translation" }));
+      expect(screen.queryByText("There is no compulsion in religion")).toBeNull();
+    });
+
+    it("plays the range from a tapped ayah", async () => {
+      await renderCards({}, "mushaf");
+      await fireEvent.press(screen.getByLabelText(/^2:256, /));
+      expect(playedTrackIds()).toEqual(["2:255", "2:256"]);
+      expect(mockAudio.play).toHaveBeenCalledWith(expect.any(Array), 1, {
+        sourceHref: "/zikr/detail/kursi",
+      });
+    });
+
+    it("pauses / resumes when the tapped ayah is the one playing", async () => {
+      mockAudio.current = { id: "2:255" };
+      mockAudio.isPlaying = true;
+      await renderCards({}, "mushaf");
+      await fireEvent.press(screen.getByLabelText(/^2:255, /));
+      expect(mockAudio.toggle).toHaveBeenCalled();
+      expect(mockAudio.play).not.toHaveBeenCalled();
+    });
+
+    it("labels each section's recite-along by reference for multi-surah spans", async () => {
+      loadMock.mockResolvedValue([section(), IKHLAS]);
+      await renderCards(
+        { ranges: [KURSI_RANGE, { surah: 112, ayahFrom: 1, ayahTo: 4 }] },
+        "mushaf",
+      );
+      await fireEvent.press(screen.getByText("Al-Ikhlas 1–4"));
+      expect(mockRouter.push).toHaveBeenCalledWith(
+        expect.objectContaining({
+          params: expect.objectContaining({ surah: "112", from: "1", to: "4" }),
+        }),
+      );
+    });
   });
 
   describe("on TV", () => {

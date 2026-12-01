@@ -1945,7 +1945,8 @@
       "opensActions": "Әрекеттерді ашады",
       "surahNavA11y": "{{direction}}: {{name}}, {{number}}-сүре",
       "surahNavTitle": "Сүрелер бойынша өту",
-      "translationFailed": "Бұл аударма жүктелмеді."
+      "translationFailed": "Бұл аударма жүктелмеді.",
+      "playsFromAyah": "Оқылымды осы аяттан бастап ойнатады"
     },
     "find": {
       "title": "Аят табу",

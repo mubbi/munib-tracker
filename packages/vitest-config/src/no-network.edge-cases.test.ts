@@ -34,7 +34,9 @@ afterEach(async () => {
 
 /** A local IPC server: a Windows named pipe or a unix domain socket. */
 async function listenOnIpc(): Promise<string> {
-  const name = `munib-no-network-${process.pid}-${randomUUID()}`;
+  // Kept short: macOS caps a unix socket path at 104 bytes and its per-user
+  // `os.tmpdir()` (/var/folders/…/T/) already takes ~50 of them.
+  const name = `mnn-${process.pid}-${randomUUID().slice(0, 8)}`;
   const ipcPath =
     process.platform === "win32"
       ? path.join("\\\\?\\pipe", name)
@@ -163,7 +165,8 @@ describe("fetch guard — inputs", () => {
     expect(recorded()).toEqual(["fetch https://app.example/api/x"]);
   });
 
-  it.skipIf(typeof WebSocket === "undefined")("blocks a remote WebSocket", () => {
+  // Node ≥ 24.15 (.nvmrc / engines) always has a global WebSocket.
+  it("blocks a remote WebSocket", () => {
     expect(() => new WebSocket("wss://example.com/live")).toThrow(NetworkBlockedError);
     expect(recorded()).toEqual(["WebSocket wss://example.com/live"]);
   });

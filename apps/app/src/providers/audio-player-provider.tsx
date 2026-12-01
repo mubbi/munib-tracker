@@ -19,7 +19,6 @@ import {
   prefetchTrackDurations,
   queueDurationForProgress,
 } from "@/lib/audio-queue-timing";
-import { warmUpcomingTrackUris } from "@/lib/audio-track-source";
 import { buildAudioActivity } from "@/lib/continue-activity";
 import { triggerHaptic } from "@/lib/haptics";
 import { setSetting } from "@/lib/settings/shortcuts";
@@ -30,6 +29,7 @@ import {
   forgetLockScreenTimeline,
   syncLockScreenForTrack,
 } from "@/providers/audio-player/lock-screen-sync";
+import { RecitationFollowDriver } from "@/providers/audio-player/recitation-follow-driver";
 import { useAndroidFocusReconcile } from "@/providers/audio-player/use-android-focus-reconcile";
 import { useDoubleBufferedPlayers } from "@/providers/audio-player/use-double-buffered-players";
 import { useLatestRef } from "@/providers/audio-player/use-latest-ref";
@@ -109,6 +109,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
             <AudioPlayerProviderLive onValueChange={setValue} onProgressChange={setProgress} />
           ) : null}
         </AudioEngineBoundary>
+        <RecitationFollowDriver />
         {children}
       </AudioProgressContext.Provider>
     </AudioContext.Provider>
@@ -377,7 +378,8 @@ function AudioPlayerProviderLive({
       setSourceHref(options?.sourceHref ?? null);
       stableQueuePositionRef.current = 0;
       stableQueueDurationRef.current = 0;
-      warmUpcomingTrackUris(tracks, startIndex);
+      // No warm-up here: the loader stages / warms the clips after the first one
+      // once it can play, so a streamed first ayah never shares the connection.
       playIndex(tracks, startIndex);
 
       void prefetchTrackDurations(tracks, cacheTrackDuration);

@@ -12,6 +12,7 @@ import {
   TvNoteFocusPreview,
   webHintProps,
 } from "@/components/quran/note-hints";
+import { RecitedAyahWords } from "@/components/quran/recited-words";
 import { SurahBanner } from "@/components/quran/surah-banner";
 import { ThemedText } from "@/components/themed-text";
 import { PressableScale } from "@/components/ui/pressable-scale";
@@ -20,7 +21,7 @@ import { useArabicFontFamily } from "@/hooks/use-arabic-font-family";
 import { useFinePointerHover } from "@/hooks/use-fine-pointer-hover";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { isTV } from "@/lib/platform/is-tv";
-import { getSurahByNumber } from "@/lib/quran";
+import { getSurahByNumber } from "@/lib/quran-meta";
 import {
   arabicReadingLayout,
   iosInlineAyahMarker,
@@ -52,6 +53,10 @@ type PageLayoutRendererProps = {
   onItemBlur?: () => void;
   /** NF-3.21: tint the user's highlighted ayahs (off for previews / practice). */
   showAnnotations?: boolean;
+  /** A zikr passage, not a whole page: compact leaf (see `MushafPageFrame`). */
+  compactFrame?: boolean;
+  /** Screen-reader hint for an ayah press (default: "Opens actions"). */
+  ayahPressHint?: string;
 };
 
 /** Unicode ARABIC END OF AYAH (۝) — Android/web overlay ornament only; never send this to iOS TextKit. */
@@ -167,16 +172,20 @@ function ayahMatchesHighlight(
   return highlightAyah?.surah === ayah.surah && highlightAyah?.ayah === ayah.ayah;
 }
 
-/** iOS: one string run. Android/web: ayah + layered U+06DD rosette. */
-function ayahTextWithMarker(ayah: Ayah, marker: ReactNode): ReactNode {
-  if (Platform.OS === "ios") {
-    return `${ayah.arabic}${iosInlineAyahMarker(ayah.ayah)}`;
-  }
+/**
+ * iOS: one string run. Android/web: ayah + layered U+06DD rosette. The word
+ * being recited (follow-along) is cut out as its own chip run; only the ayah in
+ * the player re-renders as the recitation moves.
+ */
+function ayahTextWithMarker(ayah: Ayah, marker: ReactNode, recitedColor: string): ReactNode {
   return (
-    <>
-      {ayah.arabic}
-      {marker}
-    </>
+    <RecitedAyahWords
+      surah={ayah.surah}
+      ayah={ayah.ayah}
+      text={ayah.arabic}
+      color={recitedColor}
+      suffix={Platform.OS === "ios" ? iosInlineAyahMarker(ayah.ayah) : marker}
+    />
   );
 }
 
@@ -206,6 +215,8 @@ export function PageLayoutRenderer({
   onItemFocus,
   onItemBlur,
   showAnnotations = false,
+  compactFrame = false,
+  ayahPressHint,
 }: PageLayoutRendererProps) {
   const { t } = useTranslation();
   const tv = isTV();
@@ -235,7 +246,7 @@ export function PageLayoutRenderer({
     ]
       .filter(Boolean)
       .join(", ");
-  const opensActionsHint = t("quran.reader.opensActions");
+  const opensActionsHint = ayahPressHint ?? t("quran.reader.opensActions");
   const noteUnderline = (ayah: Ayah) => {
     const color = hintFor(ayah)?.underline;
     return color ? noteUnderlineStyle(color) : null;
@@ -274,7 +285,7 @@ export function PageLayoutRenderer({
   );
 
   return (
-    <MushafPageFrame page={page}>
+    <MushafPageFrame page={page} compact={compactFrame}>
       {groups.map((group) => {
         const meta = getSurahByNumber(group.surah);
         const startsSurah = group.ayahs[0]?.ayah === 1;
@@ -349,7 +360,7 @@ export function PageLayoutRenderer({
                       accessibilityLanguage="ar"
                       style={[styles.blockArabic, { fontSize: arabicSize }, noteUnderline(ayah)]}
                     >
-                      {ayahTextWithMarker(ayah, renderMarker(ayah))}
+                      {ayahTextWithMarker(ayah, renderMarker(ayah), mushaf.recitedWord)}
                     </ThemedText>
                     {translit ? (
                       <ThemedText
@@ -444,7 +455,7 @@ export function PageLayoutRenderer({
                         noteUnderline(ayah),
                       ]}
                     >
-                      {ayahTextWithMarker(ayah, renderMarker(ayah))}
+                      {ayahTextWithMarker(ayah, renderMarker(ayah), mushaf.recitedWord)}
                     </ThemedText>
                   ))}
                 </ThemedText>
@@ -480,7 +491,7 @@ export function PageLayoutRenderer({
                         noteUnderline(ayah),
                       ]}
                     >
-                      {ayahTextWithMarker(ayah, renderMarker(ayah))}
+                      {ayahTextWithMarker(ayah, renderMarker(ayah), mushaf.recitedWord)}
                     </ThemedText>
                   );
                 })}

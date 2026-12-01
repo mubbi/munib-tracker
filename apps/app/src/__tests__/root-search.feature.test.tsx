@@ -42,14 +42,14 @@ beforeEach(() => {
 describe("Root search panel", () => {
   it("finds a root typed as spaced Arabic letters and opens its page", async () => {
     await renderWithTheme(<RootSearchPanel onSearchText={jest.fn()} />);
-    fireEvent.changeText(
+    await fireEvent.changeText(
       screen.getByLabelText(t("quranRoots.search.placeholder")),
       rootToArabic("rHm"),
     );
     const row = await screen.findByLabelText(
       t("quranRoots.search.resultA11y", { root: rootToArabic("rHm"), total: 4 }),
     );
-    fireEvent.press(row);
+    await fireEvent.press(row);
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: "/quran/roots/[root]",
       params: { root: "rHm" },
@@ -58,7 +58,7 @@ describe("Root search panel", () => {
 
   it("says when a dataset word has no root", async () => {
     await renderWithTheme(<RootSearchPanel onSearchText={jest.fn()} />);
-    fireEvent.changeText(
+    await fireEvent.changeText(
       screen.getByLabelText(t("quranRoots.search.placeholder")),
       buckwalterToArabic("humu"),
     );
@@ -68,8 +68,8 @@ describe("Root search panel", () => {
   it("offers text search when nothing matches", async () => {
     const onSearchText = jest.fn();
     await renderWithTheme(<RootSearchPanel onSearchText={onSearchText} />);
-    fireEvent.changeText(screen.getByLabelText(t("quranRoots.search.placeholder")), "zzq");
-    fireEvent.press(await screen.findByText(t("quranRoots.search.searchText")));
+    await fireEvent.changeText(screen.getByLabelText(t("quranRoots.search.placeholder")), "zzq");
+    await fireEvent.press(await screen.findByText(t("quranRoots.search.searchText")));
     expect(onSearchText).toHaveBeenCalledWith("zzq");
   });
 });
@@ -80,7 +80,7 @@ describe("First-use download sheet", () => {
     const download = jest.spyOn(quranRootsStore.getState(), "download");
     await renderWithTheme(<RootDataGate></RootDataGate>);
     const button = await screen.findByText(t("quranRoots.data.download", { size: 6 }));
-    fireEvent.press(button);
+    await fireEvent.press(button);
     await waitFor(() =>
       expect(download).toHaveBeenCalledWith({ wifiOnly: true, allowCellular: false }),
     );
@@ -108,7 +108,7 @@ describe("Root page", () => {
         ref: t("quran.ayahRef", { surah: 1, ayah: 1 }),
       }),
     );
-    fireEvent.press(rows[0]);
+    await fireEvent.press(rows[0]);
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: "/quran/[surah]",
       params: { surah: "1", ayah: "1", word: "4" },
@@ -139,7 +139,7 @@ describe("Word-by-word root chip", () => {
       t("quranRoots.chip", { root: rootToArabic("rHm") }),
     );
     expect(chips).toHaveLength(2);
-    fireEvent.press(chips[0]);
+    await fireEvent.press(chips[0]);
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: "/quran/roots/[root]",
       params: { root: "rHm" },

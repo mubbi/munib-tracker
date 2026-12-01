@@ -1,5 +1,129 @@
+diff --git a/dist/recitation/engine.d.ts b/dist/recitation/engine.d.ts
+index 68dddb174cd654ff1a122933d7ea6ffc0bca2bea..80ca0322bc3bb609e5402c7d9ab2f3a139750012 100644
+--- a/dist/recitation/engine.d.ts
++++ b/dist/recitation/engine.d.ts
+@@ -57,6 +57,8 @@ export declare class RecitationEngine {
+     setExpected(p: ExpectedPassage | null): void;
+     private get window();
+     setStayOnSurah(stay: boolean): void;
++    /** munib-tracker patch: lock the first search onto this ayah's first word. */
++    setAnchor(p: { surah: number; ayah: number } | null): void;
+     startSearch(): void;
+     track(surah: number, ayah: number, word?: number): EngineEvent[];
+     feed(tokens: readonly CtcToken[], framesDecoded: number): EngineEvent[];
+diff --git a/dist/recitation/engine.js b/dist/recitation/engine.js
+index 0a412193e4ad0dd95f4c8e0a9738ff89d0a8e85b..fb64e7838c18cacddad9521d45332dd0aa7373e8 100644
+--- a/dist/recitation/engine.js
++++ b/dist/recitation/engine.js
+@@ -4,6 +4,8 @@ import { alignSemiGlobal } from "./alignment.js";
+ import { preamblePending, stripPreambles } from "./search.js";
+ import { Tracker } from "./tracker.js";
+ import { VerdictTracer } from "./verdicts.js";
++/** munib-tracker patch: phoneme chars heard before an anchored take locks (see `setAnchor`). */
++const ANCHOR_MIN_CHARS = 3;
+ export class RecitationEngine {
+     corpus;
+     index;
+@@ -38,6 +40,9 @@ export class RecitationEngine {
+     correction = false;
+     expected = null;
+     expectedLocked = false;
++    /** munib-tracker patch: the ayah a take starts on (see {@link setAnchor}). */
++    anchor = null;
++    anchorLocked = false;
+     constructor(corpus, index, cfg = DEFAULT_CONFIG) {
+         this.corpus = corpus;
+         this.index = index;
+@@ -87,6 +92,40 @@ export class RecitationEngine {
+             endWord: this.corpus.ayahFirstWord(p.surah, end) + this.corpus.ayahWordCount(p.surah, end),
+         };
+     }
++    /**
++     * munib-tracker patch: the caller knows which ayah the reciter is about to
++     * read (a practice take is one ayah on screen), so the first lock does not
++     * wait for a decisive whole-Qur'an search (or, with an expected passage, for
++     * `searchMinChars`): once ANCHOR_MIN_CHARS are heard and they are not an
++     * isti'adha / basmala still being said, the tracker starts on the ayah's first
++     * word with everything heard after the preamble replayed. Works in tracking
++     * and correction mode. Later searches of the take (after an idle pause) only
++     * lock inside this ayah. Pass null to clear.
++     */
++    setAnchor(p) {
++        this.anchorLocked = false;
++        this.anchor = p && this.corpus.hasAyah(p.surah, p.ayah)
++            ? {
++                surah: p.surah,
++                ayah: p.ayah,
++                firstWord: this.corpus.ayahFirstWord(p.surah, p.ayah),
++                endWord: this.corpus.ayahFirstWord(p.surah, p.ayah) + this.corpus.ayahWordCount(p.surah, p.ayah),
++            }
++            : null;
++    }
++    /** Buffer offset the anchored ayah starts at, or -1 while it is too early to tell. */
++    anchorStart() {
++        if (this.buffer.length < ANCHOR_MIN_CHARS)
++            return -1;
++        if (this.anchor.surah === 1 && this.anchor.ayah === 1)
++            return 0;
++        const text = this.buffer.map((c) => c.ch).join("");
++        const offset = stripPreambles(text, this.index.table).offset;
++        const rest = text.slice(offset);
++        if (rest.length < ANCHOR_MIN_CHARS || preamblePending(rest, this.index.table))
++            return -1;
++        return offset;
++    }
+     get window() {
+         return this.correction ? this.expected : null;
+     }
+@@ -159,6 +198,7 @@ export class RecitationEngine {
+         this.tracer.anchorAyahEnd = this.correction ? this.cfg.anchorAyahEnd : 0;
+         if (win)
+             this.expectedLocked = true;
++        this.anchorLocked = true;
+         this.tracer.posteriors = this.posteriors;
+         this.tracer.encoder = this.encoder;
+         this.tracer.slipHead = this.slipHead;
+@@ -195,12 +235,20 @@ export class RecitationEngine {
+         return events;
+     }
+     feedSearching() {
+-        const win = this.window;
+-        if (win && !this.expectedLocked) {
++        if (this.anchor && !this.anchorLocked) {
++            const start = this.anchorStart();
++            return start >= 0 ? this.lock(this.anchor.firstWord, this.buffer.slice(start), "located") : [];
++        }
++        const expected = this.window;
++        if (expected && !this.expectedLocked) {
+             const start = this.expectedStart();
+             if (start >= 0)
+-                return this.lock(win.firstWord, this.buffer.slice(start), "located");
++                return this.lock(expected.firstWord, this.buffer.slice(start), "located");
+         }
++        // munib-tracker patch: after the anchored lock, a later search (the reciter
++        // paused until the tracker went idle) only locks inside the anchored ayah —
++        // in tracking mode there is no expected passage to keep it there.
++        const win = expected ?? this.anchor;
+         const events = [];
+         const minC = this.cfg.searchMinChars;
+         const due = this.buffer.length >= minC &&
+diff --git a/dist/recitation/session.d.ts b/dist/recitation/session.d.ts
+index 24b499da2620635fe81a758e92e6b043b90caae2..c827e048597ebf8c81214847c4ab4c6470047f9d 100644
+--- a/dist/recitation/session.d.ts
++++ b/dist/recitation/session.d.ts
+@@ -219,6 +219,10 @@ export declare class ZipformerSession {
+      * across {@link reset}; pass null to clear.
+      */
+     setExpected(passage: ExpectedPassage | null): void;
++    /** munib-tracker patch: settled verdicts of every word judged in this take (kept across tracker resets). */
++    takeVerdicts(): WordVerdict[];
++    /** munib-tracker patch: the ayah this take starts on (first lock, either mode). */
++    setAnchor(passage: { surah: number; ayah: number } | null): void;
+     setMode(mode: RecitationMode): WorkerOutbound[];
+     /**
+      * Turn the slip head on or off. `"strict"` is the no-extra-false-flag
 diff --git a/dist/recitation/session.js b/dist/recitation/session.js
-index 3d7030c..b3895df 100644
+index 3d7030cac860a410c42f7a14ba5042fa160bb0f6..1200e3edeae9caa8b4345195ac693af917d49001 100644
 --- a/dist/recitation/session.js
 +++ b/dist/recitation/session.js
 @@ -24,7 +24,7 @@ import { BLANK_ID, TOKENS } from "./tokens.js";
@@ -40,7 +164,16 @@ index 3d7030c..b3895df 100644
      return mod.default;
  }
  export class ZipformerSession {
-@@ -218,6 +235,10 @@ export class ZipformerSession {
+@@ -120,6 +137,8 @@ export class ZipformerSession {
+     correction = new CorrectionController();
+     practiceEngine = null;
+     expected = null;
++    /** munib-tracker patch: see {@link takeVerdicts}. */
++    keptVerdicts = new Map();
+     skipCandidate = null;
+     stopping = false;
+     structuralRules = null;
+@@ -218,6 +237,10 @@ export class ZipformerSession {
              blockTok: 0,
              blockT0: 0,
              blockEmitted: new Set(),
@@ -51,7 +184,69 @@ index 3d7030c..b3895df 100644
              aoSeen: new Set(),
              /** Ayah-order flags found by the previous evaluation (pause timing). */
              aoLast: new Set(),
-@@ -601,6 +622,29 @@ export class ZipformerSession {
+@@ -262,6 +285,7 @@ export class ZipformerSession {
+     }
+     /** Drop all state — new recitation, same model and corpus. */
+     reset() {
++        this.keptVerdicts = new Map();
+         this.correction.reset();
+         this.practiceEngine = null;
+         this.accumulated = new Map();
+@@ -295,6 +319,37 @@ export class ZipformerSession {
+         this.expected = passage ? { ...passage } : null;
+         this.engine.setExpected(this.expected);
+     }
++    /**
++     * munib-tracker patch: the ayah this take starts on. The tracker locks onto its
++     * first word as soon as recitation is heard (after an isti'adha / basmala),
++     * in either mode, instead of first searching for it. Kept across {@link reset};
++     * pass null to clear. See `RecitationEngine.setAnchor`.
++     */
++    /**
++     * munib-tracker patch: the settled verdict of every word the take's trackers
++     * have judged (ok / unsure / wrong / skipped, with distance and heardRatio).
++     * `word_progress` only lists "ok or unsure" words, and the tracker is dropped
++     * when an ayah completes or the reciter goes idle, so the caller could not
++     * read what the engine made of a word. Verdicts are kept across those resets
++     * (not across {@link reset}); the newest verdict of a word wins.
++     */
++    takeVerdicts() {
++        this.keepVerdicts();
++        return [...this.keptVerdicts.values()];
++    }
++    keepVerdicts() {
++        const tracer = (this.practiceEngine ?? this.engine)?.tracer;
++        if (!tracer)
++            return;
++        for (const v of tracer.verdicts(true)) {
++            if (v.state !== "pending")
++                this.keptVerdicts.set(v.wordIndex, v);
++        }
++    }
++    setAnchor(passage) {
++        this.anchor = passage ? { surah: passage.surah, ayah: passage.ayah } : null;
++        this.engine.setAnchor(this.anchor);
++    }
+     setMode(mode) {
+         const out = this.correction.state.phase !== 'idle' ? this.correct('close') : [];
+         this.correction.setMode(mode);
+@@ -319,6 +374,7 @@ export class ZipformerSession {
+         if (!this.correction.act(action))
+             return [];
+         const state = this.correction.state;
++        this.keepVerdicts();
+         this.resetDecoder();
+         if (state.phase === 'retrying') {
+             this.practiceEngine = new RecitationEngine(this.corpus, this.index, this.cfg);
+@@ -437,6 +493,7 @@ export class ZipformerSession {
+         engine.onBeforeRelocate = () => this.dumpTallies();
+         this.attachPosteriors(engine);
+         engine.setExpected(this.expected);
++        engine.setAnchor(this.anchor ?? null);
+         return engine;
+     }
+     /** GOP scoring costs a few CTC Viterbi passes per word; only correction mode reads it.
+@@ -601,6 +658,29 @@ export class ZipformerSession {
                  this.structuralEvaluate();
              }
          }
@@ -81,7 +276,7 @@ index 3d7030c..b3895df 100644
          return this.raiseStructural();
      }
      structuralVerses() {
-@@ -633,12 +677,33 @@ export class ZipformerSession {
+@@ -633,12 +713,33 @@ export class ZipformerSession {
          st.evalAt = st.tokens.length;
          const tokens = st.blockTok ? st.tokens.slice(st.blockTok) : st.tokens;
          const verses = this.structuralVerses();
@@ -117,7 +312,7 @@ index 3d7030c..b3895df 100644
              const win = rules.ayahOrderWindow(expected, verses[0] ?? null);
              const found = ayahOrderFlags(rules.ayahOrderCandidate(tokens, win), this.aoRule);
              const last = st.aoLast;
-@@ -646,7 +711,7 @@ export class ZipformerSession {
+@@ -646,7 +747,7 @@ export class ZipformerSession {
              for (const f of found) {
                  const key = ayahKey(f);
                  // Pause timing: the jump must hold over two pauses and the tracker must have reached a later ayah.
@@ -126,7 +321,7 @@ index 3d7030c..b3895df 100644
                      || !verses.some(([s, a]) => s === f.surah && a > f.ayah))))
                      continue;
                  st.aoSeen.add(key);
-@@ -656,7 +721,7 @@ export class ZipformerSession {
+@@ -656,7 +757,7 @@ export class ZipformerSession {
                  st.pending.push(f);
              }
          }
@@ -135,7 +330,7 @@ index 3d7030c..b3895df 100644
              const passage = [];
              if (expected) {
                  for (let a = expected.ayah; a <= (expected.ayahEnd ?? expected.ayah); a++)
-@@ -668,7 +733,7 @@ export class ZipformerSession {
+@@ -668,7 +769,7 @@ export class ZipformerSession {
              const cands = rules.similarVerseCandidates(tokens, passage, !!expected, durationS, (c) => similarVerseEligible(c));
              const skips = [...st.skips, ...st.issues.filter((i) => i.kind === "possible_skipped_ayah")];
              // Pause timing: a slot is judged once the recitation has reached a later ayah.
@@ -144,7 +339,7 @@ index 3d7030c..b3895df 100644
                  ? verses.some(([s, a]) => s === passage[t][0] && a > passage[t][1])
                  : t < passage.length - 1);
              for (const c of similarVersePick(cands, SIMILAR_VERSE_RULE)) {
-@@ -684,8 +749,20 @@ export class ZipformerSession {
+@@ -684,8 +785,20 @@ export class ZipformerSession {
              }
          }
          const now = st.samples / SAMPLE_RATE;
@@ -166,8 +361,16 @@ index 3d7030c..b3895df 100644
              st.blockT0 = now;
              for (const [s, a] of verses)
                  st.blockEmitted.add(`${s}:${a}`);
+@@ -769,6 +882,7 @@ export class ZipformerSession {
+                 this.lastMatch = null;
+                 this.dumpTallies();
+                 out.push(...this.emitNewMatches(this.accumulated));
++                this.keepVerdicts();
+                 this.engine.startSearch();
+                 this.resetDecoder();
+                 this.lastCursor = null;
 diff --git a/dist/recitation/slipHead.js b/dist/recitation/slipHead.js
-index 6a62d03..86156e4 100644
+index 6a62d0367506ddbba591c81b2c3977f8e95d05fa..86156e4eac913f02b6209aa11d7ddcf585782d3d 100644
 --- a/dist/recitation/slipHead.js
 +++ b/dist/recitation/slipHead.js
 @@ -6,7 +6,7 @@

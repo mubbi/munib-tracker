@@ -1,12 +1,12 @@
 /**
  * NF-3.22 performance check (plan acceptance: root lookup < 50 ms after the
- * one-time download; index build < 5 s on a mid-range phone). Skipped in the
- * normal test run — the dataset is never committed. Run it on a machine that has
- * the hash-checked file (fetched by `pnpm --filter app morphology:verify` into
- * the gitignored `scripts/build-data/.cache/quran-morphology/`):
+ * one-time download; index build < 5 s on a mid-range phone). The dataset is
+ * never committed, so `*.opt-in.test.ts` suites are left out of the normal test
+ * run. Run it on a machine that has the hash-checked file (fetched by
+ * `pnpm --filter app morphology:verify` into the gitignored
+ * `scripts/build-data/.cache/quran-morphology/`):
  *
- *   ROOT_SEARCH_BENCH=1 pnpm --filter app exec jest --runInBand \
- *     src/lib/quran-morphology/root-search-benchmark.test.ts
+ *   pnpm --filter app morphology:bench
  *
  * (`MORPHOLOGY_FILE=<path>` overrides the file.) It prints a timing table; the
  * figures are recorded in docs/proofs/root-word-search.md. A dev machine running
@@ -32,9 +32,6 @@ const DEFAULT_FILE = join(
   "../../../scripts/build-data/.cache/quran-morphology/quranic-corpus-morphology-0.4.txt",
 );
 const FILE = process.env.MORPHOLOGY_FILE ?? DEFAULT_FILE;
-// Opt-in local benchmark only — never in CI (timings there are meaningless).
-const run =
-  process.env.ROOT_SEARCH_BENCH && !process.env.CI && existsSync(FILE) ? describe : describe.skip;
 
 function loadSurahArabic(surah: number): Record<string, string> {
   const pad = String(surah).padStart(3, "0");
@@ -66,10 +63,13 @@ function stats(samples: number[]) {
 
 const fmt = (ms: number) => ms.toFixed(2);
 
-run("NF-3.22 root search — performance (dev machine)", () => {
+describe("NF-3.22 root search — performance (dev machine)", () => {
   jest.setTimeout(120_000);
 
   it("builds the index and answers lookups within the plan targets", async () => {
+    if (!existsSync(FILE)) {
+      throw new Error(`${FILE} is missing — run \`pnpm --filter app morphology:verify\` first.`);
+    }
     const lines: string[] = [];
     const raw = readFileSync(FILE, "utf8");
 

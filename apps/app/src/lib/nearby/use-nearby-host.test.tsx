@@ -14,6 +14,7 @@ import {
   nearbyNativeError,
   resetNearbyMocks,
 } from "@/test-support/nearby";
+import { settleQueries } from "@/test-support/query-client";
 
 jest.mock("@/lib/nearby/native", () => require("@/test-support/nearby").nearbyNativeMock);
 jest.mock("@/lib/nearby/permissions", () => require("@/test-support/nearby").nearbyPermissionsMock);
@@ -54,8 +55,9 @@ beforeEach(() => {
 });
 
 async function setup(options: Parameters<typeof useNearbyHost>[0] = { circleId: "c-1" }) {
-  const { QueryWrapper } = createQueryWrapper();
-  return await renderHook(() => useNearbyHost(options), { wrapper: QueryWrapper });
+  const { client, QueryWrapper } = createQueryWrapper();
+  const hook = await renderHook(() => useNearbyHost(options), { wrapper: QueryWrapper });
+  return Object.assign(hook, { client });
 }
 
 async function startVisible(options?: Parameters<typeof useNearbyHost>[0]) {
@@ -64,6 +66,8 @@ async function startVisible(options?: Parameters<typeof useNearbyHost>[0]) {
     await hook.result.current.start();
   });
   await waitFor(() => expect(hook.result.current.state.kind).toBe("visible"));
+  // Going visible starts the "Asking to join" poll; let its first answer render.
+  await settleQueries(hook.client);
   return hook;
 }
 
@@ -91,6 +95,7 @@ describe("useNearbyHost", () => {
     const ms = mockNearbyNative.startNearbyAdvertising.mock.calls[0]?.[1] ?? 0;
     expect(ms).toBeGreaterThan(9 * 60_000);
     expect(hook.result.current.state).toEqual({ kind: "visible", session });
+    await settleQueries(hook.client);
   });
 
   it("opens a child-device link session with the child id", async () => {

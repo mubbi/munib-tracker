@@ -115,6 +115,24 @@ describe("word span lookups", () => {
 });
 
 describe("segmentAyahForSpans", () => {
+  it("cuts the recited word out of a highlighted span", () => {
+    const segments = segmentAyahForSpans(
+      TEXT,
+      [{ start: 1, end: 2, color: "green", noteId: "n", hasNote: false }],
+      2,
+    );
+    expect(segments.map((s) => s.text).join("")).toBe(TEXT);
+    expect(segments.filter((s) => s.recited)).toEqual([
+      { text: "رَبِّ", color: "green", recited: true },
+    ]);
+  });
+
+  it("cuts the recited word out with no spans at all", () => {
+    const segments = segmentAyahForSpans(TEXT, [], 0);
+    expect(segments.map((s) => s.text).join("")).toBe(TEXT);
+    expect(segments.filter((s) => s.recited).map((s) => s.text)).toEqual(["ٱلۡحَمۡدُ"]);
+  });
+
   it("keeps every character and tints the span with its inner space", () => {
     const segments = segmentAyahForSpans(TEXT, [
       { start: 1, end: 2, color: "green", noteId: "n", hasNote: false },

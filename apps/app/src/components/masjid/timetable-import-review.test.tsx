@@ -151,7 +151,7 @@ describe("TimetableImportReview", () => {
   it("disables saving while saving or when no time is filled", async () => {
     await setup({ saving: true });
     expect(saveButton().props.accessibilityState?.disabled).toBe(true);
-    screen.unmount();
+    await screen.unmount();
     await setup({ draft: { layout: "daily", rows: [row(null, "")], jumuah: [] } });
     expect(screen.getByText("0 iqamah times found · 0 to check")).toBeTruthy();
     expect(saveButton().props.accessibilityState?.disabled).toBe(true);

@@ -64,7 +64,7 @@ describe("AppIconEditor (NF-2.23b)", () => {
   it("stores a fixed icon on this device only", async () => {
     await renderWithTheme(<AppIconEditor />);
     await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: "Eid al-Adha" }));
+      await fireEvent.press(screen.getByRole("button", { name: "Eid al-Adha" }));
     });
     expect(devicePreferencesStore.getState().prefs.appIcon).toBe("eidAdha");
     expect(screen.getByRole("button", { name: "Eid al-Adha" })).toBeSelected();
@@ -131,7 +131,7 @@ describe("AppIconEditor (NF-2.23b)", () => {
     const grid = cards[0]?.parent;
     if (!grid) throw new Error("grid not found");
     await act(async () => {
-      fireEvent(grid, "layout", { nativeEvent: { layout: { width: 400 } } });
+      await fireEvent(grid, "layout", { nativeEvent: { layout: { width: 400 } } });
     });
 
     const columns = Math.floor((400 + Spacing.two) / (96 + Spacing.two));

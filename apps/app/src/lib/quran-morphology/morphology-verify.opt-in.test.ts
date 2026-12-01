@@ -1,7 +1,8 @@
 /**
  * `pnpm --filter app morphology:verify` (scripts/morphology-verify.mjs) runs this
  * suite with MORPHOLOGY_FILE pointing at the downloaded, hash-checked corpus
- * file. In the normal test run it is skipped — the dataset is never committed.
+ * file. The dataset is never committed, so `*.opt-in.test.ts` suites are left
+ * out of the normal test run (`testPathIgnorePatterns` in jest.config.js).
  *
  * It runs the real pipeline over the whole Qur'an, aligns every corpus word with
  * the bundled text, writes docs/proofs/root-word-search-alignment.md and fails
@@ -14,8 +15,6 @@ import { type AyahAlignmentReport, buildRootIndex } from "./build-index";
 import { QAC_MORPHOLOGY, verifyMorphologyText } from "./source";
 
 const FILE = process.env.MORPHOLOGY_FILE;
-// Opt-in local verification only — never in CI, even if the variable leaks in.
-const run = FILE && !process.env.CI ? describe : describe.skip;
 
 function loadSurahArabic(surah: number): Record<string, string> {
   const pad = String(surah).padStart(3, "0");
@@ -26,9 +25,10 @@ function loadSurahArabic(surah: number): Record<string, string> {
 
 type Classified = AyahAlignmentReport & { kind: "split-join" | "unaligned" };
 
-run("QAC morphology — full alignment against the bundled text", () => {
+describe("QAC morphology — full alignment against the bundled text", () => {
   it("parses, indexes and aligns every ayah", async () => {
-    const text = verifyMorphologyText(readFileSync(FILE as string, "utf8"));
+    if (!FILE) throw new Error("Set MORPHOLOGY_FILE — run `pnpm --filter app morphology:verify`.");
+    const text = verifyMorphologyText(readFileSync(FILE, "utf8"));
     const adjusted: Classified[] = [];
     const started = Date.now();
     const index = await buildRootIndex(text, {

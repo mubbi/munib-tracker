@@ -117,7 +117,7 @@ describe("pending onboarding notices", () => {
 
       const bar = screen.getByRole("button", { name: BAR_LABEL });
       expect(screen.getAllByRole("button")).toHaveLength(1);
-      fireEvent.press(bar);
+      await fireEvent.press(bar);
       expect(mockRouter.push).toHaveBeenCalledWith(DEFERRED_SETUP_HREF);
     });
 
@@ -154,7 +154,7 @@ describe("pending onboarding notices", () => {
       await renderCallout(false);
 
       expect(screen.getByText("Finish setting up")).toBeTruthy();
-      fireEvent.press(screen.getByRole("button", { name: "Complete setup" }));
+      await fireEvent.press(screen.getByRole("button", { name: "Complete setup" }));
       expect(mockRouter.push).toHaveBeenCalledWith(DEFERRED_SETUP_HREF);
     });
 

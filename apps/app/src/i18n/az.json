@@ -1945,7 +1945,8 @@
       "opensActions": "Əməliyyatları açır",
       "surahNavA11y": "{{direction}}: {{name}}, surə {{number}}",
       "surahNavTitle": "Surələr arasında keçid",
-      "translationFailed": "Bu tərcümə yüklənmədi."
+      "translationFailed": "Bu tərcümə yüklənmədi.",
+      "playsFromAyah": "Tilavəti bu ayədən başladır"
     },
     "find": {
       "title": "Ayə tap",

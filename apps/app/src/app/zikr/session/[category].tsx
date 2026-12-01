@@ -649,6 +649,12 @@ export default function AdhkarSessionScreen() {
       done={count >= target}
       optional={optional}
       emphasis={wide}
+      quranAudio={
+        zikrAudio.available
+          ? { activeAyahId: zikrAudio.activeAyahId, playAyah: zikrAudio.playAyah }
+          : undefined
+      }
+      reciting={zikrAudio.playing}
       actions={
         <>
           <IconButton

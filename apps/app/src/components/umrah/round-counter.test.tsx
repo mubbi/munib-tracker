@@ -46,7 +46,7 @@ describe("RoundCounter", () => {
   it("counts the next circuit from its big tile, with a haptic", async () => {
     const { onCount, view } = renderCounter({ laps: 2 });
     await view;
-    fireEvent.press(screen.getByRole("button", { name: tile("tawaf", 3) }));
+    await fireEvent.press(screen.getByRole("button", { name: tile("tawaf", 3) }));
     expect(onCount).toHaveBeenCalledTimes(1);
     expect(triggerHaptic).toHaveBeenCalledWith("medium");
   });
@@ -79,7 +79,7 @@ describe("RoundCounter", () => {
   it("gives a success haptic on the seventh round, then stops counting", async () => {
     const { onCount, view } = renderCounter({ laps: 6 });
     await view;
-    fireEvent.press(screen.getByRole("button", { name: tile("tawaf", 7) }));
+    await fireEvent.press(screen.getByRole("button", { name: tile("tawaf", 7) }));
     expect(triggerHaptic).toHaveBeenCalledWith("success");
     expect(onCount).toHaveBeenCalledTimes(1);
   });
@@ -87,7 +87,7 @@ describe("RoundCounter", () => {
   it("undoes the last round", async () => {
     const { onUndo, view } = renderCounter({ laps: 3 });
     await view;
-    fireEvent.press(screen.getByRole("button", { name: i18n.t("umrahMode.counter.undo") }));
+    await fireEvent.press(screen.getByRole("button", { name: i18n.t("umrahMode.counter.undo") }));
     expect(onUndo).toHaveBeenCalledTimes(1);
   });
 
@@ -109,7 +109,7 @@ describe("RoundCounter", () => {
     const { onCount, view } = renderCounter({ laps: 0, readOnly: true });
     await view;
     expect(screen.queryByRole("button", { name: i18n.t("umrahMode.counter.undo") })).toBeNull();
-    fireEvent.press(screen.getByRole("button", { name: tile("tawaf", 1) }));
+    await fireEvent.press(screen.getByRole("button", { name: tile("tawaf", 1) }));
     expect(onCount).not.toHaveBeenCalled();
   });
 

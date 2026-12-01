@@ -740,9 +740,7 @@ describe("AudioPlayerProvider native cache", () => {
     expect(replacedUris(A())).toEqual([cachedCopy("r1")]);
   });
 
-  it("warms upcoming remote clips only", async () => {
-    asMock(preload).mockImplementationOnce(() => Promise.reject(new Error("preload")));
-    asMock(preload).mockImplementationOnce(throwing);
+  it("warms upcoming remote clips only, after the streamed first one", async () => {
     await renderAudioPlayer([
       track("r1"),
       track("r2"),
@@ -750,9 +748,11 @@ describe("AudioPlayerProvider native cache", () => {
       tts("t1"),
       { id: "empty", title: "Empty", uri: "" },
     ]);
+    // r1 streams (then caches itself); only the clips after it are warmed.
     const warmed = new Set(asMock(prefetchAudioUri).mock.calls.map(([uri]) => uri));
-    expect(warmed).toEqual(new Set([uriOf("r1"), uriOf("r2")]));
-    expect(preload).toHaveBeenCalledWith({ uri: uriOf("r1") });
+    expect(warmed).toEqual(new Set([uriOf("r2")]));
+    expect(resolveCachedAudioUri).toHaveBeenCalledWith(uriOf("r1"));
+    expect(preload).not.toHaveBeenCalledWith({ uri: uriOf("r1") });
   });
 
   it("stages the next clip from its resolved local copy", async () => {

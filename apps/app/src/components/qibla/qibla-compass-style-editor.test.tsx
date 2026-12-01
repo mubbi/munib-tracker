@@ -42,7 +42,7 @@ describe("QiblaCompassStyleEditor", () => {
   it("writes the chosen style to the synced preferences", async () => {
     await renderWithTheme(<QiblaCompassStyleEditor />);
     await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: "Night sky" }));
+      await fireEvent.press(screen.getByRole("button", { name: "Night sky" }));
     });
     expect(preferencesStore.getState().prefs.qiblaCompassStyle).toBe("night");
     expect(screen.getByRole("button", { name: "Night sky" })).toBeSelected();

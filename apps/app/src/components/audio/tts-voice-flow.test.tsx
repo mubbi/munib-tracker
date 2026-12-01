@@ -169,8 +169,12 @@ async function pickVoiceFromListen(name: string) {
 }
 
 beforeEach(() => {
-  // The mini-player's progress loop runs on requestAnimationFrame (real timers
-  // under the RN preset): hold the frames so it never ticks outside act().
+  // The TTS clock ticks on a 200 ms setInterval while speaking; with real timers it
+  // fires between acts (or after the test) under load. Fake timers only advance
+  // inside act — from findBy* polling — and RNTL's cleanup unmount clears them.
+  jest.useFakeTimers();
+  // The mini-player's progress loop runs on requestAnimationFrame: hold the frames
+  // so it never ticks outside act().
   captureAnimationFrames();
   caught.length = 0;
   unhandled.length = 0;
@@ -182,6 +186,7 @@ beforeEach(() => {
 afterEach(() => {
   process.off("unhandledRejection", onUnhandled);
   jest.restoreAllMocks();
+  jest.useRealTimers();
 });
 
 function expectNoCrash() {

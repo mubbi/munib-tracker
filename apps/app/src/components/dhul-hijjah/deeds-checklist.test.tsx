@@ -162,7 +162,10 @@ describe("DhulHijjahDeedsChecklist — other deeds", () => {
   beforeEach(() => {
     resetExpoRouterMock();
   });
-  afterEach(restoreTrackerStore);
+  // The checklist is still mounted here (RNTL unmounts after this afterEach).
+  afterEach(async () => {
+    await act(async () => restoreTrackerStore());
+  });
 
   it("ticks Qur'an, sadaqah and qiyam for the day", async () => {
     await renderDay8();

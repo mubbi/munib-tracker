@@ -134,7 +134,7 @@ describe("PrayerInfoSheet", () => {
 
     expect(screen.getByText("Dhuhr")).toBeTruthy();
     expect(screen.queryByText("Preferred time")).toBeNull();
-    screen.unmount();
+    await screen.unmount();
 
     await renderSheet({ prayerId: "asr" });
     expect(screen.getByText("Preferred time")).toBeTruthy();

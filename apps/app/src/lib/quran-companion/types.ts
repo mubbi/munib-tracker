@@ -23,6 +23,13 @@ export type WordState =
   | "corrected";
 
 /** Why a word was marked "try again". Only the engine can raise these. */
+/**
+ * The engine's settled judgement of one word: heard, not sure (its sounds were
+ * there but differed), said differently, or not said. `unheard` withdraws an
+ * earlier judgement: the word was not reached after all.
+ */
+export type WordVerdictKind = "heard" | "unsure" | "wrong" | "skipped" | "unheard";
+
 export type MismatchReason = "missing" | "wrong" | "vowel" | "skipped-ayah";
 
 /** Inclusive ayah range inside one surah. A passage never crosses a surah (D10). */
@@ -54,6 +61,16 @@ export type CompanionEvent =
       /** Engine words the issue covers, from `engineWord`. */
       words: number;
       reason: MismatchReason;
+    }
+  /**
+   * Practice: the engine's judgement of finished words (during the take) and of
+   * every word (when it ends). The newest verdict of a word replaces the last.
+   */
+  | {
+      type: "verdicts";
+      surah: number;
+      ayah: number;
+      words: { engineWord: number; verdict: WordVerdictKind }[];
     }
   /** Spoken but not in the ayah (repetition notes). Summary list only — never a fake glyph. */
   | { type: "extra"; surah: number; ayah: number; engineWord: number }

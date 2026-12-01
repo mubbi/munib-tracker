@@ -17,6 +17,7 @@ import { alignPracticeWords } from "@/lib/quran-companion/align-words";
 import { enterRecordMode, restorePlaybackMode } from "@/lib/quran-companion/audio/audio-mode";
 import { useRecitationCapture } from "@/lib/quran-companion/audio/capture";
 import type { MicPermission, RecitationCapture } from "@/lib/quran-companion/audio/types";
+import { createVoiceActivity } from "@/lib/quran-companion/audio/voice-activity";
 import type { RecitationEngine } from "@/lib/quran-companion/engine/types";
 import { reportPracticeError, toPracticeErrorCode } from "@/lib/quran-companion/error-codes";
 import { isListenerUsable } from "@/lib/quran-companion/model/download-job";
@@ -31,6 +32,7 @@ import {
   withAyah,
 } from "@/lib/quran-companion/reduce-session";
 import { buildPracticeSummary, ladderOutcomes } from "@/lib/quran-companion/summary";
+import { shouldEndTake } from "@/lib/quran-companion/take-end";
 import type {
   CompanionEvent,
   Passage,
@@ -66,8 +68,14 @@ export const PRACTICE_KEEP_AWAKE_TAG = "munib-quran-practice";
 
 /** Module-level loader: an `import()` inside the hook stops the React Compiler. */
 const loadTilawaEngine = () => import("@/lib/quran-companion/engine/tilawa");
-/** Tail after the last word is reached before the take ends by itself. */
+/**
+ * Longest wait after the last word is marked before the take ends by itself. The
+ * take normally ends sooner, as soon as the reciter is quiet (`take-end.ts`);
+ * this is the fallback for a room too noisy to hear the quiet.
+ */
 const AUTO_FINISH_TAIL_MS = 1200;
+/** "Hearing you" stays up this long after the last voiced chunk (no flicker between words). */
+const HEARING_HOLD_MS = 600;
 /** How long a clean ayah's result stays up before Follow moves on. */
 const AUTO_ADVANCE_DELAY_MS = 2500;
 
@@ -92,6 +100,8 @@ export type UsePracticeSessionResult = {
   engineError: PracticeErrorCode | null;
   confirmsMismatches: boolean;
   mic: MicState;
+  /** The microphone is picking up a voice right now (signal level, not recognition). */
+  voiceHeard: boolean;
   micPermission: MicPermission | null;
   /** Ayahs whose take is settled — hide modes reveal them, try-again lines show. */
   settledAyahs: Set<number>;
@@ -339,7 +349,7 @@ export function usePracticeSession(input: {
   // ── Mic + take lifecycle ──────────────────────────────────────────────────
   // Mic-owner preemption (another feature started listening): end the take like a
   // call would. Stable identity for the whole screen; the latest stopTake via ref.
-  const stopTakeRef = useRef<(reason: "interrupted") => Promise<void>>(async () => {});
+  const stopTakeRef = useRef<(reason: "interrupted" | "user") => Promise<void>>(async () => {});
   const onMicPreempted = useCallback(() => stopTakeRef.current("interrupted"), []);
   const [mic, setMicState] = useState<MicState>("idle");
   const micRef = useRef<MicState>("idle");
@@ -351,6 +361,15 @@ export function usePracticeSession(input: {
   /** Read through a function: TS would keep `micRef.current` narrowed across awaits. */
   const isMicStarting = useCallback(() => micRef.current === "starting", []);
   const [micPermission, setMicPermission] = useState<MicPermission | null>(null);
+  // Voice level of the take in progress: drives "Hearing you…" and the end-of-ayah finish.
+  const [voice] = useState(createVoiceActivity);
+  const [voiceHeard, setVoiceHeardState] = useState(false);
+  const voiceHeardRef = useRef(false);
+  const setVoiceHeard = useCallback((next: boolean) => {
+    if (voiceHeardRef.current === next) return;
+    voiceHeardRef.current = next;
+    setVoiceHeardState(next);
+  }, []);
   const [settledAyahs, setSettledAyahs] = useState<Set<number>>(new Set());
   const visitedRef = useRef<Set<number>>(new Set([passage.ayahStart]));
   const startedAtRef = useRef(new Date());
@@ -401,6 +420,7 @@ export function usePracticeSession(input: {
       const state = micRef.current;
       if (state !== "listening" && state !== "starting") return;
       setMic("settling");
+      setVoiceHeard(false);
       releaseMicrophone(onMicPreempted);
       // A failed stop means the capture already stopped.
       await attempt(() => captureRef.current?.stop());
@@ -433,11 +453,28 @@ export function usePracticeSession(input: {
       }
       setMic("idle");
     },
-    [displayMode, onMicPreempted, setMic],
+    [displayMode, onMicPreempted, setMic, setVoiceHeard],
   );
   useLayoutEffect(() => {
     stopTakeRef.current = stopTake;
   });
+
+  /**
+   * One captured chunk: update "Hearing you…", and end the take once the reciter
+   * has finished the ayah and gone quiet (`shouldEndTake`).
+   */
+  const onTakeAudio = useCallback(
+    (pcm: Float32Array) => {
+      voice.push(pcm);
+      const quiet = voice.silentMs();
+      setVoiceHeard(voice.heardVoice() && quiet <= HEARING_HOLD_MS);
+      if (micRef.current !== "listening") return;
+      const taken = takeAyahRef.current;
+      const a = taken == null ? undefined : sessionRef.current.ayahs[taken];
+      if (shouldEndTake(a, quiet, voice.heardVoice())) void stopTakeRef.current("user");
+    },
+    [setVoiceHeard, voice],
+  );
 
   const toggleMic = useCallback(async () => {
     if (micRef.current === "listening" || micRef.current === "starting") {
@@ -466,6 +503,7 @@ export function usePracticeSession(input: {
     apply((s) => beginTake(s, ayah));
     pronunciationRef.current.clear(ayah);
     pronunciationRef.current.beginTake();
+    voice.reset();
     const engineMode = modeNeedsListener(displayMode) ? "correction" : "tracking";
     const started = await attempt(async () => {
       await engine.start({ surah: passage.surah, ayahStart: ayah, ayahEnd: ayah }, engineMode);
@@ -473,6 +511,7 @@ export function usePracticeSession(input: {
         (pcm) => {
           engine.feed(pcm);
           pronunciationRef.current.feed(pcm);
+          onTakeAudio(pcm);
         },
         (status) => {
           if (status.interrupted) void stopTake("interrupted");
@@ -508,9 +547,11 @@ export function usePracticeSession(input: {
     engineStatus,
     isMicStarting,
     onMicPreempted,
+    onTakeAudio,
     passage.surah,
     setMic,
     stopTake,
+    voice,
   ]);
 
   // Auto-finish: once the engine has reached the ayah's last word (nothing left
@@ -763,6 +804,7 @@ export function usePracticeSession(input: {
     engineError,
     confirmsMismatches: engineConfirmsMismatches,
     mic,
+    voiceHeard,
     micPermission,
     settledAyahs,
     hidden,

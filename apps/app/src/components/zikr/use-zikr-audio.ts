@@ -12,7 +12,7 @@ import {
 import { contentAudioTrack } from "@/lib/audio-tracks";
 import { DEFAULT_RECITER_DIR, singleAyahTrack } from "@/lib/quran-audio";
 import { getSurahByNumber } from "@/lib/quran-meta";
-import { zikrQuranRanges } from "@/lib/zikr-quran";
+import { zikrRecitationRanges } from "@/lib/zikr-quran";
 import {
   AudioContext,
   type AudioContextValue,
@@ -25,12 +25,13 @@ type AudioZikr = Pick<ZikrItem, "id" | "title" | "audioUri">;
 
 /**
  * The recitation a zikr can play through the shared player: its own recorded
- * `audioUri` (some adhkar), or — for Qur'anic adhkar (Ayat al-Kursi, the Quls)
- * — one everyayah track per ayah of its range(s) in the user's reciter. Empty
+ * `audioUri` (some adhkar), or — for Qur'anic adhkar (Ayat al-Kursi, the Quls,
+ * Al-Mulk) — one everyayah track per ayah of its range(s) in the user's
+ * reciter, so a long passage starts after one short clip, never a whole surah. Empty
  * when the zikr has no audio, so callers hide Play instead of implying any.
  */
 export function zikrAudioTracks(item: AudioZikr, reciterDir: string): AudioTrack[] {
-  const ranges = zikrQuranRanges(item.id);
+  const ranges = zikrRecitationRanges(item.id);
   if (ranges) {
     const tracks: AudioTrack[] = [];
     for (const range of ranges) {
@@ -47,7 +48,7 @@ export function zikrAudioTracks(item: AudioZikr, reciterDir: string): AudioTrack
 
 /** Whether a zikr has any recitation to play (list rows / dock Play). */
 export function zikrHasAudio(item: Pick<ZikrItem, "id" | "audioUri">): boolean {
-  return Boolean(item.audioUri) || zikrQuranRanges(item.id) != null;
+  return Boolean(item.audioUri) || zikrRecitationRanges(item.id) != null;
 }
 
 export type ZikrAudioControl = {
@@ -59,6 +60,13 @@ export type ZikrAudioControl = {
   toggle: () => void;
   /** Stop it if it is the one in the player. */
   stop: () => void;
+  /**
+   * Qur'anic adhkar: pause / resume when this ayah is the one in the player,
+   * else play the zikr's recitation from it (a tap on the mushaf view).
+   */
+  playAyah: (surah: number, ayah: number) => void;
+  /** `surah:ayah` of this zikr's ayah in the player (mushaf highlight), else `null`. */
+  activeAyahId: string | null;
 };
 
 /** The shared player, or an idle stand-in where none is mounted (embeds, SSR, tests). */
@@ -111,6 +119,21 @@ export function useZikrAudio(
     live.play(tracks, 0, sourceHref ? { sourceHref } : undefined);
   }, [sourceHref, tracks]);
 
+  const playAyah = useCallback(
+    (surah: number, ayah: number) => {
+      const live = audioRef.current;
+      const id = `${surah}:${ayah}`;
+      const index = tracks.findIndex((track) => track.id === id);
+      if (index < 0) return;
+      if (live.current?.id === id && !live.isQueueFinished) {
+        live.toggle();
+        return;
+      }
+      live.play(tracks, index, sourceHref ? { sourceHref } : undefined);
+    },
+    [sourceHref, tracks],
+  );
+
   // A different zikr on screen: stop the one that was reading (its own track ids,
   // captured per zikr — the refs already point at the next zikr by cleanup time).
   useEffect(
@@ -121,7 +144,14 @@ export function useZikrAudio(
     [ids],
   );
 
-  return { available: tracks.length > 0, playing, toggle, stop };
+  return {
+    available: tracks.length > 0,
+    playing,
+    toggle,
+    stop,
+    playAyah,
+    activeAyahId: mine && !audio.isQueueFinished ? (audio.current?.id ?? null) : null,
+  };
 }
 
 /**

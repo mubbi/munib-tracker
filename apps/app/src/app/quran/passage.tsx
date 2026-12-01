@@ -146,7 +146,6 @@ export default function QuranPassageScreen() {
     surahNumber,
     playingAyahNumber,
     showWordByWord,
-    reciterDir: prefs.preferredReciterDir,
     wordByWordByAyah,
   });
 

@@ -103,6 +103,7 @@
     "tasbeeh-voice:eval": "node scripts/tasbeeh-voice-eval.mjs",
     "quran-pronunciation:eval": "node scripts/quran-pronunciation-eval.mjs",
     "morphology:verify": "node scripts/morphology-verify.mjs",
+    "morphology:bench": "jest --runInBand --testPathIgnorePatterns=/node_modules/ --runTestsByPath src/lib/quran-morphology/root-search-benchmark.opt-in.test.ts",
     "check-types": "node scripts/ensure-expo-env.mjs && tsc --noEmit",
     "lint": "biome check .",
     "test": "jest",

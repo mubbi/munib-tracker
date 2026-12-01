@@ -1945,7 +1945,8 @@
       "opensActions": "Amallarni ochadi",
       "surahNavA11y": "{{direction}}: {{name}}, {{number}}-sura",
       "surahNavTitle": "Suralar bo'ylab o'tish",
-      "translationFailed": "Bu tarjima yuklanmadi."
+      "translationFailed": "Bu tarjima yuklanmadi.",
+      "playsFromAyah": "Tilovatni shu oyatdan boshlab ijro etadi"
     },
     "find": {
       "title": "Oyat topish",

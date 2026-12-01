@@ -22,6 +22,7 @@ import { LabeledIconButton } from "@/components/ui/labeled-icon-button";
 import { BorderWidth, Radius, Spacing, withAlpha } from "@/constants/theme";
 import { useArabicFontFamily } from "@/hooks/use-arabic-font-family";
 import { useFinePointerHover } from "@/hooks/use-fine-pointer-hover";
+import { useRecitedWordIndex } from "@/hooks/use-recitation-follow";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { isTV } from "@/lib/platform/is-tv";
 import { annotationSwatch, annotationTint } from "@/lib/quran-notes/annotation-colors";
@@ -33,6 +34,7 @@ import {
   segmentAyahForSpans,
 } from "@/lib/quran-notes/reader-annotations";
 import { arabicReadingLayout, resolveArabicLineHeight } from "@/lib/reading-typography";
+import { ayahWordRanges } from "@/lib/recitation-follow";
 import { useIsRTL } from "@/lib/rtl";
 import { useStore } from "@/stores/create-store";
 import { preferencesStore } from "@/stores/preferences-store";
@@ -222,6 +224,7 @@ export const AnnotatedAyahText = memo(function AnnotatedAyahText({
   const uiRtl = useIsRTL();
   const arabicFamilyId = useStore(preferencesStore, (s) => s.prefs.fontPrefs.arabic.family);
   const annotation = useAyahAnnotation(surah, ayah, text);
+  const recitedWord = useRecitedWordIndex(surah, ayah, ayahWordRanges(text).length);
   const spans = annotation.wordSpans;
   const tajweedOn = Boolean(tajweedSegments?.length);
   const wholeColor = tajweedOn ? ayahTintColor(annotation) : annotation.color;
@@ -265,14 +268,21 @@ export const AnnotatedAyahText = memo(function AnnotatedAyahText({
           style,
         ]}
       >
-        {segmentAyahForSpans(text, spans).map((segment, index) => {
-          const key = `${index}:${segment.color ?? ""}:${segment.noteId ?? ""}:${segment.text}`;
-          const tint = segment.color
-            ? { backgroundColor: annotationTint(segment.color, tokens.isDark) }
-            : null;
+        {segmentAyahForSpans(text, spans, recitedWord).map((segment, index) => {
+          const key = `${index}:${segment.color ?? ""}:${segment.noteId ?? ""}:${segment.recited ? "r" : ""}:${segment.text}`;
+          // The recited word's chip wins over the user's highlight while it sounds.
+          const tint = segment.recited
+            ? { backgroundColor: tokens.recitation.word }
+            : segment.color
+              ? { backgroundColor: annotationTint(segment.color, tokens.isDark) }
+              : null;
           if (!segment.noteId || tv) {
             return (
-              <Text key={key} style={tint ?? undefined}>
+              <Text
+                key={key}
+                testID={segment.recited ? "recited-word" : undefined}
+                style={tint ?? undefined}
+              >
                 {segment.text}
               </Text>
             );
@@ -311,7 +321,13 @@ export const AnnotatedAyahText = memo(function AnnotatedAyahText({
   }
 
   const body = (
-    <TajweedText segments={tajweedSegments} fallback={text} fontSize={fontSize} style={style} />
+    <TajweedText
+      segments={tajweedSegments}
+      fallback={text}
+      fontSize={fontSize}
+      style={style}
+      recitedWord={recitedWord}
+    />
   );
   if (!wholeColor) return withNoteBar(body);
   return withNoteBar(

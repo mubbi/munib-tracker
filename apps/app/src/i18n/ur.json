@@ -1915,7 +1915,8 @@
       "opensActions": "اقدامات کھولتا ہے",
       "surahNavA11y": "{{direction}}: {{name}}، سورة {{number}}",
       "surahNavTitle": "سورتوں میں نیویگیشن",
-      "translationFailed": "یہ ترجمہ لوڈ نہیں ہو سکا۔"
+      "translationFailed": "یہ ترجمہ لوڈ نہیں ہو سکا۔",
+      "playsFromAyah": "اس آیت سے تلاوت چلاتا ہے"
     },
     "find": {
       "title": "آیت تلاش کریں",

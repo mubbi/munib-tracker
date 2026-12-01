@@ -81,7 +81,14 @@ export type ThemeTokens = {
     bandFill: string;
     bandBorder: string;
     highlight: string;
+    /** The word being recited, drawn over the playing ayah's `highlight` band. */
+    recitedWord: string;
   };
+  /**
+   * Recitation follow-along outside the mushaf: the playing ayah's card / block
+   * fill, and the word being recited (stronger, so it stands out on that fill).
+   */
+  recitation: { ayah: string; word: string };
   status: Record<StatusKey, StatusToken> & { danger: DangerStatusToken };
   /** Confetti hues for completion bursts — the default `PartyPopper` palette. */
   celebration: readonly string[];
@@ -179,6 +186,11 @@ export function computeThemeTokens(colors: ThemeColors, scheme: "light" | "dark"
       bandFill: withAlpha(isDark ? Mushaf.goldDark : Mushaf.goldLight, isDark ? 0.16 : 0.1),
       bandBorder: withAlpha(isDark ? Mushaf.goldDark : Mushaf.goldLight, isDark ? 0.5 : 0.36),
       highlight: withAlpha(isDark ? Mushaf.inkDark : Mushaf.goldLight, isDark ? 0.24 : 0.18),
+      recitedWord: withAlpha(isDark ? Mushaf.goldDark : Mushaf.goldLight, isDark ? 0.42 : 0.45),
+    },
+    recitation: {
+      ayah: withAlpha(colors.accent, isDark ? 0.24 : 0.18),
+      word: withAlpha(colors.accent, isDark ? 0.45 : 0.32),
     },
     status,
     celebration: CelebrationPalette,

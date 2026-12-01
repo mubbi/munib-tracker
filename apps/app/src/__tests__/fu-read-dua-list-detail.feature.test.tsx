@@ -50,7 +50,7 @@ describe("Dua list–detail (D-UX11)", () => {
 
     const selected = await screen.findByLabelText(/^1\. /);
     expect(selected.props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
-    fireEvent.press(screen.getByLabelText(/^2\. /));
+    await fireEvent.press(screen.getByLabelText(/^2\. /));
     expect(mockRouter.replace).toHaveBeenCalledWith({
       pathname: "/dua/detail/[id]",
       params: { id: category[1].id },
@@ -77,9 +77,9 @@ describe("Dua list–detail (D-UX11)", () => {
         <ToastHost />
       </>,
     );
-    fireEvent.press(await screen.findByLabelText("Saved"));
+    await fireEvent.press(await screen.findByLabelText("Saved"));
     await waitFor(() => expect(duaFavoritesStore.getState().order).not.toContain(b.id));
-    fireEvent.press(await screen.findByText(i18n.t("uiFeedback.undo")));
+    await fireEvent.press(await screen.findByText(i18n.t("uiFeedback.undo")));
     await waitFor(() =>
       expect(duaFavoritesStore.getState().order).toEqual([a.id, b.id, c.id].filter(Boolean)),
     );
@@ -93,7 +93,7 @@ describe("Saved hub Recent list (B-32)", () => {
     await duaFavoritesStore.getState().setOrder(ids);
     await renderWithProviders(<BookmarksHubScreen />);
     const showAll = await screen.findByText(i18n.t("bookmarks.showAll", { total: 25 }));
-    fireEvent.press(showAll);
+    await fireEvent.press(showAll);
     await waitFor(() =>
       expect(screen.queryByText(i18n.t("bookmarks.showAll", { total: 25 }))).toBeNull(),
     );

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
 
 import { BISMILLAH } from "@/components/quran/basmala";
-import { useMushafAnnotations } from "@/components/quran/mushaf-annotations";
+import { type RecitedWordRef, useMushafAnnotations } from "@/components/quran/mushaf-annotations";
 import { MushafFontError, MushafFontLoading } from "@/components/quran/mushaf-font-loading";
 import { MushafPageFrame } from "@/components/quran/mushaf-page-frame";
 import {
@@ -18,10 +18,17 @@ import { PressableScale } from "@/components/ui/pressable-scale";
 import { Spacing } from "@/constants/theme";
 import { useFinePointerHover } from "@/hooks/use-fine-pointer-hover";
 import { useQcfPageFont } from "@/hooks/use-qcf-page-font";
+import { useRecitedAyahKey, useRecitedWordIndex } from "@/hooks/use-recitation-follow";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { isTV } from "@/lib/platform/is-tv";
 import { getSurahByNumber, parseVerseRange } from "@/lib/quran";
+import {
+  bundledWordCounts,
+  mapPageWords,
+  type PageWordToken,
+} from "@/lib/quran-notes/mushaf-word-spans";
 import { DEFAULT_ARABIC_SIZE } from "@/lib/reading-typography";
+import { parseAyahKey } from "@/lib/recitation-follow";
 
 type MushafLineRendererProps = {
   layout: MushafPageLayout;
@@ -122,6 +129,41 @@ function lineHighlightsAyah(
 }
 
 /**
+ * A glyph line with the recited word's token on a chip: the tokens before and
+ * after it stay one plain run each (tokens are single-space separated, as the
+ * word map splits them). Null when the word isn't on this line.
+ */
+function recitedLineGlyphs(
+  lineTokens: PageWordToken[] | null,
+  recited: RecitedWordRef | null,
+  color: string,
+): ReactNode | null {
+  if (!lineTokens || !recited) return null;
+  const at = lineTokens.findIndex(
+    (token) =>
+      token.surah === recited.surah && token.ayah === recited.ayah && token.word === recited.word,
+  );
+  if (at < 0) return null;
+  const before = lineTokens
+    .slice(0, at)
+    .map((token) => token.text)
+    .join(" ");
+  const after = lineTokens
+    .slice(at + 1)
+    .map((token) => token.text)
+    .join(" ");
+  return (
+    <>
+      {before ? `${before} ` : null}
+      <Text testID="recited-word" style={{ backgroundColor: color }}>
+        {lineTokens[at]?.text}
+      </Text>
+      {after ? ` ${after}` : null}
+    </>
+  );
+}
+
+/**
  * Level B — the 15-line Madani mushaf rendered with the QPC V2 per-page glyph
  * font. Lines are vertically justified to fill the illuminated leaf so the page
  * reads like a printed mushaf, each glyph line spanning the column width.
@@ -166,6 +208,38 @@ export function MushafLineRenderer({
   const hasBasmala = layout.lines.some((line) => line.type === "basmala");
   const { ready, failed, retry, fontFamily, basmalaFontFamily } = useQcfPageFont(page, hasBasmala);
   const annotations = useMushafAnnotations(page, layout, showAnnotations && !renderLineGlyphs);
+  // Recitation follow-along: the word being recited, when its ayah is on this
+  // page and the page maps glyph tokens to words exactly (else the line band only).
+  const recitedRef = parseAyahKey(useRecitedAyahKey());
+  const recitedOnPage =
+    recitedRef != null &&
+    !renderLineGlyphs &&
+    layout.lines.some(
+      (line) =>
+        line.type === "text" && lineHighlightsAyah(parseVerseRange(line.verseRange), recitedRef),
+    );
+  const wordMap = recitedOnPage ? mapPageWords(page, layout) : null;
+  const recitedWordIndex = useRecitedWordIndex(
+    recitedRef?.surah,
+    recitedRef?.ayah,
+    recitedRef ? (bundledWordCounts(recitedRef.surah)[recitedRef.ayah] ?? 0) : 0,
+    Boolean(wordMap?.wordExact),
+  );
+  const recited: RecitedWordRef | null =
+    recitedRef && recitedWordIndex != null && wordMap?.wordExact
+      ? { ...recitedRef, word: recitedWordIndex }
+      : null;
+  const recitedTokensFor = (lineIndex: number): PageWordToken[] | null => {
+    const lineTokens = recited ? wordMap?.lines[lineIndex] : undefined;
+    return lineTokens?.some(
+      (token) =>
+        token.surah === recited?.surah &&
+        token.ayah === recited.ayah &&
+        token.word === recited.word,
+    )
+      ? lineTokens
+      : null;
+  };
   const fineHover = useFinePointerHover();
   // NF-3.21 TV note hint: the focused line's note shows read-only over the page foot.
   const tv = isTV();
@@ -290,7 +364,12 @@ export function MushafLineRenderer({
                 ]}
               >
                 {renderLineGlyphs?.(lineIndex, line.glyphs) ??
-                  annotations?.renderLineGlyphs(lineIndex) ??
+                  annotations?.renderLineGlyphs(lineIndex, recited) ??
+                  recitedLineGlyphs(
+                    recitedTokensFor(lineIndex),
+                    recited,
+                    tokens.mushaf.recitedWord,
+                  ) ??
                   line.glyphs}
               </Text>
             </PressableScale>

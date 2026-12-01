@@ -19,10 +19,9 @@ describe("spike N1: mushaf word boxes from bundled word counts", () => {
     .filter((p): p is number => p != null);
 
   it("maps the large majority of pages word-exactly", () => {
-    // eslint-disable-next-line no-console -- spike report, read into the proof log
-    console.info(
-      `N1: ${exactPages.length}/${QURAN_TOTAL_PAGES} pages word-exact; fallback pages: ${fallbackPages.join(", ")}`,
-    );
+    // Pinned so a data or splitter change that moves a page shows up here (and
+    // in the proof log) instead of in a printed report nobody reads.
+    expect(fallbackPages).toEqual([11, 27, 177, 254, 262, 378, 441, 451, 452, 482]);
     expect(exactPages.length / QURAN_TOTAL_PAGES).toBeGreaterThan(0.9);
   });
 

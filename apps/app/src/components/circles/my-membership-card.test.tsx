@@ -6,6 +6,7 @@ import { makeCircleMember } from "@/test-support/circles";
 import { resetAuthMock, setMockAuth } from "@/test-support/mocks/auth-provider";
 import { mockToast, resetToastMock } from "@/test-support/mocks/toast-provider";
 import { createQueryWrapper } from "@/test-support/nearby";
+import { settleQueries } from "@/test-support/query-client";
 import { renderWithTheme } from "@/test-support/render";
 
 jest.mock("@/components/ui/sheet", () => require("@/test-support/mocks/sheet").sheetMock);
@@ -38,7 +39,7 @@ type CardProps = Parameters<typeof MyMembershipCard>[0];
 
 async function renderCard(props: Partial<CardProps> = {}) {
   const onLeft = jest.fn();
-  const { QueryWrapper } = createQueryWrapper();
+  const { client, QueryWrapper } = createQueryWrapper();
   const base = {
     circleId: "c-1",
     me: makeCircleMember({ isMe: true, displayName: "Aisha" }),
@@ -53,6 +54,7 @@ async function renderCard(props: Partial<CardProps> = {}) {
   );
   return {
     onLeft,
+    client,
     rerender: async (next: Partial<CardProps>) => {
       await view.rerender(
         <QueryWrapper>
@@ -74,30 +76,33 @@ describe("MyMembershipCard name", () => {
   });
 
   it("saves a trimmed name with the session token", async () => {
-    await renderCard();
+    const { client } = await renderCard();
     await fireEvent.changeText(screen.getByLabelText(NAME_FIELD), "  Umm Ali  ");
     await fireEvent.press(screen.getByText("Save name"));
     await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith("Name saved"));
     expect(update).toHaveBeenCalledWith("tok", "c-1", { displayName: "Umm Ali" });
+    await settleQueries(client);
   });
 
   it("clears the name (null) when submitted blank from the keyboard", async () => {
-    await renderCard();
+    const { client } = await renderCard();
     const field = screen.getByLabelText(NAME_FIELD);
     await fireEvent.changeText(field, "   ");
     await fireEvent(field, "submitEditing");
     await waitFor(() => expect(update).toHaveBeenCalledWith("tok", "c-1", { displayName: null }));
+    await settleQueries(client);
   });
 
   it("toasts an error when saving fails", async () => {
     update.mockRejectedValueOnce(new Error("boom"));
-    await renderCard();
+    const { client } = await renderCard();
     await fireEvent.changeText(screen.getByLabelText(NAME_FIELD), "New");
     await fireEvent.press(screen.getByText("Save name"));
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("That didn't go through. Please try again."),
     );
     expect(mockToast.success).not.toHaveBeenCalled();
+    await settleQueries(client);
   });
 
   it("starts empty without a member row and re-seeds when the saved name changes", async () => {
@@ -122,17 +127,19 @@ describe("MyMembershipCard pause", () => {
   });
 
   it("pauses sharing", async () => {
-    await renderCard();
+    const { client } = await renderCard();
     await fireEvent.press(screen.getByLabelText("Pause sharing"));
     await waitFor(() => expect(mockToast.info).toHaveBeenCalledWith("Sharing paused"));
     expect(update).toHaveBeenCalledWith("tok", "c-1", { paused: true });
+    await settleQueries(client);
   });
 
   it("resumes sharing", async () => {
-    await renderCard({ me: makeCircleMember({ isMe: true, paused: true }) });
+    const { client } = await renderCard({ me: makeCircleMember({ isMe: true, paused: true }) });
     await fireEvent.press(screen.getByLabelText("Pause sharing"));
     await waitFor(() => expect(mockToast.info).toHaveBeenCalledWith("Sharing resumed"));
     expect(update).toHaveBeenCalledWith("tok", "c-1", { paused: false });
+    await settleQueries(client);
   });
 
   it("defaults to not paused without a member row", async () => {
@@ -144,18 +151,19 @@ describe("MyMembershipCard pause", () => {
 
   it("toasts an error when the toggle fails", async () => {
     update.mockRejectedValueOnce(new Error("boom"));
-    await renderCard();
+    const { client } = await renderCard();
     await fireEvent.press(screen.getByLabelText("Pause sharing"));
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("That didn't go through. Please try again."),
     );
     expect(mockToast.info).not.toHaveBeenCalled();
+    await settleQueries(client);
   });
 });
 
 describe("MyMembershipCard leave", () => {
   it("asks first, then leaves silently and reports back", async () => {
-    const { onLeft } = await renderCard();
+    const { onLeft, client } = await renderCard();
     expect(screen.queryByText("Leave this circle?")).toBeNull();
     await fireEvent.press(screen.getByText("Leave circle"));
     expect(screen.getByText("Leave this circle?")).toBeTruthy();
@@ -164,6 +172,7 @@ describe("MyMembershipCard leave", () => {
     await waitFor(() => expect(onLeft).toHaveBeenCalledTimes(1));
     expect(leave).toHaveBeenCalledWith("tok", "c-1");
     expect(screen.queryByText("Leave this circle?")).toBeNull();
+    await settleQueries(client);
   });
 
   it("cancel closes the dialog without leaving", async () => {
@@ -177,11 +186,12 @@ describe("MyMembershipCard leave", () => {
 
   it("keeps the dialog open with the error when leaving fails", async () => {
     leave.mockRejectedValueOnce(new Error("boom"));
-    const { onLeft } = await renderCard();
+    const { onLeft, client } = await renderCard();
     await fireEvent.press(screen.getByText("Leave circle"));
     const buttons = screen.getAllByText("Leave circle");
     await fireEvent.press(buttons[buttons.length - 1]);
     expect(await screen.findByText("That didn't go through. Please try again.")).toBeTruthy();
     expect(onLeft).not.toHaveBeenCalled();
+    await settleQueries(client);
   });
 });

@@ -12,14 +12,13 @@ import { AppState } from "react-native";
 import { attempt } from "@/lib/attempt";
 import { setTaggedKeepAwake } from "@/lib/audio-keep-awake";
 import { isTV } from "@/lib/platform/is-tv";
-import { alignPracticeWords } from "@/lib/quran-companion/align-words";
 import { useRecitationCapture } from "@/lib/quran-companion/audio/capture";
 import type { MicPermission } from "@/lib/quran-companion/audio/types";
 import { reportPracticeError, toPracticeErrorCode } from "@/lib/quran-companion/error-codes";
 import type { PracticeErrorCode } from "@/lib/quran-companion/types";
 import { assessAyahDetailed, toStudyVerdicts } from "@/lib/quran-pronunciation/assess";
 import { isPronunciationCheckAvailable } from "@/lib/quran-pronunciation/availability";
-import { engineWordTexts, expectedAyah } from "@/lib/quran-pronunciation/ayah-tokens";
+import { expectedAyah } from "@/lib/quran-pronunciation/ayah-tokens";
 import {
   offsetFromCalibrationRead,
   PINNED_CALIBRATION,
@@ -39,6 +38,7 @@ import {
   MIN_TAKE_MS,
   reduceCheck,
 } from "@/lib/quran-pronunciation/session";
+import { alignStudyToExpected } from "@/lib/quran-pronunciation/study-alignment";
 import type { ExpectedAyah, StudyWordVerdict } from "@/lib/quran-pronunciation/types";
 import { FASTCONFORMER_ENGINE } from "@/lib/speech/fastconformer";
 import { voiceModelStatus } from "@/lib/tasbeeh-voice/model-status";
@@ -261,8 +261,7 @@ export function usePronunciationCheck(): PronunciationCheck {
         const recorder = recorderRef.current;
         job.expected = expectedAyah(target.surah, target.ayah, recorder.model.corpus);
         job.studyToEngine = job.expected
-          ? alignPracticeWords(target.arabic, target.words, engineWordTexts(job.expected))
-              .studyToEngine
+          ? alignStudyToExpected(target.arabic, target.words, job.expected).studyToEngine
           : [];
         setLive({ verdicts: [], cursor: 0, done: 0, lost: false });
         await recorder.startTake(capture, {
@@ -323,8 +322,7 @@ export function usePronunciationCheck(): PronunciationCheck {
         };
         const studyToEngine = job.studyToEngine.length
           ? job.studyToEngine
-          : alignPracticeWords(job.target.arabic, job.target.words, engineWordTexts(expected))
-              .studyToEngine;
+          : alignStudyToExpected(job.target.arabic, job.target.words, expected).studyToEngine;
 
         if (job.calibrate) {
           // A calibration read is the whole ayah, judged with the plain gates.

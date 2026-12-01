@@ -34,7 +34,7 @@ describe("PracticeReadingCreditLine (D68)", () => {
       />,
     );
     expect(screen.getByText("Khatm plan now 12% complete")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button"));
+    await fireEvent.press(screen.getByRole("button"));
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 

@@ -185,7 +185,11 @@ describe("Verse detector paste box", () => {
       await waitFor(() => expect(detectQuranVerses).toHaveBeenCalled(), { timeout: 3000 });
       const [query] = detectQuranVerses.mock.calls.at(-1) as [string];
       expect(query).toContain("\n");
-      const hits = (await detectQuranVerses.mock.results.at(-1)?.value) as VerseDetectionHit[];
+      // The real detector is still running: await it in act so the screen's
+      // result render (and its cards' mount effects) settle inside the scope.
+      const hits = await act(
+        async () => (await detectQuranVerses.mock.results.at(-1)?.value) as VerseDetectionHit[],
+      );
       expect(hits[0]).toEqual(expect.objectContaining({ surah: 2, ayah: 255 }));
     } finally {
       detectQuranVerses.mockImplementation(async () => []);

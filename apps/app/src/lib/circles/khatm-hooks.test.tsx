@@ -1,10 +1,11 @@
 import { ApiError } from "@munib-tracker/api-client";
-import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { act, renderHook } from "@testing-library/react-native";
 
 import { deferred } from "@/test-support/async";
 import { makeCircleMember, makeKhatmDetail, makeKhatmPart } from "@/test-support/circles";
 import { resetAuthMock, setMockAuth } from "@/test-support/mocks/auth-provider";
 import { createQueryWrapper } from "@/test-support/nearby";
+import { settleQueries } from "@/test-support/query-client";
 
 jest.mock(
   "@/providers/auth-provider",
@@ -80,12 +81,13 @@ describe("useKhatmPartMutation", () => {
     expect(outcome).toEqual({ ok: true });
     expect(client.getQueryData(KEY)).toEqual(answer);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: circleKeys.root(USER) });
+    await settleQueries(client);
   });
 
   it("assigns a part through the assign endpoint", async () => {
     const answer = detail();
     jest.mocked(api.assignKhatmPart).mockResolvedValueOnce(answer);
-    const { QueryWrapper } = setup(detail());
+    const { client, QueryWrapper } = setup(detail());
     const { result } = await renderHook(() => useKhatmPartMutation("c-1", "k-1", ME), {
       wrapper: QueryWrapper,
     });
@@ -96,6 +98,7 @@ describe("useKhatmPartMutation", () => {
     expect(outcome).toEqual({ ok: true });
     expect(api.assignKhatmPart).toHaveBeenCalledWith("tok", "c-1", "k-1", 1, "m-2");
     expect(api.transitionKhatmPart).not.toHaveBeenCalled();
+    await settleQueries(client);
   });
 
   it("rolls back a lost race and reports a conflict", async () => {
@@ -112,6 +115,7 @@ describe("useKhatmPartMutation", () => {
     expect(outcome).toEqual({ ok: false, error: "conflict" });
     expect(client.getQueryData(KEY)).toEqual(before);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: circleKeys.root(USER) });
+    await settleQueries(client);
   });
 
   it("reports an offline failure without touching an uncached grid", async () => {
@@ -126,6 +130,7 @@ describe("useKhatmPartMutation", () => {
     });
     expect(outcome).toEqual({ ok: false, error: "offline" });
     expect(client.getQueryData(KEY)).toBeUndefined();
+    await settleQueries(client);
   });
 });
 
@@ -170,6 +175,7 @@ describe("useKhatmDealMutation", () => {
     expect(client.getQueryData(KEY)).toEqual(answer);
     // TanStack flushes observer updates on a later tick, so the hook re-renders
     // with the settled state only after the mutation promise has resolved.
-    await waitFor(() => expect(result.current.isPending).toBe(false));
+    await settleQueries(client);
+    expect(result.current.isPending).toBe(false);
   });
 });

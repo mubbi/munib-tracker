@@ -1945,7 +1945,8 @@
       "opensActions": "Wuxuu furaa ficillada",
       "surahNavA11y": "{{direction}}: {{name}}, suuradda {{number}}",
       "surahNavTitle": "U kala gudubka suuradaha",
-      "translationFailed": "Turjumaadan lama soo dejin karin."
+      "translationFailed": "Turjumaadan lama soo dejin karin.",
+      "playsFromAyah": "Wuxuu ka shidaa akhriska aayaddan"
     },
     "find": {
       "title": "Hel aayad",

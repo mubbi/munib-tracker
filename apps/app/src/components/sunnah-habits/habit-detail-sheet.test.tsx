@@ -124,7 +124,7 @@ describe("HabitDetailSheet", () => {
     expect(screen.queryByRole("button", { name: H.detail.remove })).toBeNull();
 
     await act(async () => {
-      fireEvent.press(button(H.addToMine));
+      await fireEvent.press(button(H.addToMine));
     });
     expect(mockActions.add).toHaveBeenCalledWith("smile");
     expect(onClose).toHaveBeenCalledTimes(1);

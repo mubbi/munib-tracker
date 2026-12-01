@@ -64,6 +64,34 @@ describe("PracticeAyahResult", () => {
     expect(screen.getByLabelText("Try again: 0")).toBeTruthy();
   });
 
+  it("lists a word judged as not said under Missed, one said differently under Try again", async () => {
+    const ayah: AyahPracticeState = {
+      ...ayahWith(["matched", "confirmedMismatch", "confirmedMismatch", "upcoming"]),
+      reasons: [null, "missing", "wrong", null],
+    };
+    await renderWithTheme(
+      <PracticeAyahResult
+        ayah={ayah}
+        timing="ayah"
+        isLast={false}
+        canFinish
+        onNext={jest.fn()}
+        onRetry={jest.fn()}
+        onHear={jest.fn()}
+        onHearWord={jest.fn()}
+        onFinish={jest.fn()}
+      />,
+    );
+    // Both are words to try again; the counts say which is which.
+    expect(screen.getByText("Try 2 words again")).toBeTruthy();
+    expect(screen.getByLabelText("Try again: 1")).toBeTruthy();
+    expect(screen.getByLabelText("Missed: 2")).toBeTruthy();
+    // Stat label + the group that lists the skipped word.
+    expect(screen.getAllByText("Missed")).toHaveLength(2);
+    expect(screen.getByText("Try these again")).toBeTruthy();
+    expect(screen.getByText("Not reached")).toBeTruthy();
+  });
+
   it("swaps the stats for a tip when nothing was heard", async () => {
     await renderResult({ states: ["upcoming"] });
     expect(screen.getByText(/Recite a little louder/)).toBeTruthy();
@@ -167,7 +195,7 @@ describe("PracticeAyahResult", () => {
         />,
       );
       expect(screen.getByText("Pronunciation")).toBeTruthy();
-      fireEvent.press(screen.getByLabelText(new RegExp(`^${WORDS[1]}, Skipped or unclear`)));
+      await fireEvent.press(screen.getByLabelText(new RegExp(`^${WORDS[1]}, Skipped or unclear`)));
       expect(onHearWord).toHaveBeenCalledWith(1);
     });
 
@@ -223,7 +251,7 @@ describe("PracticeAyahResult", () => {
           onCheckPronunciation={onCheckPronunciation}
         />,
       );
-      fireEvent.press(screen.getByText("Check pronunciation word by word"));
+      await fireEvent.press(screen.getByText("Check pronunciation word by word"));
       expect(onCheckPronunciation).toHaveBeenCalled();
     });
   });

@@ -2,7 +2,13 @@ import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { APP_NAME, APP_TAGLINE } from "@munib-tracker/shared/constants/branding";
-import { type INestApplication, Logger, RequestMethod, ValidationPipe } from "@nestjs/common";
+import {
+  type INestApplication,
+  Logger,
+  type LogLevel,
+  RequestMethod,
+  ValidationPipe,
+} from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import { ExpressAdapter, type NestExpressApplication } from "@nestjs/platform-express";
@@ -70,7 +76,15 @@ export async function createApp(
   // its own global parsers when an Express layer named `jsonParser` /
   // `urlencodedParser` already exists, so the sync-scoped `express.json()` would
   // otherwise leave every other route without a parsed body (and no rawBody).
-  const nestOptions = { rawBody: true as const, bodyParser: false };
+  const nestOptions = {
+    rawBody: true as const,
+    bodyParser: false,
+    // The OpenAPI export (check:generate) only needs to hear about problems,
+    // not every module and route being wired up.
+    ...(process.env.EXPORT_OPENAPI === "true"
+      ? { logger: ["error", "warn"] satisfies LogLevel[] }
+      : {}),
+  };
   const app = options.express
     ? await NestFactory.create<NestExpressApplication>(
         rootModule,

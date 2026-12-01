@@ -6,6 +6,7 @@ import {
   zikrQuranHref,
   zikrQuranPath,
   zikrQuranRanges,
+  zikrRecitationRanges,
 } from "./zikr-quran";
 
 describe("zikrQuranHref / destination", () => {
@@ -127,5 +128,27 @@ describe("pushZikrDetail", () => {
       pathname: "/zikr/detail/[id]",
       params: { id: "before_sleep-name", prayer: "fajr" },
     });
+  });
+});
+
+describe("zikrRecitationRanges", () => {
+  it("keeps the embedded spans of ayah-range adhkar", () => {
+    expect(zikrRecitationRanges("before_sleep-baqarah-end")).toEqual([
+      { surah: 2, ayahFrom: 285, ayahTo: 286 },
+    ]);
+  });
+
+  it("recites full-surah remembrances in full (Al-Mulk, As-Sajdah)", () => {
+    expect(zikrRecitationRanges("before_sleep-mulk")).toEqual([
+      { surah: 67, ayahFrom: 1, ayahTo: 30 },
+    ]);
+    expect(zikrRecitationRanges("before_sleep-sajdah")).toEqual([
+      { surah: 32, ayahFrom: 1, ayahTo: 30 },
+    ]);
+  });
+
+  it("is null for non-Qur'anic adhkar", () => {
+    expect(zikrRecitationRanges("before_sleep-name")).toBeNull();
+    expect(zikrRecitationRanges(null)).toBeNull();
   });
 });

@@ -29,6 +29,12 @@ jest.mock("@/lib/quran-meta", () => {
   return { ...jest.requireActual("@/lib/quran-meta"), getPageList: () => pages };
 });
 
+// FlatList batches its cell updates on a 50 ms setTimeout after every re-render; under
+// load that timer lands after a test's last act. Fake timers keep it pending until
+// RNTL's cleanup unmounts the list (which clears it).
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => jest.useRealTimers());
+
 type Props = Parameters<typeof PagePickerSheet>[0];
 
 async function renderSheet(overrides: Partial<Props> = {}) {

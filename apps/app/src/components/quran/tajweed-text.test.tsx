@@ -9,14 +9,47 @@ import { renderWithTheme } from "@/test-support/render";
 const segments: TajweedSegment[] = [{ text: "بِسْ", rule: "ghunnah" }, { text: "مِ" }];
 
 async function renderTajweed(
-  props: { fallback?: string; segments?: TajweedSegment[] | null } = {},
+  props: {
+    fallback?: string;
+    segments?: TajweedSegment[] | null;
+    recitedWord?: number | null;
+  } = {},
 ) {
   return await renderWithTheme(
-    <TajweedText fallback={props.fallback ?? "بِسْمِ اللَّهِ"} fontSize={24} segments={props.segments} />,
+    <TajweedText
+      fallback={props.fallback ?? "بِسْمِ اللَّهِ"}
+      fontSize={24}
+      segments={props.segments}
+      recitedWord={props.recitedWord}
+    />,
   );
 }
 
 describe("TajweedText", () => {
+  describe("recitation follow-along", () => {
+    it("puts the recited word of the plain Arabic on a chip", async () => {
+      await renderTajweed({ fallback: "قُلْ هُوَ ٱللَّهُ أَحَدٌ", recitedWord: 2 });
+      expect(screen.getByTestId("recited-word")).toHaveTextContent("ٱللَّهُ");
+    });
+
+    it("cuts the recited word out of its tajweed run, keeping the joining ZWJ", async () => {
+      await renderTajweed({
+        segments: [{ text: "بِسْمِ ٱللَّ", rule: "ghunnah" }, { text: "هِ" }],
+        recitedWord: 1,
+      });
+      // The word spans both runs: one chip piece in each, the ZWJ still trailing the first.
+      const chips = screen.getAllByTestId("recited-word");
+      expect(chips).toHaveLength(2);
+      expect(chips[0]).toHaveTextContent(`ٱللَّ${ARABIC_ZWJ}`);
+      expect(chips[1]).toHaveTextContent("هِ");
+    });
+
+    it("draws no chip without a recited word", async () => {
+      await renderTajweed({ segments, recitedWord: null });
+      expect(screen.queryByTestId("recited-word")).toBeNull();
+    });
+  });
+
   it("renders fallback Arabic when segments are missing", async () => {
     await renderTajweed({ fallback: "قُلْ هُوَ ٱللَّهُ أَحَدٌ" });
     await waitFor(() => {

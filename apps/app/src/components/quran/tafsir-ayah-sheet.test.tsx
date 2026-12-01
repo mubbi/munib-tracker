@@ -63,7 +63,7 @@ describe("TafsirAyahSheet", () => {
     const onRetry = jest.fn();
     await renderSheet({ offline: true, onRetry });
     expect(screen.getByText(/Connect to download this tafsir/)).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 

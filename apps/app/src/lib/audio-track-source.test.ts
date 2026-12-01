@@ -108,12 +108,22 @@ describe("preloadTrackUri", () => {
 describe("warmUpcomingTrackUris", () => {
   const tracks = Array.from({ length: 8 }, (_, i) => buildAudioTrack({ id: `t${i}` }));
 
-  it("warms the current clip plus PREFETCH_AHEAD more", () => {
+  it("warms the clip plus PREFETCH_AHEAD more into the byte cache only (native)", () => {
     warmUpcomingTrackUris(tracks, 2);
     expect(mockPrefetch.mock.calls.map(([uri]) => uri)).toEqual(
       tracks.slice(2, 2 + PREFETCH_AHEAD + 1).map((t) => t.uri),
     );
-    expect(mockPreload).toHaveBeenCalledTimes(PREFETCH_AHEAD + 1);
+    // Native stages the cached file — a remote preload would download each clip twice.
+    expect(mockPreload).not.toHaveBeenCalled();
+  });
+
+  describe("on web", () => {
+    usePlatform({ OS: "web" });
+
+    it("also primes expo-audio's preload cache", () => {
+      warmUpcomingTrackUris(tracks, 2);
+      expect(mockPreload).toHaveBeenCalledTimes(PREFETCH_AHEAD + 1);
+    });
   });
 
   it("skips bundled, TTS and uri-less tracks", () => {

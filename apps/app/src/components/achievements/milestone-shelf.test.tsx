@@ -84,7 +84,7 @@ describe("MilestoneShelf", () => {
   it("shares a badge on press", async () => {
     const onShare = jest.fn();
     await renderShelf({ milestones: STREAK, onShare });
-    fireEvent.press(screen.getByRole("button", { name: "Share “Day One · Lv 1”" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Share “Day One · Lv 1”" }));
     expect(onShare).toHaveBeenCalledWith(STREAK[0]);
   });
 
@@ -92,7 +92,7 @@ describe("MilestoneShelf", () => {
     const onShare = jest.fn();
     await renderShelf({ milestones: STREAK, onShare, isSharing: () => true });
     const button = screen.getByRole("button", { name: "Share “Day One · Lv 1”" });
-    fireEvent.press(button);
+    await fireEvent.press(button);
     expect(onShare).not.toHaveBeenCalled();
     const chip = screen.getByText("Day One").parent;
     expect(flattenStyle(chip?.props.style).opacity).toBe(0.5);
@@ -107,7 +107,7 @@ describe("MilestoneShelf", () => {
       isGesturePending: (id) => id === "streak-1",
     });
     const button = screen.getByRole("button", { name: "Tap to share" });
-    fireEvent.press(button);
+    await fireEvent.press(button);
     expect(onShare).toHaveBeenCalledTimes(1);
     const chip = screen.getByText("Day One").parent;
     expect(flattenStyle(chip?.props.style).opacity).toBeUndefined();

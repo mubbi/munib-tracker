@@ -1,12 +1,13 @@
 import { isRtlLocale } from "@munib-tracker/shared/i18n";
-import type { Ayah } from "@munib-tracker/shared/types";
-import { useQuery } from "@tanstack/react-query";
+import type { SymbolViewProps } from "expo-symbols";
 import { Suspense, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { AyahTafsirSheetHost } from "@/components/quran/ayah-tafsir-sheet-host";
+import { QuranRangeMushaf } from "@/components/quran/quran-range-mushaf";
 import { ReciteAlongButton } from "@/components/quran/recite-along-button";
+import { usePassageLabel } from "@/components/quran/recite-along-label";
 import { SurahBanner } from "@/components/quran/surah-banner";
 import { AyahMoreActions } from "@/components/quran/surah-reader/ayah-more-actions";
 import { AyahRow } from "@/components/quran/surah-reader/ayah-row";
@@ -16,20 +17,17 @@ import { QuranWordStudyProviders } from "@/components/quran/word-by-word";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { RetryCard } from "@/components/ui/retry-card";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { PAUSE_CIRCLE_ICON, PLAY_CIRCLE_ICON } from "@/constants/media-icons";
 import { Spacing } from "@/constants/theme";
+import { useQuranAyahCardsRanges } from "@/hooks/use-quran-ayah-range";
 import { useShareContentCard } from "@/hooks/use-share-content-card";
 import { isTV } from "@/lib/platform/is-tv";
 import { ayahTracks } from "@/lib/quran-audio";
-import {
-  loadQuranAyahCardsRanges,
-  type QuranAyahCardData,
-  type QuranAyahCardsPayload,
-} from "@/lib/quran-ayah-range";
+import { ayahFromCard, type QuranAyahCardsPayload } from "@/lib/quran-ayah-range";
 import type { Passage } from "@/lib/quran-companion/types";
-import { getPageForAyah, juzForAyah } from "@/lib/quran-meta";
 import { resolveReadingFontSizes } from "@/lib/reading-typography";
-import { passageFromRef } from "@/lib/recite-along/passages";
+import { passageFromRef, passageKey } from "@/lib/recite-along/passages";
 import { retryableLazy } from "@/lib/retryable-lazy";
 import { useReadingDisplay } from "@/lib/settings/reading-display";
 import { buildAyahSharePayload } from "@/lib/share";
@@ -42,6 +40,14 @@ import { usePreferences } from "@/stores/preferences-store";
 import { useQuranActions, useQuranBookmarks, useQuranPrefs } from "@/stores/quran-store";
 
 const BUNDLED_EN_FALLBACK = "en-pickthall";
+
+type RangeLayout = "mushaf" | "ayah";
+
+/** Same glyphs as the Qur'an practice view picker. */
+const LAYOUT_ICON: Record<RangeLayout, SymbolViewProps["name"]> = {
+  mushaf: { ios: "book", android: "auto_stories", web: "auto_stories" },
+  ayah: { ios: "text.justify", android: "view_agenda", web: "view_agenda" },
+};
 
 /**
  * Note editor / peek sheets, loaded on first render of the cards: the editor
@@ -62,20 +68,6 @@ type QuranAyahRangeCardsProps = {
   shareCard?: ReturnType<typeof useShareContentCard>;
 };
 
-/** A loaded card as the reader's `Ayah` (bundled metadata, no `@/lib/quran`). */
-function cardAyah(surah: number, card: QuranAyahCardData): Ayah {
-  return {
-    surah,
-    ayah: card.ayah,
-    global: 0,
-    arabic: card.arabic,
-    juz: juzForAyah(surah, card.ayah),
-    sajda: card.sajda,
-    page: getPageForAyah(surah, card.ayah),
-    hizb: 0,
-  };
-}
-
 /**
  * Qur'an ayah cards for one or more short spans (Ayat al-Kursi, last two of
  * Al-Baqarah, the three Quls, …), drawn with the surah reader's own ayah card —
@@ -94,12 +86,15 @@ export function QuranAyahRangeCards({
   const prefs = useQuranPrefs();
   const internalShare = useShareContentCard();
   const shareCard = shareCardProp ?? internalShare;
-  const { translationLocale, locale: appLocale } = usePreferences();
+  const { translationLocale, locale: appLocale, fontPrefs } = usePreferences();
   const editionId = resolveQuranEditionId({ translationLocale, locale: appLocale });
   /** `surah:ayah` whose inline "More" row is open (one at a time). */
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  /** Mushaf passage (read / follow along) or ayah study cards (tafsir, notes, hifz …). */
+  const [layout, setLayout] = useState<RangeLayout>("mushaf");
+  const passageLabel = usePassageLabel();
+  const mushafSizes = resolveReadingFontSizes("quran", fontPrefs);
 
-  const rangesKey = ranges.map((r) => `${r.surah}:${r.ayahFrom}-${r.ayahTo}`).join("|");
   // Recite-along passages (D68), one per span; spans never cross a surah.
   const passages = useMemo(
     () => ranges.map((r) => passageFromRef(r)).filter((p): p is Passage => p != null),
@@ -110,18 +105,10 @@ export function QuranAyahRangeCards({
     [passages],
   );
 
-  const { data, isPending, isError, error, refetch } = useQuery({
-    queryKey: ["quran-ayah-cards-ranges", rangesKey, editionId],
-    enabled: ranges.length > 0,
-    staleTime: Number.POSITIVE_INFINITY,
-    gcTime: Number.POSITIVE_INFINITY,
-    networkMode: "offlineFirst",
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-    retry: 1,
-    queryFn: () => loadQuranAyahCardsRanges(ranges, editionId || BUNDLED_EN_FALLBACK),
-  });
+  const { data, isPending, isError, error, refetch } = useQuranAyahCardsRanges(
+    ranges,
+    editionId || BUNDLED_EN_FALLBACK,
+  );
 
   const { sectionOffsets, tracks } = useMemo(() => {
     const sections = data ?? [];
@@ -134,7 +121,7 @@ export function QuranAyahRangeCards({
           prefs.preferredReciterDir,
           section.surahName,
           section.surah,
-          section.ayahs.map((a) => cardAyah(section.surah, a)),
+          section.ayahs.map((a) => ayahFromCard(section.surah, a)),
           {
             translations: Object.fromEntries(
               section.ayahs.map((a) => [String(a.ayah), a.translation]),
@@ -211,19 +198,61 @@ export function QuranAyahRangeCards({
         ) : null}
       </View>
 
-      {data.map((section, sectionIndex) => (
-        <RangeSection
-          key={section.surah}
-          section={section}
-          trackOffset={sectionOffsets[sectionIndex] ?? 0}
-          showHeader={showSectionHeaders}
-          passage={showSectionHeaders ? sectionPassages.get(section.surah) : undefined}
-          shareCard={shareCard}
-          expandedKey={expandedKey}
-          setExpandedKey={setExpandedKey}
-          onPlayTrack={playOrToggle}
+      <View style={styles.layoutToggle}>
+        <SegmentedControl<RangeLayout>
+          options={[
+            { id: "mushaf", label: t("quran.layoutMushaf"), icon: LAYOUT_ICON.mushaf },
+            { id: "ayah", label: t("quran.layoutAyah"), icon: LAYOUT_ICON.ayah },
+          ]}
+          value={layout}
+          onChange={setLayout}
+          accessibilityLabel={t("quran.readerLayout")}
         />
-      ))}
+      </View>
+
+      {layout === "mushaf" ? (
+        <>
+          {/* Several spans (the three Quls): recite each along, labelled by reference. */}
+          {showSectionHeaders && passages.length > 0 ? (
+            <View style={styles.sectionReciteRow}>
+              {passages.map((p) => (
+                <ReciteAlongButton
+                  key={passageKey(p)}
+                  passage={p}
+                  variant="secondary"
+                  size="sm"
+                  label={passageLabel(p)}
+                />
+              ))}
+            </View>
+          ) : null}
+          <QuranRangeMushaf
+            sections={data}
+            arabicSize={mushafSizes.arabic}
+            transliterationSize={mushafSizes.transliteration}
+            translationSize={mushafSizes.translation}
+            activeAyahId={rangeActive ? currentAudioId : null}
+            onAyahPress={(surah, ayah) => {
+              const index = tracks.findIndex((track) => track.id === `${surah}:${ayah}`);
+              if (index >= 0) playOrToggle(index);
+            }}
+          />
+        </>
+      ) : (
+        data.map((section, sectionIndex) => (
+          <RangeSection
+            key={section.surah}
+            section={section}
+            trackOffset={sectionOffsets[sectionIndex] ?? 0}
+            showHeader={showSectionHeaders}
+            passage={showSectionHeaders ? sectionPassages.get(section.surah) : undefined}
+            shareCard={shareCard}
+            expandedKey={expandedKey}
+            setExpandedKey={setExpandedKey}
+            onPlayTrack={playOrToggle}
+          />
+        ))
+      )}
       {isTV() ? null : (
         <Suspense fallback={null}>
           <LazyQuranNotesSheetHost />
@@ -268,7 +297,7 @@ function RangeSection({
   const hifzMap = useHifzMap();
 
   const ayahs = useMemo(
-    () => section.ayahs.map((card) => cardAyah(surahNumber, card)),
+    () => section.ayahs.map((card) => ayahFromCard(surahNumber, card)),
     [section.ayahs, surahNumber],
   );
   const translations = useMemo(
@@ -460,6 +489,13 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 560,
     alignSelf: "center",
+  },
+  layoutToggle: { alignSelf: "center", width: "100%", maxWidth: 360 },
+  sectionReciteRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: Spacing.two,
   },
   topAction: {
     flexGrow: 1,

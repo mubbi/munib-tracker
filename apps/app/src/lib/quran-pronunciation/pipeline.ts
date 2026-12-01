@@ -3,11 +3,7 @@ import type { RecitationCapture } from "@/lib/quran-companion/audio/types";
 import { PracticeError, toPracticeErrorCode } from "@/lib/quran-companion/error-codes";
 import type { LoadedModelAssets } from "@/lib/quran-companion/model/types";
 import { isFastConformerManifest, openFastConformerRunner } from "@/lib/speech/fastconformer";
-import {
-  type CtcLogprobs,
-  FASTCONFORMER_FRAME_MS,
-  type FastConformerRunner,
-} from "@/lib/speech/fastconformer-runner";
+import type { CtcLogprobs, FastConformerRunner } from "@/lib/speech/fastconformer-runner";
 import { claimMicrophone, type MicRelease, releaseMicrophone } from "@/lib/speech/mic-owner";
 import { loadInstalledModel } from "@/stores/quran-listener-store";
 
@@ -19,6 +15,10 @@ import {
   type VocabJson,
 } from "./ayah-tokens";
 import { MAX_TAKE_MS } from "./session";
+import { voicedFrames } from "./voiced";
+
+// Kept here for callers and tests that import them from the pipeline.
+export { SILENCE_RMS, voicedFrames } from "./voiced";
 
 /**
  * On-device recorder + model runs for pronunciation checks (NF-3.24, D3, D77):
@@ -46,11 +46,6 @@ const MAX_SAMPLES = (MAX_TAKE_MS / 1000) * SAMPLE_RATE;
 /** New audio between two live runs (Tilawa 0.4.0 `TRACKING_TRIGGER_SECONDS`). */
 export const LIVE_TRIGGER_MS = 500;
 const LIVE_TRIGGER_SAMPLES = (LIVE_TRIGGER_MS / 1000) * SAMPLE_RATE;
-/** Samples per model frame (80 ms): voiced flags line up with CTC frames. */
-const FRAME_SAMPLES = (FASTCONFORMER_FRAME_MS / 1000) * SAMPLE_RATE;
-/** Frame RMS below this is silence (Tilawa 0.4.0 `SILENCE_RMS_THRESHOLD`). */
-export const SILENCE_RMS = 0.005;
-
 export type PronunciationModel = {
   pieces: PieceIndex;
   corpus: ReadonlyMap<string, string>;
@@ -93,20 +88,6 @@ function levelOf(pcm: Float32Array): number {
   for (const x of pcm) sum += x * x;
   const db = 10 * Math.log10(sum / Math.max(1, pcm.length) + 1e-12);
   return Math.max(0, Math.min(1, (db + 60) / 50));
-}
-
-/** Voiced flag per 80 ms frame of `take` (frame RMS against {@link SILENCE_RMS}). */
-export function voicedFrames(take: Float32Array): Uint8Array {
-  const frames = Math.ceil(take.length / FRAME_SAMPLES);
-  const out = new Uint8Array(frames);
-  for (let f = 0; f < frames; f++) {
-    const from = f * FRAME_SAMPLES;
-    const to = Math.min(take.length, from + FRAME_SAMPLES);
-    let sum = 0;
-    for (const x of take.subarray(from, to)) sum += x * x;
-    out[f] = Math.sqrt(sum / Math.max(1, to - from)) >= SILENCE_RMS ? 1 : 0;
-  }
-  return out;
 }
 
 export function modelFromAssets(assets: LoadedModelAssets, version: string): PronunciationModel {

@@ -172,6 +172,19 @@ describe("ReadingCard", () => {
     expect(labels.slice(0, 3)).toEqual(["Play", "Save", "Share"]);
   });
 
+  it("bands the Arabic while its own recording is in the player", async () => {
+    const item = { ...baseItem, audioUri: "https://x/a.mp3" };
+    await renderCard({ item });
+    expect(screen.queryByTestId("reading-arabic-reciting")).toBeNull();
+    mockAudioPlayer.current = { id: "sleep-bismika", uri: "https://x/a.mp3" };
+    await renderCard({ item });
+    expect(screen.getByTestId("reading-arabic-reciting")).toBeTruthy();
+    // Finished queue: back to plain.
+    mockAudioPlayer.isQueueFinished = true;
+    await renderCard({ item });
+    expect(screen.queryByTestId("reading-arabic-reciting")).toBeNull();
+  });
+
   it("shows Pause while its own track plays (shared PlayButton state)", async () => {
     mockAudioPlayer.current = { id: "sleep-bismika" };
     mockAudioPlayer.isPlaying = true;

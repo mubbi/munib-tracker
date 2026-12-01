@@ -222,7 +222,6 @@ export default function SurahReaderScreen() {
     surahNumber,
     playingAyahNumber,
     showWordByWord,
-    reciterDir: prefs.preferredReciterDir,
     wordByWordByAyah,
   });
 

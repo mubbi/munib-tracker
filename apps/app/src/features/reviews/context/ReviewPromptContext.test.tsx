@@ -267,6 +267,8 @@ describe("ReviewPromptProvider", () => {
       ["the gate refuses", { gateAllowed: false }],
       ["the OS review API is unavailable", { storeAvailable: false }],
     ])("does nothing when %s", async (_label, env) => {
+      // A refused gate logs its reason in development (asserted below).
+      jest.spyOn(console, "info").mockImplementation(() => {});
       await setup(env);
       await valueMoment();
       expect(mockStore.request).not.toHaveBeenCalled();

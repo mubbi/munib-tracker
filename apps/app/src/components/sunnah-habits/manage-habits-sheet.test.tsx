@@ -119,7 +119,7 @@ describe("ManageHabitsSheet", () => {
     await fireEvent.changeText(customField(), "Read a page");
     expect(customAdd()).toBeDisabled();
     await act(async () => {
-      fireEvent(customField(), "submitEditing");
+      await fireEvent(customField(), "submitEditing");
     });
     expect(mockActions.addCustom).not.toHaveBeenCalled();
   });
@@ -144,7 +144,7 @@ describe("ManageHabitsSheet", () => {
     await setup();
     await fireEvent.changeText(customField(), "   ");
     await act(async () => {
-      fireEvent(customField(), "submitEditing");
+      await fireEvent(customField(), "submitEditing");
     });
     expect(mockActions.addCustom).not.toHaveBeenCalled();
   });
