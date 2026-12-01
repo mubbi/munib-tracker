@@ -42,6 +42,7 @@ describe("POST /api/contact", () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     if (originalDatabaseUrl === undefined) {
       delete process.env.DATABASE_URL;
     } else {
@@ -51,7 +52,9 @@ describe("POST /api/contact", () => {
 
   it("returns 503 when DATABASE_URL is not configured", async () => {
     delete process.env.DATABASE_URL;
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     const res = await POST(makeRequest(validBody));
+    expect(errors).toHaveBeenCalledWith("DATABASE_URL is not set; cannot store contact message.");
     expect(res.status).toBe(503);
     const json = await res.json();
     expect(json.ok).toBeUndefined();
@@ -77,9 +80,12 @@ describe("POST /api/contact", () => {
   });
 
   it("returns 503 when insert fails", async () => {
-    insertMock.mockRejectedValue(new Error("db down"));
+    const failure = new Error("db down");
+    insertMock.mockRejectedValue(failure);
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     const res = await POST(makeRequest(validBody));
     expect(res.status).toBe(503);
+    expect(errors).toHaveBeenCalledWith("Failed to store contact message", failure);
   });
 
   it("silently accepts (200) but does not store when the honeypot is filled", async () => {
