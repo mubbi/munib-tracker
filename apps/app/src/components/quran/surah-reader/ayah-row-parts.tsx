@@ -144,7 +144,17 @@ export function AyahStudyCard({
   return (
     <Card
       padding="four"
-      style={isActive ? { borderColor: colors.accent, borderWidth: BorderWidth.thin } : undefined}
+      testID={isActive ? "ayah-card-playing" : undefined}
+      // Playing: tinted fill (follow along at a glance) + accent hairline.
+      style={
+        isActive
+          ? {
+              borderColor: colors.accent,
+              borderWidth: BorderWidth.thin,
+              backgroundColor: tokens.recitation.ayah,
+            }
+          : undefined
+      }
     >
       {children}
     </Card>

@@ -51,6 +51,11 @@ type AdhkarReadingCardProps = {
     activeAyahId: string | null;
     playAyah: (surah: number, ayah: number) => void;
   };
+  /**
+   * This zikr's recitation is sounding: the plain Arabic is banded so the reader
+   * can follow (Qur'anic adhkar follow ayah by ayah in the mushaf view instead).
+   */
+  reciting?: boolean;
 };
 
 /**
@@ -69,6 +74,7 @@ export function AdhkarReadingCard({
   actions,
   footer,
   quranAudio,
+  reciting = false,
 }: AdhkarReadingCardProps) {
   const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
@@ -83,7 +89,15 @@ export function AdhkarReadingCard({
 
   const plainText = (
     <>
-      <ThemedText type="arabic" style={[styles.arabic, arabicReadingLayout(arabicSize, "center")]}>
+      <ThemedText
+        type="arabic"
+        testID={reciting ? "adhkar-arabic-reciting" : undefined}
+        style={[
+          styles.arabic,
+          arabicReadingLayout(arabicSize, "center"),
+          reciting ? [styles.reciting, { backgroundColor: tokens.recitation.ayah }] : null,
+        ]}
+      >
         {item.arabic}
       </ThemedText>
 
@@ -202,6 +216,7 @@ export function AdhkarReadingCard({
 
 const styles = StyleSheet.create({
   card: { gap: Spacing.three, borderWidth: BorderWidth.thin, borderColor: "transparent" },
+  reciting: { borderRadius: Radius.sm },
   header: {
     flexDirection: "row",
     alignItems: "center",

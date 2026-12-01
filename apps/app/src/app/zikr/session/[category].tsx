@@ -654,6 +654,7 @@ export default function AdhkarSessionScreen() {
           ? { activeAyahId: zikrAudio.activeAyahId, playAyah: zikrAudio.playAyah }
           : undefined
       }
+      reciting={zikrAudio.playing}
       actions={
         <>
           <IconButton

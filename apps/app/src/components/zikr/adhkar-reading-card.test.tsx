@@ -58,6 +58,13 @@ function renderCard(overrides: Partial<Props> = {}) {
 afterEach(resetPreferences);
 
 describe("AdhkarReadingCard", () => {
+  it("bands the Arabic while the zikr's recitation plays", async () => {
+    await renderCard();
+    expect(screen.queryByTestId("adhkar-arabic-reciting")).toBeNull();
+    await renderCard({ reciting: true });
+    expect(screen.getByTestId("adhkar-arabic-reciting")).toHaveTextContent("بِسْمِ اللَّهِ");
+  });
+
   it("shows the position, repeat count, Arabic, transliteration, meaning and reference", async () => {
     await renderCard();
     expect(screen.getByText("2 of 5")).toBeTruthy();

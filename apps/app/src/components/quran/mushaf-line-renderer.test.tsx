@@ -3,12 +3,15 @@ import { Text } from "react-native";
 
 import { MushafLineRenderer } from "@/components/quran/mushaf-line-renderer";
 import { useQcfPageFont } from "@/hooks/use-qcf-page-font";
+import { getPageLayout } from "@/lib/quran";
+import { mapPageWords } from "@/lib/quran-notes/mushaf-word-spans";
 import {
   buildAyah,
   buildMushafPageLayout,
   buildMushafTextLine,
 } from "@/test-support/fixtures/quran";
 import { usePlatform } from "@/test-support/platform";
+import { resetRecitation, setRecitation } from "@/test-support/recitation-follow";
 import { renderWithTheme } from "@/test-support/render";
 import { flattenStyle } from "@/test-support/style";
 
@@ -41,6 +44,48 @@ const preferredFocus = () =>
   screen.getAllByRole("button").filter((line) => line.props.hasTVPreferredFocus);
 
 describe("MushafLineRenderer", () => {
+  describe("recitation follow-along", () => {
+    beforeEach(resetRecitation);
+
+    // Page 1 maps glyph tokens to words exactly; 1:7 has nine words.
+    const recitedToken = (word: number) => {
+      const { lines } = mapPageWords(1);
+      for (const tokens of Object.values(lines)) {
+        const hit = tokens.find((t) => t.surah === 1 && t.ayah === 7 && t.word === word);
+        if (hit) return hit.text;
+      }
+      throw new Error(`no token for 1:7 word ${word}`);
+    };
+
+    async function renderPageOne(props: RendererProps = {}) {
+      fontState.mockReturnValue({
+        ready: true,
+        fontFamily: "QCF_P001",
+        basmalaFontFamily: "QCF_BSML",
+      });
+      await renderWithTheme(<MushafLineRenderer layout={getPageLayout(1)} page={1} {...props} />);
+    }
+
+    it("chips the glyph of the word being recited", async () => {
+      await renderPageOne();
+      // Even split of a 9 s track: word 3 at 3.5 s.
+      await setRecitation({ ayahKey: "1:7", reciting: true, position: 3.5, duration: 9 });
+      expect(screen.getByTestId("recited-word")).toHaveTextContent(recitedToken(3));
+    });
+
+    it("leaves the glyphs alone for an ayah on another page", async () => {
+      await renderPageOne();
+      await setRecitation({ ayahKey: "2:5", reciting: true, position: 1, duration: 4 });
+      expect(screen.queryByTestId("recited-word")).toBeNull();
+    });
+
+    it("lets a caller that draws its own glyphs (practice) keep them", async () => {
+      await renderPageOne({ renderLineGlyphs: () => null });
+      await setRecitation({ ayahKey: "1:7", reciting: true, position: 3.5, duration: 9 });
+      expect(screen.queryByTestId("recited-word")).toBeNull();
+    });
+  });
+
   it("draws the surah banner, basmala and glyph lines once the page font is ready", async () => {
     await renderLines();
     expect(screen.getByText("سورة الفاتحة")).toBeTruthy();

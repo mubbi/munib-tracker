@@ -22,6 +22,7 @@ import {
 } from "@/stores/quran-notes-store";
 import { lastProps } from "@/test-support/mock-calls";
 import { setPlatform } from "@/test-support/platform";
+import { resetRecitation, setRecitation } from "@/test-support/recitation-follow";
 import { renderWithTheme, ThemeWrapper } from "@/test-support/render";
 import { flattenStyle } from "@/test-support/style";
 
@@ -216,6 +217,52 @@ describe("AyahNoteActions", () => {
 });
 
 describe("AnnotatedAyahText", () => {
+  describe("recitation follow-along", () => {
+    beforeEach(resetRecitation);
+
+    const reciteWord = (position: number) =>
+      setRecitation({ ayahKey: "1:2", reciting: true, position, duration: 4 });
+
+    it("chips the recited word of the plain ayah, and nothing for other ayahs", async () => {
+      const { tokens } = await theme();
+      await renderWithTheme(
+        <AnnotatedAyahText surah={1} ayah={2} text={AYAH_TEXT} fontSize={26} />,
+      );
+      expect(screen.queryByTestId("recited-word")).toBeNull();
+      await reciteWord(0.1);
+      const chip = screen.getByTestId("recited-word");
+      expect(flattenStyle(chip.props.style).backgroundColor).toBe(tokens.recitation.word);
+      await setRecitation({ ayahKey: "1:3", reciting: true, position: 0.1, duration: 4 });
+      expect(screen.queryByTestId("recited-word")).toBeNull();
+    });
+
+    it("draws the recited word over the user's word highlight", async () => {
+      await save("", spanExtra({ color: "blue" }));
+      const { tokens } = await theme();
+      await renderWithTheme(
+        <AnnotatedAyahText surah={1} ayah={2} text={AYAH_TEXT} fontSize={26} />,
+      );
+      // Word 1 of 4 → a quarter into a 4 s track.
+      await reciteWord(1.1);
+      const chip = screen.getByTestId("recited-word");
+      expect(flattenStyle(chip.props.style).backgroundColor).toBe(tokens.recitation.word);
+    });
+
+    it("follows along through tajweed colouring too", async () => {
+      await renderWithTheme(
+        <AnnotatedAyahText
+          surah={1}
+          ayah={2}
+          text={AYAH_TEXT}
+          tajweedSegments={TAJWEED}
+          fontSize={26}
+        />,
+      );
+      await reciteWord(0.1);
+      expect(screen.getByTestId("recited-word")).toBeTruthy();
+    });
+  });
+
   it("bands the whole ayah behind its word spans when both are set", async () => {
     await save("", { color: "rose" });
     await save("", spanExtra({ color: "blue" }));

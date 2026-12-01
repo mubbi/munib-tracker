@@ -11,6 +11,7 @@ import TaharahScreen from "@/app/taharah/index";
 import i18n from "@/i18n";
 import { getQuranGuideDailyLessonForDate } from "@/lib/quran-guide";
 import { mockRouter, resetExpoRouterMock } from "@/test-support/mocks/expo-router";
+import { resetRecitation, setRecitation } from "@/test-support/recitation-follow";
 import { renderWithProviders } from "@/test-support/render";
 
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
@@ -146,6 +147,18 @@ describe("/learn-quran/daily", () => {
     const flat = Object.assign({}, ...[reflection.props.style].flat(Infinity).filter(Boolean));
     expect(typeof flat.fontSize).toBe("number");
     expect(flat.fontSize).toBeGreaterThan(0);
+  });
+
+  it("bands the lesson's Arabic while one of its ayahs is recited", async () => {
+    resetRecitation();
+    const lesson = getQuranGuideDailyLessonForDate();
+    if (!lesson) throw new Error("no daily lesson");
+    await renderWithProviders(<LearnQuranDailyScreen />);
+    await screen.findByText(lesson.reflection);
+    expect(screen.queryByTestId("daily-lesson-reciting")).toBeNull();
+    await setRecitation({ ayahKey: `${lesson.surah}:${lesson.ayahFrom}`, reciting: true });
+    expect(screen.getByTestId("daily-lesson-reciting")).toHaveTextContent(lesson.excerpt);
+    resetRecitation();
   });
 });
 

@@ -2,7 +2,7 @@ import { parseLocalDateString } from "@munib-tracker/shared/utils";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, type TextStyle, View } from "react-native";
 import { ScriptureMeaning } from "@/components/content/scripture-meaning";
 import { JannahActionSteps, JannahTakeaway } from "@/components/jannah/primitives";
 import { JannahCallout, LearnTopicArticle } from "@/components/learn-guide";
@@ -15,10 +15,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SectionHeader } from "@/components/ui/section-header";
 import { TvReadableBlock } from "@/components/ui/tv-readable-block";
-import { Spacing } from "@/constants/theme";
+import { Radius, Spacing } from "@/constants/theme";
 import { useContentRead } from "@/hooks/use-content-read";
 import { useEnsureContent } from "@/hooks/use-ensure-content";
 import { useGuideContentReportRef } from "@/hooks/use-guide-content-report-ref";
+import { useRecitedAyahInRange } from "@/hooks/use-recitation-follow";
+import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { useToday } from "@/hooks/use-today";
 import {
   ensureQuranGuideContent,
@@ -86,9 +88,7 @@ export default function LearnQuranDailyScreen() {
                   sourceHref="/learn-quran/daily"
                 />
               </View>
-              <ThemedText type="arabic" style={styles.arabic}>
-                {lesson.excerpt}
-              </ThemedText>
+              <DailyLessonArabic lesson={lesson} style={styles.arabic} />
               <ScriptureMeaning english={lesson.translation} quranRef={lesson}>
                 {(text) => <LearnProseText style={styles.translation}>{text}</LearnProseText>}
               </ScriptureMeaning>
@@ -127,6 +127,33 @@ export default function LearnQuranDailyScreen() {
         ) : null
       }
     </LearnTopicArticle>
+  );
+}
+
+/**
+ * The lesson's Arabic, banded while one of its ayahs is being recited (the
+ * excerpt may be part of an ayah, so it follows by ayah, not word by word).
+ */
+function DailyLessonArabic({
+  lesson,
+  style,
+}: {
+  lesson: { surah: number; ayahFrom: number; ayahTo?: number; excerpt: string };
+  style: TextStyle;
+}) {
+  const { tokens } = useThemeTokens();
+  const reciting = useRecitedAyahInRange(lesson.surah, lesson.ayahFrom, lesson.ayahTo) != null;
+  return (
+    <ThemedText
+      type="arabic"
+      testID={reciting ? "daily-lesson-reciting" : undefined}
+      style={[
+        style,
+        reciting ? { backgroundColor: tokens.recitation.ayah, borderRadius: Radius.sm } : null,
+      ]}
+    >
+      {lesson.excerpt}
+    </ThemedText>
   );
 }
 

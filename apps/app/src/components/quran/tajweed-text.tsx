@@ -1,8 +1,9 @@
 import type { TajweedRuleId, TajweedSegment } from "@munib-tracker/shared/types";
-import { memo, useCallback, useState } from "react";
+import { memo, type ReactNode, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, Text, type TextStyle, View } from "react-native";
 
+import { RecitedWordRuns } from "@/components/quran/recited-words";
 import { ThemedText } from "@/components/themed-text";
 import { getTajweedRule, type TajweedRuleDef } from "@/constants/tajweed";
 import { BorderWidth, Radius, Spacing, withAlpha } from "@/constants/theme";
@@ -12,6 +13,7 @@ import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { withArabicJoiningZwj } from "@/lib/arabic-text-join";
 import { tTv } from "@/lib/i18n/t-tv";
 import { arabicReadingLayout, resolveArabicLineHeight } from "@/lib/reading-typography";
+import { markRecitedWordInRuns } from "@/lib/recitation-follow";
 import { useStore } from "@/stores/create-store";
 import { preferencesStore } from "@/stores/preferences-store";
 
@@ -21,6 +23,8 @@ type TajweedTextProps = {
   fallback: string;
   fontSize: number;
   style?: TextStyle;
+  /** Recitation follow-along: word (`splitAyahWords` order) being recited, highlighted. */
+  recitedWord?: number | null;
 };
 
 function formatRuleTooltip(rule: TajweedRuleDef, t: (key: string) => string): string {
@@ -36,6 +40,7 @@ export const TajweedText = memo(function TajweedText({
   fallback,
   fontSize,
   style,
+  recitedWord,
 }: TajweedTextProps) {
   const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
@@ -71,7 +76,7 @@ export const TajweedText = memo(function TajweedText({
   if (!segments?.length) {
     return (
       <Text style={baseStyle} accessibilityLanguage="ar">
-        {fallback}
+        {recitedWord == null ? fallback : <RecitedWordRuns text={fallback} index={recitedWord} />}
       </Text>
     );
   }
@@ -79,6 +84,28 @@ export const TajweedText = memo(function TajweedText({
   // Nested/colored spans break Arabic cursive joining on Android Fabric and RN
   // web — trail ZWJ across same-word boundaries so letters stay connected.
   const joinedTexts = withArabicJoiningZwj(segments.map((s) => s.text));
+  const recitedPieces = markRecitedWordInRuns(
+    segments.map((s) => s.text),
+    recitedWord,
+  );
+  // A run's text, with the recited word (if it falls in this run) on a chip.
+  const runContent = (index: number, raw: string, joined: string): ReactNode => {
+    const pieces = recitedPieces?.[index];
+    if (!pieces?.some((piece) => piece.recited)) return joined;
+    // The joining ZWJ (if any) trails the run's last piece.
+    const zwj = joined.slice(raw.length);
+    return pieces.map((piece, i) => {
+      const text = i === pieces.length - 1 ? `${piece.text}${zwj}` : piece.text;
+      return piece.recited ? (
+        // biome-ignore lint/suspicious/noArrayIndexKey: fixed pieces of one run
+        <Text key={i} testID="recited-word" style={{ backgroundColor: tokens.recitation.word }}>
+          {text}
+        </Text>
+      ) : (
+        text
+      );
+    });
+  };
 
   return (
     <View style={styles.wrap}>
@@ -116,7 +143,7 @@ export const TajweedText = memo(function TajweedText({
           const rule = getTajweedRule(segment.rule);
           const color = rule ? (isDark ? rule.colorDark : rule.colorLight) : colors.foreground;
           const segmentKey = `${index}:${segment.rule ?? ""}:${segment.text}`;
-          const text = joinedTexts[index] ?? segment.text;
+          const text = runContent(index, segment.text, joinedTexts[index] ?? segment.text);
           if (!rule) {
             return <Text key={segmentKey}>{text}</Text>;
           }

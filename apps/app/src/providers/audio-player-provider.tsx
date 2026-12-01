@@ -29,6 +29,7 @@ import {
   forgetLockScreenTimeline,
   syncLockScreenForTrack,
 } from "@/providers/audio-player/lock-screen-sync";
+import { RecitationFollowDriver } from "@/providers/audio-player/recitation-follow-driver";
 import { useAndroidFocusReconcile } from "@/providers/audio-player/use-android-focus-reconcile";
 import { useDoubleBufferedPlayers } from "@/providers/audio-player/use-double-buffered-players";
 import { useLatestRef } from "@/providers/audio-player/use-latest-ref";
@@ -108,6 +109,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
             <AudioPlayerProviderLive onValueChange={setValue} onProgressChange={setProgress} />
           ) : null}
         </AudioEngineBoundary>
+        <RecitationFollowDriver />
         {children}
       </AudioProgressContext.Provider>
     </AudioContext.Provider>

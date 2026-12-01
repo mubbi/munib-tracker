@@ -106,6 +106,10 @@ describe("ayah row parts", () => {
       const playing = cardBorderColor();
       expect(playing).toEqual(expect.any(String));
       expect(playing).not.toBe(idle);
+      // Follow along at a glance: the playing card is filled, not just outlined.
+      expect(
+        flattenStyle(screen.getByTestId("ayah-card-playing").props.style).backgroundColor,
+      ).toEqual(expect.any(String));
     });
   });
 

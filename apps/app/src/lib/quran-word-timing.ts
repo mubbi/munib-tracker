@@ -7,7 +7,7 @@
  */
 export function activeWordIndexAt(
   currentTimeSec: number,
-  segments: Array<[number, number, number]> | null | undefined,
+  segments: ReadonlyArray<readonly [number, number, number]> | null | undefined,
   options?: { wordCount?: number; durationSec?: number },
 ): number | null {
   const wordCount = options?.wordCount;

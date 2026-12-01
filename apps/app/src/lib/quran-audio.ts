@@ -58,6 +58,13 @@ export function reciterName(reciterDir: string): string | undefined {
   return RECITERS.find((r) => r.dir === reciterDir)?.name;
 }
 
+/** The everyayah reciter directory an ayah track streams from, or null for any other URI. */
+export function reciterDirFromAyahUri(uri: string | null | undefined): string | null {
+  if (!uri?.startsWith(`${EVERYAYAH}/`)) return null;
+  const dir = uri.slice(EVERYAYAH.length + 1).split("/")[0];
+  return dir || null;
+}
+
 /** everyayah file id: zero-padded surah(3) + ayah(3), e.g. 001001. */
 function ayahFileId(surah: number, ayah: number): string {
   return `${pad3(surah)}${pad3(ayah)}`;

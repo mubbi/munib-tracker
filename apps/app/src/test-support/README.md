@@ -24,13 +24,14 @@ Import each module **by path** — there is deliberately no barrel, so a lib tes
 
 ## State seeding
 
-| Module                     | Use it for                                                                                                                                                          |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `store`                    | `resetTrackerStore()` / `loadTrackerStore()` / `seedTrackerStore()` / `restoreTrackerStore()` / `settleTrackerStore()` (flush debounced zikr writes in `afterEach`) |
-| `query-client`             | `await settleQueries(client)` at the end of a test that ran a TanStack query / mutation — its last re-render then lands inside `act`                                |
-| `preferences`              | `await setPreferences({ timeFormat: "24" })` / `resetPreferences()` — always `await` (RNTL 14 `act` is async)                                                       |
-| `storage`                  | `await storedKeysUnder(DB_KEYS.quranEditionCache)` — AsyncStorage keys under a `DB_KEYS` root (assert a cache did / didn't persist)                                 |
-| `khatm-store` · `pin-lock` | `seedKhatm()` · `pressPinDigits()` / `pressPinBackspace()` / `requestModalClose()` / `pinKeypadHandlers()`                                                          |
+| Module                     | Use it for                                                                                                                                                                              |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `store`                    | `resetTrackerStore()` / `loadTrackerStore()` / `seedTrackerStore()` / `restoreTrackerStore()` / `settleTrackerStore()` (flush debounced zikr writes in `afterEach`)                     |
+| `query-client`             | `await settleQueries(client)` at the end of a test that ran a TanStack query / mutation — its last re-render then lands inside `act`                                                    |
+| `preferences`              | `await setPreferences({ timeFormat: "24" })` / `resetPreferences()` — always `await` (RNTL 14 `act` is async)                                                                           |
+| `storage`                  | `await storedKeysUnder(DB_KEYS.quranEditionCache)` — AsyncStorage keys under a `DB_KEYS` root (assert a cache did / didn't persist)                                                     |
+| `khatm-store` · `pin-lock` | `seedKhatm()` · `pressPinDigits()` / `pressPinBackspace()` / `requestModalClose()` / `pinKeypadHandlers()`                                                                              |
+| `recitation-follow`        | `await setRecitation({ ayahKey: "2:255", reciting: true, position, duration })` / `resetRecitation()` — what the audio driver publishes; readers then highlight the ayah / recited word |
 
 ## Contract suites (one spec, many stores)
 
