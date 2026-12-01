@@ -117,7 +117,7 @@ describe("settings hub", () => {
     expect(preferencesStore.getState().prefs.notificationPrefs.friday).toBe(false);
     await act(async () => {
       // D-15: the whole row is the switch — pressing it (label included) toggles.
-      fireEvent.press(screen.getByRole("switch", { name: "Friday reminder" }));
+      await fireEvent.press(screen.getByRole("switch", { name: "Friday reminder" }));
     });
     await waitFor(() =>
       expect(preferencesStore.getState().prefs.notificationPrefs.friday).toBe(true),

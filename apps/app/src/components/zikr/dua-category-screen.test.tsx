@@ -48,10 +48,10 @@ describe("Dua category screen (WP3 Issue B)", () => {
     expect(screen.queryByRole("button", { name: "Search in this category…" })).toBeNull();
 
     await act(async () => {
-      fireEvent(screen.getByTestId("dua-list-header"), "layout", {
+      await fireEvent(screen.getByTestId("dua-list-header"), "layout", {
         nativeEvent: { layout: { height: 120, width: 360, x: 0, y: 0 } },
       });
-      fireEvent.scroll(list, {
+      await fireEvent.scroll(list, {
         nativeEvent: {
           contentOffset: { x: 0, y: 300 },
           contentSize: { height: 2000, width: 360 },

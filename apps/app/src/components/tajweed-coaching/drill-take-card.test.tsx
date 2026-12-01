@@ -108,7 +108,7 @@ const recite = () => screen.getByRole("button", { name: P.recite });
 
 async function startTake() {
   await act(async () => {
-    fireEvent.press(recite());
+    await fireEvent.press(recite());
   });
 }
 
@@ -245,7 +245,7 @@ describe("DrillTakeCard — a take", () => {
     expect(screen.getByText(P.hearingYou)).toBeTruthy();
 
     await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: P.stop }));
+      await fireEvent.press(screen.getByRole("button", { name: P.stop }));
     });
 
     expect(mockedJudge).toHaveBeenCalledWith({
@@ -283,7 +283,7 @@ describe("DrillTakeCard — a take", () => {
     await setup();
     await startTake();
     await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: P.stop }));
+      await fireEvent.press(screen.getByRole("button", { name: P.stop }));
     });
     expect(recite()).toBeDisabled();
     await act(async () => pending.resolve({ heads: [], heardSpeech: false }));

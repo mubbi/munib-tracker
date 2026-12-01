@@ -57,7 +57,7 @@ describe("usePrayerStatusController (P5-03)", () => {
 
     await fireEvent.press(screen.getByRole("radio", { name: "Missed" }));
     await act(async () => {
-      fireEvent.press(screen.getByText("Yes, add to Qaza"));
+      await fireEvent.press(screen.getByText("Yes, add to Qaza"));
     });
 
     expect(status("fajr")).toBe("missed");
@@ -81,7 +81,7 @@ describe("usePrayerStatusController (P5-03)", () => {
     await fireEvent.press(screen.getByText("open fajr"));
 
     await act(async () => {
-      fireEvent.press(screen.getByRole("radio", { name: "Completed" }));
+      await fireEvent.press(screen.getByRole("radio", { name: "Completed" }));
     });
 
     expect(status("fajr")).toBe("completed");
@@ -95,13 +95,13 @@ describe("usePrayerStatusController (P5-03)", () => {
     await renderWithTheme(<Harness />);
 
     await act(async () => {
-      fireEvent.press(screen.getByText("quick dhuhr"));
+      await fireEvent.press(screen.getByText("quick dhuhr"));
     });
     expect(status("dhuhr")).toBe("completed");
     expect((await QazaRepository.getCounter("dhuhr")).remaining).toBe(0);
 
     await act(async () => {
-      fireEvent.press(screen.getByText("restore dhuhr"));
+      await fireEvent.press(screen.getByText("restore dhuhr"));
     });
     expect(status("dhuhr")).toBe("missed");
     expect((await QazaRepository.getCounter("dhuhr")).remaining).toBe(1);

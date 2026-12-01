@@ -35,7 +35,7 @@ describe("PracticeWordRow — NF-3.24 pronunciation states", () => {
     expect(screen.getByLabelText(`${WORDS[0]}, Clear`)).toBeTruthy();
     expect(screen.getByLabelText(`${WORDS[1]}, Listen again`)).toBeTruthy();
     expect(screen.getByLabelText(`${WORDS[2]}, Not sure`)).toBeTruthy();
-    fireEvent.press(screen.getByLabelText(`${WORDS[1]}, Listen again`));
+    await fireEvent.press(screen.getByLabelText(`${WORDS[1]}, Listen again`));
     expect(onWordPress).toHaveBeenCalledWith(1);
   });
 

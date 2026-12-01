@@ -167,7 +167,7 @@ describe("PracticeAyahResult", () => {
         />,
       );
       expect(screen.getByText("Pronunciation")).toBeTruthy();
-      fireEvent.press(screen.getByLabelText(new RegExp(`^${WORDS[1]}, Skipped or unclear`)));
+      await fireEvent.press(screen.getByLabelText(new RegExp(`^${WORDS[1]}, Skipped or unclear`)));
       expect(onHearWord).toHaveBeenCalledWith(1);
     });
 
@@ -223,7 +223,7 @@ describe("PracticeAyahResult", () => {
           onCheckPronunciation={onCheckPronunciation}
         />,
       );
-      fireEvent.press(screen.getByText("Check pronunciation word by word"));
+      await fireEvent.press(screen.getByText("Check pronunciation word by word"));
       expect(onCheckPronunciation).toHaveBeenCalled();
     });
   });

@@ -60,14 +60,14 @@ describe("PinRecordProblem", () => {
     await fireEvent.press(screen.getByText("Reset App lock"));
 
     await act(async () => {
-      fireEvent.press(screen.getByText("Erase and reset"));
+      await fireEvent.press(screen.getByText("Erase and reset"));
     });
     expect(onReset).toHaveBeenCalledTimes(1);
     expect(screen.getByText(FAILED)).toBeTruthy();
 
     onReset.mockResolvedValueOnce(true);
     await act(async () => {
-      fireEvent.press(screen.getByText("Erase and reset"));
+      await fireEvent.press(screen.getByText("Erase and reset"));
     });
     expect(onReset).toHaveBeenCalledTimes(2);
     expect(screen.queryByText(FAILED)).toBeNull();

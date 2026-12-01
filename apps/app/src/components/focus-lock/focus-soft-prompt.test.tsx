@@ -67,19 +67,19 @@ describe("FocusSoftPrompt", () => {
     expect(screen.queryByTestId("focus-hold-progress")).toBeNull();
 
     await act(async () => {
-      fireEvent(hold, "pressIn");
+      await fireEvent(hold, "pressIn");
       jest.advanceTimersByTime(1000);
     });
     expect(screen.getByTestId("focus-hold-progress")).toBeTruthy();
 
     await act(async () => {
-      fireEvent(hold, "pressOut");
+      await fireEvent(hold, "pressOut");
     });
     expect(screen.queryByTestId("focus-hold-progress")).toBeNull();
     expect(onUnlock).not.toHaveBeenCalled();
 
     await act(async () => {
-      fireEvent(hold, "longPress");
+      await fireEvent(hold, "longPress");
     });
     expect(onUnlock).toHaveBeenCalledWith("holdPrayNow");
   });
@@ -87,7 +87,7 @@ describe("FocusSoftPrompt", () => {
   it("gentle: screen readers can unlock from the actions menu", async () => {
     const { onUnlock } = await renderPrompt("gentle");
     await act(async () => {
-      fireEvent(screen.getByTestId("focus-hold-unlock"), "accessibilityAction", {
+      await fireEvent(screen.getByTestId("focus-hold-unlock"), "accessibilityAction", {
         nativeEvent: { actionName: "longpress" },
       });
     });
@@ -161,7 +161,7 @@ describe("FocusSoftPrompt — unlock paths", () => {
   it("ignores other accessibility actions on the hold button", async () => {
     const { onUnlock } = await renderPrompt("gentle");
     await act(async () => {
-      fireEvent(screen.getByTestId("focus-hold-unlock"), "accessibilityAction", {
+      await fireEvent(screen.getByTestId("focus-hold-unlock"), "accessibilityAction", {
         nativeEvent: { actionName: "activate" },
       });
     });

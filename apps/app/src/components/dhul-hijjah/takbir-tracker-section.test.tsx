@@ -48,7 +48,7 @@ describe("TakbirTashriqTrackerSection", () => {
       disabled: true,
     });
     await act(async () => {
-      fireEvent.press(screen.getByRole("checkbox", { name: afterLabel("fajr") }));
+      await fireEvent.press(screen.getByRole("checkbox", { name: afterLabel("fajr") }));
     });
     expect(dhulHijjahStore.getState().years["1448"]?.tashriq[tashriqKey(DH.eid, "fajr")]).toBe(
       true,

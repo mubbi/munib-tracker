@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act } from "@testing-library/react-native";
 
-import { trackerStore } from "@/stores/tracker-store";
+import { flushPendingZikrWrites, trackerStore } from "@/stores/tracker-store";
 
 /** Rehydrates the store from AsyncStorage without wiping it — models an app relaunch. */
 export async function loadTrackerStore(): Promise<void> {
@@ -18,6 +18,17 @@ export async function loadTrackerStore(): Promise<void> {
 export async function resetTrackerStore(): Promise<void> {
   await AsyncStorage.clear();
   await loadTrackerStore();
+}
+
+/**
+ * Writes coalesced zikr taps (debounced ~400 ms) and their recompute now, inside
+ * `act`. Call from `afterEach` in suites that tap counters, so that work never
+ * lands after the test file is torn down ("Cannot log after tests are done").
+ */
+export async function settleTrackerStore(): Promise<void> {
+  await act(async () => {
+    await flushPendingZikrWrites();
+  });
 }
 
 /** Snapshot of the tracker store (data + real actions) before any test touched it. */

@@ -17,7 +17,7 @@ describe("AppIconOfferCard (D75)", () => {
     await renderWithProviders(<AppIconOfferCard offer={OFFER} />);
     expect(screen.getByText("Seasonal app icon: Ramadan")).toBeTruthy();
     await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: "Use seasonal icons" }));
+      await fireEvent.press(screen.getByRole("button", { name: "Use seasonal icons" }));
     });
     expect(devicePreferencesStore.getState().prefs.appIcon).toBe("seasonal");
   });
@@ -25,7 +25,7 @@ describe("AppIconOfferCard (D75)", () => {
   it("'Not now' hides only this season's offer", async () => {
     await renderWithProviders(<AppIconOfferCard offer={OFFER} />);
     await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: "Not now" }));
+      await fireEvent.press(screen.getByRole("button", { name: "Not now" }));
     });
     const prefs = devicePreferencesStore.getState().prefs;
     expect(prefs.appIconOffersSeen).toEqual(["ramadan:1448"]);

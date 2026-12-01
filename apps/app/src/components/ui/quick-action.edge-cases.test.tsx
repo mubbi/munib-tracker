@@ -130,7 +130,7 @@ describe("QuickActionGrid edit mode — drag states", () => {
     await renderEditing();
     const before = gridProps().renderItem;
     await act(async () => {
-      fireEvent(screen.getByTestId("quick-action-grid-editing"), "layout", {
+      await fireEvent(screen.getByTestId("quick-action-grid-editing"), "layout", {
         nativeEvent: { layout: { width: 90, height: 100 } },
       });
     });

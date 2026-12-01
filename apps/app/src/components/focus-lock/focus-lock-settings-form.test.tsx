@@ -32,7 +32,7 @@ describe("FocusLockSettingsForm", () => {
     expect(screen.getByRole("checkbox", { name: t("focusLock.jumuah") })).toBeTruthy();
 
     await act(async () => {
-      fireEvent.press(fajr);
+      await fireEvent.press(fajr);
     });
     expect(preferencesStore.getState().prefs.focusLock?.prayers).not.toContain("fajr");
   });
@@ -65,7 +65,7 @@ describe("FocusLockSettingsForm — every control", () => {
 
   const press = async (name: string) => {
     await act(async () => {
-      fireEvent.press(screen.getByLabelText(name));
+      await fireEvent.press(screen.getByLabelText(name));
     });
   };
 
@@ -81,7 +81,7 @@ describe("FocusLockSettingsForm — every control", () => {
     await renderForm({}, { iqamahAvailable: true });
     expect(screen.getByText(t("focusLock.form.anchorHint"))).toBeTruthy();
     await act(async () => {
-      fireEvent.press(screen.getByRole("radio", { name: t("focusLock.form.anchor.iqamah") }));
+      await fireEvent.press(screen.getByRole("radio", { name: t("focusLock.form.anchor.iqamah") }));
     });
     expect(saved().start.anchor).toBe("iqamah");
   });
@@ -125,7 +125,7 @@ describe("FocusLockSettingsForm — every control", () => {
     await renderForm();
     expect(screen.getByText(t("focusLock.form.modeHint.gentle"))).toBeTruthy();
     await act(async () => {
-      fireEvent.press(screen.getByRole("radio", { name: t("focusLock.form.mode.strict") }));
+      await fireEvent.press(screen.getByRole("radio", { name: t("focusLock.form.mode.strict") }));
     });
     expect(saved().unlockMode).toBe("strict");
     expect(screen.getByText(t("focusLock.form.modeHint.strict"))).toBeTruthy();
@@ -166,7 +166,7 @@ describe("FocusLockSettingsForm — every control", () => {
     expect(wednesday.props.accessibilityState).toMatchObject({ checked: true });
     expect(screen.getByText("Wed")).toBeTruthy();
     await act(async () => {
-      fireEvent.press(screen.getByRole("checkbox", { name: "Thursday" }));
+      await fireEvent.press(screen.getByRole("checkbox", { name: "Thursday" }));
     });
     expect(saved().schedule.weekendDays).toEqual([3, 4]);
   });

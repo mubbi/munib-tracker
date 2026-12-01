@@ -57,13 +57,13 @@ describe("ReconsentSheet (D34)", () => {
   it("deleting the transferred profiles needs a second, explicit tap", async () => {
     const { onDone } = await renderSheet();
     await act(async () => {
-      fireEvent.press(screen.getByText(t("family.reconsent.delete")));
+      await fireEvent.press(screen.getByText(t("family.reconsent.delete")));
     });
     expect(api.deleteChild).not.toHaveBeenCalled();
     expect(screen.getByText(t("family.reconsent.deleteConfirm"))).toBeTruthy();
 
     await act(async () => {
-      fireEvent.press(screen.getByText(t("family.reconsent.delete")));
+      await fireEvent.press(screen.getByText(t("family.reconsent.delete")));
     });
     expect(api.deleteChild).toHaveBeenCalledWith("tok", "c-1", "child-1");
     expect(onDone).toHaveBeenCalled();
@@ -72,10 +72,10 @@ describe("ReconsentSheet (D34)", () => {
   it("cancel steps back without deleting", async () => {
     await renderSheet();
     await act(async () => {
-      fireEvent.press(screen.getByText(t("family.reconsent.delete")));
+      await fireEvent.press(screen.getByText(t("family.reconsent.delete")));
     });
     await act(async () => {
-      fireEvent.press(screen.getByText(t("common.cancel")));
+      await fireEvent.press(screen.getByText(t("common.cancel")));
     });
     expect(screen.queryByText(t("family.reconsent.deleteConfirm"))).toBeNull();
     expect(api.deleteChild).not.toHaveBeenCalled();
@@ -117,15 +117,15 @@ describe("ReconsentSheet confirming consent", () => {
       makeChildProfile({ id: "child-2", consentPending: true }),
     ]);
     await act(async () => {
-      fireEvent.press(screen.getByText(t("family.reconsent.confirm")));
+      await fireEvent.press(screen.getByText(t("family.reconsent.confirm")));
     });
     expect(api.confirmChildConsent).not.toHaveBeenCalled();
 
     await act(async () => {
-      fireEvent.press(screen.getByText(t("family.consent.confirm")));
+      await fireEvent.press(screen.getByText(t("family.consent.confirm")));
     });
     await act(async () => {
-      fireEvent.press(screen.getByText(t("family.reconsent.confirm")));
+      await fireEvent.press(screen.getByText(t("family.reconsent.confirm")));
     });
     expect(api.confirmChildConsent).toHaveBeenCalledWith("tok", "c-1", "child-1", "2026-11");
     expect(api.confirmChildConsent).toHaveBeenCalledWith("tok", "c-1", "child-2", "2026-11");
@@ -137,10 +137,10 @@ describe("ReconsentSheet confirming consent", () => {
     jest.mocked(api.confirmChildConsent).mockRejectedValueOnce(new Error("boom"));
     const { onDone } = await renderSheet();
     await act(async () => {
-      fireEvent.press(screen.getByText(t("family.consent.confirm")));
+      await fireEvent.press(screen.getByText(t("family.consent.confirm")));
     });
     await act(async () => {
-      fireEvent.press(screen.getByText(t("family.reconsent.confirm")));
+      await fireEvent.press(screen.getByText(t("family.reconsent.confirm")));
     });
     expect(mockToast.error).toHaveBeenCalledWith(t("uiFeedback.actionFailed"));
     expect(onDone).not.toHaveBeenCalled();

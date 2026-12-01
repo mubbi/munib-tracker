@@ -55,7 +55,7 @@ describe("Statistics screen", () => {
     expect(screen.getByText("5 of 15 made up")).toBeTruthy();
 
     // The year view swaps the chart to months.
-    fireEvent.press(screen.getByText("Year"));
+    await fireEvent.press(screen.getByText("Year"));
     await waitFor(() => expect(screen.getByText("This year")).toBeTruthy());
   });
 });

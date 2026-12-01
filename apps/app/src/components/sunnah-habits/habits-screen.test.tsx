@@ -49,7 +49,7 @@ describe("Sunnah habits screen (P5-08, WP3 redesign)", () => {
     await renderWithTheme(<SunnahHabitsScreen />);
 
     await act(async () => {
-      fireEvent.press(screen.getByRole("checkbox", { name: title("miswak") }));
+      await fireEvent.press(screen.getByRole("checkbox", { name: title("miswak") }));
     });
     expect(sunnahHabitsStore.getState().data.checks[habitCheckKey("miswak", today())]).toBe(1);
     expect(screen.getByText(i18n.t("sunnahHabits.todayCount", { done: 1, total: 2 }))).toBeTruthy();
@@ -72,7 +72,7 @@ describe("Sunnah habits screen (P5-08, WP3 redesign)", () => {
     expect(screen.getByText(i18n.t("seasonalEvidence.label"))).toBeTruthy();
 
     await act(async () => {
-      fireEvent.press(screen.getByText(i18n.t("sunnahHabits.detail.remove")));
+      await fireEvent.press(screen.getByText(i18n.t("sunnahHabits.detail.remove")));
     });
     expect(sunnahHabitsStore.getState().data.selected).toEqual(["miswak", "salam_home"]);
     expect(mockToast.show).toHaveBeenCalledTimes(1);
@@ -99,7 +99,7 @@ describe("Sunnah habits screen (P5-08, WP3 redesign)", () => {
       }),
     );
     await act(async () => {
-      fireEvent.press(
+      await fireEvent.press(
         screen.getByRole("button", {
           name: i18n.t("common.increase", {
             label: i18n.t("sunnahHabits.targetA11y", { title: title("salawat") }),
@@ -126,7 +126,7 @@ describe("Sunnah habits screen (P5-08, WP3 redesign)", () => {
     expect(screen.getByText(i18n.t("sunnahHabits.groups.morningEvening"))).toBeTruthy();
 
     await act(async () => {
-      fireEvent.press(
+      await fireEvent.press(
         screen.getByRole("button", { name: i18n.t("sunnahHabits.add", { title: title("smile") }) }),
       );
     });

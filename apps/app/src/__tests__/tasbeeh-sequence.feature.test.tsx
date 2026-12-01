@@ -7,6 +7,7 @@ import { SEQUENCE_ZIKR } from "@/lib/tasbeeh/after-salah-sequence";
 import { __setZikrItemsForTests } from "@/lib/zikr";
 import { zikrCountKey } from "@/lib/zikr-count-key";
 import { trackerStore } from "@/stores/tracker-store";
+import { pressBurst } from "@/test-support/fiber";
 import { resetExpoRouterMock, setMockSearchParams } from "@/test-support/mocks/expo-router";
 import { renderWithProviders } from "@/test-support/render";
 import { resetTrackerStore } from "@/test-support/store";
@@ -54,9 +55,7 @@ afterEach(() => {
 
 async function tap(times: number) {
   const pad = screen.getAllByLabelText("Tasbeeh counter")[0];
-  await act(async () => {
-    for (let i = 0; i < times; i += 1) fireEvent.press(pad);
-  });
+  await pressBurst(pad, times);
 }
 
 describe("After-Salah tasbeeh sequence (D69)", () => {

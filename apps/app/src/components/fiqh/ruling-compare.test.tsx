@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import { fireEvent, screen } from "@testing-library/react-native";
 
 import { RULING_COMPARE_COLUMNS_MIN_WIDTH, RulingCompare } from "@/components/fiqh/ruling-compare";
 import { resetMockWindowSize, setMockWindowSize } from "@/test-support/mocks/use-window-dimensions";
@@ -60,11 +60,10 @@ describe("RulingCompare", () => {
     await renderWithTheme(<RulingCompare id="witr.status" />);
     expect(cellDirection()).toBe("row");
 
+    // fireEvent already runs inside (async) act.
     const layout = (width: number) =>
-      act(() => {
-        fireEvent(screen.getByTestId("ruling-compare-grid"), "layout", {
-          nativeEvent: { layout: { x: 0, y: 0, width, height: 100 } },
-        });
+      fireEvent(screen.getByTestId("ruling-compare-grid"), "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width, height: 100 } },
       });
     await layout(340);
     expect(cellDirection()).toBe("column");

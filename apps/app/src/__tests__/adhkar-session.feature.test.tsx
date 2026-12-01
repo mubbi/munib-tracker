@@ -1,5 +1,5 @@
 import type { ZikrItem } from "@munib-tracker/shared/types";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 
 import AdhkarSessionScreen from "@/app/zikr/session/[category]";
@@ -8,6 +8,7 @@ import { loadZikrItemsSyncForTests } from "@/lib/search-corpora-test-loader";
 import { __setZikrItemsForTests } from "@/lib/zikr";
 import { zikrCountKey } from "@/lib/zikr-count-key";
 import { trackerStore } from "@/stores/tracker-store";
+import { pressBurst } from "@/test-support/fiber";
 import {
   mockRouter,
   resetExpoRouterMock,
@@ -15,7 +16,7 @@ import {
 } from "@/test-support/mocks/expo-router";
 import { usePlatform } from "@/test-support/platform";
 import { renderWithProviders } from "@/test-support/render";
-import { resetTrackerStore } from "@/test-support/store";
+import { resetTrackerStore, settleTrackerStore } from "@/test-support/store";
 
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
 jest.mock("@/components/reading-typography-context", () => ({ ReadingTypographyBar: () => null }));
@@ -81,6 +82,8 @@ const ITEMS: ZikrItem[] = [
 
 const counts = () => trackerStore.getState().zikrCounts;
 
+afterEach(settleTrackerStore);
+
 afterAll(() => {
   __setZikrItemsForTests(loadZikrItemsSyncForTests());
 });
@@ -101,7 +104,7 @@ describe("Guided adhkar session", () => {
     expect(await screen.findByText("Morning once")).toBeTruthy();
     expect(screen.getByText("1 of 3")).toBeTruthy();
 
-    fireEvent.press(screen.getByLabelText("Tap once you have recited it"));
+    await fireEvent.press(screen.getByLabelText("Tap once you have recited it"));
     await waitFor(() => expect(counts()["m-once"]).toBe(1));
 
     // Auto-advances to the next pending zikr (no list → tasbeeh → back hop).
@@ -116,9 +119,7 @@ describe("Guided adhkar session", () => {
 
     const pad = screen.getByLabelText("Count");
     // Five taps in one burst — before the store re-renders — still land exactly 3.
-    await act(async () => {
-      for (let i = 0; i < 5; i += 1) fireEvent.press(pad);
-    });
+    await pressBurst(pad, 5);
     await waitFor(() => expect(counts()["m-thrice"]).toBe(3));
     // Let the auto-advance timer + queued store writes settle before teardown.
     expect(await screen.findByText("Morning last", {}, { timeout: 3000 })).toBeTruthy();
@@ -129,7 +130,7 @@ describe("Guided adhkar session", () => {
     await renderWithProviders(<AdhkarSessionScreen />);
     expect(await screen.findByText("Morning thrice")).toBeTruthy();
 
-    fireEvent.press(screen.getByRole("button", { name: "Mark complete" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Mark complete" }));
     await waitFor(() => expect(counts()["m-thrice"]).toBe(3));
   });
 
@@ -138,7 +139,7 @@ describe("Guided adhkar session", () => {
     await renderWithProviders(<AdhkarSessionScreen />);
     expect(await screen.findByText("SubhanAllah")).toBeTruthy();
 
-    fireEvent.press(screen.getByLabelText("Count"));
+    await fireEvent.press(screen.getByLabelText("Count"));
     await waitFor(() => expect(counts()[zikrCountKey("a-tasbih", "asr")]).toBe(1));
     expect(counts()["a-tasbih"]).toBeUndefined();
     expect(counts()[zikrCountKey("a-tasbih", "dhuhr")]).toBeUndefined();
@@ -192,7 +193,7 @@ describe("Guided adhkar session", () => {
     await renderWithProviders(<AdhkarSessionScreen />);
     expect(await screen.findByText("SubhanAllah")).toBeTruthy();
 
-    fireEvent.press(screen.getByLabelText("Count"));
+    await fireEvent.press(screen.getByLabelText("Count"));
     await waitFor(async () => {
       const entry = await ZikrRepository.getProgress("a-tasbih", yesterday, "isha");
       expect(entry?.count).toBe(1);
@@ -220,7 +221,7 @@ describe("Guided adhkar session", () => {
     await renderWithProviders(<AdhkarSessionScreen />);
     expect(await screen.findByText("Morning once")).toBeTruthy();
 
-    fireEvent.press(screen.getByLabelText("Tap once you have recited it"));
+    await fireEvent.press(screen.getByLabelText("Tap once you have recited it"));
     await waitFor(() => expect(announce).toHaveBeenCalledWith("Recited. Next: Morning thrice"), {
       timeout: 3000,
     });
@@ -233,7 +234,7 @@ describe("Guided adhkar session", () => {
     await renderWithProviders(<AdhkarSessionScreen />);
     expect(await screen.findByText("Morning once")).toBeTruthy();
 
-    fireEvent.press(await screen.findByRole("button", { name: "Mark not done" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Mark not done" }));
     await waitFor(() => expect(counts()["m-once"] ?? 0).toBe(0));
     expect(screen.queryByText("Mark not done?")).toBeNull();
   });
@@ -250,10 +251,10 @@ describe("Guided adhkar session on TV", () => {
     // The counter's own "Undo" (last tap) is a different control.
     expect(screen.queryByHintText("Marked not done")).toBeNull();
 
-    fireEvent.press(await screen.findByRole("button", { name: "Mark not done" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Mark not done" }));
     await waitFor(() => expect(counts()["m-once"] ?? 0).toBe(0));
 
-    fireEvent.press(await screen.findByHintText("Marked not done"));
+    await fireEvent.press(await screen.findByHintText("Marked not done"));
     await waitFor(() => expect(counts()["m-once"]).toBe(1));
   });
 });

@@ -58,7 +58,7 @@ describe("ChildCard (parent view, D7)", () => {
         onToggle={onToggle}
       />,
     );
-    fireEvent.press(screen.getByRole("checkbox", { name: t("prayers.asr") }));
+    await fireEvent.press(screen.getByRole("checkbox", { name: t("prayers.asr") }));
     // The screen computes the new value from fresh (optimistic) data — see useFardStatusLog.
     expect(onToggle).toHaveBeenCalledWith("asr");
   });

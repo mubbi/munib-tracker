@@ -52,12 +52,12 @@ describe("/umrah — Umrah mode (NF-3.4)", () => {
     await renderWithProviders(<UmrahModeScreen />);
     expect(screen.getByText(tr("umrahMode.intro.title"))).toBeTruthy();
     await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: tr("umrahMode.start") }));
+      await fireEvent.press(screen.getByRole("button", { name: tr("umrahMode.start") }));
     });
     expect(screen.getAllByText(tr("umrahMode.step.prepare.title")).length).toBeGreaterThan(0);
     expect(screen.getByText(tr("umrahMode.stepOf", { number: 1, total: 10 }))).toBeTruthy();
     await act(async () => {
-      fireEvent.press(nextButton("miqat"));
+      await fireEvent.press(nextButton("miqat"));
     });
     expect(screen.getByText(tr("umrahMode.step.miqat.body"))).toBeTruthy();
     expect(screen.getByText(tr("umrahMode.miqat.check"))).toBeTruthy();
@@ -66,7 +66,7 @@ describe("/umrah — Umrah mode (NF-3.4)", () => {
   it("opens the existing Umrah checklist from Prepare", async () => {
     await seedSession("prepare");
     await renderWithProviders(<UmrahModeScreen />);
-    fireEvent.press(screen.getByText(tr("umrahMode.prepare.checklist")));
+    await fireEvent.press(screen.getByText(tr("umrahMode.prepare.checklist")));
     expect(mockRouter.push).toHaveBeenCalledWith("/umrah/checklist");
   });
 
@@ -78,7 +78,7 @@ describe("/umrah — Umrah mode (NF-3.4)", () => {
       disabled: true,
     });
     await act(async () => {
-      fireEvent.press(
+      await fireEvent.press(
         screen.getByRole("button", {
           name: tr("umrahMode.counter.tileCount.tawaf", { number: 7 }),
         }),
@@ -103,7 +103,7 @@ describe("/umrah — Umrah mode (NF-3.4)", () => {
     expect(screen.getByTestId("umrah-step-locked")).toBeTruthy();
     expect(screen.getByText(tr("umrahMode.lock.tawaf_purity"))).toBeTruthy();
     expect(screen.queryByTestId("umrah-counter-tawaf")).toBeNull();
-    fireEvent.press(screen.getByText(tr("umrahMode.lock.haydGuide")));
+    await fireEvent.press(screen.getByText(tr("umrahMode.lock.haydGuide")));
     expect(mockRouter.push).toHaveBeenCalledWith("/hayd");
   });
 
@@ -117,7 +117,7 @@ describe("/umrah — Umrah mode (NF-3.4)", () => {
     await seedSession("halq_taqsir");
     await renderWithProviders(<UmrahModeScreen />);
     await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: tr("umrahMode.finish") }));
+      await fireEvent.press(screen.getByRole("button", { name: tr("umrahMode.finish") }));
     });
     expect(screen.getByText(tr("umrahMode.complete.title"))).toBeTruthy();
     expect(screen.getByText(tr("umrahMode.complete.duaBody"))).toBeTruthy();

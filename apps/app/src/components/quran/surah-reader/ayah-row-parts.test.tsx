@@ -116,7 +116,7 @@ describe("ayah row parts", () => {
       expect(card.props.accessibilityLabel).toBe("2:5, Alif Lam Mim, Note: tafsir");
       expect(card.props.accessibilityHint).toBe("Opens actions");
       expect(card.props.accessibilityState).toEqual(expect.objectContaining({ selected: false }));
-      fireEvent.press(card);
+      await fireEvent.press(card);
       expect(onSelect).toHaveBeenCalledTimes(1);
     });
 
@@ -211,7 +211,7 @@ describe("ayah row parts", () => {
       await renderWithTheme(<AyahPlayButton ayahNumber={3} onPlay={onPlay} />);
       const button = screen.getByLabelText("Play ayah 3");
       expect(screen.getByText("Play")).toBeTruthy();
-      fireEvent.press(button);
+      await fireEvent.press(button);
       expect(onPlay).toHaveBeenCalledTimes(1);
     });
 

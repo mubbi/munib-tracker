@@ -27,7 +27,7 @@ describe("Daily hadith archive — failed pool load", () => {
     ).toBeTruthy();
 
     ensurePool.mockResolvedValueOnce(undefined);
-    fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(ensurePool).toHaveBeenCalledTimes(2));
     await waitFor(() =>
       expect(
