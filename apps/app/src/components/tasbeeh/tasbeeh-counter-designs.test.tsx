@@ -554,6 +554,9 @@ describe("TasbeehCounter designs", () => {
     }, 60_000);
 
     it("lets the demo stage be felt at the chosen haptic level", async () => {
+      // The ring demo counts up on real animation frames; reduced motion snaps it
+      // inside act so no frame lands after the test.
+      jest.spyOn(reanimated, "useReducedMotion").mockReturnValue(true);
       await openStyleSheet("ring");
       jest.mocked(triggerHaptic).mockClear();
       await fireEvent.press(screen.getByRole("button", { name: "Tap the preview to try it" }));

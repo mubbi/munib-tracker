@@ -201,9 +201,12 @@ describe("KidsReciteSession", () => {
       await renderSession();
       expect(today()).toBeUndefined();
 
-      quranCompanionPrefsStore.setState({
-        prefs: { ...DEFAULT_COMPANION_PREFS, logToReadingLog: false },
-        isReady: true,
+      // The listen-only session is still mounted and subscribed to these prefs.
+      await act(async () => {
+        quranCompanionPrefsStore.setState({
+          prefs: { ...DEFAULT_COMPANION_PREFS, logToReadingLog: false },
+          isReady: true,
+        });
       });
       mockSession = sessionWith({
         settled: true,

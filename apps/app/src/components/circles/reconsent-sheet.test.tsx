@@ -5,6 +5,7 @@ import { makeChildProfile } from "@/test-support/circles";
 import { resetAuthMock, setMockAuth } from "@/test-support/mocks/auth-provider";
 import { mockToast, resetToastMock } from "@/test-support/mocks/toast-provider";
 import { createQueryWrapper } from "@/test-support/nearby";
+import { settleQueries } from "@/test-support/query-client";
 import { renderWithTheme } from "@/test-support/render";
 
 jest.mock(
@@ -44,18 +45,18 @@ beforeEach(() => {
 
 async function renderSheet(pending = [makeChildProfile({ consentPending: true })]) {
   const onDone = jest.fn();
-  const { QueryWrapper } = createQueryWrapper();
+  const { client, QueryWrapper } = createQueryWrapper();
   await renderWithTheme(
     <QueryWrapper>
       <ReconsentSheet circleId="c-1" pending={pending} onDone={onDone} />
     </QueryWrapper>,
   );
-  return { onDone };
+  return { onDone, client };
 }
 
 describe("ReconsentSheet (D34)", () => {
   it("deleting the transferred profiles needs a second, explicit tap", async () => {
-    const { onDone } = await renderSheet();
+    const { onDone, client } = await renderSheet();
     await act(async () => {
       await fireEvent.press(screen.getByText(t("family.reconsent.delete")));
     });
@@ -67,6 +68,7 @@ describe("ReconsentSheet (D34)", () => {
     });
     expect(api.deleteChild).toHaveBeenCalledWith("tok", "c-1", "child-1");
     expect(onDone).toHaveBeenCalled();
+    await settleQueries(client);
   });
 
   it("cancel steps back without deleting", async () => {
@@ -112,7 +114,7 @@ describe("ReconsentSheet confirming consent", () => {
   });
 
   it("only confirms once the consent switch is on, then confirms every profile", async () => {
-    const { onDone } = await renderSheet([
+    const { onDone, client } = await renderSheet([
       makeChildProfile({ id: "child-1", consentPending: true }),
       makeChildProfile({ id: "child-2", consentPending: true }),
     ]);
@@ -131,11 +133,12 @@ describe("ReconsentSheet confirming consent", () => {
     expect(api.confirmChildConsent).toHaveBeenCalledWith("tok", "c-1", "child-2", "2026-11");
     expect(mockToast.success).toHaveBeenCalledWith(t("family.reconsent.confirmed"));
     expect(onDone).toHaveBeenCalledTimes(1);
+    await settleQueries(client);
   });
 
   it("keeps the sheet open with a failure toast when confirming fails", async () => {
     jest.mocked(api.confirmChildConsent).mockRejectedValueOnce(new Error("boom"));
-    const { onDone } = await renderSheet();
+    const { onDone, client } = await renderSheet();
     await act(async () => {
       await fireEvent.press(screen.getByText(t("family.consent.confirm")));
     });
@@ -144,5 +147,6 @@ describe("ReconsentSheet confirming consent", () => {
     });
     expect(mockToast.error).toHaveBeenCalledWith(t("uiFeedback.actionFailed"));
     expect(onDone).not.toHaveBeenCalled();
+    await settleQueries(client);
   });
 });

@@ -1,4 +1,4 @@
-import { renderHook } from "@testing-library/react-native";
+import { act, renderHook } from "@testing-library/react-native";
 
 import {
   deferredOnboardingStore,
@@ -150,7 +150,8 @@ describe("isOnboardingExemptBot", () => {
 describe("onboarding hooks", () => {
   afterEach(async () => {
     resetExpoRouterMock();
-    resetDeferredOnboarding();
+    // The hook is still mounted here (RNTL unmounts after this afterEach).
+    await act(async () => resetDeferredOnboarding());
     await resetPreferences();
   });
 

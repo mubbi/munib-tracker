@@ -43,8 +43,9 @@ describe("useReaderLayoutOptions", () => {
 });
 
 describe("useBookmarkedAyahSet", () => {
-  afterEach(() => {
-    quranStore.setState({ bookmarks: [] });
+  // The hook is still mounted here (RNTL unmounts after this afterEach).
+  afterEach(async () => {
+    await act(async () => quranStore.setState({ bookmarks: [] }));
   });
 
   it("keys every bookmarked ayah as surah:ayah and updates with the store", async () => {

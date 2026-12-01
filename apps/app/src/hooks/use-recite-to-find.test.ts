@@ -1059,7 +1059,10 @@ describe("useReciteToFindAvailability", () => {
     load = jest.fn(async () => undefined);
     quranCompanionPrefsStore.setState({ isReady: false, load });
   });
-  afterEach(() => quranCompanionPrefsStore.setState(pristine, true));
+  // The hook is still mounted here (RNTL unmounts after this hook): restore in act.
+  afterEach(async () => {
+    await act(async () => quranCompanionPrefsStore.setState(pristine, true));
+  });
 
   it("loads practice prefs and the listener where Recite can be offered", async () => {
     const { prefs } = quranCompanionPrefsStore.getState();

@@ -238,7 +238,7 @@ describe("Family ties", () => {
       cadenceDays: 30,
     });
 
-    screen.unmount();
+    await screen.unmount();
     await renderWithProviders(<FamilyTiesScreen />);
     await waitFor(() => expect(screen.getByText("Aunt Maryam")).toBeTruthy(), { timeout: 15_000 });
     expect(screen.getByText("A good day to reach out")).toBeTruthy();

@@ -156,7 +156,10 @@ describe("TV lean-back scope (D-UX5)", () => {
 
   describe("useDestinationScope on TV", () => {
     usePlatform({ isTV: true });
-    afterEach(() => devicePreferencesStore.setState({ prefs: {} }));
+    // The hook is still mounted here (RNTL unmounts after this afterEach).
+    afterEach(async () => {
+      await act(async () => devicePreferencesStore.setState({ prefs: {} }));
+    });
 
     it("follows the device setting", async () => {
       const { result } = await renderHook(() => useDestinationScope());

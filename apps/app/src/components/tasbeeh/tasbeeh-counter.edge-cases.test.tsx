@@ -1,6 +1,7 @@
 import type { TasbeehAppearance } from "@munib-tracker/shared/types";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
+import * as Reanimated from "react-native-reanimated";
 
 import { TasbeehCounter } from "@/components/tasbeeh/tasbeeh-counter";
 import { NO_VOICE, type VoiceTasbeeh } from "@/hooks/use-voice-tasbeeh";
@@ -158,6 +159,9 @@ const stage = () => screen.getAllByRole("button", { name: "Tasbeeh counter" })[0
 let restorePlatform: (() => void) | null = null;
 
 beforeEach(() => {
+  // The ring face counts its progress up on requestAnimationFrame (real timers);
+  // reduced motion snaps it inside act so no frame lands after a test's last act.
+  jest.spyOn(Reanimated, "useReducedMotion").mockReturnValue(true);
   mockDark = false;
   mockVoice = voice();
   mockVoiceZikr = null;

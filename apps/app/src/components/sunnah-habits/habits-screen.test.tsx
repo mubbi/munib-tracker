@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import * as Reanimated from "react-native-reanimated";
 
 import SunnahHabitsScreen from "@/app/habits/index";
 import i18n from "@/i18n";
@@ -31,7 +32,11 @@ const today = () => trackerStore.getState().date;
 beforeEach(() => {
   jest.clearAllMocks();
   resetExpoRouterMock();
+  // The progress ring counts up on requestAnimationFrame (real timers); reduced
+  // motion snaps it inside act so no frame lands after a test's last act.
+  jest.spyOn(Reanimated, "useReducedMotion").mockReturnValue(true);
 });
+afterEach(() => jest.restoreAllMocks());
 
 describe("Sunnah habits screen (P5-08, WP3 redesign)", () => {
   it("shows a calm 'Today · n of m' checklist without evidence or dots on the rows", async () => {

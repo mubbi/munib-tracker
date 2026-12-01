@@ -1,4 +1,4 @@
-import { fireEvent, renderHook, screen } from "@testing-library/react-native";
+import { act, fireEvent, renderHook, screen } from "@testing-library/react-native";
 
 import {
   FAMILY_TIES_HOME_MODULE,
@@ -118,7 +118,10 @@ describe("useMuhasabahHomeCard", () => {
     mockRunRetention.mockRejectedValue(new Error("purge failed"));
     const { result } = await renderHook(() => useMuhasabahHomeCard(true));
     // Only the pending timers: the card's live clock re-arms an interval forever.
-    await jest.runOnlyPendingTimersAsync();
+    // Inside act: the clock's tick is a state update.
+    await act(async () => {
+      await jest.runOnlyPendingTimersAsync();
+    });
     expect(result.current).toEqual({ kind: "reflect" });
   });
 

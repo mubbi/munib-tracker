@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import { resetAuthMock, setMockAuth } from "@/test-support/mocks/auth-provider";
 import { createQueryWrapper } from "@/test-support/nearby";
+import { settleQueries } from "@/test-support/query-client";
 
 jest.mock(
   "@/providers/auth-provider",
@@ -275,6 +276,7 @@ describe("useCircleMutation / useCircleAction", () => {
     expect(value).toBe("joined:ABC");
     expect(fn).toHaveBeenCalledWith("tok", { code: "ABC" });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: circleKeys.root(USER) });
+    await settleQueries(client);
   });
 
   it("does not refresh when the mutation fails", async () => {
@@ -288,10 +290,11 @@ describe("useCircleMutation / useCircleAction", () => {
       await expect(result.current.mutateAsync()).rejects.toThrow("offline");
     });
     expect(invalidate).not.toHaveBeenCalled();
+    await settleQueries(client);
   });
 
   it("runs a variable-less action with the token", async () => {
-    const { QueryWrapper } = createQueryWrapper();
+    const { client, QueryWrapper } = createQueryWrapper();
     const fn = jest.fn(async (token: api.CircleToken) => `left:${token}`);
     const { result } = await renderHook(() => useCircleAction(fn), { wrapper: QueryWrapper });
     let value: unknown;
@@ -299,6 +302,7 @@ describe("useCircleMutation / useCircleAction", () => {
       value = await result.current.mutateAsync();
     });
     expect(value).toBe("left:tok");
+    await settleQueries(client);
   });
 });
 
@@ -325,6 +329,7 @@ describe("useFardStatusLog without cached signals", () => {
       expect.objectContaining({ memberId: "kid-1", date: TO, fajr: true }),
     );
     expect(fardOn(client.getQueryData(key) ?? [], "kid-1", TO)).toMatchObject({ fajr: false });
+    await settleQueries(client);
   });
 
   it("reapplies the rollback onto a window that was emptied mid-write", async () => {
@@ -353,5 +358,6 @@ describe("useFardStatusLog without cached signals", () => {
       await pending;
     });
     expect(fardOn(client.getQueryData(key) ?? [], "kid-1", TO)).toMatchObject({ isha: false });
+    await settleQueries(client);
   });
 });

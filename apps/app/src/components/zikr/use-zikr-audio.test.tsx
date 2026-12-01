@@ -204,8 +204,9 @@ describe("useZikrListAudio", () => {
 describe("useZikrAudio edge cases", () => {
   const kursi = buildZikrItem({ id: "after_prayer-ayat-al-kursi", title: "Ayat al-Kursi" });
   const original = quranStore.getState().prefs;
-  afterEach(() => {
-    quranStore.setState({ prefs: original });
+  // The hook is still mounted here (RNTL unmounts after this afterEach).
+  afterEach(async () => {
+    await act(async () => quranStore.setState({ prefs: original }));
     jest.restoreAllMocks();
   });
 

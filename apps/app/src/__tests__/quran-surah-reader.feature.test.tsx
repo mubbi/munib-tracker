@@ -35,7 +35,7 @@ jest.mock("@/hooks/use-share-content-card", () => ({
     share: jest.fn(),
     activeShareKey: null,
     gesturePendingKey: null,
-    SnapshotHost: () => null,
+    SnapshotHost: null,
   }),
 }));
 jest.mock("@/hooks/use-quran-reading-recorder", () => ({
@@ -64,7 +64,11 @@ jest.mock("@/hooks/use-large-screen-layout", () => ({
       : { isListDetail: false, width: 390, sideRailWidth: 0 },
 }));
 
+// Fake timers: every FlatList update arms VirtualizedList's 50 ms cell-batch
+// timer, which under load would fire between act scopes. Faked, it only runs
+// when `findBy*` advances time — inside act.
 beforeEach(async () => {
+  jest.useFakeTimers();
   jest.clearAllMocks();
   mockListDetail = false;
   resetExpoRouterMock();
@@ -74,6 +78,9 @@ beforeEach(async () => {
     await quranNotesStore.getState().load();
   });
   setMockSearchParams({ surah: "1" });
+});
+afterEach(() => {
+  jest.useRealTimers();
 });
 
 describe("Surah reader (phone)", () => {

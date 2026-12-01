@@ -168,7 +168,10 @@ describe("location picker (D-20)", () => {
       await fireEvent.press(screen.getByRole("button", { name: "Open Settings" }));
       expect(openSettings).toHaveBeenCalled();
     } finally {
-      locationStore.setState({ requestDeviceLocation: original, status: "ready" });
+      // The picker is still mounted and re-renders on the restored status.
+      await act(async () => {
+        locationStore.setState({ requestDeviceLocation: original, status: "ready" });
+      });
       openSettings.mockRestore();
     }
   });

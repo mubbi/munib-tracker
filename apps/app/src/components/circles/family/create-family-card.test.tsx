@@ -8,6 +8,7 @@ import { resetAuthMock, setMockAuth } from "@/test-support/mocks/auth-provider";
 import { mockToast, resetToastMock } from "@/test-support/mocks/toast-provider";
 import { createQueryWrapper } from "@/test-support/nearby";
 import { setPlatform } from "@/test-support/platform";
+import { settleQueries } from "@/test-support/query-client";
 import { renderWithTheme } from "@/test-support/render";
 
 jest.mock(
@@ -33,12 +34,13 @@ beforeEach(() => {
 });
 
 async function renderCard() {
-  const { QueryWrapper } = createQueryWrapper();
+  const { client, QueryWrapper } = createQueryWrapper();
   await renderWithTheme(
     <QueryWrapper>
       <CreateFamilyCard />
     </QueryWrapper>,
   );
+  return { client };
 }
 
 describe("CreateFamilyCard", () => {
@@ -50,7 +52,7 @@ describe("CreateFamilyCard", () => {
   });
 
   it("creates a family circle with trimmed names", async () => {
-    await renderCard();
+    const { client } = await renderCard();
     await fireEvent.changeText(screen.getByLabelText("Circle name"), "  Our family ");
     await fireEvent.changeText(screen.getByLabelText("Your name in this circle"), " Abu Ali ");
     await fireEvent.press(screen.getByText("Create family circle"));
@@ -60,10 +62,11 @@ describe("CreateFamilyCard", () => {
       name: "Our family",
       displayName: "Abu Ali",
     });
+    await settleQueries(client);
   });
 
   it("omits a blank display name", async () => {
-    await renderCard();
+    const { client } = await renderCard();
     await fireEvent.changeText(screen.getByLabelText("Circle name"), "Home");
     await fireEvent.press(screen.getByText("Create family circle"));
     await waitFor(() =>
@@ -73,12 +76,13 @@ describe("CreateFamilyCard", () => {
         displayName: undefined,
       }),
     );
+    await settleQueries(client);
   });
 
   it("shows 'Please wait…' and blocks a second tap while creating", async () => {
     const pending = deferred<CircleDetail>();
     create.mockReturnValueOnce(pending.promise);
-    await renderCard();
+    const { client } = await renderCard();
     await fireEvent.changeText(screen.getByLabelText("Circle name"), "Home");
     await fireEvent.press(screen.getByText("Create family circle"));
     const working = await screen.findByText("Please wait…");
@@ -86,17 +90,19 @@ describe("CreateFamilyCard", () => {
     expect(create).toHaveBeenCalledTimes(1);
     pending.resolve(makeCircleDetail({ type: "family" }));
     expect(await screen.findByText("Create family circle")).toBeTruthy();
+    await settleQueries(client);
   });
 
   it("toasts the failure", async () => {
     create.mockRejectedValueOnce(new Error("boom"));
-    await renderCard();
+    const { client } = await renderCard();
     await fireEvent.changeText(screen.getByLabelText("Circle name"), "Home");
     await fireEvent.press(screen.getByText("Create family circle"));
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("That didn't work. Try again."),
     );
     expect(mockToast.success).not.toHaveBeenCalled();
+    await settleQueries(client);
   });
 
   it("shows only the phone setup note on TV", async () => {

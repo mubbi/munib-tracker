@@ -235,11 +235,15 @@ describe("Practice session — mic denied (G-05)", () => {
   const WORDS = ["قُلْ", "هُوَ", "ٱللَّهُ", "أَحَدٌ"];
   const initialListener = quranListenerStore.getState();
 
-  afterEach(() => {
-    quranListenerStore.setState({
-      listener: initialListener.listener,
-      isReady: initialListener.isReady,
-      bytesOnDisk: initialListener.bytesOnDisk,
+  // The session is still mounted here (RNTL unmounts after this hook) and swaps
+  // to the download gate on restore: settle that in act.
+  afterEach(async () => {
+    await act(async () => {
+      quranListenerStore.setState({
+        listener: initialListener.listener,
+        isReady: initialListener.isReady,
+        bytesOnDisk: initialListener.bytesOnDisk,
+      });
     });
   });
 
