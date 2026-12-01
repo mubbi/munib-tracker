@@ -564,10 +564,36 @@ function PracticeSessionScreen({
         </Card>
 
         {s.mic === "listening" && !listenOnly ? (
-          <View style={[styles.listeningHint, { borderColor: tokens.status.danger.border }]}>
-            <View style={[styles.liveDot, { backgroundColor: tokens.status.danger.color }]} />
-            <ThemedText type="caption" themeColor="mutedForeground" style={styles.flexText}>
-              {t("quranCompanion.session.listeningHint")}
+          <View
+            style={[
+              styles.listeningHint,
+              {
+                borderColor: s.voiceHeard
+                  ? tokens.status.success.border
+                  : tokens.status.danger.border,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.liveDot,
+                {
+                  backgroundColor: s.voiceHeard
+                    ? tokens.status.success.color
+                    : tokens.status.danger.color,
+                },
+              ]}
+            />
+            {/* The mic level, not recognition: the reciter sees they are heard at once. */}
+            <ThemedText
+              type="caption"
+              themeColor={s.voiceHeard ? undefined : "mutedForeground"}
+              accessibilityLiveRegion="polite"
+              style={[styles.flexText, s.voiceHeard ? { color: tokens.status.success.text } : null]}
+            >
+              {s.voiceHeard
+                ? t("quranCompanion.pronunciation.hearingYou")
+                : t("quranCompanion.session.listeningHint")}
             </ThemedText>
           </View>
         ) : null}

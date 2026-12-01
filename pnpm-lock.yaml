@@ -224,7 +224,7 @@ overrides:
 
 patchedDependencies:
   '@react-native-async-storage/async-storage@3.1.1': 2d2dcdc0d8b9f87df90ffe9461fe527458bbc4ef7093aa4e4c8dba42d745618b
-  '@tilawa/core@0.4.0': 23a04920f07f8b94da0ac09f383618d02443d65efd419a4c00693d3aecd6da1f
+  '@tilawa/core@0.4.0': f0d393f14b3c59944f168fb463fdcbe4e6e122972a780d1409631969ed60b635
   brace-expansion@5.0.13: 39c99f030f20e77726778cf683c9beaaf92c3f7f4cf7450f2b3eb5d5bcae3521
   expo-audio@58.0.12: b85624a8912d95e9225b64cb10e240de7f8c76cb58f33fcf3caf6ef000cbf1fa
   expo-file-system@58.0.15: f9d0091f2d7ae80fd90da42190991fbb2d0a7b6cf2bbd63d70b793748c956173
@@ -544,7 +544,7 @@ importers:
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
       '@tilawa/core':
         specifier: 0.4.0
-        version: 0.4.0(patch_hash=23a04920f07f8b94da0ac09f383618d02443d65efd419a4c00693d3aecd6da1f)
+        version: 0.4.0(patch_hash=f0d393f14b3c59944f168fb463fdcbe4e6e122972a780d1409631969ed60b635)
       adhan:
         specifier: ^4.4.6
         version: 4.4.6
@@ -15105,7 +15105,7 @@ snapshots:
       '@types/react': 19.3.3
       '@types/react-dom': 19.3.0(@types/react@19.3.3)
 
-  '@tilawa/core@0.4.0(patch_hash=23a04920f07f8b94da0ac09f383618d02443d65efd419a4c00693d3aecd6da1f)': {}
+  '@tilawa/core@0.4.0(patch_hash=f0d393f14b3c59944f168fb463fdcbe4e6e122972a780d1409631969ed60b635)': {}
 
   '@tokenizer/inflate@0.6.1(supports-color@8.1.1)':
     dependencies:

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attempt } from "@/lib/attempt";
 import { isTV } from "@/lib/platform/is-tv";
-import { alignPracticeWords } from "@/lib/quran-companion/align-words";
 import { toStudyVerdicts } from "@/lib/quran-pronunciation/assess";
 import { isPronunciationCheckPlatformAvailable } from "@/lib/quran-pronunciation/availability";
-import { engineWordTexts, expectedAyah } from "@/lib/quran-pronunciation/ayah-tokens";
+import { expectedAyah } from "@/lib/quran-pronunciation/ayah-tokens";
 import { PINNED_CALIBRATION } from "@/lib/quran-pronunciation/calibration";
 import { assessTake } from "@/lib/quran-pronunciation/live";
 import type { PronunciationModel } from "@/lib/quran-pronunciation/pipeline";
 import { MAX_TAKE_MS, MIN_TAKE_MS } from "@/lib/quran-pronunciation/session";
+import { alignStudyToExpected } from "@/lib/quran-pronunciation/study-alignment";
 import type {
   AssessmentMode,
   NoFitReason,
@@ -186,11 +186,7 @@ export function usePracticePronunciation(surah: number): PracticePronunciationPa
             setResult(ayah, { status: "no-fit", reason: outcome.reason });
             return;
           }
-          const { studyToEngine } = alignPracticeWords(
-            target.arabic,
-            target.words,
-            engineWordTexts(expected),
-          );
+          const { studyToEngine } = alignStudyToExpected(target.arabic, target.words, expected);
           setResult(ayah, {
             status: "ok",
             mode: outcome.mode,

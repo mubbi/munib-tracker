@@ -6,6 +6,7 @@ import type {
   MismatchReason,
   PracticeErrorCode,
   WordState,
+  WordVerdictKind,
 } from "./types";
 
 /**
@@ -162,6 +163,60 @@ function applyUncertain(
   return { ...a, states, reached: true };
 }
 
+/** Worst verdict first: a study word covering several engine words takes the worst. */
+const VERDICT_RANK: Record<WordVerdictKind, number> = {
+  wrong: 4,
+  skipped: 3,
+  unsure: 2,
+  unheard: 1,
+  heard: 0,
+};
+
+/**
+ * The engine's own judgement of words (Zipformer practice). It replaces what the
+ * word showed before, with one exception: a word flagged earlier and now heard
+ * is a self-correction, not a plain match.
+ */
+function applyVerdicts(
+  a: AyahPracticeState,
+  event: Extract<CompanionEvent, { type: "verdicts" }>,
+): AyahPracticeState {
+  if (!a.alignment || !event.words.length) return a;
+  const worst = new Map<number, WordVerdictKind>();
+  for (const { engineWord, verdict } of event.words) {
+    for (const s of studyIndexesFor(a.alignment, [engineWord])) {
+      const current = worst.get(s);
+      if (current === undefined || VERDICT_RANK[verdict] > VERDICT_RANK[current]) {
+        worst.set(s, verdict);
+      }
+    }
+  }
+  if (!worst.size) return a;
+  const states = [...a.states];
+  const reasons = [...a.reasons];
+  const heard = [...a.heardWhenFlagged];
+  for (const [s, verdict] of worst) {
+    const prev = states[s];
+    if (verdict === "heard") {
+      if (prev === "confirmedMismatch") {
+        states[s] = "corrected";
+        reasons[s] = null;
+      } else if (prev !== "corrected") states[s] = "matched";
+    } else if (verdict === "unheard") {
+      states[s] = "upcoming";
+      reasons[s] = null;
+      heard[s] = false;
+    } else if (verdict === "unsure") {
+      if (prev !== "confirmedMismatch" && prev !== "corrected") states[s] = "uncertain";
+    } else {
+      states[s] = "confirmedMismatch";
+      reasons[s] = verdict === "skipped" ? "missing" : "wrong";
+      heard[s] = false;
+    }
+  }
+  return { ...a, states, reasons, heardWhenFlagged: heard, reached: true };
+}
+
 export function reduceSession(state: SessionState, event: CompanionEvent): SessionState {
   switch (event.type) {
     case "started":
@@ -172,6 +227,8 @@ export function reduceSession(state: SessionState, event: CompanionEvent): Sessi
       return updateAyah(state, event.ayah, (a) => applyMismatch(a, event));
     case "uncertain":
       return updateAyah(state, event.ayah, (a) => applyUncertain(a, event));
+    case "verdicts":
+      return updateAyah(state, event.ayah, (a) => applyVerdicts(a, event));
     case "extra":
       return updateAyah(state, event.ayah, (a) => ({ ...a, extras: a.extras + 1 }));
     case "completed":

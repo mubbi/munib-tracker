@@ -30,6 +30,53 @@ function run(events: CompanionEvent[], start = session()) {
   return events.reduce(reduceSession, start);
 }
 
+const verdicts = (
+  ...words: [number, "heard" | "unsure" | "wrong" | "skipped"][]
+): CompanionEvent => ({
+  type: "verdicts",
+  surah: 1,
+  ayah: 2,
+  words: words.map(([engineWord, verdict]) => ({ engineWord, verdict })),
+});
+
+describe("reduceSession — engine verdicts", () => {
+  it("marks heard, not sure, said differently and not said", () => {
+    const s = run([verdicts([0, "heard"], [1, "unsure"], [2, "wrong"], [3, "skipped"])]);
+    const a = s.ayahs[2];
+    expect(a.states).toEqual(["matched", "uncertain", "confirmedMismatch", "confirmedMismatch"]);
+    expect(a.reasons).toEqual([null, null, "wrong", "missing"]);
+    expect(a.reached).toBe(true);
+  });
+
+  it("replaces what a word showed before", () => {
+    const s = run([pos([0, 1, 2]), verdicts([1, "wrong"], [2, "unsure"])]);
+    expect(s.ayahs[2].states).toEqual(["matched", "confirmedMismatch", "uncertain", "upcoming"]);
+  });
+
+  it("a flagged word heard later is a self-correction", () => {
+    const s = run([verdicts([1, "wrong"]), verdicts([1, "heard"])]);
+    expect(s.ayahs[2].states[1]).toBe("corrected");
+    expect(s.ayahs[2].reasons[1]).toBeNull();
+    // …and stays one, whatever the engine says about its sounds afterwards.
+    expect(run([verdicts([1, "unsure"])], s).ayahs[2].states[1]).toBe("corrected");
+  });
+
+  it("a study word covering several engine words takes the worst verdict", () => {
+    const joined = { engineToStudy: [[0], [0], [1]], studyToEngine: [[0, 1], [2]] };
+    const start = beginTake(createSessionState([createAyahState(2, ["ab", "c"], joined)]), 2);
+    const s = run([verdicts([0, "heard"], [1, "skipped"], [2, "heard"])], start);
+    expect(s.ayahs[2].states).toEqual(["confirmedMismatch", "matched"]);
+  });
+
+  it("ignores verdicts without an aligned row, for unmapped words or with nothing in them", () => {
+    const bare = beginTake(createSessionState([createAyahState(2, WORDS, null)]), 2);
+    expect(run([verdicts([0, "wrong"])], bare)).toEqual(bare);
+    const start = session();
+    expect(run([verdicts([9, "wrong"])], start)).toEqual(start);
+    expect(run([verdicts()], start)).toEqual(start);
+  });
+});
+
 describe("reduceSession", () => {
   it("marks matched words and keeps unheard words upcoming", () => {
     const s = run([pos([0, 1])]);

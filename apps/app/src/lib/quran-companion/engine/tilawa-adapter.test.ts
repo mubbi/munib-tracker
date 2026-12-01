@@ -1,3 +1,11 @@
+import {
+  READ_CLEAR,
+  TOY_BLANK,
+  TOY_ROWS,
+  TOY_VOCAB,
+  toyLogprobs,
+} from "@/test-support/quran-pronunciation";
+
 import type { LoadedModelAssets } from "../model/types";
 import { createTilawaEngine } from "./tilawa-adapter";
 import type { EnginePlatform, OrtNamespace } from "./types";
@@ -60,6 +68,7 @@ const mockZipformer = {
   reset: jest.fn((): Msg[] => []),
   setMode: jest.fn((_mode: string): Msg[] => []),
   setExpected: jest.fn(),
+  setAnchor: jest.fn(),
   correct: jest.fn((): Msg[] => []),
 };
 const mockCreateZipformerSession = jest.fn(async (_opts: Record<string, unknown>) => mockZipformer);
@@ -73,7 +82,7 @@ jest.mock(
 );
 
 const PASSAGE = { surah: 2, ayahStart: 255, ayahEnd: 255 };
-/** Half a second of 16 kHz audio: one full 480 ms chunk for the adapter. */
+/** Half a second of 16 kHz audio: three 160 ms chunks, the rest flushed on stop. */
 const HALF_SECOND = new Float32Array(8000);
 
 async function feedAndStop(engine: Awaited<ReturnType<typeof createTilawaEngine>>) {
@@ -108,8 +117,27 @@ describe("createTilawaEngine session options", () => {
     await engine.start(PASSAGE, "correction");
     expect(mockZipformer.setMode).toHaveBeenCalledWith("correction");
     expect(mockZipformer.setExpected).toHaveBeenCalledWith({ surah: 2, ayah: 255, ayahEnd: 255 });
+    expect(mockZipformer.setAnchor).toHaveBeenCalledWith({ surah: 2, ayah: 255 });
     await feedAndStop(engine);
     expect(events).toEqual(["started", "position", "completed"]);
+    await engine.dispose();
+  });
+
+  it("Follow (tracking): no expected passage, but still anchored on the take's ayah", async () => {
+    const engine = await createTilawaEngine("tilawa-zipformer", ASSETS, makePlatform());
+    await engine.start(PASSAGE, "tracking");
+    expect(mockZipformer.setMode).toHaveBeenCalledWith("tracking");
+    expect(mockZipformer.setExpected).toHaveBeenCalledWith(null);
+    expect(mockZipformer.setAnchor).toHaveBeenCalledWith({ surah: 2, ayah: 255 });
+    await engine.dispose();
+  });
+
+  it("hands the engine small chunks and keeps every sample", async () => {
+    const engine = await createTilawaEngine("tilawa-zipformer", ASSETS, makePlatform());
+    await engine.start(PASSAGE, "tracking");
+    await feedAndStop(engine);
+    const sizes = mockZipformer.feed.mock.calls.map(([samples]) => samples.length);
+    expect(sizes).toEqual([2560, 2560, 2560, 320]);
     await engine.dispose();
   });
 
@@ -139,6 +167,8 @@ describe("createTilawaEngine session options", () => {
     await engine.start(PASSAGE, "correction");
     expect(mockZipformer.setMode).toHaveBeenCalledWith("tracking");
     expect(mockZipformer.setExpected).toHaveBeenCalledWith(null);
+    // Free lookup must find the ayah itself.
+    expect(mockZipformer.setAnchor).toHaveBeenCalledWith(null);
     await feedAndStop(engine);
     expect(events).toEqual([
       { type: "started" },
@@ -347,6 +377,111 @@ describe("createTilawaEngine (Zipformer) lifecycle", () => {
   });
 });
 
+describe("createTilawaEngine (Zipformer) verdicts", () => {
+  type Verdict = { surah: number; ayah: number; word: number; state: string; heardRatio: number };
+  const takeVerdicts = jest.fn((): Verdict[] => []);
+  const v = (word: number, state: string, heardRatio = 1): Verdict => ({
+    surah: 2,
+    ayah: 255,
+    word,
+    state,
+    heardRatio,
+  });
+  const progress = (word_index: number, matched_indices: number[]): Msg => ({
+    type: "word_progress",
+    surah: 2,
+    ayah: 255,
+    word_index,
+    total_words: 50,
+    matched_indices,
+  });
+
+  beforeEach(() => {
+    mockCreateZipformerSession.mockClear();
+    for (const fn of Object.values(mockZipformer)) fn.mockReset();
+    mockZipformer.feed.mockResolvedValue([]);
+    mockZipformer.stop.mockResolvedValue([]);
+    mockZipformer.reset.mockReturnValue([]);
+    mockZipformer.setMode.mockReturnValue([]);
+    takeVerdicts.mockReset().mockReturnValue([]);
+    mockCreateZipformerSession.mockResolvedValueOnce({ ...mockZipformer, takeVerdicts } as never);
+  });
+
+  it("runs every practice mode in tracking mode, anchored, with no expected passage", async () => {
+    const engine = await createTilawaEngine("tilawa-zipformer", ASSETS, makePlatform());
+    await engine.start(PASSAGE, "correction");
+    expect(mockZipformer.setMode).toHaveBeenCalledWith("tracking");
+    expect(mockZipformer.setExpected).toHaveBeenCalledWith(null);
+    expect(mockZipformer.setAnchor).toHaveBeenCalledWith({ surah: 2, ayah: 255 });
+    expect(engine.confirmsMismatches).toBe(true);
+    await engine.dispose();
+  });
+
+  it("marks finished words from the verdicts and keeps unsure words out of the matched list", async () => {
+    // The reciter is on word 3: words 0-2 are finished.
+    mockZipformer.feed.mockResolvedValueOnce([progress(3, [0, 1, 2, 3])]);
+    takeVerdicts.mockReturnValue([v(0, "ok"), v(1, "unsure", 1.1), v(2, "wrong"), v(3, "ok")]);
+    const engine = await createTilawaEngine("tilawa-zipformer", ASSETS, makePlatform());
+    const events = record(engine);
+    await engine.start(PASSAGE, "tracking");
+    engine.feed(HALF_SECOND);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(events.slice(1)).toEqual([
+      {
+        type: "verdicts",
+        surah: 2,
+        ayah: 255,
+        words: [
+          { engineWord: 0, verdict: "heard" },
+          { engineWord: 1, verdict: "unsure" },
+          { engineWord: 2, verdict: "wrong" },
+        ],
+      },
+      { type: "position", surah: 2, ayah: 255, engineWord: 3, totalWords: 50, matched: [0, 3] },
+    ]);
+    await engine.dispose();
+  });
+
+  it("sends every word's verdict when the take ends, changed ones only", async () => {
+    mockZipformer.feed.mockResolvedValueOnce([progress(1, [0])]);
+    takeVerdicts.mockReturnValue([v(0, "ok")]);
+    const engine = await createTilawaEngine("tilawa-zipformer", ASSETS, makePlatform());
+    const events = record(engine);
+    await engine.start(PASSAGE, "tracking");
+    engine.feed(HALF_SECOND);
+    await new Promise((r) => setTimeout(r, 0));
+    takeVerdicts.mockReturnValue([v(0, "ok"), v(1, "skipped"), v(2, "unsure", 0.7)]);
+    await engine.stop();
+    expect(events.slice(-2)).toEqual([
+      {
+        type: "verdicts",
+        surah: 2,
+        ayah: 255,
+        words: [
+          { engineWord: 1, verdict: "skipped" },
+          { engineWord: 2, verdict: "heard" },
+        ],
+      },
+      { type: "completed" },
+    ]);
+    await engine.dispose();
+  });
+
+  it("free recitation reads no verdicts", async () => {
+    mockCreateZipformerSession.mockReset().mockResolvedValueOnce({
+      ...mockZipformer,
+      takeVerdicts,
+    } as never);
+    const engine = await createTilawaEngine("tilawa-zipformer", ASSETS, makePlatform(), {
+      freeRecitation: true,
+    });
+    await engine.start(PASSAGE, "tracking");
+    await feedAndStop(engine);
+    expect(takeVerdicts).not.toHaveBeenCalled();
+    mockCreateZipformerSession.mockReset().mockImplementation(async () => mockZipformer);
+  });
+});
+
 describe("createTilawaEngine (FastConformer)", () => {
   const fc = {
     feed: jest.fn(async (_samples: Float32Array): Promise<Msg[]> => []),
@@ -356,13 +491,77 @@ describe("createTilawaEngine (FastConformer)", () => {
   const createRecognitionSession = jest.requireMock("@tilawa/core")
     .createRecognitionSession as jest.Mock;
   const QURAN = [{ surah: 1, ayah: 1, text_uthmani: "بِسْمِ  ٱللَّهِ" }, { surah: 1, ayah: 2 }, null];
+  const TOY_ASSETS: LoadedModelAssets = {
+    json: {
+      "vocab.json": TOY_VOCAB,
+      "export_metadata.json": { blank_id: TOY_BLANK },
+      "quran.json": TOY_ROWS,
+    },
+  };
+  /** A session whose model always hears the toy ayah "بسم ربك قل" read clearly. */
+  const hearingPlatform = () => {
+    const matrix = toyLogprobs(READ_CLEAR);
+    const run = jest.fn(async () => ({
+      log_probs: { data: matrix.logprobs, dims: [1, matrix.timeSteps, matrix.vocabSize] },
+    }));
+    const platform = makePlatform({
+      createSession: jest.fn(async () => ({ run, outputNames: ["log_probs"] })),
+    });
+    return { platform, run };
+  };
 
   beforeEach(() => {
     for (const fn of Object.values(fc)) fn.mockClear();
     createRecognitionSession.mockReset().mockResolvedValue(fc);
   });
 
-  it("builds a recognition session from the bundled vocab, CTC tokens and Qur'an text", async () => {
+  it("practice: follows the known ayah itself, without Tilawa's whole-Qur'an tracker", async () => {
+    const { platform, run } = hearingPlatform();
+    const engine = await createTilawaEngine("tilawa-fastconformer", TOY_ASSETS, platform);
+    expect(createRecognitionSession).not.toHaveBeenCalled();
+    expect(engine.confirmsMismatches).toBe(true);
+    // The ayah as shown: a first ayah without the corpus's basmala prefix.
+    expect(engine.engineWords(5, 1)).toEqual(["بسم", "ربك", "قل"]);
+    expect(engine.engineWords(9, 9)).toEqual([]);
+    const events = record(engine);
+    await engine.start({ surah: 5, ayahStart: 2, ayahEnd: 2 }, "correction");
+    await feedAndStop(engine);
+    expect(run).toHaveBeenCalled();
+    // Words are marked by verdicts (only changes are sent); position carries the cursor.
+    const marked = (events as { type: string; words?: { engineWord: number; verdict: string }[] }[])
+      .filter((e) => e.type === "verdicts")
+      .flatMap((e) => e.words ?? []);
+    expect(marked).toEqual([
+      { engineWord: 0, verdict: "heard" },
+      { engineWord: 1, verdict: "heard" },
+      { engineWord: 2, verdict: "heard" },
+    ]);
+    expect(events.slice(-2)).toEqual([
+      { type: "position", surah: 5, ayah: 2, engineWord: 2, totalWords: 3, matched: [] },
+      { type: "completed" },
+    ]);
+    await engine.dispose();
+  });
+
+  it("practice: a model failure fails the take once", async () => {
+    const { platform, run } = hearingPlatform();
+    run.mockRejectedValue(new Error("onnx exploded"));
+    const engine = await createTilawaEngine("tilawa-fastconformer", TOY_ASSETS, platform);
+    const events = record(engine);
+    await engine.start({ surah: 5, ayahStart: 2, ayahEnd: 2 }, "tracking");
+    await feedAndStop(engine);
+    expect(types(events)).toEqual(["started", "failed", "completed"]);
+  });
+
+  it("practice: refuses an ayah the listener corpus lacks", async () => {
+    const { platform } = hearingPlatform();
+    const engine = await createTilawaEngine("tilawa-fastconformer", TOY_ASSETS, platform);
+    await expect(engine.start(PASSAGE, "tracking")).rejects.toMatchObject({
+      code: "engine-runtime",
+    });
+  });
+
+  it("free recitation: builds Tilawa's recognition session from the bundled files", async () => {
     const vocab = { "0": "a" };
     const tokens = [[1, 2]];
     const engine = await createTilawaEngine(
@@ -371,41 +570,36 @@ describe("createTilawaEngine (FastConformer)", () => {
         json: { "vocab.json": vocab, "quran_ctc_tokens.json": tokens, "quran.json": QURAN },
       },
       makePlatform(),
+      { freeRecitation: true },
     );
     expect(createRecognitionSession).toHaveBeenCalledWith({
       engine: "fastconformer",
       runner: expect.objectContaining({ run: expect.any(Function) }),
       assets: { vocab, quranCtcTokens: tokens, quran: QURAN },
     });
-    expect(engine.confirmsMismatches).toBe(false);
     expect(engine.engineWords(1, 1)).toEqual(["بِسْمِ", "ٱللَّهِ"]);
     expect(engine.engineWords(1, 2)).toEqual([]);
     expect(engine.engineWords(9, 9)).toEqual([]);
   });
 
-  it("has no engine words without a Qur'an text list", async () => {
-    const engine = await createTilawaEngine("tilawa-fastconformer", ASSETS, makePlatform());
+  it("free recitation: has no engine words without a Qur'an text list", async () => {
+    const engine = await createTilawaEngine("tilawa-fastconformer", ASSETS, makePlatform(), {
+      freeRecitation: true,
+    });
     expect(engine.engineWords(1, 1)).toEqual([]);
   });
 
-  it("resets, feeds and stops the recognition session", async () => {
-    fc.feed.mockResolvedValueOnce([
-      {
-        type: "word_progress",
-        surah: 1,
-        ayah: 1,
-        word_index: 0,
-        total_words: 4,
-        matched_indices: [0],
-      },
-    ]);
-    const engine = await createTilawaEngine("tilawa-fastconformer", ASSETS, makePlatform());
+  it("free recitation: resets, feeds and stops the recognition session", async () => {
+    fc.feed.mockResolvedValueOnce([{ type: "verse_match", surah: 1, ayah: 1, confidence: 0.9 }]);
+    const engine = await createTilawaEngine("tilawa-fastconformer", ASSETS, makePlatform(), {
+      freeRecitation: true,
+    });
     const events = record(engine);
     await engine.start(PASSAGE, "correction");
     expect(fc.reset).toHaveBeenCalledTimes(1);
     await feedAndStop(engine);
     expect(fc.feed).toHaveBeenCalled();
     expect(fc.stop).toHaveBeenCalledTimes(1);
-    expect(types(events)).toEqual(["started", "position", "completed"]);
+    expect(types(events)).toEqual(["started", "verseMatch", "completed"]);
   });
 });

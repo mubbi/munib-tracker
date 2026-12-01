@@ -17,8 +17,10 @@ import { chevronForward, useIsRTL } from "@/lib/rtl";
 /**
  * What happened in the take that just ended (§9.2 "after each ayah"): a headline,
  * a proportion bar + counts, the actual words in each group (tap to hear one), and
- * the next step. Soft wording only — "try again", "not sure", "not reached"; never
- * "wrong" or a score. A take where nothing was heard gets its own tip instead of
+ * the next step. Soft wording only — "try again", "missed", "not sure", "not
+ * reached"; never "wrong" or a score. A word the listener judged as not said is
+ * listed under "Missed", one said differently under "Try these again"; both count
+ * as words to try again. A take where nothing was heard gets its own tip instead of
  * a wall of zeros.
  *
  * Pronunciation (NF-3.24, D77): when the listener ran the calibrated pass over
@@ -66,14 +68,17 @@ export function PracticeAyahResult({
 
   const indexes = (state: string) =>
     ayah.states.map((s, i) => (s === state ? i : -1)).filter((i) => i >= 0);
-  const tryAgain = indexes("confirmedMismatch");
+  const flagged = indexes("confirmedMismatch");
+  /** Flagged as not said (the rest of the flagged words were said differently). */
+  const skipped = flagged.filter((i) => ayah.reasons[i] === "missing");
+  const tryAgain = flagged.filter((i) => ayah.reasons[i] !== "missing");
   const notSure = indexes("uncertain");
   const missed = indexes("upcoming");
-  const nothingHeard = heard === 0 && tryAgain.length === 0 && notSure.length === 0;
+  const nothingHeard = heard === 0 && flagged.length === 0 && notSure.length === 0;
 
   const tone = nothingHeard
     ? tokens.status.warning
-    : tryAgain.length > 0
+    : flagged.length > 0
       ? tokens.status.danger
       : notSure.length > 0 || missed.length > 0
         ? tokens.status.warning
@@ -81,8 +86,8 @@ export function PracticeAyahResult({
   const allGood = tone === tokens.status.success;
   const headline = nothingHeard
     ? t("quranCompanion.result.headNothingHeard")
-    : tryAgain.length > 0
-      ? t("quranCompanion.result.headTryAgain", { count: tryAgain.length })
+    : flagged.length > 0
+      ? t("quranCompanion.result.headTryAgain", { count: flagged.length })
       : missed.length > 0
         ? t("quranCompanion.result.headMissed", { count: missed.length })
         : notSure.length > 0
@@ -96,9 +101,9 @@ export function PracticeAyahResult({
 
   const segments = [
     { key: "matched", value: heard, color: tokens.status.success.color },
-    { key: "tryAgain", value: c.confirmedMismatch, color: tokens.status.danger.color },
+    { key: "tryAgain", value: tryAgain.length, color: tokens.status.danger.color },
     { key: "notSure", value: c.uncertain, color: tokens.status.warning.color },
-    { key: "missed", value: c.notReached, color: colors.border },
+    { key: "missed", value: skipped.length + c.notReached, color: colors.border },
   ].filter((s) => s.value > 0);
 
   const group = (title: string, list: number[], color: string, soft: string) =>
@@ -286,7 +291,7 @@ export function PracticeAyahResult({
             />
             <Stat
               label={t("quranCompanion.result.tryAgain")}
-              value={c.confirmedMismatch}
+              value={tryAgain.length}
               color={tokens.status.danger.color}
             />
             <Stat
@@ -296,7 +301,7 @@ export function PracticeAyahResult({
             />
             <Stat
               label={t("quranCompanion.result.missed")}
-              value={c.notReached}
+              value={skipped.length + c.notReached}
               color={colors.foreground}
             />
           </View>
@@ -304,6 +309,12 @@ export function PracticeAyahResult({
           {group(
             t("quranCompanion.result.groupTryAgain"),
             tryAgain,
+            tokens.status.danger.color,
+            tokens.status.danger.soft,
+          )}
+          {group(
+            t("quranCompanion.result.missed"),
+            skipped,
             tokens.status.danger.color,
             tokens.status.danger.soft,
           )}
