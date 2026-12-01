@@ -98,7 +98,9 @@ describe("Achievements refresh errors (B-84)", () => {
   afterEach(() => restoreTrackerStore());
 
   it("shows an error toast when the refresh fails instead of swallowing it", async () => {
-    await seedTrackerStore({ refresh: jest.fn().mockRejectedValue(new Error("nope")) });
+    const failure = new Error("nope");
+    const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+    await seedTrackerStore({ refresh: jest.fn().mockRejectedValue(failure) });
     await renderWithProviders(<AchievementsScreen />);
     await waitFor(
       () =>
@@ -107,6 +109,7 @@ describe("Achievements refresh errors (B-84)", () => {
         ),
       { timeout: 15_000 },
     );
+    expect(errors).toHaveBeenCalledWith("Failed to refresh achievements", failure);
   });
 });
 
