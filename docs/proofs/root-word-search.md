@@ -70,10 +70,10 @@ No user data. The raw file and the derived index (`DB_KEYS.quranRootIndex`, clas
 
 ## 6. Performance (plan acceptance: lookup < 50 ms, index build < 5 s)
 
-Measured 2026-11-24 with `src/lib/quran-morphology/root-search-benchmark.test.ts`, which is skipped in the normal test run. To run it:
+Measured 2026-11-24 with `src/lib/quran-morphology/root-search-benchmark.opt-in.test.ts`, which is left out of the normal test run (`*.opt-in.test.ts`). To run it:
 
 ```
-ROOT_SEARCH_BENCH=1 pnpm --filter app exec jest --runInBand src/lib/quran-morphology/root-search-benchmark.test.ts
+pnpm --filter app morphology:bench
 ```
 
 It reads the hash-checked file cached by `morphology:verify`, builds the real index from the bundled Tanzil text, reloads it from JSON the way the app does on a later launch, and times lookups. All query inputs come from the dataset (each root's Arabic letters, a sample of word forms) and are never typed. The timer is `process.hrtime`. The test fails if the p95 of query → first root page is 50 ms or more, or if the build takes 5 s or more.

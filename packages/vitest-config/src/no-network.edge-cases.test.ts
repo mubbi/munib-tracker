@@ -165,7 +165,8 @@ describe("fetch guard — inputs", () => {
     expect(recorded()).toEqual(["fetch https://app.example/api/x"]);
   });
 
-  it.skipIf(typeof WebSocket === "undefined")("blocks a remote WebSocket", () => {
+  // Node ≥ 24.15 (.nvmrc / engines) always has a global WebSocket.
+  it("blocks a remote WebSocket", () => {
     expect(() => new WebSocket("wss://example.com/live")).toThrow(NetworkBlockedError);
     expect(recorded()).toEqual(["WebSocket wss://example.com/live"]);
   });
