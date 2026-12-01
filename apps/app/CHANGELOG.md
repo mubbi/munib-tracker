@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.8.0](https://github.com/mubbi/munib-tracker/compare/app-v1.7.0...app-v1.8.0) (2026-12-01)
+
+
+### Features
+
+* **app:** follow the recitation word by word in the readers ([a46aac9](https://github.com/mubbi/munib-tracker/commit/a46aac95c7556c3caa8c587df3c64b9001ee6881))
+* **app:** read Qur'anic adhkar as a mushaf passage in zikr sessions ([138488e](https://github.com/mubbi/munib-tracker/commit/138488e588c3200693c6d7311c2938713d812b45))
+
+
+### Bug Fixes
+
+* **app:** give a streamed first clip the connection until it can play ([eae3c13](https://github.com/mubbi/munib-tracker/commit/eae3c13e28f91c6766b089a34e8b0de4e7e43977))
+* **app:** make Qur'an practice hear, judge and summarise every take ([ee94221](https://github.com/mubbi/munib-tracker/commit/ee942212e8a82169641e066e9ffb97e7ecdad0d9))
+
 ## [1.7.0](https://github.com/mubbi/munib-tracker/compare/app-v1.6.0...app-v1.7.0) (2026-11-30)
 
 
