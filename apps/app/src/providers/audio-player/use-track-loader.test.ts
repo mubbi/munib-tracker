@@ -88,6 +88,9 @@ function setup() {
   };
 }
 
+/** The loader's timeout for a local (cached) source to report loaded. */
+const LOCAL_WATCH_MS = 4000;
+
 /** Settles the fire-and-forget async chains inside the loader. */
 async function settle() {
   await act(async () => {
@@ -402,7 +405,8 @@ describe("loadFileTrack", () => {
       await act(async () => result.current.loadFileTrack([track("a")], 0, 1));
       await settle();
       expect(mockIsLocal).toHaveBeenCalledWith("https://mirror.example/a.mp3");
-      expect(mockReady).not.toHaveBeenCalled();
+      expect(mockReady).not.toHaveBeenCalledWith(expect.anything(), LOCAL_WATCH_MS);
+      expect(mockInvalidate).not.toHaveBeenCalled();
     });
 
     it("falls back to the remote URL when the cached copy is rejected outright", async () => {
@@ -419,7 +423,7 @@ describe("loadFileTrack", () => {
         { uri: "blob:a" },
         { uri: "https://cdn.example/a.mp3" },
       ]);
-      expect(mockReady).not.toHaveBeenCalled();
+      expect(mockReady).not.toHaveBeenCalledWith(expect.anything(), LOCAL_WATCH_MS);
     });
   });
 
@@ -450,6 +454,77 @@ describe("loadFileTrack", () => {
         { uri: "https://cdn.example/b.mp3" },
       ]);
       expect(mockResolveCached).toHaveBeenCalledTimes(2);
+    });
+
+    it("gives a streamed clip the connection until it can play, then stages and caches", async () => {
+      onPlatform({ OS: "ios" });
+      let release: (ready: boolean) => void = () => undefined;
+      mockReady.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            release = resolve;
+          }),
+      );
+      const { hook, players } = setup();
+      const { result } = await hook;
+      const tracks = [track("a"), track("b")];
+      await act(async () => result.current.loadFileTrack(tracks, 0, 1));
+      await settle();
+      expect(players[0].replace).toHaveBeenCalledWith({ uri: "https://cdn.example/a.mp3" });
+      expect(mockReady).toHaveBeenCalledWith(players[0]);
+      // Nothing else downloads while the first ayah buffers.
+      expect(mockWarm).not.toHaveBeenCalled();
+      expect(mockResolveCached).not.toHaveBeenCalled();
+      expect(mockResolveSource).not.toHaveBeenCalled();
+
+      await act(async () => release(true));
+      await settle();
+      expect(mockResolveCached).toHaveBeenCalledWith("https://cdn.example/a.mp3");
+      expect(mockWarm).toHaveBeenCalledWith(tracks, 1);
+      expect(players[1].replace).toHaveBeenCalledWith({ uri: "https://cdn.example/b.mp3" });
+    });
+
+    it("still stages the next clip when the stream never reports ready", async () => {
+      onPlatform({ OS: "ios" });
+      mockReady.mockResolvedValueOnce(false);
+      const { hook } = setup();
+      const { result } = await hook;
+      const tracks = [track("a"), track("b")];
+      await act(async () => result.current.loadFileTrack(tracks, 0, 1));
+      await settle();
+      expect(mockWarm).toHaveBeenCalledWith(tracks, 1);
+    });
+
+    it("skips the deferred staging when a newer load took over meanwhile", async () => {
+      onPlatform({ OS: "ios" });
+      let release: (ready: boolean) => void = () => undefined;
+      mockReady.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            release = resolve;
+          }),
+      );
+      const { hook, engine } = setup();
+      const { result } = await hook;
+      await act(async () => result.current.loadFileTrack([track("a"), track("b")], 0, 1));
+      await settle();
+      engine.playbackEpochRef.current = 2;
+      await act(async () => release(true));
+      await settle();
+      expect(mockWarm).not.toHaveBeenCalled();
+      expect(mockResolveCached).not.toHaveBeenCalled();
+    });
+
+    it("stages the next clip right away after a local cache hit", async () => {
+      onPlatform({ OS: "ios" });
+      mockPeekNative.mockResolvedValue("file:///cache/a.mp3");
+      mockReady.mockImplementation(() => new Promise(() => undefined));
+      const { hook } = setup();
+      const { result } = await hook;
+      const tracks = [track("a"), track("b")];
+      await act(async () => result.current.loadFileTrack(tracks, 0, 1));
+      await settle();
+      expect(mockWarm).toHaveBeenCalledWith(tracks, 1);
     });
 
     it("drops the load when a newer track started during the cache lookup", async () => {
