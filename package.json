@@ -117,8 +117,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
-    "@commitlint/cli": "^21.2.4",
-    "@commitlint/config-conventional": "^21.2.4",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@typescript/native": "npm:typescript@^7.0.2",
     "commitizen": "^4.3.2",
     "cz-conventional-changelog": "^3.3.0",
