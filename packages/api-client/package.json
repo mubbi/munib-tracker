@@ -21,7 +21,7 @@
     "transit": "echo transit"
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-query": "^5.108.6",
     "date-fns": "^4.4.0"
   },
   "devDependencies": {
@@ -30,7 +30,7 @@
     "@types/node": "^24",
     "@typescript/native": "npm:typescript@^7.0.2",
     "@vitest/coverage-v8": "^5.1.2",
-    "orval": "^8.49.0",
+    "orval": "^8.52.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitest": "^5.1.2"
   },
