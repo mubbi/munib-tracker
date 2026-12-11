@@ -121,7 +121,7 @@
     "@commitlint/config-conventional": "^21.2.4",
     "@typescript/native": "npm:typescript@^7.0.2",
     "commitizen": "^4.3.2",
-    "cz-conventional-changelog": "^3.3.0",
+    "cz-conventional-changelog": "^6.1.1",
     "husky": "^9.1.7",
     "turbo": "^2.11.13",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
