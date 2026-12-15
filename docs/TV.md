@@ -97,7 +97,7 @@ pnpm rebuild:app:tv:ios
 # Local signed release (mirrors phone release:app:*)
 pnpm release:app:android-tv          # Leanback AAB → android/play-upload/tv/
 pnpm release:app:android-tv:apk      # Leanback APK (Amazon Fire TV / sideload)
-pnpm release:app:android-tv:upload   # Play internal track (same package; enable TV form factor)
+pnpm release:app:android-tv:upload   # Play tv:internal track (same package; enable TV form factor)
 pnpm release:app:tvos                # tvOS IPA → ios/app-store-export-tvos/ (macOS)
 pnpm release:app:tvos:upload         # altool --type appletvos
 pnpm release:app:tvos:upload:validate

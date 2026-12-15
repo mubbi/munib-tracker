@@ -53,6 +53,13 @@ exports[`munib-nearby config plugin (NF-3.25) declares Android 12+ scan (neverFo
         "android:name": "android.permission.BLUETOOTH_ADVERTISE",
       },
     },
+    {
+      "$": {
+        "android:maxSdkVersion": "30",
+        "android:name": "android.permission.ACCESS_FINE_LOCATION",
+        "tools:node": "replace",
+      },
+    },
   ],
 }
 `;

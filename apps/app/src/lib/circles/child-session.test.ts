@@ -1,4 +1,5 @@
 import { ApiError } from "@munib-tracker/api-client";
+import { addDays, getLocalDateString } from "@munib-tracker/shared/utils";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { ALL_FIVE, makeChildProfile } from "@/test-support/circles";
@@ -34,6 +35,10 @@ jest.mock("./api", () => {
 const mocked = api as jest.Mocked<typeof api>;
 const TOKEN = "mtc_abcdefghijklmnopqrstuvwx";
 
+// Taps older than the 14-day local cache are pruned, so the test days follow the clock.
+const TODAY = getLocalDateString();
+const YESTERDAY = addDays(TODAY, -1);
+
 beforeEach(async () => {
   jest.clearAllMocks();
   resetSafeSecureStoreMock();
@@ -65,19 +70,19 @@ describe("child session (D7 scoped token)", () => {
   it("pushes a tap as the closed fard_status signal and clears pending", async () => {
     mocked.putChildFardStatus.mockResolvedValue({} as never);
     await saveChildSession(TOKEN, makeChildProfile());
-    await setChildDayStatus("2026-11-24", ALL_FIVE);
+    await setChildDayStatus(TODAY, ALL_FIVE);
     expect(mocked.putChildFardStatus).toHaveBeenCalledWith(TOKEN, "c-fam", {
-      date: "2026-11-24",
+      date: TODAY,
       ...ALL_FIVE,
     });
-    expect(childSessionStore.getState().meta?.days["2026-11-24"]?.pending).toBe(false);
+    expect(childSessionStore.getState().meta?.days[TODAY]?.pending).toBe(false);
   });
 
   it("keeps an offline tap pending", async () => {
     mocked.putChildFardStatus.mockRejectedValue(new TypeError("Network request failed"));
     await saveChildSession(TOKEN, makeChildProfile());
-    await setChildDayStatus("2026-11-24", ALL_FIVE);
-    expect(childSessionStore.getState().meta?.days["2026-11-24"]?.pending).toBe(true);
+    await setChildDayStatus(TODAY, ALL_FIVE);
+    expect(childSessionStore.getState().meta?.days[TODAY]?.pending).toBe(true);
   });
 
   it("unlinks locally when the parent revoked the device", async () => {
@@ -97,32 +102,32 @@ describe("child session (D7 scoped token)", () => {
     it("keeps taps queued, stays linked and flags the calm waiting note", async () => {
       mocked.putChildFardStatus.mockRejectedValue(pendingError());
       await saveChildSession(TOKEN, makeChildProfile());
-      await setChildDayStatus("2026-11-23", ALL_FIVE);
-      await setChildDayStatus("2026-11-24", ALL_FIVE);
+      await setChildDayStatus(YESTERDAY, ALL_FIVE);
+      await setChildDayStatus(TODAY, ALL_FIVE);
       const state = childSessionStore.getState();
       expect(state.token).toBe(TOKEN);
       expect(state.meta?.child.consentPending).toBe(true);
-      expect(state.meta?.days["2026-11-23"]?.pending).toBe(true);
-      expect(state.meta?.days["2026-11-24"]?.pending).toBe(true);
+      expect(state.meta?.days[YESTERDAY]?.pending).toBe(true);
+      expect(state.meta?.days[TODAY]?.pending).toBe(true);
       // Persisted, so nothing is lost across restarts.
       const stored = JSON.parse((await AsyncStorage.getItem(CHILD_SESSION_META_KEY)) as string);
-      expect(stored.days["2026-11-24"].pending).toBe(true);
+      expect(stored.days[TODAY].pending).toBe(true);
     });
 
     it("uploads the queue once a parent re-confirms consent", async () => {
       mocked.putChildFardStatus.mockRejectedValueOnce(pendingError());
       await saveChildSession(TOKEN, makeChildProfile());
-      await setChildDayStatus("2026-11-24", ALL_FIVE);
-      expect(childSessionStore.getState().meta?.days["2026-11-24"]?.pending).toBe(true);
+      await setChildDayStatus(TODAY, ALL_FIVE);
+      expect(childSessionStore.getState().meta?.days[TODAY]?.pending).toBe(true);
 
       mocked.putChildFardStatus.mockResolvedValue({} as never);
       mocked.getChildMe.mockResolvedValue(makeChildProfile({ consentPending: false }));
       await expect(refreshChildProfile()).resolves.toBe("ok");
       const state = childSessionStore.getState();
       expect(state.meta?.child.consentPending).toBe(false);
-      expect(state.meta?.days["2026-11-24"]?.pending).toBe(false);
+      expect(state.meta?.days[TODAY]?.pending).toBe(false);
       expect(mocked.putChildFardStatus).toHaveBeenLastCalledWith(TOKEN, "c-fam", {
-        date: "2026-11-24",
+        date: TODAY,
         ...ALL_FIVE,
       });
     });
@@ -130,7 +135,7 @@ describe("child session (D7 scoped token)", () => {
     it("discards the queue when the lapsed profile is deleted (session revoked)", async () => {
       mocked.putChildFardStatus.mockRejectedValue(pendingError());
       await saveChildSession(TOKEN, makeChildProfile());
-      await setChildDayStatus("2026-11-24", ALL_FIVE);
+      await setChildDayStatus(TODAY, ALL_FIVE);
       mocked.getChildMe.mockRejectedValue(new ApiError("Unauthorized", 401));
       await expect(refreshChildProfile()).resolves.toBe("revoked");
       expect(childSessionStore.getState().meta).toBeNull();

@@ -427,9 +427,11 @@ platform caps the built-in timeout at 3 minutes); needs `isMultipleAdvertisement
 `ScanFilter` on the service UUID **with a prefix mask** (hardware-offloaded where supported; the
 callback re-checks the prefix). Permissions: Android 12+ `BLUETOOTH_SCAN`
 (`usesPermissionFlags="neverForLocation"`) and `BLUETOOTH_ADVERTISE`; Android ≤ 11 legacy
-`BLUETOOTH` / `BLUETOOTH_ADMIN` (`maxSdkVersion=30`) and, to scan, `ACCESS_FINE_LOCATION` (already
-declared by expo-location — the plugin never touches location permissions) with location services
-on. `<uses-feature android.hardware.bluetooth_le required="false">` keeps the app installable without
+`BLUETOOTH` / `BLUETOOTH_ADMIN` (`maxSdkVersion=30`) and, to scan, `ACCESS_FINE_LOCATION` with location
+services on. That BLE scan is the app's only use of precise location (Play declaration: "Nearby
+devices"), so the plugin rewrites expo-location's fine-location entry to `maxSdkVersion=30` +
+`tools:node="replace"`. Android 12+ installs hold approximate location only
+(`ACCESS_COARSE_LOCATION`), which is all Salah times, qibla and the miqat check need. `<uses-feature android.hardware.bluetooth_le required="false">` keeps the app installable without
 BLE. No `BLUETOOTH_CONNECT`: the Bluetooth-off state links to the system Bluetooth settings rather
 than the enable-request intent. A `ACTION_STATE_CHANGED` receiver and `OnActivityEntersBackground`
 stop both roles.
