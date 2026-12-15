@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.8.2](https://github.com/mubbi/munib-tracker/compare/app-v1.8.1...app-v1.8.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **app:** vendor onnxruntime-c from NuGet while its pod host is broken ([bb8d822](https://github.com/mubbi/munib-tracker/commit/bb8d82276cc898ba0336256c69dd172160bd6916))
+* **app:** vendor onnxruntime-c from NuGet while its pod host is broken ([f872bc5](https://github.com/mubbi/munib-tracker/commit/f872bc5a1c02dd9228a0aa3ead5232f8f3c6e961))
+
 ## [1.8.1](https://github.com/mubbi/munib-tracker/compare/app-v1.8.0...app-v1.8.1) (2026-12-15)
 
 
