@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.1](https://github.com/mubbi/munib-tracker/compare/app-v1.8.0...app-v1.8.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **app:** limit precise location to BLE scans on Android 11 and older ([59bd130](https://github.com/mubbi/munib-tracker/commit/59bd13025359ddf0508affd8fbb4e27aff721e52))
+
 ## [1.8.0](https://github.com/mubbi/munib-tracker/compare/app-v1.7.0...app-v1.8.0) (2026-12-01)
 
 
