@@ -1,3 +1,4 @@
+import { addDays, getLocalDateString } from "@munib-tracker/shared/utils";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { ALL_FIVE, makeChildProfile } from "@/test-support/circles";
@@ -26,6 +27,10 @@ jest.mock("./api", () => {
 const mocked = api as jest.Mocked<typeof api>;
 const TOKEN = "mtc_abcdefghijklmnopqrstuvwx";
 
+// Taps older than the 14-day local cache are pruned, so the test days follow the clock.
+const TODAY = getLocalDateString();
+const YESTERDAY = addDays(TODAY, -1);
+
 beforeEach(async () => {
   jest.clearAllMocks();
   resetSafeSecureStoreMock();
@@ -46,12 +51,12 @@ describe("flushPendingChildStatuses after an empty flush", () => {
   it("still uploads taps after a flush with no session", async () => {
     await flushPendingChildStatuses();
     await saveChildSession(TOKEN, makeChildProfile());
-    await setChildDayStatus("2026-11-24", ALL_FIVE);
+    await setChildDayStatus(YESTERDAY, ALL_FIVE);
     expect(mocked.putChildFardStatus).toHaveBeenCalledWith(TOKEN, "c-fam", {
-      date: "2026-11-24",
+      date: YESTERDAY,
       ...ALL_FIVE,
     });
-    expect(childSessionStore.getState().meta?.days["2026-11-24"]?.pending).toBe(false);
+    expect(childSessionStore.getState().meta?.days[YESTERDAY]?.pending).toBe(false);
   });
 
   it("still uploads taps after a flush with nothing pending", async () => {
@@ -59,9 +64,9 @@ describe("flushPendingChildStatuses after an empty flush", () => {
     await flushPendingChildStatuses();
     await flushPendingChildStatuses();
     expect(mocked.putChildFardStatus).not.toHaveBeenCalled();
-    await setChildDayStatus("2026-11-25", ALL_FIVE);
+    await setChildDayStatus(TODAY, ALL_FIVE);
     expect(mocked.putChildFardStatus).toHaveBeenCalledTimes(1);
-    expect(childSessionStore.getState().meta?.days["2026-11-25"]?.pending).toBe(false);
+    expect(childSessionStore.getState().meta?.days[TODAY]?.pending).toBe(false);
   });
 
   it("shares one in-flight run between concurrent calls, then allows a new run", async () => {
@@ -73,7 +78,7 @@ describe("flushPendingChildStatuses after an empty flush", () => {
         }),
     );
     await saveChildSession(TOKEN, makeChildProfile());
-    const tap = setChildDayStatus("2026-11-24", ALL_FIVE);
+    const tap = setChildDayStatus(YESTERDAY, ALL_FIVE);
     // Let the tap's write land and its flush start the (blocked) request.
     await new Promise((resolve) => setTimeout(resolve, 0));
     const first = flushPendingChildStatuses();
@@ -84,7 +89,7 @@ describe("flushPendingChildStatuses after an empty flush", () => {
     await first;
     expect(mocked.putChildFardStatus).toHaveBeenCalledTimes(1);
     // The finished run was released, so the next tap uploads again.
-    await setChildDayStatus("2026-11-25", ALL_FIVE);
+    await setChildDayStatus(TODAY, ALL_FIVE);
     expect(mocked.putChildFardStatus).toHaveBeenCalledTimes(2);
   });
 });

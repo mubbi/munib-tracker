@@ -103,7 +103,9 @@ describe("DebtDetailBody", () => {
     await fireEvent.changeText(screen.getByLabelText("Amount"), "250");
     // The date is chosen from the calendar sheet (no typed YYYY-MM-DD) and stored as the same ISO day.
     await fireEvent.press(screen.getByLabelText(/^Date,/));
-    await fireEvent.press(screen.getByLabelText(/ 15, \d{4}/));
+    // Calendar cells are weekday-prefixed ("Tuesday, December 15, 2026"); the field itself reads
+    // "Date, <today>", which also matches a bare / 15, YYYY/ on the 15th of a month.
+    await fireEvent.press(screen.getByLabelText(/^\w+day, \w+ 15, \d{4}/));
     await fireEvent.press(screen.getByText("Save"));
     await fireEvent.press(screen.getByText("Save"));
     await waitFor(() => expect(debtsVault.store.getState().items).toHaveLength(1));
