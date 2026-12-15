@@ -4,7 +4,7 @@
  *
  * Requires: android-keys/play-console-service-account.json
  * Default AAB: android/play-upload/app-release.aab from pnpm release:app:android
- * TV AAB:      android/play-upload/tv/app-release.aab from pnpm release:app:android-tv
+ * TV AAB:      android/play-upload/tv/app-release.aab from pnpm release:app:android-tv (tv:internal)
  * Wear AAB:    android/play-upload/wear/wear-release.aab from pnpm release:app:wear
  *
  * Usage:
@@ -42,8 +42,11 @@ const defaultServiceAccountPath = path.join(
 );
 
 const ANDROID_PUBLISHER_SCOPE = "https://www.googleapis.com/auth/androidpublisher";
-/** Play form-factor tracks are prefixed (e.g. "wear:internal"); phone and TV share "internal". */
-const TRACK = isWear ? "wear:internal" : "internal";
+/**
+ * Play form-factor tracks are prefixed: Wear → "wear:internal", TV → "tv:internal". A Leanback
+ * AAB on the phone "internal" track is rejected (android.software.leanback not allowed).
+ */
+const TRACK = isWear ? "wear:internal" : isTv ? "tv:internal" : "internal";
 /** Build command suffix for messages (pnpm release:app:<command>). */
 const releaseCommand = isTv ? "android-tv" : isWear ? "wear" : "android";
 
