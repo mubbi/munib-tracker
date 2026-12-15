@@ -21,6 +21,9 @@ expo-env.d.ts
 # Metro
 .metro-health-check*
 
+# Local onnxruntime-c pod built from NuGet (scripts/setup-onnxruntime-local-pod.cjs)
+vendor/
+
 # Data build pipeline cache
 scripts/build-data/.cache/
 

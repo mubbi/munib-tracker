@@ -91,13 +91,29 @@ function patchBinary(file) {
   return "patched";
 }
 
+/**
+ * The onnxruntime-c xcframework(s) to patch: the trunk pod under Pods/, and the
+ * local `:path` pod in vendor/ (plugins/withOnnxruntimeLocalPod.cjs), which
+ * CocoaPods links in place instead of copying into Pods/.
+ */
+function xcframeworks(podsDir) {
+  return [
+    path.join(podsDir, "onnxruntime-c", "onnxruntime.xcframework"),
+    path.join(__dirname, "..", "vendor", "onnxruntime-c", "onnxruntime.xcframework"),
+  ].filter((dir) => fs.existsSync(dir));
+}
+
 function main() {
   const podsDir = path.resolve(process.argv[2] || path.join(__dirname, "..", "ios", "Pods"));
-  const xcframework = path.join(podsDir, "onnxruntime-c", "onnxruntime.xcframework");
-  if (!fs.existsSync(xcframework)) {
+  const found = xcframeworks(podsDir);
+  if (found.length === 0) {
     console.log("isolate-onnxruntime-symbol: onnxruntime-c not installed — skip");
     return;
   }
+  for (const xcframework of found) patchXcframework(xcframework);
+}
+
+function patchXcframework(xcframework) {
   for (const slice of fs.readdirSync(xcframework)) {
     const binary = path.join(xcframework, slice, "onnxruntime.framework", "onnxruntime");
     // macOS slices use the versioned bundle layout.
