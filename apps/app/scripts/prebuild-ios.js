@@ -5,7 +5,8 @@
  * 1. Load .env and set EXPO_PREBUILD_PLATFORM=ios (app.config.js picks EXPO_IOS_APP_VERSION)
  * 2. expo prebuild --platform ios
  * 3. Restore trailing newlines on apple-targets xcassets JSON (Biome)
- * 4. pod install when --clean regenerated ios/ (macOS only)
+ * 4. pod install when --clean regenerated ios/ (macOS only), after vendoring
+ *    onnxruntime-c from NuGet (scripts/setup-onnxruntime-local-pod.cjs)
  * 5. Sync marketing version + build number into the Xcode project
  */
 const fs = require("node:fs");
@@ -37,6 +38,11 @@ runStep("Expo prebuild (iOS)", "pnpm", expoArgs, { env: prebuildEnv });
 ensureTargetXcassetsTrailingNewlines(appRoot);
 
 if (isClean && process.platform === "darwin") {
+  // download.onnxruntime.ai is broken (microsoft/onnxruntime#34408): vendor onnxruntime-c
+  // from NuGet so plugins/withOnnxruntimeLocalPod.cjs can point the Podfile at it.
+  runStep("onnxruntime-c local pod", process.execPath, [
+    path.join(appRoot, "scripts", "setup-onnxruntime-local-pod.cjs"),
+  ]);
   runStep("pod install (post-clean prebuild)", "pod", ["install"], {
     cwd: iosDir,
     shell: false,
