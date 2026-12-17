@@ -98,7 +98,8 @@ patchedDependencies:
   # Adds `takeVerdicts` (session): the settled per-word verdicts of a take, kept across tracker resets,
   # so practice can tell heard / not sure / said differently / not said (word_progress merges them).
   "@tilawa/core@0.4.0": patches/@tilawa__core@0.4.0.patch
-  # Android: pin onnxruntime AARs to 1.24.3, replace Gradle 9-removed VersionNumber. iOS: resolve the JSI
+  # Android: enable 16 KB pages for libonnxruntimejsi.so, pin AARs to 1.24.3 and replace
+  # VersionNumber (removed in Gradle 9). iOS: resolve the JSI
   # runtime dynamically (RN 0.88 dropped RCTCxxBridge), pin onnxruntime-c to the binding version, avoid the
   # TajweedFormer `OrtGetApiBase` symbol clash.
   onnxruntime-react-native@1.24.3: patches/onnxruntime-react-native@1.24.3.patch

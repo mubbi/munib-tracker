@@ -4,7 +4,7 @@
  *
  * Loads apps/app/.env for version metadata and EXPO_PUBLIC_* values baked into the bundle.
  * Syncs android-keys/keystore.properties into android/ for Gradle (survives clean prebuild).
- * Verifies the AAB signature matches PLAY_UPLOAD_CERT_SHA1.txt before exiting.
+ * Verifies the upload certificate and 16 KB ELF alignment before staging an AAB for Play.
  *
  * Usage:
  *   pnpm android:bundle:release      # Play Store AAB (phone)
@@ -162,20 +162,17 @@ if (!fs.existsSync(gradleArtifactPath)) {
 
 let releaseArtifactPath = gradleArtifactPath;
 if (task === "bundleRelease") {
-  fs.mkdirSync(playUploadDir, { recursive: true });
-  releaseArtifactPath = path.join(playUploadDir, artifactName);
-  fs.copyFileSync(gradleArtifactPath, releaseArtifactPath);
-
   const verify = spawnSync(
     process.execPath,
-    [path.join(__dirname, "verify-android-upload-aab.js"), releaseArtifactPath],
+    [path.join(__dirname, "verify-android-upload-aab.js"), gradleArtifactPath],
     { stdio: "inherit" },
   );
   if (verify.status !== 0) {
     process.exit(verify.status ?? 1);
   }
-} else if (isTv) {
-  // Sideload / Amazon Fire TV: keep a stable copy next to Play TV uploads.
+}
+if (task === "bundleRelease" || isTv) {
+  // Keep a stable copy of each verified AAB and any sideload / Amazon Fire TV APK.
   fs.mkdirSync(playUploadDir, { recursive: true });
   releaseArtifactPath = path.join(playUploadDir, artifactName);
   fs.copyFileSync(gradleArtifactPath, releaseArtifactPath);
