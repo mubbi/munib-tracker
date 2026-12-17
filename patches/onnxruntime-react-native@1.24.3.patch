@@ -1,8 +1,17 @@
 diff --git a/android/build.gradle b/android/build.gradle
-index 41b43599a9af6ef1c170047d39db1f3baa6ca682..82e08e50831aecb94e9bcc6fc81c9d55143bb2ec 100644
+index 41b43599a9af6ef1c170047d39db1f3baa6ca682..1ee131e3a141ef228f4b839b0b4fbc5256059e4b 100644
 --- a/android/build.gradle
 +++ b/android/build.gradle
-@@ -242,12 +242,13 @@ dependencies {
+@@ -81,6 +81,8 @@ android {
+     testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+     externalNativeBuild {
+       cmake {
++        // NDK r27 needs this opt-in for 16 KiB LOAD alignment in libonnxruntimejsi.so.
++        arguments "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
+         cppFlags "-O2 -frtti -fexceptions -Wall -Wno-unused-variable -fstack-protector-all"
+         if (REACT_NATIVE_MINOR_VERSION >= 71) {
+           // fabricjni required c++_shared
+@@ -242,12 +244,13 @@ dependencies {
    implementation "junit:junit:4.12"
  
    if (useQnn) {

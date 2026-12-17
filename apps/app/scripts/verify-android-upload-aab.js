@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Verify an AAB/APK is signed with the Play upload certificate.
+ * Verify the Play upload certificate and 16 KB ELF alignment of 64-bit native libraries.
  * Usage: node scripts/verify-android-upload-aab.js [path-to.aab]
  */
 const fs = require("node:fs");
@@ -103,7 +103,9 @@ function readArtifactSha1(artifactPath) {
     : readAabSha1(artifactPath);
 }
 
-const aabPath = path.resolve(process.argv[2] || defaultAab);
+// pnpm forwards the optional "--" separator to the script.
+const inputPath = process.argv[2] === "--" ? process.argv[3] : process.argv[2];
+const aabPath = path.resolve(inputPath || defaultAab);
 if (!fs.existsSync(aabPath)) {
   console.error(`File not found: ${aabPath}`);
   process.exit(1);
@@ -125,4 +127,10 @@ if (actual !== expected) {
 }
 
 console.log("\nOK — matches Play upload certificate.\n");
-process.exit(0);
+
+// The Android build JDK can read the ZIP directly without extracting the bundle.
+const alignment = spawnSync("java", [path.join(__dirname, "CheckAndroidElf.java"), aabPath], {
+  stdio: "inherit",
+});
+if (alignment.error) console.error(alignment.error.message);
+process.exit(alignment.status ?? 1);
