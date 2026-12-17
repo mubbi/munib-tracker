@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.8.3](https://github.com/mubbi/munib-tracker/compare/app-v1.8.2...app-v1.8.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* play 15kb policy ([21bfe67](https://github.com/mubbi/munib-tracker/commit/21bfe67f14a66aededdff893aa122ef60f5514fb))
+* play store build issues ([7f47307](https://github.com/mubbi/munib-tracker/commit/7f47307a69d8028d60aa396d99845a9d8aaaeb55))
+
 ## [1.8.2](https://github.com/mubbi/munib-tracker/compare/app-v1.8.1...app-v1.8.2) (2026-12-15)
 
 
