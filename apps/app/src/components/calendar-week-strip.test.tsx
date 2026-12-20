@@ -1,4 +1,4 @@
-import { addDays, getLocalDateString } from "@munib-tracker/shared/utils";
+import { addDays } from "@munib-tracker/shared/utils";
 import { fireEvent, screen } from "@testing-library/react-native";
 
 import { CalendarWeekStrip } from "@/components/calendar-week-strip";
@@ -11,6 +11,10 @@ type Props = Parameters<typeof CalendarWeekStrip>[0];
 
 /** Wednesday 4 March 2020 — a fully past week (Sun 1 … Sat 7). */
 const PAST = "2020-03-04";
+
+// Keep yesterday and today in the same Sunday-based week, with future days to test.
+const today = "2026-12-16";
+jest.mock("@/hooks/use-today", () => ({ useToday: () => today }));
 
 const renderStrip = async (props: Partial<Props> = {}) => {
   const onSelectDate = jest.fn();
@@ -84,13 +88,12 @@ describe("CalendarWeekStrip", () => {
 });
 
 describe("CalendarWeekStrip around today", () => {
-  const today = getLocalDateString();
-
   it("marks today and disables future days", async () => {
     await renderStrip({ date: today });
 
     expect(screen.getByLabelText(/^Selected, Today, /)).toBeTruthy();
     const future = dayButtons().filter((b) => b.props.accessibilityState.disabled);
+    expect(future).toHaveLength(3);
     expect(future.every((b) => /hasn't happened yet$/.test(b.props.accessibilityLabel))).toBe(true);
   });
 
@@ -104,7 +107,6 @@ describe("CalendarWeekStrip around today", () => {
 
 describe("CalendarWeekStrip on TV", () => {
   usePlatform({ isTV: true });
-  const today = getLocalDateString();
 
   it.each([
     ["today selected", today, /^Selected, Today, /, 2],
