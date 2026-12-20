@@ -39,6 +39,11 @@ module.exports = {
     // The `@/assets/*` alias points at the app root, not src/. Register it
     // before the generic `@/*` mapper injected from tsconfig paths.
     "^@/assets/(.*)$": "<rootDir>/assets/$1",
+    // The 0.89 preset registers this mock before tests start. RN TV 0.88
+    // lacks the hook, so resolve it to the preset's own mock before the RN mapper.
+    "^react-native/Libraries/AppState/useAppState$": require.resolve(
+      "@react-native/jest-preset/jest/mocks/useAppState",
+    ),
     ...(expoPreset.moduleNameMapper ?? {}),
   },
   // @noble/hashes and @scure/bip39 (vault crypto) ship ESM only — let Babel

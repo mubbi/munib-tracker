@@ -250,6 +250,11 @@ const webPushTokenManagerShim = path.join(
 
 const originalResolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  // Expo 58 emits this extensionless import. RN Web 0.22's wildcard
+  // exports map it to dist/index/index.js. The public entry is dist/index.js.
+  if (platform === "web" && moduleName === "react-native-web/dist/index") {
+    return context.resolveRequest(context, "react-native-web", platform);
+  }
   if (tvNativeStubs?.[moduleName]) {
     return { type: "sourceFile", filePath: tvNativeStubs[moduleName] };
   }
