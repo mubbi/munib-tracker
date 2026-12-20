@@ -255,6 +255,14 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   if (platform === "web" && moduleName === "react-native-web/dist/index") {
     return context.resolveRequest(context, "react-native-web", platform);
   }
+  // expo-system-ui 58 requires a callable CommonJS export that RN Web
+  // moved to its ESM StyleSheet compiler in 0.22.
+  if (platform === "web" && moduleName === "react-native-web/dist/cjs/modules/normalizeColor") {
+    return {
+      type: "sourceFile",
+      filePath: path.join(projectRoot, "src/lib/web-shims/normalize-color.cjs"),
+    };
+  }
   if (tvNativeStubs?.[moduleName]) {
     return { type: "sourceFile", filePath: tvNativeStubs[moduleName] };
   }
