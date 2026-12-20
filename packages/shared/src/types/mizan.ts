@@ -5,10 +5,7 @@ import type { JannahHadithRef, JannahQuranRef } from "./jannah";
  * Labels come from narration wording — not a divine leaderboard.
  */
 export type MizanDeedCategory =
-  | "heavy-on-scale"
-  | "fills-the-scale"
-  | "best-beloved"
-  | "equal-reward";
+  "heavy-on-scale" | "fills-the-scale" | "best-beloved" | "equal-reward";
 
 /** One deed card on the Last Day “heavy on the Scale” topic. */
 export interface MizanDeedItem {

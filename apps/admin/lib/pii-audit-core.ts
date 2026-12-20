@@ -24,11 +24,7 @@ export type PiiAuditAction = (typeof PII_AUDIT_ACTIONS)[keyof typeof PII_AUDIT_A
 export const PII_AUDIT_DEDUPE_MS = 60_000;
 
 export type PiiSearchModule =
-  | "users"
-  | "reports"
-  | "feedback"
-  | "oss_failures"
-  | "contact_messages";
+  "users" | "reports" | "feedback" | "oss_failures" | "contact_messages";
 
 export type PiiAuditEvent =
   | {

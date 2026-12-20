@@ -75,8 +75,7 @@ export interface JumuahSlot {
 }
 
 export type IqamahTimetableSource =
-  | { id: string; attribution: string; fetchedAt: string }
-  | { id: "private" };
+  { id: string; attribution: string; fetchedAt: string } | { id: "private" };
 
 export interface IqamahTimetable {
   daily?: IqamahDaily;

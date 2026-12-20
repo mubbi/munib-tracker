@@ -72,12 +72,7 @@ export const CONTENT_REPORT_ISSUE_TYPES: readonly ContentReportIssueType[] = [
 
 /** Server-owned workflow status for a submitted report. */
 export type ContentReportStatus =
-  | "pending"
-  | "in_review"
-  | "in_progress"
-  | "completed"
-  | "cancelled"
-  | "spam";
+  "pending" | "in_review" | "in_progress" | "completed" | "cancelled" | "spam";
 
 export const CONTENT_REPORT_STATUSES: readonly ContentReportStatus[] = [
   "pending",

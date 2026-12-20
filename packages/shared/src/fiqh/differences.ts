@@ -13,12 +13,7 @@ import type { FiqhDomain, MadhhabId } from "../types/preferences";
  */
 
 export type HadithCollectionKey =
-  | "bukhari"
-  | "muslim"
-  | "abudawud"
-  | "tirmidhi"
-  | "nasai"
-  | "ibnmajah";
+  "bukhari" | "muslim" | "abudawud" | "tirmidhi" | "nasai" | "ibnmajah";
 
 /** Classical works cited by the proof log, keyed for compact refs. */
 export const CLASSICAL_WORKS = {

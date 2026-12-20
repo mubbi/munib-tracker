@@ -11,13 +11,7 @@
  */
 
 export type VoiceStopReason =
-  | "user"
-  | "target"
-  | "silence"
-  | "background"
-  | "interrupted"
-  | "left"
-  | "error";
+  "user" | "target" | "silence" | "background" | "interrupted" | "left" | "error";
 
 export type VoiceSessionStatus = "idle" | "preparing" | "listening" | "stopped";
 

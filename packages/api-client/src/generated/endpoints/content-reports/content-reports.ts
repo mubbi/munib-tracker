@@ -143,9 +143,10 @@ export const contentReportsControllerList = (
 
 
 export const getContentReportsControllerListQueryKey = (params?: ContentReportsControllerListParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/content-reports`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof contentReportsControllerList>>, unknown>;
     }
 
 
@@ -164,7 +165,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof contentReportsControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof contentReportsControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contentReportsControllerList>>, TError> }
 }
 
 export type ContentReportsControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof contentReportsControllerList>>>
@@ -181,7 +182,7 @@ export function useContentReportsControllerList<TData = Awaited<ReturnType<typeo
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contentReportsControllerList>>, TError> }
 /** @summary List the current user's content reports */
 export function useContentReportsControllerList<TData = Awaited<ReturnType<typeof contentReportsControllerList>>, TError = unknown>(
  params?: ContentReportsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentReportsControllerList>>, TError, TData>> & Pick<
@@ -192,21 +193,21 @@ export function useContentReportsControllerList<TData = Awaited<ReturnType<typeo
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contentReportsControllerList>>, TError> }
 /** @summary List the current user's content reports */
 export function useContentReportsControllerList<TData = Awaited<ReturnType<typeof contentReportsControllerList>>, TError = unknown>(
  params?: ContentReportsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentReportsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contentReportsControllerList>>, TError> }
 /** @summary List the current user's content reports */
 export function useContentReportsControllerList<TData = Awaited<ReturnType<typeof contentReportsControllerList>>, TError = unknown>(
  params?: ContentReportsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentReportsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contentReportsControllerList>>, TError> } {
 
   const queryOptions = getContentReportsControllerListQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contentReportsControllerList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -235,9 +236,10 @@ export const contentReportsControllerGetById = (
 
 
 export const getContentReportsControllerGetByIdQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/content-reports/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof contentReportsControllerGetById>>, unknown>;
     }
 
 
@@ -256,7 +258,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof contentReportsControllerGetById>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof contentReportsControllerGetById>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contentReportsControllerGetById>>, TError> }
 }
 
 export type ContentReportsControllerGetByIdQueryResult = NonNullable<Awaited<ReturnType<typeof contentReportsControllerGetById>>>
@@ -273,7 +275,7 @@ export function useContentReportsControllerGetById<TData = Awaited<ReturnType<ty
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contentReportsControllerGetById>>, TError> }
 /** @summary Get a single content report owned by the current user */
 export function useContentReportsControllerGetById<TData = Awaited<ReturnType<typeof contentReportsControllerGetById>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentReportsControllerGetById>>, TError, TData>> & Pick<
@@ -284,21 +286,21 @@ export function useContentReportsControllerGetById<TData = Awaited<ReturnType<ty
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contentReportsControllerGetById>>, TError> }
 /** @summary Get a single content report owned by the current user */
 export function useContentReportsControllerGetById<TData = Awaited<ReturnType<typeof contentReportsControllerGetById>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentReportsControllerGetById>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contentReportsControllerGetById>>, TError> }
 /** @summary Get a single content report owned by the current user */
 export function useContentReportsControllerGetById<TData = Awaited<ReturnType<typeof contentReportsControllerGetById>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentReportsControllerGetById>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contentReportsControllerGetById>>, TError> } {
 
   const queryOptions = getContentReportsControllerGetByIdQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contentReportsControllerGetById>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -101,16 +101,7 @@ export function sheet(lines: Line[], opts: SheetOptions = {}): OcrResult {
 }
 
 export type Style =
-  | "24"
-  | "12"
-  | "12pad"
-  | "ampm"
-  | "ampmSpace"
-  | "dot"
-  | "h"
-  | "arabic"
-  | "urdu"
-  | "arabicSep";
+  "24" | "12" | "12pad" | "ampm" | "ampmSpace" | "dot" | "h" | "arabic" | "urdu" | "arabicSep";
 
 const EASTERN = "٠١٢٣٤٥٦٧٨٩";
 const PERSIAN = "۰۱۲۳۴۵۶۷۸۹";

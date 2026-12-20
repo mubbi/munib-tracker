@@ -14,12 +14,7 @@ import { isTV } from "@/lib/platform/is-tv";
  */
 
 export type NearbyRadioState =
-  | "poweredOn"
-  | "poweredOff"
-  | "unauthorized"
-  | "unsupported"
-  | "resetting"
-  | "unknown";
+  "poweredOn" | "poweredOff" | "unauthorized" | "unsupported" | "resetting" | "unknown";
 
 export type NearbyAuthStatus = "granted" | "denied" | "notDetermined";
 

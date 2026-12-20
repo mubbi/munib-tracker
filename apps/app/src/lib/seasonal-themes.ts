@@ -41,9 +41,7 @@ export interface SeasonalThemeDef {
 
 /** Banner CTA labels — one per destination so the action says where it goes. */
 export type SeasonalCtaKey =
-  | "seasonalTheme.cta.events"
-  | "seasonalTheme.cta.ramadan"
-  | "seasonalTheme.cta.dhulHijjah";
+  "seasonalTheme.cta.events" | "seasonalTheme.cta.ramadan" | "seasonalTheme.cta.dhulHijjah";
 
 /** `hiddenHomeModules` id that turns every seasonal banner off (Customize home). */
 export const SEASONAL_BANNER_HOME_MODULE = "seasonal-banner";

@@ -3,13 +3,7 @@ export type TemperatureUnit = "celsius" | "fahrenheit";
 
 /** Normalized sky condition used for labels and hero effects. */
 export type WeatherCondition =
-  | "clear"
-  | "partly_cloudy"
-  | "cloudy"
-  | "fog"
-  | "rain"
-  | "snow"
-  | "thunderstorm";
+  "clear" | "partly_cloudy" | "cloudy" | "fog" | "rain" | "snow" | "thunderstorm";
 
 /** Visual overlay kinds rendered on the hero gradient. */
 export type WeatherEffectKind = WeatherCondition | "windy";

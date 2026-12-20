@@ -9,13 +9,7 @@ import { ZIKR_CATEGORY_ICONS } from "@/lib/zikr-ui";
 type SymbolName = SymbolViewProps["name"];
 
 export type NotificationCategory =
-  | "salah"
-  | "zikr"
-  | "qaza"
-  | "milestone"
-  | "system"
-  | "announcement"
-  | "circle";
+  "salah" | "zikr" | "qaza" | "milestone" | "system" | "announcement" | "circle";
 
 export type NotificationVisualSpec = {
   icon: SymbolName;

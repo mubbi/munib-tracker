@@ -7,8 +7,7 @@ import type { DailyScheduleEntryId } from "@/lib/prayer-times";
 export type PrayerInfoId = DailyScheduleEntryId | Exclude<PrayerId, RawatibId>;
 
 export type PrayerInfoReference =
-  | { type: "hadith"; id: string }
-  | { type: "quran"; surah: number; ayah: number };
+  { type: "hadith"; id: string } | { type: "quran"; surah: number; ayah: number };
 
 export interface PrayerInfoEntry {
   refs: PrayerInfoReference[];

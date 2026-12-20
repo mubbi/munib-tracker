@@ -12,10 +12,7 @@ import Bowser from "bowser";
 import { Platform } from "react-native";
 
 export type WebPwaTier =
-  | "chromium_full"
-  | "ios_webkit_tab"
-  | "ios_webkit_installed"
-  | "limited_web";
+  "chromium_full" | "ios_webkit_tab" | "ios_webkit_installed" | "limited_web";
 
 /**
  * How a browser installs the web app, per the vendors' docs:

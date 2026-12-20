@@ -125,12 +125,7 @@ export type AssessedWord = {
  * `no-speech` = the microphone picked up no recitation at all.
  */
 export type NoFitReason =
-  | "too-short"
-  | "different-passage"
-  | "too-many-flags"
-  | "no-text"
-  | "no-speech"
-  | "not-heard";
+  "too-short" | "different-passage" | "too-many-flags" | "no-text" | "no-speech" | "not-heard";
 
 export type AyahAssessment =
   | { status: "ok"; mode: AssessmentMode; words: AssessedWord[] }

@@ -2,12 +2,7 @@ import type { JannahAppLink, JannahHadithRef, JannahImportance, JannahQuranRef }
 
 /** Hub section grouping on the Battles in Islam screen. */
 export type BattlesSection =
-  | "context"
-  | "battles"
-  | "later"
-  | "expeditions"
-  | "wisdom"
-  | "evidence";
+  "context" | "battles" | "later" | "expeditions" | "wisdom" | "evidence";
 
 /** Structured facts for a named battle topic — rendered as detail cards. */
 export interface BattlesBattleDetails {

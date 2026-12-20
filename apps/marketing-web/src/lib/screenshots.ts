@@ -34,14 +34,7 @@ export const DEVICE_FRAME: Record<Device, Frame> = {
 
 /** Phone/tablet scenes captured on every handheld device. */
 export type HandheldScene =
-  | "home"
-  | "tracker"
-  | "qaza"
-  | "zikr"
-  | "tasbeeh"
-  | "quran"
-  | "qibla"
-  | "names";
+  "home" | "tracker" | "qaza" | "zikr" | "tasbeeh" | "quran" | "qibla" | "names";
 
 export type Theme = "dark" | "light";
 

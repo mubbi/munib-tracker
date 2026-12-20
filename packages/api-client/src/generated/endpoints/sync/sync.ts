@@ -74,9 +74,10 @@ export const syncControllerPull = (
 
 
 export const getSyncControllerPullQueryKey = (params?: SyncControllerPullParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/sync/pull`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof syncControllerPull>>, unknown>;
     }
 
 
@@ -95,7 +96,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof syncControllerPull>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof syncControllerPull>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof syncControllerPull>>, TError> }
 }
 
 export type SyncControllerPullQueryResult = NonNullable<Awaited<ReturnType<typeof syncControllerPull>>>
@@ -115,7 +116,7 @@ export function useSyncControllerPull<TData = Awaited<ReturnType<typeof syncCont
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof syncControllerPull>>, TError> }
 /**
  * Send the previous pull's `serverTime` as `since`. With `limit` the result is paged: repeat with `cursor=nextCursor` until no `nextCursor` is returned.
  * @summary Pull the changes the server has written since the last pull
@@ -129,7 +130,7 @@ export function useSyncControllerPull<TData = Awaited<ReturnType<typeof syncCont
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof syncControllerPull>>, TError> }
 /**
  * Send the previous pull's `serverTime` as `since`. With `limit` the result is paged: repeat with `cursor=nextCursor` until no `nextCursor` is returned.
  * @summary Pull the changes the server has written since the last pull
@@ -137,7 +138,7 @@ export function useSyncControllerPull<TData = Awaited<ReturnType<typeof syncCont
 export function useSyncControllerPull<TData = Awaited<ReturnType<typeof syncControllerPull>>, TError = unknown>(
  params?: SyncControllerPullParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof syncControllerPull>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof syncControllerPull>>, TError> }
 /**
  * Send the previous pull's `serverTime` as `since`. With `limit` the result is paged: repeat with `cursor=nextCursor` until no `nextCursor` is returned.
  * @summary Pull the changes the server has written since the last pull
@@ -145,11 +146,11 @@ export function useSyncControllerPull<TData = Awaited<ReturnType<typeof syncCont
 export function useSyncControllerPull<TData = Awaited<ReturnType<typeof syncControllerPull>>, TError = unknown>(
  params?: SyncControllerPullParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof syncControllerPull>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof syncControllerPull>>, TError> } {
 
   const queryOptions = getSyncControllerPullQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof syncControllerPull>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

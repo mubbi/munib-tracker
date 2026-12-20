@@ -24,11 +24,7 @@ export interface ImportedPrayerRow {
  * and must never be shown to users.
  */
 export type ImportErrorCode =
-  | "invalid_json"
-  | "invalid_date"
-  | "future_date"
-  | "unknown_prayer"
-  | "unknown_status";
+  "invalid_json" | "invalid_date" | "future_date" | "unknown_prayer" | "unknown_status";
 
 export interface ImportError {
   /** 1-based index of the offending row (array element or CSV data line); 0 = whole input. */

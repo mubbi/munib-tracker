@@ -13,8 +13,7 @@ export type NotificationPermissionUiState = "granted" | "denied" | "undetermined
 export type WebPermissionRequest = Promise<NotificationPermission> | NotificationPermission;
 
 export type RequestPermissionResult =
-  | { granted: true }
-  | { granted: false; reason: NotificationFailureReason };
+  { granted: true } | { granted: false; reason: NotificationFailureReason };
 
 async function loadExpoNotifications() {
   return import("expo-notifications");

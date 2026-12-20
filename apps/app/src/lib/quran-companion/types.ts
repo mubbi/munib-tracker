@@ -15,12 +15,7 @@ export type EngineId = "tilawa-zipformer" | "tilawa-fastconformer";
 
 /** Practice state of one study word. Parallel array to the study words (§6). */
 export type WordState =
-  | "idle"
-  | "upcoming"
-  | "matched"
-  | "uncertain"
-  | "confirmedMismatch"
-  | "corrected";
+  "idle" | "upcoming" | "matched" | "uncertain" | "confirmedMismatch" | "corrected";
 
 /** Why a word was marked "try again". Only the engine can raise these. */
 /**

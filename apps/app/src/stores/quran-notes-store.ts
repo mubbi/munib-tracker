@@ -49,8 +49,7 @@ export type SaveNoteInput = {
 };
 
 export type SaveNoteResult =
-  | { ok: true; note: AyahNote }
-  | { ok: false; error: "full" | "empty" | "missing" };
+  { ok: true; note: AyahNote } | { ok: false; error: "full" | "empty" | "missing" };
 
 interface QuranNotesState {
   notes: QuranNotesMap;

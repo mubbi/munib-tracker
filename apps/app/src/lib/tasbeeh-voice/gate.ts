@@ -66,8 +66,7 @@ export const CALIBRATION_MIN_HEARD = 3;
 export const CALIBRATION_MARGIN = 0.15;
 
 export type CalibrationOutcome =
-  | { ok: true; thresholdOffset: number }
-  | { ok: false; reason: "not-enough" };
+  { ok: true; thresholdOffset: number } | { ok: false; reason: "not-enough" };
 
 /**
  * Turn the scores of the calibration repetitions (heard at a loose threshold)

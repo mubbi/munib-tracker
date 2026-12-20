@@ -61,9 +61,10 @@ export const rootControllerGetRoot = (
 
 
 export const getRootControllerGetRootQueryKey = () => {
-    return [
+    const queryKey = [
     `/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof rootControllerGetRoot>>, unknown>;
     }
 
 
@@ -82,7 +83,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof rootControllerGetRoot>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof rootControllerGetRoot>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof rootControllerGetRoot>>, TError> }
 }
 
 export type RootControllerGetRootQueryResult = NonNullable<Awaited<ReturnType<typeof rootControllerGetRoot>>>
@@ -99,7 +100,7 @@ export function useRootControllerGetRoot<TData = Awaited<ReturnType<typeof rootC
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof rootControllerGetRoot>>, TError> }
 /** @summary Root liveness probe */
 export function useRootControllerGetRoot<TData = Awaited<ReturnType<typeof rootControllerGetRoot>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rootControllerGetRoot>>, TError, TData>> & Pick<
@@ -110,21 +111,21 @@ export function useRootControllerGetRoot<TData = Awaited<ReturnType<typeof rootC
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof rootControllerGetRoot>>, TError> }
 /** @summary Root liveness probe */
 export function useRootControllerGetRoot<TData = Awaited<ReturnType<typeof rootControllerGetRoot>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rootControllerGetRoot>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof rootControllerGetRoot>>, TError> }
 /** @summary Root liveness probe */
 export function useRootControllerGetRoot<TData = Awaited<ReturnType<typeof rootControllerGetRoot>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rootControllerGetRoot>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof rootControllerGetRoot>>, TError> } {
 
   const queryOptions = getRootControllerGetRootQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof rootControllerGetRoot>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -154,9 +155,10 @@ export const healthControllerGetHealth = (
 
 
 export const getHealthControllerGetHealthQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/health`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof healthControllerGetHealth>>, void>;
     }
 
 
@@ -175,7 +177,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof healthControllerGetHealth>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof healthControllerGetHealth>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthControllerGetHealth>>, TError> }
 }
 
 export type HealthControllerGetHealthQueryResult = NonNullable<Awaited<ReturnType<typeof healthControllerGetHealth>>>
@@ -195,7 +197,7 @@ export function useHealthControllerGetHealth<TData = Awaited<ReturnType<typeof h
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthControllerGetHealth>>, TError> }
 /**
  * 200 `{ status: "ok" }` when the API can reach its database, 503 `{ status: "degraded" }` when it cannot. Status only - no detail.
  * @summary Liveness and readiness probe
@@ -209,7 +211,7 @@ export function useHealthControllerGetHealth<TData = Awaited<ReturnType<typeof h
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthControllerGetHealth>>, TError> }
 /**
  * 200 `{ status: "ok" }` when the API can reach its database, 503 `{ status: "degraded" }` when it cannot. Status only - no detail.
  * @summary Liveness and readiness probe
@@ -217,7 +219,7 @@ export function useHealthControllerGetHealth<TData = Awaited<ReturnType<typeof h
 export function useHealthControllerGetHealth<TData = Awaited<ReturnType<typeof healthControllerGetHealth>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthControllerGetHealth>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthControllerGetHealth>>, TError> }
 /**
  * 200 `{ status: "ok" }` when the API can reach its database, 503 `{ status: "degraded" }` when it cannot. Status only - no detail.
  * @summary Liveness and readiness probe
@@ -225,11 +227,11 @@ export function useHealthControllerGetHealth<TData = Awaited<ReturnType<typeof h
 export function useHealthControllerGetHealth<TData = Awaited<ReturnType<typeof healthControllerGetHealth>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthControllerGetHealth>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthControllerGetHealth>>, TError> } {
 
   const queryOptions = getHealthControllerGetHealthQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthControllerGetHealth>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

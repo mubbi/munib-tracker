@@ -11,11 +11,7 @@
  */
 
 export type MicOwnerId =
-  | "tasbeeh-voice"
-  | "quran-practice"
-  | "recite-to-find"
-  | "pronunciation"
-  | "dictation";
+  "tasbeeh-voice" | "quran-practice" | "recite-to-find" | "pronunciation" | "dictation";
 
 export type MicRelease = () => Promise<void> | void;
 

@@ -2,13 +2,7 @@ import type { JannahAppLink, JannahHadithRef, JannahImportance, JannahQuranRef }
 
 /** Learning journey phase — Read → Understand → Reflect → Memorize → Practice → Live. */
 export type QuranGuideJourney =
-  | "read"
-  | "understand"
-  | "reflect"
-  | "memorize"
-  | "practice"
-  | "live"
-  | "evidence";
+  "read" | "understand" | "reflect" | "memorize" | "practice" | "live" | "evidence";
 
 /** A self-contained topic within the Learn Qur'an hub. */
 export interface QuranGuideTopic {

@@ -27,12 +27,7 @@ import { quranCompanionPrefsStore } from "./quran-companion-prefs-store";
  */
 
 export type PronunciationStatus =
-  | "unavailable"
-  | "needs-consent"
-  | "not-downloaded"
-  | "downloading"
-  | "ready"
-  | "failed";
+  "unavailable" | "needs-consent" | "not-downloaded" | "downloading" | "ready" | "failed";
 
 type CachedModel = { version: string; context: string; reliable: DrillHeadId[] };
 

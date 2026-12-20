@@ -7,12 +7,7 @@ import { createStore, useStore } from "./create-store";
 
 /** Private daily self-accountability toggles — not a measure of fate with Allah. */
 export type JahannamIntentionId =
-  | "istighfar"
-  | "charity"
-  | "character"
-  | "repentance"
-  | "reconcile"
-  | "guard-tongue";
+  "istighfar" | "charity" | "character" | "repentance" | "reconcile" | "guard-tongue";
 
 type DayFlags = Partial<Record<JahannamIntentionId, boolean>>;
 

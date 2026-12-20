@@ -8,12 +8,7 @@ import { FASTCONFORMER_ENGINE } from "@/lib/speech/fastconformer";
  * (which practice can use too, as follow-along).
  */
 export type VoiceModelStatus =
-  | "unsupported"
-  | "ready"
-  | "missing"
-  | "other-engine"
-  | "downloading"
-  | "failed";
+  "unsupported" | "ready" | "missing" | "other-engine" | "downloading" | "failed";
 
 export function voiceModelStatus(listener: ListenerState): VoiceModelStatus {
   if (listener.status === "unsupported") return "unsupported";

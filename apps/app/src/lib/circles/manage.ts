@@ -249,12 +249,7 @@ export function circleNameChanged(raw: string, current: string): boolean {
  * - `unknown` — anything else.
  */
 export type ManageErrorKind =
-  | "offline"
-  | "server"
-  | "forbidden"
-  | "notFound"
-  | "rejected"
-  | "unknown";
+  "offline" | "server" | "forbidden" | "notFound" | "rejected" | "unknown";
 
 export function classifyManageError(error: unknown): ManageErrorKind {
   if (isNetworkFailure(error)) return "offline";

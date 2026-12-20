@@ -60,10 +60,7 @@ export function notificationToggle(
 }
 
 type DeviceToggleKey =
-  | "hapticsEnabled"
-  | "cacheAudioLocally"
-  | "cacheQuranEditionsLocally"
-  | "cacheHadithLocally";
+  "hapticsEnabled" | "cacheAudioLocally" | "cacheQuranEditionsLocally" | "cacheHadithLocally";
 
 /**
  * Toggle backed by a device preference (B4, never synced). Reads the device

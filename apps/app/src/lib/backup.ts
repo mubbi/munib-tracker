@@ -55,8 +55,7 @@ export type BackupError =
   | "wrong_passphrase";
 
 export type BackupParseResult =
-  | { ok: true; file: BackupFile; entries: number }
-  | { ok: false; error: BackupError };
+  { ok: true; file: BackupFile; entries: number } | { ok: false; error: BackupError };
 
 /** Validates a pasted backup string without writing anything. */
 export function parseBackup(text: string): BackupParseResult {

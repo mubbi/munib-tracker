@@ -140,9 +140,10 @@ export const userMediaControllerGetMeta = (
 
 
 export const getUserMediaControllerGetMetaQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/user-media/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof userMediaControllerGetMeta>>, unknown>;
     }
 
 
@@ -161,7 +162,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof userMediaControllerGetMeta>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof userMediaControllerGetMeta>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof userMediaControllerGetMeta>>, TError> }
 }
 
 export type UserMediaControllerGetMetaQueryResult = NonNullable<Awaited<ReturnType<typeof userMediaControllerGetMeta>>>
@@ -178,7 +179,7 @@ export function useUserMediaControllerGetMeta<TData = Awaited<ReturnType<typeof 
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof userMediaControllerGetMeta>>, TError> }
 /** @summary Get metadata for a media item owned by the current user */
 export function useUserMediaControllerGetMeta<TData = Awaited<ReturnType<typeof userMediaControllerGetMeta>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userMediaControllerGetMeta>>, TError, TData>> & Pick<
@@ -189,21 +190,21 @@ export function useUserMediaControllerGetMeta<TData = Awaited<ReturnType<typeof 
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof userMediaControllerGetMeta>>, TError> }
 /** @summary Get metadata for a media item owned by the current user */
 export function useUserMediaControllerGetMeta<TData = Awaited<ReturnType<typeof userMediaControllerGetMeta>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userMediaControllerGetMeta>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof userMediaControllerGetMeta>>, TError> }
 /** @summary Get metadata for a media item owned by the current user */
 export function useUserMediaControllerGetMeta<TData = Awaited<ReturnType<typeof userMediaControllerGetMeta>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userMediaControllerGetMeta>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof userMediaControllerGetMeta>>, TError> } {
 
   const queryOptions = getUserMediaControllerGetMetaQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof userMediaControllerGetMeta>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -295,9 +296,10 @@ export const userMediaControllerGetContent = (
 
 
 export const getUserMediaControllerGetContentQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/user-media/${id}/content`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof userMediaControllerGetContent>>, unknown>;
     }
 
 
@@ -316,7 +318,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof userMediaControllerGetContent>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof userMediaControllerGetContent>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof userMediaControllerGetContent>>, TError> }
 }
 
 export type UserMediaControllerGetContentQueryResult = NonNullable<Awaited<ReturnType<typeof userMediaControllerGetContent>>>
@@ -333,7 +335,7 @@ export function useUserMediaControllerGetContent<TData = Awaited<ReturnType<type
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof userMediaControllerGetContent>>, TError> }
 /** @summary Download image bytes for a media item owned by the current user */
 export function useUserMediaControllerGetContent<TData = Awaited<ReturnType<typeof userMediaControllerGetContent>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userMediaControllerGetContent>>, TError, TData>> & Pick<
@@ -344,21 +346,21 @@ export function useUserMediaControllerGetContent<TData = Awaited<ReturnType<type
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof userMediaControllerGetContent>>, TError> }
 /** @summary Download image bytes for a media item owned by the current user */
 export function useUserMediaControllerGetContent<TData = Awaited<ReturnType<typeof userMediaControllerGetContent>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userMediaControllerGetContent>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof userMediaControllerGetContent>>, TError> }
 /** @summary Download image bytes for a media item owned by the current user */
 export function useUserMediaControllerGetContent<TData = Awaited<ReturnType<typeof userMediaControllerGetContent>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof userMediaControllerGetContent>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof userMediaControllerGetContent>>, TError> } {
 
   const queryOptions = getUserMediaControllerGetContentQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof userMediaControllerGetContent>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -26,12 +26,7 @@ type From =
   | "missed + added"
   | "qaza + added";
 type To =
-  | "completed"
-  | "late"
-  | "pending"
-  | "missed, not added"
-  | "missed + added"
-  | "qaza + added";
+  "completed" | "late" | "pending" | "missed, not added" | "missed + added" | "qaza + added";
 
 const STATUS: Record<Exclude<From, "no log">, { status: PrayerStatus; addToQaza?: boolean }> = {
   pending: { status: "pending" },

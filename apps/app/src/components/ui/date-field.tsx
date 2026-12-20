@@ -137,8 +137,7 @@ export function localeDateOrder(bcp47: string): DateOrder {
 }
 
 export type TypedDateResult =
-  | { ok: true; day: string }
-  | { ok: false; reason: "empty" | "invalid" };
+  { ok: true; day: string } | { ok: false; reason: "empty" | "invalid" };
 
 /**
  * Parses what a keyboard user typed: the locale's own numeric order (`31/12/2026`,

@@ -64,8 +64,4 @@ export interface ProgressionState {
 }
 
 export type AchievementMetric =
-  | "streak"
-  | "bestStreak"
-  | "prayersCompleted"
-  | "zikrCompleted"
-  | "perfectDays";
+  "streak" | "bestStreak" | "prayersCompleted" | "zikrCompleted" | "perfectDays";

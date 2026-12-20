@@ -5,12 +5,7 @@ import type { MadhhabId } from "./preferences";
 
 /** Learning journey phase — mirrors how a person actually learns salah. */
 export type SalahGuideJourney =
-  | "why"
-  | "prepare"
-  | "learn"
-  | "practice"
-  | "perfect"
-  | "consistency";
+  "why" | "prepare" | "learn" | "practice" | "perfect" | "consistency";
 
 /**
  * Fiqh ruling of a salah action:

@@ -101,12 +101,7 @@ export interface PlanFocusInput {
 }
 
 export type FocusSkipReason =
-  | "disabled"
-  | "excused"
-  | "quiet"
-  | "weekend"
-  | "notFriday"
-  | "completed";
+  "disabled" | "excused" | "quiet" | "weekend" | "notFriday" | "completed";
 
 /** The fard a window's completion is read from (Jumu'ah is logged as Dhuhr). */
 export function fardFor(prayer: FocusLockPrayer): ObligatoryPrayer {

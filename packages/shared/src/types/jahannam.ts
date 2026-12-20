@@ -9,12 +9,7 @@ import type { DestructiveSinItem } from "./mizan";
 
 /** Hub section grouping on the Understanding Jahannam screen. */
 export type JahannamSection =
-  | "intro"
-  | "understanding"
-  | "nature"
-  | "warnings"
-  | "major-sins"
-  | "mercy";
+  "intro" | "understanding" | "nature" | "warnings" | "major-sins" | "mercy";
 
 /** A self-contained educational topic within Understanding Jahannam. */
 export interface JahannamTopic {
