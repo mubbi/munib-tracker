@@ -1,11 +1,5 @@
 export type QiblaTurnKind =
-  | "aligned"
-  | "fineTuneLeft"
-  | "fineTuneRight"
-  | "slightLeft"
-  | "slightRight"
-  | "left"
-  | "right";
+  "aligned" | "fineTuneLeft" | "fineTuneRight" | "slightLeft" | "slightRight" | "left" | "right";
 
 export type QiblaTurnGuidance = {
   kind: QiblaTurnKind;

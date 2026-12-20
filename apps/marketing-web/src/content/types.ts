@@ -304,12 +304,7 @@ export type AudiencePage = PageMeta & {
 // ── Articles (resources hub) ─────────────────────────────────────────────
 
 export type ResourceCategorySlug =
-  | "salah"
-  | "zikr"
-  | "quran-learning"
-  | "islamic-habits"
-  | "ramadan-fasting"
-  | "zakat-hajj";
+  "salah" | "zikr" | "quran-learning" | "islamic-habits" | "ramadan-fasting" | "zakat-hajj";
 
 export type ResourceCategory = {
   slug: ResourceCategorySlug;

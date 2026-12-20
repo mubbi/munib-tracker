@@ -15,9 +15,7 @@ export const MIQAT_POINTS: readonly MiqatPoint[] = miqatData.points as MiqatPoin
 const FIX_TIMEOUT_MS = 10_000;
 
 export type MiqatCheckResult =
-  | { status: "ok"; proximity: MiqatProximity }
-  | { status: "denied" }
-  | { status: "unavailable" };
+  { status: "ok"; proximity: MiqatProximity } | { status: "denied" } | { status: "unavailable" };
 
 /**
  * Foreground "Approaching miqat" check for travel by land (NF-3.4). Asks for

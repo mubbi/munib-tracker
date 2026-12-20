@@ -8,14 +8,7 @@ import type { MadhhabId } from "./preferences";
 
 /** Where a debts/obligations line came from (NF-3.8 import) or `manual`. */
 export type WasiyyahDebtSource =
-  | "debt"
-  | "qaza_salah"
-  | "qaza_fast"
-  | "zakat"
-  | "fidyah"
-  | "kaffarah"
-  | "vow"
-  | "manual";
+  "debt" | "qaza_salah" | "qaza_fast" | "zakat" | "fidyah" | "kaffarah" | "vow" | "manual";
 
 export interface WasiyyahDebtLine {
   id: string;

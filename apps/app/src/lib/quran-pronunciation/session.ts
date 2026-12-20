@@ -16,13 +16,7 @@ import type { NoFitReason, StudyWordVerdict } from "./types";
  */
 
 export type CheckStatus =
-  | "idle"
-  | "preparing"
-  | "listening"
-  | "assessing"
-  | "result"
-  | "no-fit"
-  | "error";
+  "idle" | "preparing" | "listening" | "assessing" | "result" | "no-fit" | "error";
 
 export type CheckState = {
   status: CheckStatus;

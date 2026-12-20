@@ -224,14 +224,7 @@ export type MadhhabId = "hanafi" | "shafii" | "maliki" | "hanbali";
 
 /** Fiqh areas a user may set independently (advanced; talfiq caution shown). */
 export type FiqhDomain =
-  | "salah"
-  | "taharah"
-  | "fasting"
-  | "zakat"
-  | "travel"
-  | "hajj"
-  | "udhiyah"
-  | "inheritance";
+  "salah" | "taharah" | "fasting" | "zakat" | "travel" | "hajj" | "udhiyah" | "inheritance";
 
 /** Zakat nisab basis for cash / trade goods: the lower of gold or silver, or one metal. */
 export type NisabBasis = "lower" | "gold" | "silver";

@@ -66,12 +66,7 @@ type DownloadProps = BaseProps & {
 };
 
 type TrackedLinkProps =
-  | DownloadProps
-  | CtaProps
-  | SelectContentProps
-  | OutboundProps
-  | FileDownloadProps
-  | WebDemoProps;
+  DownloadProps | CtaProps | SelectContentProps | OutboundProps | FileDownloadProps | WebDemoProps;
 
 function fire(props: TrackedLinkProps): void {
   switch (props.track) {

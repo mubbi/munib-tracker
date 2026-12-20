@@ -75,11 +75,4 @@ export interface ProphetsGenealogyNode {
 }
 
 export type ProphetsGenealogyBranch =
-  | "adam-nuh"
-  | "ibrahim"
-  | "israel"
-  | "musa"
-  | "dawud"
-  | "zakariyya"
-  | "isa"
-  | "muhammad";
+  "adam-nuh" | "ibrahim" | "israel" | "musa" | "dawud" | "zakariyya" | "isa" | "muhammad";

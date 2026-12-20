@@ -212,13 +212,7 @@ export function assignmentModeHintKey(mode: KhatmAssignmentMode): string {
 // ---------------------------------------------------------------------------
 
 export type KhatmErrorKind =
-  | "conflict"
-  | "gone"
-  | "notFound"
-  | "forbidden"
-  | "rateLimited"
-  | "offline"
-  | "unknown";
+  "conflict" | "gone" | "notFound" | "forbidden" | "rateLimited" | "offline" | "unknown";
 
 /** 409 = lost a race (someone else took / changed it), 410 = invite gone. */
 export function classifyKhatmError(error: unknown): KhatmErrorKind {

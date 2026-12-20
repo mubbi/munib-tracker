@@ -21,8 +21,7 @@ export const CALIBRATION_MIN_WORDS = 3;
 export const CALIBRATION_MARGIN = 0.5;
 
 export type CalibrationReadOutcome =
-  | { ok: true; offset: number }
-  | { ok: false; reason: "not-enough" };
+  { ok: true; offset: number } | { ok: false; reason: "not-enough" };
 
 /**
  * A calibration read assumes the person read the ayah as well as they can. When

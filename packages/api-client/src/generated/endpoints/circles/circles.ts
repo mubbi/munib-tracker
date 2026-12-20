@@ -113,9 +113,10 @@ export const circlesControllerList = (
 
 
 export const getCirclesControllerListQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/circles`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof circlesControllerList>>, unknown>;
     }
 
 
@@ -134,7 +135,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circlesControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circlesControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerList>>, TError> }
 }
 
 export type CirclesControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof circlesControllerList>>>
@@ -151,7 +152,7 @@ export function useCirclesControllerList<TData = Awaited<ReturnType<typeof circl
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerList>>, TError> }
 /** @summary My circles (active memberships) */
 export function useCirclesControllerList<TData = Awaited<ReturnType<typeof circlesControllerList>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circlesControllerList>>, TError, TData>> & Pick<
@@ -162,21 +163,21 @@ export function useCirclesControllerList<TData = Awaited<ReturnType<typeof circl
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerList>>, TError> }
 /** @summary My circles (active memberships) */
 export function useCirclesControllerList<TData = Awaited<ReturnType<typeof circlesControllerList>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circlesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerList>>, TError> }
 /** @summary My circles (active memberships) */
 export function useCirclesControllerList<TData = Awaited<ReturnType<typeof circlesControllerList>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circlesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerList>>, TError> } {
 
   const queryOptions = getCirclesControllerListQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -270,9 +271,10 @@ export const circlesControllerPreviewInvite = (
 
 
 export const getCirclesControllerPreviewInviteQueryKey = (code: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/circles/join/${code}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof circlesControllerPreviewInvite>>, unknown>;
     }
 
 
@@ -291,7 +293,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: code !== null && code !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circlesControllerPreviewInvite>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: code !== null && code !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circlesControllerPreviewInvite>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerPreviewInvite>>, TError> }
 }
 
 export type CirclesControllerPreviewInviteQueryResult = NonNullable<Awaited<ReturnType<typeof circlesControllerPreviewInvite>>>
@@ -308,7 +310,7 @@ export function useCirclesControllerPreviewInvite<TData = Awaited<ReturnType<typ
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerPreviewInvite>>, TError> }
 /** @summary Preview an invite before joining (rate-limited) */
 export function useCirclesControllerPreviewInvite<TData = Awaited<ReturnType<typeof circlesControllerPreviewInvite>>, TError = unknown>(
  code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circlesControllerPreviewInvite>>, TError, TData>> & Pick<
@@ -319,21 +321,21 @@ export function useCirclesControllerPreviewInvite<TData = Awaited<ReturnType<typ
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerPreviewInvite>>, TError> }
 /** @summary Preview an invite before joining (rate-limited) */
 export function useCirclesControllerPreviewInvite<TData = Awaited<ReturnType<typeof circlesControllerPreviewInvite>>, TError = unknown>(
  code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circlesControllerPreviewInvite>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerPreviewInvite>>, TError> }
 /** @summary Preview an invite before joining (rate-limited) */
 export function useCirclesControllerPreviewInvite<TData = Awaited<ReturnType<typeof circlesControllerPreviewInvite>>, TError = unknown>(
  code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circlesControllerPreviewInvite>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerPreviewInvite>>, TError> } {
 
   const queryOptions = getCirclesControllerPreviewInviteQueryOptions(code,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerPreviewInvite>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -427,9 +429,10 @@ export const circlesControllerDetail = (
 
 
 export const getCirclesControllerDetailQueryKey = (circleId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/circles/${circleId}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof circlesControllerDetail>>, unknown>;
     }
 
 
@@ -448,7 +451,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circlesControllerDetail>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circlesControllerDetail>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerDetail>>, TError> }
 }
 
 export type CirclesControllerDetailQueryResult = NonNullable<Awaited<ReturnType<typeof circlesControllerDetail>>>
@@ -465,7 +468,7 @@ export function useCirclesControllerDetail<TData = Awaited<ReturnType<typeof cir
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerDetail>>, TError> }
 /** @summary Circle detail with members (members only) */
 export function useCirclesControllerDetail<TData = Awaited<ReturnType<typeof circlesControllerDetail>>, TError = unknown>(
  circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circlesControllerDetail>>, TError, TData>> & Pick<
@@ -476,21 +479,21 @@ export function useCirclesControllerDetail<TData = Awaited<ReturnType<typeof cir
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerDetail>>, TError> }
 /** @summary Circle detail with members (members only) */
 export function useCirclesControllerDetail<TData = Awaited<ReturnType<typeof circlesControllerDetail>>, TError = unknown>(
  circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circlesControllerDetail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerDetail>>, TError> }
 /** @summary Circle detail with members (members only) */
 export function useCirclesControllerDetail<TData = Awaited<ReturnType<typeof circlesControllerDetail>>, TError = unknown>(
  circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circlesControllerDetail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerDetail>>, TError> } {
 
   const queryOptions = getCirclesControllerDetailQueryOptions(circleId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerDetail>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1229,9 +1232,10 @@ export const circlesControllerListInvites = (
 
 
 export const getCirclesControllerListInvitesQueryKey = (circleId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/circles/${circleId}/invites`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof circlesControllerListInvites>>, unknown>;
     }
 
 
@@ -1250,7 +1254,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circlesControllerListInvites>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circlesControllerListInvites>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerListInvites>>, TError> }
 }
 
 export type CirclesControllerListInvitesQueryResult = NonNullable<Awaited<ReturnType<typeof circlesControllerListInvites>>>
@@ -1267,7 +1271,7 @@ export function useCirclesControllerListInvites<TData = Awaited<ReturnType<typeo
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerListInvites>>, TError> }
 /** @summary Live invites (managers: all; others: their own) */
 export function useCirclesControllerListInvites<TData = Awaited<ReturnType<typeof circlesControllerListInvites>>, TError = unknown>(
  circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circlesControllerListInvites>>, TError, TData>> & Pick<
@@ -1278,21 +1282,21 @@ export function useCirclesControllerListInvites<TData = Awaited<ReturnType<typeo
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerListInvites>>, TError> }
 /** @summary Live invites (managers: all; others: their own) */
 export function useCirclesControllerListInvites<TData = Awaited<ReturnType<typeof circlesControllerListInvites>>, TError = unknown>(
  circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circlesControllerListInvites>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerListInvites>>, TError> }
 /** @summary Live invites (managers: all; others: their own) */
 export function useCirclesControllerListInvites<TData = Awaited<ReturnType<typeof circlesControllerListInvites>>, TError = unknown>(
  circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circlesControllerListInvites>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerListInvites>>, TError> } {
 
   const queryOptions = getCirclesControllerListInvitesQueryOptions(circleId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circlesControllerListInvites>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1385,9 +1389,10 @@ export const circleChildrenControllerList = (
 
 
 export const getCircleChildrenControllerListQueryKey = (circleId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/circles/${circleId}/children`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof circleChildrenControllerList>>, unknown>;
     }
 
 
@@ -1406,7 +1411,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circleChildrenControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circleChildrenControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleChildrenControllerList>>, TError> }
 }
 
 export type CircleChildrenControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof circleChildrenControllerList>>>
@@ -1423,7 +1428,7 @@ export function useCircleChildrenControllerList<TData = Awaited<ReturnType<typeo
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleChildrenControllerList>>, TError> }
 /** @summary Child profiles in a family circle (parents) */
 export function useCircleChildrenControllerList<TData = Awaited<ReturnType<typeof circleChildrenControllerList>>, TError = unknown>(
  circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleChildrenControllerList>>, TError, TData>> & Pick<
@@ -1434,21 +1439,21 @@ export function useCircleChildrenControllerList<TData = Awaited<ReturnType<typeo
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleChildrenControllerList>>, TError> }
 /** @summary Child profiles in a family circle (parents) */
 export function useCircleChildrenControllerList<TData = Awaited<ReturnType<typeof circleChildrenControllerList>>, TError = unknown>(
  circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleChildrenControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleChildrenControllerList>>, TError> }
 /** @summary Child profiles in a family circle (parents) */
 export function useCircleChildrenControllerList<TData = Awaited<ReturnType<typeof circleChildrenControllerList>>, TError = unknown>(
  circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleChildrenControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleChildrenControllerList>>, TError> } {
 
   const queryOptions = getCircleChildrenControllerListQueryOptions(circleId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleChildrenControllerList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1934,9 +1939,10 @@ export const circleChildSessionControllerMe = (
 
 
 export const getCircleChildSessionControllerMeQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/circle-child/me`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof circleChildSessionControllerMe>>, unknown>;
     }
 
 
@@ -1955,7 +1961,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circleChildSessionControllerMe>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circleChildSessionControllerMe>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleChildSessionControllerMe>>, TError> }
 }
 
 export type CircleChildSessionControllerMeQueryResult = NonNullable<Awaited<ReturnType<typeof circleChildSessionControllerMe>>>
@@ -1972,7 +1978,7 @@ export function useCircleChildSessionControllerMe<TData = Awaited<ReturnType<typ
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleChildSessionControllerMe>>, TError> }
 /** @summary Child session: my profile (nickname, age band, reward) */
 export function useCircleChildSessionControllerMe<TData = Awaited<ReturnType<typeof circleChildSessionControllerMe>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleChildSessionControllerMe>>, TError, TData>> & Pick<
@@ -1983,21 +1989,21 @@ export function useCircleChildSessionControllerMe<TData = Awaited<ReturnType<typ
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleChildSessionControllerMe>>, TError> }
 /** @summary Child session: my profile (nickname, age band, reward) */
 export function useCircleChildSessionControllerMe<TData = Awaited<ReturnType<typeof circleChildSessionControllerMe>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleChildSessionControllerMe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleChildSessionControllerMe>>, TError> }
 /** @summary Child session: my profile (nickname, age band, reward) */
 export function useCircleChildSessionControllerMe<TData = Awaited<ReturnType<typeof circleChildSessionControllerMe>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleChildSessionControllerMe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleChildSessionControllerMe>>, TError> } {
 
   const queryOptions = getCircleChildSessionControllerMeQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleChildSessionControllerMe>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2094,9 +2100,10 @@ export const circleSignalsControllerList = (
 
 export const getCircleSignalsControllerListQueryKey = (circleId: string,
     params?: CircleSignalsControllerListParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/circles/${circleId}/signals`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof circleSignalsControllerList>>, unknown>;
     }
 
 
@@ -2116,7 +2123,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circleSignalsControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circleSignalsControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleSignalsControllerList>>, TError> }
 }
 
 export type CircleSignalsControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof circleSignalsControllerList>>>
@@ -2134,7 +2141,7 @@ export function useCircleSignalsControllerList<TData = Awaited<ReturnType<typeof
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleSignalsControllerList>>, TError> }
 /** @summary Signals I may see for a date range (≤ 35 days). Absence = 'no signal', never 'missed' */
 export function useCircleSignalsControllerList<TData = Awaited<ReturnType<typeof circleSignalsControllerList>>, TError = unknown>(
  circleId: string,
@@ -2146,23 +2153,23 @@ export function useCircleSignalsControllerList<TData = Awaited<ReturnType<typeof
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleSignalsControllerList>>, TError> }
 /** @summary Signals I may see for a date range (≤ 35 days). Absence = 'no signal', never 'missed' */
 export function useCircleSignalsControllerList<TData = Awaited<ReturnType<typeof circleSignalsControllerList>>, TError = unknown>(
  circleId: string,
     params: CircleSignalsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleSignalsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleSignalsControllerList>>, TError> }
 /** @summary Signals I may see for a date range (≤ 35 days). Absence = 'no signal', never 'missed' */
 export function useCircleSignalsControllerList<TData = Awaited<ReturnType<typeof circleSignalsControllerList>>, TError = unknown>(
  circleId: string,
     params: CircleSignalsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleSignalsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleSignalsControllerList>>, TError> } {
 
   const queryOptions = getCircleSignalsControllerListQueryOptions(circleId,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleSignalsControllerList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2522,9 +2529,10 @@ export const circleSignalsControllerNudges = (
 
 
 export const getCircleSignalsControllerNudgesQueryKey = (circleId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/circles/${circleId}/nudges`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof circleSignalsControllerNudges>>, unknown>;
     }
 
 
@@ -2543,7 +2551,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circleSignalsControllerNudges>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circleSignalsControllerNudges>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleSignalsControllerNudges>>, TError> }
 }
 
 export type CircleSignalsControllerNudgesQueryResult = NonNullable<Awaited<ReturnType<typeof circleSignalsControllerNudges>>>
@@ -2560,7 +2568,7 @@ export function useCircleSignalsControllerNudges<TData = Awaited<ReturnType<type
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleSignalsControllerNudges>>, TError> }
 /** @summary Nudges I received in the last 7 days (anonymous). Show 'reminder' only after local Isha */
 export function useCircleSignalsControllerNudges<TData = Awaited<ReturnType<typeof circleSignalsControllerNudges>>, TError = unknown>(
  circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleSignalsControllerNudges>>, TError, TData>> & Pick<
@@ -2571,21 +2579,21 @@ export function useCircleSignalsControllerNudges<TData = Awaited<ReturnType<type
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleSignalsControllerNudges>>, TError> }
 /** @summary Nudges I received in the last 7 days (anonymous). Show 'reminder' only after local Isha */
 export function useCircleSignalsControllerNudges<TData = Awaited<ReturnType<typeof circleSignalsControllerNudges>>, TError = unknown>(
  circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleSignalsControllerNudges>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleSignalsControllerNudges>>, TError> }
 /** @summary Nudges I received in the last 7 days (anonymous). Show 'reminder' only after local Isha */
 export function useCircleSignalsControllerNudges<TData = Awaited<ReturnType<typeof circleSignalsControllerNudges>>, TError = unknown>(
  circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleSignalsControllerNudges>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleSignalsControllerNudges>>, TError> } {
 
   const queryOptions = getCircleSignalsControllerNudgesQueryOptions(circleId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleSignalsControllerNudges>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2680,9 +2688,10 @@ export const groupKhatmControllerList = (
 
 
 export const getGroupKhatmControllerListQueryKey = (circleId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/circles/${circleId}/khatms`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof groupKhatmControllerList>>, unknown>;
     }
 
 
@@ -2701,7 +2710,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof groupKhatmControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof groupKhatmControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof groupKhatmControllerList>>, TError> }
 }
 
 export type GroupKhatmControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof groupKhatmControllerList>>>
@@ -2718,7 +2727,7 @@ export function useGroupKhatmControllerList<TData = Awaited<ReturnType<typeof gr
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof groupKhatmControllerList>>, TError> }
 /** @summary Khatms of this group (newest first) */
 export function useGroupKhatmControllerList<TData = Awaited<ReturnType<typeof groupKhatmControllerList>>, TError = unknown>(
  circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof groupKhatmControllerList>>, TError, TData>> & Pick<
@@ -2729,21 +2738,21 @@ export function useGroupKhatmControllerList<TData = Awaited<ReturnType<typeof gr
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof groupKhatmControllerList>>, TError> }
 /** @summary Khatms of this group (newest first) */
 export function useGroupKhatmControllerList<TData = Awaited<ReturnType<typeof groupKhatmControllerList>>, TError = unknown>(
  circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof groupKhatmControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof groupKhatmControllerList>>, TError> }
 /** @summary Khatms of this group (newest first) */
 export function useGroupKhatmControllerList<TData = Awaited<ReturnType<typeof groupKhatmControllerList>>, TError = unknown>(
  circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof groupKhatmControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof groupKhatmControllerList>>, TError> } {
 
   const queryOptions = getGroupKhatmControllerListQueryOptions(circleId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof groupKhatmControllerList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2774,9 +2783,10 @@ export const groupKhatmControllerDetail = (
 
 export const getGroupKhatmControllerDetailQueryKey = (circleId: string,
     khatmId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/circles/${circleId}/khatms/${khatmId}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof groupKhatmControllerDetail>>, unknown>;
     }
 
 
@@ -2796,7 +2806,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined && khatmId !== null && khatmId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof groupKhatmControllerDetail>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined && khatmId !== null && khatmId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof groupKhatmControllerDetail>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof groupKhatmControllerDetail>>, TError> }
 }
 
 export type GroupKhatmControllerDetailQueryResult = NonNullable<Awaited<ReturnType<typeof groupKhatmControllerDetail>>>
@@ -2814,7 +2824,7 @@ export function useGroupKhatmControllerDetail<TData = Awaited<ReturnType<typeof 
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof groupKhatmControllerDetail>>, TError> }
 /** @summary Khatm with its part grid */
 export function useGroupKhatmControllerDetail<TData = Awaited<ReturnType<typeof groupKhatmControllerDetail>>, TError = unknown>(
  circleId: string,
@@ -2826,23 +2836,23 @@ export function useGroupKhatmControllerDetail<TData = Awaited<ReturnType<typeof 
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof groupKhatmControllerDetail>>, TError> }
 /** @summary Khatm with its part grid */
 export function useGroupKhatmControllerDetail<TData = Awaited<ReturnType<typeof groupKhatmControllerDetail>>, TError = unknown>(
  circleId: string,
     khatmId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof groupKhatmControllerDetail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof groupKhatmControllerDetail>>, TError> }
 /** @summary Khatm with its part grid */
 export function useGroupKhatmControllerDetail<TData = Awaited<ReturnType<typeof groupKhatmControllerDetail>>, TError = unknown>(
  circleId: string,
     khatmId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof groupKhatmControllerDetail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof groupKhatmControllerDetail>>, TError> } {
 
   const queryOptions = getGroupKhatmControllerDetailQueryOptions(circleId,khatmId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof groupKhatmControllerDetail>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3594,9 +3604,10 @@ export const circleNearbyHostControllerRequests = (
 
 export const getCircleNearbyHostControllerRequestsQueryKey = (circleId: string,
     sessionId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/circles/${circleId}/nearby-sessions/${sessionId}/requests`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof circleNearbyHostControllerRequests>>, unknown>;
     }
 
 
@@ -3616,7 +3627,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined && sessionId !== null && sessionId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circleNearbyHostControllerRequests>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined && sessionId !== null && sessionId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circleNearbyHostControllerRequests>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleNearbyHostControllerRequests>>, TError> }
 }
 
 export type CircleNearbyHostControllerRequestsQueryResult = NonNullable<Awaited<ReturnType<typeof circleNearbyHostControllerRequests>>>
@@ -3634,7 +3645,7 @@ export function useCircleNearbyHostControllerRequests<TData = Awaited<ReturnType
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleNearbyHostControllerRequests>>, TError> }
 /** @summary Asking to join (host polls while the screen is open) */
 export function useCircleNearbyHostControllerRequests<TData = Awaited<ReturnType<typeof circleNearbyHostControllerRequests>>, TError = unknown>(
  circleId: string,
@@ -3646,23 +3657,23 @@ export function useCircleNearbyHostControllerRequests<TData = Awaited<ReturnType
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleNearbyHostControllerRequests>>, TError> }
 /** @summary Asking to join (host polls while the screen is open) */
 export function useCircleNearbyHostControllerRequests<TData = Awaited<ReturnType<typeof circleNearbyHostControllerRequests>>, TError = unknown>(
  circleId: string,
     sessionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleNearbyHostControllerRequests>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleNearbyHostControllerRequests>>, TError> }
 /** @summary Asking to join (host polls while the screen is open) */
 export function useCircleNearbyHostControllerRequests<TData = Awaited<ReturnType<typeof circleNearbyHostControllerRequests>>, TError = unknown>(
  circleId: string,
     sessionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleNearbyHostControllerRequests>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleNearbyHostControllerRequests>>, TError> } {
 
   const queryOptions = getCircleNearbyHostControllerRequestsQueryOptions(circleId,sessionId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleNearbyHostControllerRequests>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3821,9 +3832,10 @@ export const circleNearbyJoinControllerPreview = (
 
 
 export const getCircleNearbyJoinControllerPreviewQueryKey = (sessionId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/nearby-sessions/${sessionId}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof circleNearbyJoinControllerPreview>>, unknown>;
     }
 
 
@@ -3842,7 +3854,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: sessionId !== null && sessionId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circleNearbyJoinControllerPreview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: sessionId !== null && sessionId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circleNearbyJoinControllerPreview>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleNearbyJoinControllerPreview>>, TError> }
 }
 
 export type CircleNearbyJoinControllerPreviewQueryResult = NonNullable<Awaited<ReturnType<typeof circleNearbyJoinControllerPreview>>>
@@ -3859,7 +3871,7 @@ export function useCircleNearbyJoinControllerPreview<TData = Awaited<ReturnType<
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleNearbyJoinControllerPreview>>, TError> }
 /** @summary Preview a discovered nearby session (rate-limited per client) */
 export function useCircleNearbyJoinControllerPreview<TData = Awaited<ReturnType<typeof circleNearbyJoinControllerPreview>>, TError = unknown>(
  sessionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleNearbyJoinControllerPreview>>, TError, TData>> & Pick<
@@ -3870,21 +3882,21 @@ export function useCircleNearbyJoinControllerPreview<TData = Awaited<ReturnType<
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleNearbyJoinControllerPreview>>, TError> }
 /** @summary Preview a discovered nearby session (rate-limited per client) */
 export function useCircleNearbyJoinControllerPreview<TData = Awaited<ReturnType<typeof circleNearbyJoinControllerPreview>>, TError = unknown>(
  sessionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleNearbyJoinControllerPreview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleNearbyJoinControllerPreview>>, TError> }
 /** @summary Preview a discovered nearby session (rate-limited per client) */
 export function useCircleNearbyJoinControllerPreview<TData = Awaited<ReturnType<typeof circleNearbyJoinControllerPreview>>, TError = unknown>(
  sessionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleNearbyJoinControllerPreview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleNearbyJoinControllerPreview>>, TError> } {
 
   const queryOptions = getCircleNearbyJoinControllerPreviewQueryOptions(sessionId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleNearbyJoinControllerPreview>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

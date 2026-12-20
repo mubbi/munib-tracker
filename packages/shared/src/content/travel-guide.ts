@@ -5,13 +5,7 @@ import type { PrayerId } from "../types/prayer";
 export const TRAVEL_GUIDE_CONTENT_VERSION = 1;
 
 export type TravelSectionKey =
-  | "qasr"
-  | "jam"
-  | "jamTypes"
-  | "when"
-  | "distance"
-  | "sunnah"
-  | "witr";
+  "qasr" | "jam" | "jamTypes" | "when" | "distance" | "sunnah" | "witr";
 
 /** Ordered teaching cards on the travel guide screen. */
 export const TRAVEL_SECTIONS: readonly TravelSectionKey[] = [

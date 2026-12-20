@@ -27,12 +27,7 @@ export type TajweedProgressEvent = { done: number; total: number };
 export type TajweedChunkEvent = { speech: boolean; text: string; index: number };
 
 export type TajweedEndReason =
-  | "silence"
-  | "background"
-  | "interrupted"
-  | "sourceend"
-  | "limit"
-  | "error";
+  "silence" | "background" | "interrupted" | "sourceend" | "limit" | "error";
 
 export type TajweedEndedEvent = { reason: TajweedEndReason | string; errorCode: string | null };
 

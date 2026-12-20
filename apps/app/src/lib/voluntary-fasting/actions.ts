@@ -24,8 +24,7 @@ import { classifyDate, fastingCalendarContext } from "./calendar";
 export type MarkFastBlockReason = "eid_tashriq" | "hayd" | "nifas" | "ramadan";
 
 export type MarkFastResult =
-  | { ok: true; entry: VoluntaryFastEntry | null }
-  | { ok: false; reason: MarkFastBlockReason };
+  { ok: true; entry: VoluntaryFastEntry | null } | { ok: false; reason: MarkFastBlockReason };
 
 /**
  * Excused reason for a day: the ongoing period for today/future days, the

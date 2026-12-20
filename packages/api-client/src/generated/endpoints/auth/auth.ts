@@ -292,9 +292,10 @@ export const authControllerPollTvPairing = (
 
 
 export const getAuthControllerPollTvPairingQueryKey = (code: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/auth/tv/pairing/${code}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof authControllerPollTvPairing>>, unknown>;
     }
 
 
@@ -313,7 +314,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: code !== null && code !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: code !== null && code !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError> }
 }
 
 export type AuthControllerPollTvPairingQueryResult = NonNullable<Awaited<ReturnType<typeof authControllerPollTvPairing>>>
@@ -334,7 +335,7 @@ export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError> }
 /**
  * Disabled by default: always answers `expired`. With AUTH_TV_LEGACY_PAIRING=true it serves pairings created without a poll secret; secret-protected pairings answer `expired` here either way.
  * @deprecated
@@ -349,7 +350,7 @@ export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError> }
 /**
  * Disabled by default: always answers `expired`. With AUTH_TV_LEGACY_PAIRING=true it serves pairings created without a poll secret; secret-protected pairings answer `expired` here either way.
  * @deprecated
@@ -358,7 +359,7 @@ export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof
 export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError = unknown>(
  code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError> }
 /**
  * Disabled by default: always answers `expired`. With AUTH_TV_LEGACY_PAIRING=true it serves pairings created without a poll secret; secret-protected pairings answer `expired` here either way.
  * @deprecated
@@ -367,11 +368,11 @@ export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof
 export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError = unknown>(
  code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError> } {
 
   const queryOptions = getAuthControllerPollTvPairingQueryOptions(code,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1053,9 +1054,10 @@ export const authControllerGetCurrentUser = (
 
 
 export const getAuthControllerGetCurrentUserQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/auth/me`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof authControllerGetCurrentUser>>, unknown>;
     }
 
 
@@ -1074,7 +1076,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof authControllerGetCurrentUser>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof authControllerGetCurrentUser>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerGetCurrentUser>>, TError> }
 }
 
 export type AuthControllerGetCurrentUserQueryResult = NonNullable<Awaited<ReturnType<typeof authControllerGetCurrentUser>>>
@@ -1091,7 +1093,7 @@ export function useAuthControllerGetCurrentUser<TData = Awaited<ReturnType<typeo
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerGetCurrentUser>>, TError> }
 /** @summary Get the current authenticated user */
 export function useAuthControllerGetCurrentUser<TData = Awaited<ReturnType<typeof authControllerGetCurrentUser>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerGetCurrentUser>>, TError, TData>> & Pick<
@@ -1102,21 +1104,21 @@ export function useAuthControllerGetCurrentUser<TData = Awaited<ReturnType<typeo
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerGetCurrentUser>>, TError> }
 /** @summary Get the current authenticated user */
 export function useAuthControllerGetCurrentUser<TData = Awaited<ReturnType<typeof authControllerGetCurrentUser>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerGetCurrentUser>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerGetCurrentUser>>, TError> }
 /** @summary Get the current authenticated user */
 export function useAuthControllerGetCurrentUser<TData = Awaited<ReturnType<typeof authControllerGetCurrentUser>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerGetCurrentUser>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerGetCurrentUser>>, TError> } {
 
   const queryOptions = getAuthControllerGetCurrentUserQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerGetCurrentUser>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -14,10 +14,7 @@ const NOTIFY = "circles.settings.sectionNotifications";
 const PRIVACY = "circles.settings.sectionPrivacy";
 
 type CircleNotifKey =
-  | "circleKhatmProgress"
-  | "circleKhatmCompleted"
-  | "circleDuaReceived"
-  | "circleFamilyDigest";
+  "circleKhatmProgress" | "circleKhatmCompleted" | "circleDuaReceived" | "circleFamilyDigest";
 
 /**
  * D33 circle push toggles + the D40 weekly family digest (server-sent; the API

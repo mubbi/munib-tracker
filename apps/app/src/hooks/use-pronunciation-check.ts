@@ -58,12 +58,7 @@ function releaseKeepAwake(): void {
 }
 
 export type CheckStartResult =
-  | "started"
-  | "needs-model"
-  | "needs-permission"
-  | "denied"
-  | "unavailable"
-  | "error";
+  "started" | "needs-model" | "needs-permission" | "denied" | "unavailable" | "error";
 
 export type CheckTarget = {
   surah: number;

@@ -16,11 +16,7 @@ const EXT_TO_MIME: Record<string, UserMediaAllowedMimeType> = {
 };
 
 export type AttachmentPickErrorCode =
-  | "UNSUPPORTED_MIME"
-  | "FILE_TOO_LARGE"
-  | "READ_FAILED"
-  | "PERMISSION_DENIED"
-  | "UNKNOWN";
+  "UNSUPPORTED_MIME" | "FILE_TOO_LARGE" | "READ_FAILED" | "PERMISSION_DENIED" | "UNKNOWN";
 
 export function attachmentPickErrorFromUnknown(err: unknown): AttachmentPickErrorCode {
   const code =

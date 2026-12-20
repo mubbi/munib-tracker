@@ -3,6 +3,12 @@ const expoPreset = require("jest-expo/jest-preset");
 
 module.exports = {
   ...expoPreset,
+  // RN 0.89 resolves babel-jest to an absolute path, so jest-expo no longer
+  // removes that rule. Match Expo's Jest 30 transform first to inline EXPO_OS.
+  transform: {
+    "\\.[jt]sx?$": expoPreset.transform["\\.[jt]sx?$"],
+    ...expoPreset.transform,
+  },
   // Only crawl folders that hold tests or the code they import. The haste map
   // otherwise walks `dist/` (web export, GBs), `android/` / `ios/` build trees,
   // `coverage/` and `store-assets/` before the first test starts. Modules
@@ -39,6 +45,11 @@ module.exports = {
     // The `@/assets/*` alias points at the app root, not src/. Register it
     // before the generic `@/*` mapper injected from tsconfig paths.
     "^@/assets/(.*)$": "<rootDir>/assets/$1",
+    // The 0.89 preset registers this mock before tests start. RN TV 0.88
+    // lacks the hook, so resolve it to the preset's own mock before the RN mapper.
+    "^react-native/Libraries/AppState/useAppState$": require.resolve(
+      "@react-native/jest-preset/jest/mocks/useAppState",
+    ),
     ...(expoPreset.moduleNameMapper ?? {}),
   },
   // @noble/hashes and @scure/bip39 (vault crypto) ship ESM only — let Babel

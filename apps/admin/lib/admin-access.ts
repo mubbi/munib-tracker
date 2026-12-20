@@ -8,8 +8,7 @@ import type { AdminDb } from "./db";
 
 /** A role change or an enable/disable of another admin account. */
 export type AdminAccessChange =
-  | { kind: "role"; role: AdminRole }
-  | { kind: "enabled"; enabled: boolean };
+  { kind: "role"; role: AdminRole } | { kind: "enabled"; enabled: boolean };
 
 type AdminAccessRow = { id: number; role: AdminRole; enabled: boolean };
 

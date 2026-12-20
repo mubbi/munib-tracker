@@ -67,9 +67,10 @@ export const appVersionControllerGetVersionMeta = (
 
 
 export const getAppVersionControllerGetVersionMetaQueryKey = (params?: AppVersionControllerGetVersionMetaParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/version/meta`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof appVersionControllerGetVersionMeta>>, unknown>;
     }
 
 
@@ -88,7 +89,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof appVersionControllerGetVersionMeta>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof appVersionControllerGetVersionMeta>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof appVersionControllerGetVersionMeta>>, TError> }
 }
 
 export type AppVersionControllerGetVersionMetaQueryResult = NonNullable<Awaited<ReturnType<typeof appVersionControllerGetVersionMeta>>>
@@ -105,7 +106,7 @@ export function useAppVersionControllerGetVersionMeta<TData = Awaited<ReturnType
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof appVersionControllerGetVersionMeta>>, TError> }
 /** @summary Compare client semver with platform update policy */
 export function useAppVersionControllerGetVersionMeta<TData = Awaited<ReturnType<typeof appVersionControllerGetVersionMeta>>, TError = unknown>(
  params: AppVersionControllerGetVersionMetaParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof appVersionControllerGetVersionMeta>>, TError, TData>> & Pick<
@@ -116,21 +117,21 @@ export function useAppVersionControllerGetVersionMeta<TData = Awaited<ReturnType
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof appVersionControllerGetVersionMeta>>, TError> }
 /** @summary Compare client semver with platform update policy */
 export function useAppVersionControllerGetVersionMeta<TData = Awaited<ReturnType<typeof appVersionControllerGetVersionMeta>>, TError = unknown>(
  params: AppVersionControllerGetVersionMetaParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof appVersionControllerGetVersionMeta>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof appVersionControllerGetVersionMeta>>, TError> }
 /** @summary Compare client semver with platform update policy */
 export function useAppVersionControllerGetVersionMeta<TData = Awaited<ReturnType<typeof appVersionControllerGetVersionMeta>>, TError = unknown>(
  params: AppVersionControllerGetVersionMetaParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof appVersionControllerGetVersionMeta>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof appVersionControllerGetVersionMeta>>, TError> } {
 
   const queryOptions = getAppVersionControllerGetVersionMetaQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof appVersionControllerGetVersionMeta>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

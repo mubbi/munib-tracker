@@ -43,13 +43,10 @@ export function debtFormFrom(
 }
 
 export type DebtFormErrorKey =
-  | "debts.form.errorWho"
-  | "debts.form.errorAmount"
-  | "debts.form.errorDate";
+  "debts.form.errorWho" | "debts.form.errorAmount" | "debts.form.errorDate";
 
 export type DebtFormResult =
-  | { ok: true; input: DebtInput }
-  | { ok: false; error: DebtFormErrorKey };
+  { ok: true; input: DebtInput } | { ok: false; error: DebtFormErrorKey };
 
 /**
  * Validates the form and builds the record to save. Payments, status, the

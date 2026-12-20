@@ -21,11 +21,7 @@ import type { NearbyPermissionState } from "./permissions";
 // ---------------------------------------------------------------------------
 
 export type NearbyBlockReason =
-  | "unsupported"
-  | "bluetoothOff"
-  | "permissionDenied"
-  | "permissionBlocked"
-  | "locationOff";
+  "unsupported" | "bluetoothOff" | "permissionDenied" | "permissionBlocked" | "locationOff";
 
 export type NearbyPreflightInput = {
   available: boolean;
@@ -36,9 +32,7 @@ export type NearbyPreflightInput = {
 };
 
 export type NearbyPreflight =
-  | { kind: "ready" }
-  | { kind: "rationale" }
-  | { kind: "blocked"; reason: NearbyBlockReason };
+  { kind: "ready" } | { kind: "rationale" } | { kind: "blocked"; reason: NearbyBlockReason };
 
 /**
  * What to do when the user taps "Make visible" / opens "Join nearby": explain
@@ -135,12 +129,7 @@ export function minutesLeft(expiresAt: string, now: number = Date.now()): number
 
 /** Answers the joiner can get back while asking (mapped from the API error). */
 export type NearbyJoinError =
-  | "mismatch"
-  | "alreadyMember"
-  | "needsAccount"
-  | "gone"
-  | "busy"
-  | "offline";
+  "mismatch" | "alreadyMember" | "needsAccount" | "gone" | "busy" | "offline";
 
 export type NearbyJoinState =
   | { kind: "idle" }

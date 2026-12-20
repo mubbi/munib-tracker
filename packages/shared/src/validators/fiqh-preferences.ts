@@ -8,14 +8,7 @@
  */
 type MadhhabId = "hanafi" | "shafii" | "maliki" | "hanbali";
 type FiqhDomain =
-  | "salah"
-  | "taharah"
-  | "fasting"
-  | "zakat"
-  | "travel"
-  | "hajj"
-  | "udhiyah"
-  | "inheritance";
+  "salah" | "taharah" | "fasting" | "zakat" | "travel" | "hajj" | "udhiyah" | "inheritance";
 type NisabBasis = "lower" | "gold" | "silver";
 interface FiqhCustomValues {
   qasrDistanceKm?: number;

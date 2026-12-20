@@ -3,14 +3,7 @@ import type { JannahAppLink, JannahHadithRef, JannahImportance, JannahQuranRef }
 
 /** Hub section grouping on the Learn Purification screen. */
 export type TaharahSection =
-  | "intro"
-  | "water"
-  | "wudu"
-  | "ghusl"
-  | "tayammum"
-  | "najasah"
-  | "exceptions"
-  | "reference";
+  "intro" | "water" | "wudu" | "ghusl" | "tayammum" | "najasah" | "exceptions" | "reference";
 
 /** One ordered step within a procedural topic (wudu, ghusl, tayammum). */
 export interface TaharahStep {

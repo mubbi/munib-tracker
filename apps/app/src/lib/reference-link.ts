@@ -16,8 +16,7 @@ import { getSurahByNumber, getSurahMeta } from "@/lib/quran-meta";
  * always resolves correctly.
  */
 export type ReferenceTarget =
-  | { kind: "quran"; surah: number; ayah: number }
-  | { kind: "page"; page: number };
+  { kind: "quran"; surah: number; ayah: number } | { kind: "page"; page: number };
 
 function foldName(input: string): string {
   return input

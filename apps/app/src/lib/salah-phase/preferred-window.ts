@@ -20,11 +20,7 @@ import type { FiqhDifferenceId, MadhhabRules } from "@munib-tracker/shared/fiqh"
 export type PreferredWindowPrayer = "fajr" | "asr" | "isha";
 
 export type PreferredWindowMode =
-  | "taghlis"
-  | "isfar"
-  | "early"
-  | "delay_before_yellowing"
-  | "delay_third";
+  "taghlis" | "isfar" | "early" | "delay_before_yellowing" | "delay_third";
 
 export type PreferredWindow =
   | {

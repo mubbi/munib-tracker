@@ -472,12 +472,7 @@ export class CircleNearbyRequestEntity {
 }
 
 export type CircleOwnershipTransferStatus =
-  | "pending"
-  | "accepted"
-  | "declined"
-  | "cancelled"
-  | "expired"
-  | "voided";
+  "pending" | "accepted" | "declined" | "cancelled" | "expired" | "voided";
 
 /**
  * Ownership transfer offers (2026-11-30). One row per offer, kept after it is

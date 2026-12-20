@@ -77,9 +77,10 @@ export const notificationsControllerGetVapidPublicKey = (
 
 
 export const getNotificationsControllerGetVapidPublicKeyQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/notifications/vapid-public-key`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof notificationsControllerGetVapidPublicKey>>, unknown>;
     }
 
 
@@ -98,7 +99,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof notificationsControllerGetVapidPublicKey>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof notificationsControllerGetVapidPublicKey>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notificationsControllerGetVapidPublicKey>>, TError> }
 }
 
 export type NotificationsControllerGetVapidPublicKeyQueryResult = NonNullable<Awaited<ReturnType<typeof notificationsControllerGetVapidPublicKey>>>
@@ -115,7 +116,7 @@ export function useNotificationsControllerGetVapidPublicKey<TData = Awaited<Retu
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notificationsControllerGetVapidPublicKey>>, TError> }
 /** @summary Public Web Push VAPID key (null when unset) */
 export function useNotificationsControllerGetVapidPublicKey<TData = Awaited<ReturnType<typeof notificationsControllerGetVapidPublicKey>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notificationsControllerGetVapidPublicKey>>, TError, TData>> & Pick<
@@ -126,21 +127,21 @@ export function useNotificationsControllerGetVapidPublicKey<TData = Awaited<Retu
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notificationsControllerGetVapidPublicKey>>, TError> }
 /** @summary Public Web Push VAPID key (null when unset) */
 export function useNotificationsControllerGetVapidPublicKey<TData = Awaited<ReturnType<typeof notificationsControllerGetVapidPublicKey>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notificationsControllerGetVapidPublicKey>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notificationsControllerGetVapidPublicKey>>, TError> }
 /** @summary Public Web Push VAPID key (null when unset) */
 export function useNotificationsControllerGetVapidPublicKey<TData = Awaited<ReturnType<typeof notificationsControllerGetVapidPublicKey>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notificationsControllerGetVapidPublicKey>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notificationsControllerGetVapidPublicKey>>, TError> } {
 
   const queryOptions = getNotificationsControllerGetVapidPublicKeyQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notificationsControllerGetVapidPublicKey>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -299,9 +300,10 @@ export const notificationsControllerListInApp = (
 
 
 export const getNotificationsControllerListInAppQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/notifications/in-app`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof notificationsControllerListInApp>>, unknown>;
     }
 
 
@@ -320,7 +322,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof notificationsControllerListInApp>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof notificationsControllerListInApp>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notificationsControllerListInApp>>, TError> }
 }
 
 export type NotificationsControllerListInAppQueryResult = NonNullable<Awaited<ReturnType<typeof notificationsControllerListInApp>>>
@@ -337,7 +339,7 @@ export function useNotificationsControllerListInApp<TData = Awaited<ReturnType<t
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notificationsControllerListInApp>>, TError> }
 /** @summary List in-app notifications for the current user (newest first) */
 export function useNotificationsControllerListInApp<TData = Awaited<ReturnType<typeof notificationsControllerListInApp>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notificationsControllerListInApp>>, TError, TData>> & Pick<
@@ -348,21 +350,21 @@ export function useNotificationsControllerListInApp<TData = Awaited<ReturnType<t
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notificationsControllerListInApp>>, TError> }
 /** @summary List in-app notifications for the current user (newest first) */
 export function useNotificationsControllerListInApp<TData = Awaited<ReturnType<typeof notificationsControllerListInApp>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notificationsControllerListInApp>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notificationsControllerListInApp>>, TError> }
 /** @summary List in-app notifications for the current user (newest first) */
 export function useNotificationsControllerListInApp<TData = Awaited<ReturnType<typeof notificationsControllerListInApp>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notificationsControllerListInApp>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notificationsControllerListInApp>>, TError> } {
 
   const queryOptions = getNotificationsControllerListInAppQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notificationsControllerListInApp>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -391,9 +393,10 @@ export const notificationsControllerUnreadCount = (
 
 
 export const getNotificationsControllerUnreadCountQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/notifications/in-app/unread-count`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof notificationsControllerUnreadCount>>, unknown>;
     }
 
 
@@ -412,7 +415,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof notificationsControllerUnreadCount>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof notificationsControllerUnreadCount>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notificationsControllerUnreadCount>>, TError> }
 }
 
 export type NotificationsControllerUnreadCountQueryResult = NonNullable<Awaited<ReturnType<typeof notificationsControllerUnreadCount>>>
@@ -429,7 +432,7 @@ export function useNotificationsControllerUnreadCount<TData = Awaited<ReturnType
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notificationsControllerUnreadCount>>, TError> }
 /** @summary Unread in-app notification count */
 export function useNotificationsControllerUnreadCount<TData = Awaited<ReturnType<typeof notificationsControllerUnreadCount>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notificationsControllerUnreadCount>>, TError, TData>> & Pick<
@@ -440,21 +443,21 @@ export function useNotificationsControllerUnreadCount<TData = Awaited<ReturnType
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notificationsControllerUnreadCount>>, TError> }
 /** @summary Unread in-app notification count */
 export function useNotificationsControllerUnreadCount<TData = Awaited<ReturnType<typeof notificationsControllerUnreadCount>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notificationsControllerUnreadCount>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notificationsControllerUnreadCount>>, TError> }
 /** @summary Unread in-app notification count */
 export function useNotificationsControllerUnreadCount<TData = Awaited<ReturnType<typeof notificationsControllerUnreadCount>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notificationsControllerUnreadCount>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notificationsControllerUnreadCount>>, TError> } {
 
   const queryOptions = getNotificationsControllerUnreadCountQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notificationsControllerUnreadCount>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -14,13 +14,7 @@ import type { TajweedCoachingCategory } from "../types/tajweed-coaching";
 export const TAJWEED_COACHING_GUIDE_VERSION = 1;
 
 export type TajweedSourceId =
-  | "jazariyyah"
-  | "tuhfah"
-  | "nashr"
-  | "tamhid"
-  | "riayah"
-  | "shatibiyyah"
-  | "hidayah";
+  "jazariyyah" | "tuhfah" | "nashr" | "tamhid" | "riayah" | "shatibiyyah" | "hidayah";
 
 export interface TajweedClassicalSource {
   id: TajweedSourceId;

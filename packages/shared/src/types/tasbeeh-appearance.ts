@@ -7,14 +7,7 @@
 
 /** Every counter face in the catalog (`apps/app/src/lib/tasbeeh/designs.ts`). */
 export type TasbeehDesignId =
-  | "ring"
-  | "misbaha"
-  | "clicker"
-  | "minimal"
-  | "fingers"
-  | "geometric"
-  | "stars"
-  | "pebbles";
+  "ring" | "misbaha" | "clicker" | "minimal" | "fingers" | "geometric" | "stars" | "pebbles";
 
 export type TasbeehBeadShape = "round" | "olive" | "faceted" | "cylinder" | "rondelle";
 

@@ -19,8 +19,7 @@ export type PermissionResponse = {
 };
 
 export type ImagePickerResult =
-  | { canceled: true; assets: null }
-  | { canceled: false; assets: ImagePickerAsset[] };
+  { canceled: true; assets: null } | { canceled: false; assets: ImagePickerAsset[] };
 
 const denied: PermissionResponse = {
   status: "denied",

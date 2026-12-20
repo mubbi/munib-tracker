@@ -3,13 +3,7 @@ import { getLocalDateString } from "@munib-tracker/shared/utils";
 import type { Href } from "expo-router";
 
 export type JannahJourneyRowId =
-  | "salah"
-  | "quran"
-  | "dhikr"
-  | "qaza"
-  | "tahajjud"
-  | "reflection"
-  | "streak";
+  "salah" | "quran" | "dhikr" | "qaza" | "tahajjud" | "reflection" | "streak";
 
 export interface JannahJourneyRow {
   id: JannahJourneyRowId;

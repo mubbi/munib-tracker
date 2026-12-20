@@ -138,10 +138,7 @@ export function summarizeSalahForMuhasabah(
 // ── Today card ──────────────────────────────────────────────────────────────
 
 export type MuhasabahCardState =
-  | { kind: "reflect" }
-  | { kind: "intention"; intention: string }
-  | { kind: "done" }
-  | null;
+  { kind: "reflect" } | { kind: "intention"; intention: string } | { kind: "done" } | null;
 
 /**
  * What the home Today card shows:

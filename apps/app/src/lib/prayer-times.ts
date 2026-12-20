@@ -31,10 +31,7 @@ export type MadhabKey = "shafi" | "hanafi";
  * latitude automatically; the others let the user match a local convention.
  */
 export type HighLatitudeRuleKey =
-  | "recommended"
-  | "MiddleOfTheNight"
-  | "SeventhOfTheNight"
-  | "TwilightAngle";
+  "recommended" | "MiddleOfTheNight" | "SeventhOfTheNight" | "TwilightAngle";
 
 export const HIGH_LATITUDE_RULE_KEYS: HighLatitudeRuleKey[] = [
   "recommended",

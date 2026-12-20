@@ -25,13 +25,7 @@ import type { TasbeehSoundKind } from "./sound-packs";
  *   haptic and the bead click, like the bead sliding back
  */
 export type TasbeehFeedbackEvent =
-  | "bead"
-  | "spacer"
-  | "lap"
-  | "milestone"
-  | "complete"
-  | "limit"
-  | "undo";
+  "bead" | "spacer" | "lap" | "milestone" | "complete" | "limit" | "undo";
 
 export interface TasbeehFeedback {
   /** Played in order, a short beat apart (`medium` ×2 for laps and milestones). */

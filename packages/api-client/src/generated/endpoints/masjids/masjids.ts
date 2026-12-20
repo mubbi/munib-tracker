@@ -68,9 +68,10 @@ export const masjidsControllerList = (
 
 
 export const getMasjidsControllerListQueryKey = (params?: MasjidsControllerListParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/masjids`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof masjidsControllerList>>, void>;
     }
 
 
@@ -89,7 +90,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof masjidsControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof masjidsControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof masjidsControllerList>>, TError> }
 }
 
 export type MasjidsControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof masjidsControllerList>>>
@@ -106,7 +107,7 @@ export function useMasjidsControllerList<TData = Awaited<ReturnType<typeof masji
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof masjidsControllerList>>, TError> }
 /** @summary Masjids in a geohash-5 cell and its 8 neighbours (OpenStreetMap, ODbL) */
 export function useMasjidsControllerList<TData = Awaited<ReturnType<typeof masjidsControllerList>>, TError = void>(
  params: MasjidsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masjidsControllerList>>, TError, TData>> & Pick<
@@ -117,21 +118,21 @@ export function useMasjidsControllerList<TData = Awaited<ReturnType<typeof masji
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof masjidsControllerList>>, TError> }
 /** @summary Masjids in a geohash-5 cell and its 8 neighbours (OpenStreetMap, ODbL) */
 export function useMasjidsControllerList<TData = Awaited<ReturnType<typeof masjidsControllerList>>, TError = void>(
  params: MasjidsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masjidsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof masjidsControllerList>>, TError> }
 /** @summary Masjids in a geohash-5 cell and its 8 neighbours (OpenStreetMap, ODbL) */
 export function useMasjidsControllerList<TData = Awaited<ReturnType<typeof masjidsControllerList>>, TError = void>(
  params: MasjidsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masjidsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof masjidsControllerList>>, TError> } {
 
   const queryOptions = getMasjidsControllerListQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof masjidsControllerList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -162,9 +163,10 @@ export const masjidsControllerDetail = (
 
 export const getMasjidsControllerDetailQueryKey = (osmType: 'node' | 'way' | 'relation',
     osmId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/masjids/${osmType}/${osmId}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof masjidsControllerDetail>>, void>;
     }
 
 
@@ -184,7 +186,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: osmType !== null && osmType !== undefined && osmId !== null && osmId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof masjidsControllerDetail>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: osmType !== null && osmType !== undefined && osmId !== null && osmId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof masjidsControllerDetail>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof masjidsControllerDetail>>, TError> }
 }
 
 export type MasjidsControllerDetailQueryResult = NonNullable<Awaited<ReturnType<typeof masjidsControllerDetail>>>
@@ -202,7 +204,7 @@ export function useMasjidsControllerDetail<TData = Awaited<ReturnType<typeof mas
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof masjidsControllerDetail>>, TError> }
 /** @summary One masjid's public OpenStreetMap details (+ licence-cleared timetable) */
 export function useMasjidsControllerDetail<TData = Awaited<ReturnType<typeof masjidsControllerDetail>>, TError = void>(
  osmType: 'node' | 'way' | 'relation',
@@ -214,23 +216,23 @@ export function useMasjidsControllerDetail<TData = Awaited<ReturnType<typeof mas
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof masjidsControllerDetail>>, TError> }
 /** @summary One masjid's public OpenStreetMap details (+ licence-cleared timetable) */
 export function useMasjidsControllerDetail<TData = Awaited<ReturnType<typeof masjidsControllerDetail>>, TError = void>(
  osmType: 'node' | 'way' | 'relation',
     osmId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masjidsControllerDetail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof masjidsControllerDetail>>, TError> }
 /** @summary One masjid's public OpenStreetMap details (+ licence-cleared timetable) */
 export function useMasjidsControllerDetail<TData = Awaited<ReturnType<typeof masjidsControllerDetail>>, TError = void>(
  osmType: 'node' | 'way' | 'relation',
     osmId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masjidsControllerDetail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof masjidsControllerDetail>>, TError> } {
 
   const queryOptions = getMasjidsControllerDetailQueryOptions(osmType,osmId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof masjidsControllerDetail>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
