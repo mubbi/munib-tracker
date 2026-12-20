@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.8.4](https://github.com/mubbi/munib-tracker/compare/app-v1.8.3...app-v1.8.4) (2026-12-20)
+
+
+### Bug Fixes
+
+* **app:** preserve Expo platform transforms with Jest preset 0.89 ([8132931](https://github.com/mubbi/munib-tracker/commit/8132931b15181d06d2e37453a43214ff7b0eb551))
+* **app:** resolve Expo 58 imports with the new Jest preset and React Native Web ([01140a8](https://github.com/mubbi/munib-tracker/commit/01140a8bb374bc9e18430088d711ad01fd56d4aa))
+* **app:** restore Expo SystemUI color normalization on web ([efc2dd7](https://github.com/mubbi/munib-tracker/commit/efc2dd78bd57d97dbc31de9a962b239e30d972c5))
+
 ## [1.8.3](https://github.com/mubbi/munib-tracker/compare/app-v1.8.2...app-v1.8.3) (2026-12-17)
 
 
