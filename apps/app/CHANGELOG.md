@@ -1,5 +1,51 @@
 # Changelog
 
+## [1.8.4](https://github.com/mubbi/munib-tracker/compare/app-v1.8.3...app-v1.8.4) (2026-12-20)
+
+
+### Bug Fixes
+
+* **app:** preserve Expo platform transforms with Jest preset 0.89 ([8132931](https://github.com/mubbi/munib-tracker/commit/8132931b15181d06d2e37453a43214ff7b0eb551))
+* **app:** resolve Expo 58 imports with the new Jest preset and React Native Web ([01140a8](https://github.com/mubbi/munib-tracker/commit/01140a8bb374bc9e18430088d711ad01fd56d4aa))
+* **app:** restore Expo SystemUI color normalization on web ([efc2dd7](https://github.com/mubbi/munib-tracker/commit/efc2dd78bd57d97dbc31de9a962b239e30d972c5))
+
+## [1.8.3](https://github.com/mubbi/munib-tracker/compare/app-v1.8.2...app-v1.8.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* play 15kb policy ([21bfe67](https://github.com/mubbi/munib-tracker/commit/21bfe67f14a66aededdff893aa122ef60f5514fb))
+* play store build issues ([7f47307](https://github.com/mubbi/munib-tracker/commit/7f47307a69d8028d60aa396d99845a9d8aaaeb55))
+
+## [1.8.2](https://github.com/mubbi/munib-tracker/compare/app-v1.8.1...app-v1.8.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **app:** vendor onnxruntime-c from NuGet while its pod host is broken ([bb8d822](https://github.com/mubbi/munib-tracker/commit/bb8d82276cc898ba0336256c69dd172160bd6916))
+* **app:** vendor onnxruntime-c from NuGet while its pod host is broken ([f872bc5](https://github.com/mubbi/munib-tracker/commit/f872bc5a1c02dd9228a0aa3ead5232f8f3c6e961))
+
+## [1.8.1](https://github.com/mubbi/munib-tracker/compare/app-v1.8.0...app-v1.8.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **app:** limit precise location to BLE scans on Android 11 and older ([59bd130](https://github.com/mubbi/munib-tracker/commit/59bd13025359ddf0508affd8fbb4e27aff721e52))
+
+## [1.8.0](https://github.com/mubbi/munib-tracker/compare/app-v1.7.0...app-v1.8.0) (2026-12-01)
+
+
+### Features
+
+* **app:** follow the recitation word by word in the readers ([a46aac9](https://github.com/mubbi/munib-tracker/commit/a46aac95c7556c3caa8c587df3c64b9001ee6881))
+* **app:** read Qur'anic adhkar as a mushaf passage in zikr sessions ([138488e](https://github.com/mubbi/munib-tracker/commit/138488e588c3200693c6d7311c2938713d812b45))
+
+
+### Bug Fixes
+
+* **app:** give a streamed first clip the connection until it can play ([eae3c13](https://github.com/mubbi/munib-tracker/commit/eae3c13e28f91c6766b089a34e8b0de4e7e43977))
+* **app:** make Qur'an practice hear, judge and summarise every take ([ee94221](https://github.com/mubbi/munib-tracker/commit/ee942212e8a82169641e066e9ffb97e7ecdad0d9))
+
 ## [1.7.0](https://github.com/mubbi/munib-tracker/compare/app-v1.6.0...app-v1.7.0) (2026-11-30)
 
 
