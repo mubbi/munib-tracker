@@ -4,6 +4,7 @@
 // of every emitted file, and licensing/attribution. It is primarily a build
 // artifact and it powers the in-app Credits screen.
 
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
@@ -15,10 +16,31 @@ export const REPO_ROOT = join(APP_ROOT, "..", "..");
 export const ASSETS_DATA_DIR = join(APP_ROOT, "assets", "data");
 export const SHARED_CONTENT_DIR = join(REPO_ROOT, "packages", "shared", "src", "content");
 
-/** Write UTF-8 (no BOM), `\n` newlines, trailing newline. */
+/**
+ * Generated TypeScript in the repo goes through Biome like any other source
+ * (the pre-commit hook would reformat it anyway): format it here, so the file
+ * on disk — and its manifest hash — is what gets committed.
+ */
+function formatSource(absPath, contents) {
+  if (!/\.tsx?$/.test(absPath)) return contents;
+  const biome = join(REPO_ROOT, "node_modules", ".bin", "biome");
+  const run = spawnSync(biome, ["format", `--stdin-file-path=${absPath}`], {
+    cwd: REPO_ROOT,
+    input: contents,
+    encoding: "utf8",
+    maxBuffer: 256 * 1024 * 1024,
+  });
+  if (run.status !== 0) {
+    throw new Error(`biome format failed for ${relative(REPO_ROOT, absPath)}: ${run.stderr}`);
+  }
+  return run.stdout;
+}
+
+/** Write UTF-8 (no BOM), `\n` newlines, trailing newline; TypeScript Biome-formatted. */
 export async function writeFileStable(absPath, contents) {
   await mkdir(dirname(absPath), { recursive: true });
-  const normalized = contents.endsWith("\n") ? contents : `${contents}\n`;
+  const formatted = formatSource(absPath, contents);
+  const normalized = formatted.endsWith("\n") ? formatted : `${formatted}\n`;
   await writeFile(absPath, normalized, { encoding: "utf8" });
 }
 
@@ -71,4 +93,16 @@ export async function writeManifest(datasets) {
     datasets: datasets.sort((a, b) => a.id.localeCompare(b.id)),
   };
   await writeJSON(join(ASSETS_DATA_DIR, "manifest.json"), manifest);
+}
+
+/**
+ * Partial build: replace (or add) only the given dataset entries in the existing
+ * manifest, keeping every other builder's entries as they are.
+ */
+export async function mergeManifest(datasets) {
+  const path = join(ASSETS_DATA_DIR, "manifest.json");
+  const current = JSON.parse(await readFile(path, "utf8"));
+  const byId = new Map(current.datasets.map((entry) => [entry.id, entry]));
+  for (const entry of datasets) byId.set(entry.id, entry);
+  await writeManifest([...byId.values()]);
 }

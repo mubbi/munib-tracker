@@ -12,11 +12,14 @@ import { buildHadithHighlights } from "./build-hadith-highlights.mjs";
 import { buildMiqat } from "./build-miqat.mjs";
 import { buildNames } from "./build-names.mjs";
 import { buildQuran } from "./build-quran.mjs";
-import { writeManifest } from "./manifest.mjs";
+import { buildQuranImlaei } from "./build-quran-imlaei.mjs";
+import { mergeManifest, writeManifest } from "./manifest.mjs";
 import { buildRemoteSources } from "./remote-sources.mjs";
 
 const BUILDERS = {
   quran: buildQuran,
+  // Imla'i (Tanzil Simple Clean) text for ayah search; reads quran/meta.json.
+  imlaei: buildQuranImlaei,
   adhkar: buildAdhkar,
   names: buildNames,
   hadith: buildHadithHighlights,
@@ -43,11 +46,14 @@ async function main() {
     console.log(`✓ ${name} done`);
   }
 
-  // Only rewrite the manifest on a full build so a partial run does not drop
-  // datasets from other builders.
+  // A full build rewrites the manifest; a partial run only replaces its own
+  // entries, so it never drops datasets from other builders.
   if (!requested.length) {
     await writeManifest(datasets);
     console.log("\n✓ wrote assets/data/manifest.json");
+  } else {
+    await mergeManifest(datasets);
+    console.log("\n✓ updated assets/data/manifest.json (partial)");
   }
   console.log("\nAll done.");
 }

@@ -99,6 +99,7 @@
     "submit:ios:tv": "eas submit --platform ios --profile production_tv --latest",
     "version:print": "node scripts/ensure-build-env.js",
     "build:data": "node scripts/build-data/index.mjs && biome check --write ../../packages/shared/src/content src/lib/quran-loader.ts",
+    "build:indopak-pack": "node scripts/build-indopak-pack.mjs",
     "tasbeeh-voice:tokens": "node scripts/build-tasbeeh-voice-tokens.mjs",
     "tasbeeh-voice:eval": "node scripts/tasbeeh-voice-eval.mjs",
     "quran-pronunciation:eval": "node scripts/quran-pronunciation-eval.mjs",
