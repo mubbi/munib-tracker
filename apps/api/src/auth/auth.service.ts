@@ -16,7 +16,7 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, type EntityManager, In, Repository } from "typeorm";
+import { DataSource, type EntityManager, type FindOneOptions, In, Repository } from "typeorm";
 import { purgeUserCircleData } from "../circles/circle-lifecycle";
 import { AttachmentStorageService } from "../common/attachment-storage.service";
 import { safeEqual } from "../common/cron-secret";
@@ -38,6 +38,7 @@ import {
   UserEntity,
   UserMediaEntity,
 } from "../database/entities";
+import { isUniqueViolation } from "../database/unique-violation";
 import { buildTombstoneEmail, isTombstoneValue } from "./account-tombstone";
 import {
   authRateLimitExceeded,
@@ -60,6 +61,7 @@ import type {
   LinkAccountDto,
   OAuthCallbackDto,
   ResetAppDataDto,
+  ResetAppDataResponseDto,
   TvPairingCreateResponseDto,
   TvPairingStatusResponseDto,
 } from "./dto/auth.dto";
@@ -74,6 +76,8 @@ import {
   hashTvPollSecret,
   loadTvPairing,
   normalizeTvPairingCode,
+  releaseTvPairingClaim,
+  reserveTvPairingClaim,
   saveTvPairing,
   TV_PAIRING_READY_TTL_MS,
   TV_PAIRING_TTL_MS,
@@ -196,6 +200,32 @@ export function openRotatedToken(previousToken: string, sealed: string): string 
   }
 }
 
+/**
+ * Serializes guest creation for one device id until the surrounding transaction
+ * ends (Postgres transaction-scoped advisory lock). No-op elsewhere: SQLite
+ * (tests) runs one write transaction at a time.
+ */
+export async function lockGuestDeviceCreation(
+  manager: EntityManager,
+  deviceIdHash: string,
+): Promise<void> {
+  if (manager.connection.options.type !== "postgres") return;
+  await manager.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
+    `guest-device:${deviceIdHash}`,
+  ]);
+}
+
+/**
+ * The guest a device id resumes. Deterministic when legacy duplicate rows share
+ * the hash: always the oldest, so a device never flips between accounts.
+ */
+export function guestByDeviceIdHash(deviceIdHash: string): FindOneOptions<UserEntity> {
+  return {
+    where: { deviceIdHash, accountType: "guest" },
+    order: { createdAt: "ASC", id: "ASC" },
+  };
+}
+
 /** `users.displayName` is `varchar(120)`; provider-supplied names are clamped to fit. */
 function clampDisplayName(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
@@ -274,18 +304,36 @@ export class AuthService {
       );
     }
 
+    const user = await this.createGuestUser(deviceIdHash);
+    return this.issueSession(user);
+  }
+
+  /**
+   * Inserts a guest row - or, when a concurrent request for the same device id
+   * won the race, returns that request's row. Creation is serialized per
+   * `deviceIdHash` (Postgres advisory lock) and re-checked under the lock, so a
+   * retried or doubled first launch cannot fork one device into two accounts.
+   * `deviceIdHash` is not unique in the schema (legacy duplicates may exist), so
+   * the lock - not an index - is what keeps new rows single.
+   */
+  private async createGuestUser(deviceIdHash: string | undefined): Promise<UserEntity> {
     // Always server-mint the user id — never use client deviceId as primary key.
-    const user = await this.usersRepository.save(
-      this.usersRepository.create({
+    const build = (manager: EntityManager) =>
+      manager.create(UserEntity, {
         id: randomUUID(),
         accountType: "guest",
         // Hash only: the plaintext device id is no longer written for new rows.
         deviceId: null,
         deviceIdHash: deviceIdHash ?? null,
-      }),
-    );
-
-    return this.issueSession(user);
+      });
+    if (!deviceIdHash) {
+      return this.usersRepository.save(build(this.usersRepository.manager));
+    }
+    return this.dataSource.transaction(async (manager) => {
+      await lockGuestDeviceCreation(manager, deviceIdHash);
+      const existing = await manager.findOne(UserEntity, guestByDeviceIdHash(deviceIdHash));
+      return existing ?? manager.save(build(manager));
+    });
   }
 
   /**
@@ -427,20 +475,34 @@ export class AuthService {
       throw new BadRequestException("This TV needs an app update before it can be paired");
     }
 
-    const session = await this.issueSession(user);
-    // The ready record carries live tokens: keep it only for the TV's next few
-    // polls, and never past the pairing's own expiry.
     const remainingMs = record.createdAt + TV_PAIRING_TTL_MS - Date.now();
-    await saveTvPairing(
-      normalized,
-      {
-        status: "ready",
-        createdAt: record.createdAt,
-        session,
-        ...(record.pollSecretHash ? { pollSecretHash: record.pollSecretHash } : {}),
-      },
-      Math.max(1000, Math.min(TV_PAIRING_READY_TTL_MS, remainingMs)),
-    );
+    // Pending → claimed is a compare-and-set: of two phones claiming at once,
+    // exactly one wins and only the winner mints a session (the loser would
+    // otherwise leave an orphaned live session behind, or overwrite the
+    // winner's). The loser gets the same answer as a claim after the fact.
+    if (!(await reserveTvPairingClaim(normalized, remainingMs))) {
+      throw new BadRequestException("Pairing code already claimed");
+    }
+
+    try {
+      const session = await this.issueSession(user);
+      // The ready record carries live tokens: keep it only for the TV's next few
+      // polls, and never past the pairing's own expiry.
+      await saveTvPairing(
+        normalized,
+        {
+          status: "ready",
+          createdAt: record.createdAt,
+          session,
+          ...(record.pollSecretHash ? { pollSecretHash: record.pollSecretHash } : {}),
+        },
+        Math.max(1000, Math.min(TV_PAIRING_READY_TTL_MS, remainingMs)),
+      );
+    } catch (error) {
+      // Nothing was handed to the TV: let the pairing be claimed again.
+      await releaseTvPairingClaim(normalized);
+      throw error;
+    }
   }
 
   async completeOAuth(
@@ -493,14 +555,13 @@ export class AuthService {
     // to the guest (that would collide). The OAuth credential is already verified,
     // so sign into the existing account instead — same outcome as a normal sign-in,
     // and required for single-use auth codes that cannot be exchanged again.
-    const existing = await this.usersRepository.findOne({
-      where: { provider: dto.provider, providerAccountId: profile.providerAccountId },
-    });
+    const findOwner = () =>
+      this.usersRepository.findOne({
+        where: { provider: dto.provider, providerAccountId: profile.providerAccountId },
+      });
+    const existing = await findOwner();
     if (existing && existing.id !== user.id) {
-      existing.email = profile.email ?? existing.email ?? null;
-      existing.displayName = clampDisplayName(profile.displayName) ?? existing.displayName ?? null;
-      await this.usersRepository.save(existing);
-      return this.issueSession(existing);
+      return this.signIntoExistingIdentity(existing, profile);
     }
 
     user.accountType = "user";
@@ -508,7 +569,16 @@ export class AuthService {
     user.providerAccountId = profile.providerAccountId;
     user.email = profile.email ?? user.email ?? null;
     user.displayName = clampDisplayName(profile.displayName) ?? user.displayName ?? null;
-    await this.usersRepository.save(user);
+    try {
+      await this.usersRepository.save(user);
+    } catch (error) {
+      // A concurrent first sign-in created this identity after the lookup above
+      // (unique `provider` + `providerAccountId`): sign into that account.
+      if (!isUniqueViolation(error)) throw error;
+      const winner = await findOwner();
+      if (!winner || winner.id === user.id) throw error;
+      return this.signIntoExistingIdentity(winner, profile);
+    }
 
     // Invalidate every existing session for the upgraded user, then issue a fresh one.
     await this.sessionsRepository.delete({ userId: user.id });
@@ -803,7 +873,7 @@ export class AuthService {
     accessToken: string,
     _dto: ResetAppDataDto,
     clientIp = "unknown",
-  ): Promise<void> {
+  ): Promise<ResetAppDataResponseDto> {
     if (await isAuthResetAppDataRateLimited(`ip:${clientIp}`)) {
       throw await authRateLimitExceeded(
         "reset-app-data",
@@ -855,6 +925,9 @@ export class AuthService {
       }
       await manager.delete(InAppNotificationEntity, { userId });
     });
+    // The resetting device records this as its handled reset, so its next pull
+    // doesn't wipe it a second time when the marker arrives.
+    return { resetAt: resetAt.toISOString() };
   }
 
   /**
@@ -885,7 +958,36 @@ export class AuthService {
     }
   }
 
+  /** Refreshes a verified identity's profile fields and signs into that account. */
+  private async signIntoExistingIdentity(
+    existing: UserEntity,
+    profile: OAuthProfile,
+  ): Promise<AuthSessionResponseDto> {
+    existing.email = profile.email ?? existing.email ?? null;
+    existing.displayName = clampDisplayName(profile.displayName) ?? existing.displayName ?? null;
+    await this.usersRepository.save(existing);
+    return this.issueSession(existing);
+  }
+
+  /**
+   * Find-or-create for a verified provider identity. Two concurrent first
+   * sign-ins (double tap, web + native) both miss the lookup and both insert;
+   * the loser hits the unique (`provider`, `providerAccountId`) index and is
+   * retried once as a returning user instead of answering 500.
+   */
   private async upsertProviderUser(
+    provider: AuthProvider,
+    profile: OAuthProfile,
+  ): Promise<UserEntity> {
+    try {
+      return await this.upsertProviderUserOnce(provider, profile);
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      return this.upsertProviderUserOnce(provider, profile);
+    }
+  }
+
+  private async upsertProviderUserOnce(
     provider: AuthProvider,
     profile: OAuthProfile,
   ): Promise<UserEntity> {
@@ -921,7 +1023,7 @@ export class AuthService {
    * hash and erased the plaintext.
    */
   private findGuestByDeviceIdHash(deviceIdHash: string): Promise<UserEntity | null> {
-    return this.usersRepository.findOne({ where: { deviceIdHash, accountType: "guest" } });
+    return this.usersRepository.findOne(guestByDeviceIdHash(deviceIdHash));
   }
 
   /**

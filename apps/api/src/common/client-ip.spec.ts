@@ -1,7 +1,7 @@
 import type { Request } from "express";
 import { describe, expect, it } from "vitest";
 import { buildRequest, type RequestOverrides } from "../test-support/http";
-import { clientIp, MAX_TRUST_PROXY_HOPS, trustProxyHops } from "./client-ip";
+import { clientIp, MAX_TRUST_PROXY_HOPS, normalizeIp, trustProxyHops } from "./client-ip";
 
 /** Request whose Express app has `trust proxy` set (as `create-app.ts` does in production). */
 function trustedRequest(overrides: RequestOverrides, hops = 1): Request {
@@ -12,43 +12,66 @@ function trustedRequest(overrides: RequestOverrides, hops = 1): Request {
 
 describe("clientIp", () => {
   it.each([
-    ["the nearest proxy's hop, not the client-supplied first one", "6.6.6.6, 1.2.3.4", "1.2.3.4"],
-    ["a single (edge-overwritten) hop", " 1.2.3.4 ", "1.2.3.4"],
-    ["the last non-blank hop", "6.6.6.6, 1.2.3.4, ", "1.2.3.4"],
-  ])("uses %s", (_label, header, want) => {
-    expect(clientIp(buildRequest({ headers: { "x-forwarded-for": header } }))).toBe(want);
+    ["a single value", "1.2.3.4"],
+    ["a proxy chain", "6.6.6.6, 1.2.3.4"],
+    ["repeated headers", ["6.6.6.6", "7.7.7.7, 1.2.3.4"]],
+  ])("ignores X-Forwarded-For (%s) when no proxy is trusted", (_label, header) => {
+    const req = buildRequest({
+      headers: { "x-forwarded-for": header },
+      socket: { remoteAddress: "198.51.100.9" },
+    });
+    expect(clientIp(req)).toBe("198.51.100.9");
   });
 
-  it("ignores a spoofed first hop: rotating it never changes the key", () => {
+  it("can't be rotated by forging X-Forwarded-For on a direct connection", () => {
     const keys = new Set(
       Array.from({ length: 20 }, (_, i) =>
-        clientIp(buildRequest({ headers: { "x-forwarded-for": `203.0.113.${i}, 10.0.0.7` } })),
+        clientIp(
+          buildRequest({
+            headers: { "x-forwarded-for": `203.0.113.${i}` },
+            socket: { remoteAddress: "198.51.100.9" },
+          }),
+        ),
       ),
     );
-    expect([...keys]).toEqual(["10.0.0.7"]);
+    expect([...keys]).toEqual(["198.51.100.9"]);
   });
 
-  it("reads repeated headers in order", () => {
-    const req = buildRequest({ headers: { "x-forwarded-for": ["6.6.6.6", "7.7.7.7, 1.2.3.4"] } });
-    expect(clientIp(req)).toBe("1.2.3.4");
+  it.each([
+    ["an IPv4-mapped IPv6 address", "::ffff:203.0.113.7", "203.0.113.7"],
+    ["an upper-case mapped prefix", "::FFFF:203.0.113.7", "203.0.113.7"],
+    ["plain IPv6", " 2001:db8::1 ", "2001:db8::1"],
+    ["IPv6 loopback", "::1", "::1"],
+  ])("normalises %s from the socket", (_label, remoteAddress, want) => {
+    expect(clientIp(buildRequest({ socket: { remoteAddress } }))).toBe(want);
   });
 
-  it("uses req.ip when Express trust proxy is configured", () => {
+  it("falls back to req.ip without a socket, then to unknown", () => {
+    expect(clientIp(buildRequest({ ip: " 9.9.9.9 " }))).toBe("9.9.9.9");
+    expect(clientIp(buildRequest({ ip: "::ffff:9.9.9.9" }))).toBe("9.9.9.9");
+    expect(clientIp(buildRequest({ socket: { remoteAddress: "  " } }))).toBe("unknown");
+    expect(clientIp(buildRequest({}))).toBe("unknown");
+  });
+
+  it("uses req.ip when Express trust proxy is configured (Vercel)", () => {
     const req = trustedRequest({
       headers: { "x-forwarded-for": "6.6.6.6, 1.2.3.4" },
       ip: "5.5.5.5",
+      socket: { remoteAddress: "10.0.0.1" },
     });
     expect(clientIp(req)).toBe("5.5.5.5");
     expect(clientIp(trustedRequest({ ip: "  " }))).toBe("unknown");
   });
+});
 
-  it("falls back to the socket address without a forwarded header", () => {
-    expect(clientIp(buildRequest({ ip: " 9.9.9.9 " }))).toBe("9.9.9.9");
-    expect(clientIp(buildRequest({ socket: { remoteAddress: "8.8.8.8" } }))).toBe("8.8.8.8");
-    expect(clientIp(buildRequest({ headers: { "x-forwarded-for": " , " } }))).toBe("unknown");
-    expect(clientIp(buildRequest({ headers: { "x-forwarded-for": [] as string[] } }))).toBe(
-      "unknown",
-    );
+describe("normalizeIp", () => {
+  it.each([
+    [undefined, ""],
+    ["  ", ""],
+    ["::ffff:1.2.3.4", "1.2.3.4"],
+    ["::ffff:abcd", "::ffff:abcd"],
+  ])("normalises %j to %j", (value, want) => {
+    expect(normalizeIp(value)).toBe(want);
   });
 });
 

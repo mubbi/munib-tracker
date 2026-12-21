@@ -92,6 +92,19 @@ describe("auth cookie writers", () => {
   });
 
   it.each([
+    ["the 5m token it carries", 300, 5 * 60 * 1000],
+    ["a 1h token", 3600, 60 * 60 * 1000],
+    ["a whole-second floor", 299.9, 299 * 1000],
+    ["the 24h ceiling", 48 * 3600, 24 * 60 * 60 * 1000],
+    ["the default for a zero lifetime", 0, 15 * 60 * 1000],
+    ["the default for a non-finite lifetime", Number.NaN, 15 * 60 * 1000],
+  ])("sizes the access cookie to %s", (_label, expiresIn, maxAge) => {
+    const res = buildResponse();
+    setAccessTokenCookie(res, "token-value", expiresIn);
+    expect(res.cookie.mock.calls[0]?.[2]).toMatchObject({ maxAge });
+  });
+
+  it.each([
     ["14", 14],
     // Out-of-range or junk values fall back to the 30-day default.
     ["0", 30],

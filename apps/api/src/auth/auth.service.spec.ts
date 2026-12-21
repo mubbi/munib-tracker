@@ -22,7 +22,13 @@ import {
   UserMediaEntity,
 } from "../database/entities";
 import { buildTombstoneEmail, isTombstoneValue } from "./account-tombstone";
-import { AuthService, hashRefreshToken, REFRESH_REUSE_GRACE_MS } from "./auth.service";
+import {
+  AuthService,
+  hashDeviceId,
+  hashRefreshToken,
+  lockGuestDeviceCreation,
+  REFRESH_REUSE_GRACE_MS,
+} from "./auth.service";
 import {
   AUTH_RATE_LIMITS,
   isAuthDeleteAccountRateLimited,
@@ -203,6 +209,45 @@ describe("AuthService", () => {
       expect(isAuthGuestRateLimited).toHaveBeenCalledWith("ip:2.2.2.2");
     });
 
+    it("re-checks under the creation lock and resumes a guest created meanwhile", async () => {
+      const { service, repo } = await setup();
+      const deviceId = `device-${randomUUID()}`;
+      const winner = await service.createGuestSession({ deviceId });
+      // This request's unlocked lookup ran before the winner committed.
+      const unlockedLookup = vi.spyOn(repo(UserEntity), "findOne").mockResolvedValueOnce(null);
+      const loser = await service.createGuestSession({ deviceId });
+      expect(unlockedLookup).toHaveBeenCalledTimes(1);
+      expect(loser.userId).toBe(winner.userId);
+      expect(await repo(UserEntity).countBy({ deviceIdHash: hashDeviceId(deviceId) })).toBe(1);
+    });
+
+    it("always resumes the oldest guest when legacy rows share a device id", async () => {
+      const { guest, repo } = await setup();
+      const deviceId = `device-${randomUUID()}`;
+      const deviceIdHash = hashDeviceId(deviceId);
+      const users = repo(UserEntity);
+      const [older, newer] = [randomUUID(), randomUUID()];
+      // Insert the newer row first so storage order cannot satisfy the test.
+      await users.save(
+        users.create({
+          id: newer,
+          accountType: "guest",
+          deviceIdHash,
+          createdAt: new Date(2025, 1),
+        }),
+      );
+      await users.save(
+        users.create({
+          id: older,
+          accountType: "guest",
+          deviceIdHash,
+          createdAt: new Date(2024, 1),
+        }),
+      );
+      expect((await guest(deviceId)).userId).toBe(older);
+      expect((await guest(deviceId)).userId).toBe(older);
+    });
+
     it("mints a fresh guest without a device id each time", async () => {
       const { service, repo } = await setup();
       const a = await service.createGuestSession({});
@@ -291,6 +336,48 @@ describe("AuthService", () => {
       );
     });
 
+    it("lets exactly one of two concurrent claims mint a session", async () => {
+      const { service, signIn, repo } = await setup();
+      const phone = await signIn();
+      const { code, pollSecret } = await startPairing(service);
+      const sessionsBefore = await repo(AuthSessionEntity).countBy({ userId: phone.userId });
+
+      const results = await Promise.allSettled([
+        service.claimTvPairing(phone.accessToken, code),
+        service.claimTvPairing(phone.accessToken, code),
+      ]);
+
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      const [loser] = results.filter((r) => r.status === "rejected");
+      expect((loser as PromiseRejectedResult).reason).toMatchObject({
+        status: 400,
+        message: "Pairing code already claimed",
+      });
+      // Only the winner issued a session (no orphaned live session).
+      expect(await repo(AuthSessionEntity).countBy({ userId: phone.userId })).toBe(
+        sessionsBefore + 1,
+      );
+      await expect(service.pollTvPairing(code, "unknown", pollSecret)).resolves.toMatchObject({
+        status: "ready",
+      });
+    });
+
+    it("releases the claim when issuing the TV session fails", async () => {
+      const { service, signIn } = await setup();
+      const phone = await signIn();
+      const { code, pollSecret } = await startPairing(service);
+      const issue = vi
+        .spyOn(service as unknown as { issueSession: () => Promise<unknown> }, "issueSession")
+        .mockRejectedValueOnce(new Error("db down"));
+
+      await expect(service.claimTvPairing(phone.accessToken, code)).rejects.toThrow("db down");
+      issue.mockRestore();
+      await service.claimTvPairing(phone.accessToken, code);
+      await expect(service.pollTvPairing(code, "unknown", pollSecret)).resolves.toMatchObject({
+        status: "ready",
+      });
+    });
+
     it("rejects claims from guest accounts", async () => {
       const { service, guest } = await setup();
       const session = await guest();
@@ -347,6 +434,17 @@ describe("AuthService", () => {
         email: "keep@example.com",
         displayName: "Keep",
       });
+    });
+
+    it("retries a concurrent first sign-in as a returning user instead of failing", async () => {
+      const { signIn, repo } = await setup();
+      const profile = { providerAccountId: "race-1", email: "race@example.com" };
+      const first = await signIn(profile);
+      // The second request's lookup ran before the first insert committed.
+      vi.spyOn(repo(UserEntity), "findOne").mockResolvedValueOnce(null);
+      const second = await signIn(profile);
+      expect(second.userId).toBe(first.userId);
+      expect(await repo(UserEntity).countBy({ providerAccountId: "race-1" })).toBe(1);
     });
 
     it("rejects an identity whose account was tombstoned", async () => {
@@ -435,6 +533,22 @@ describe("AuthService", () => {
       expect(linked.userId).toBe(owned.userId);
       expect(linked.accountType).toBe("user");
       expect(linked.provider).toBe(AuthProvider.Google);
+    });
+
+    it("signs into the identity a concurrent sign-in created after the lookup", async () => {
+      const { service, signIn, guest, repo } = await setup();
+      const owned = await signIn();
+      const session = await guest();
+      // The ownership lookup ran before the concurrent sign-in committed.
+      vi.spyOn(repo(UserEntity), "findOne").mockResolvedValueOnce(null);
+      const linked = await service.linkGuestAccount(session.accessToken, {
+        provider: AuthProvider.Google,
+        code: "auth-code",
+      });
+      expect(linked.userId).toBe(owned.userId);
+      const guestRow = await repo(UserEntity).findOneByOrFail({ id: session.userId });
+      expect(guestRow.accountType).toBe("guest");
+      expect(guestRow.providerAccountId ?? null).toBeNull();
     });
 
     it.each([[{ email: "owner@example.com", displayName: "Owner" }], [{}]])(
@@ -640,11 +754,13 @@ describe("AuthService", () => {
       const session = await signIn();
       await seedPrayerLog(repo, session.userId);
 
-      await service.resetAppData(session.accessToken, RESET_BODY);
+      const { resetAt } = await service.resetAppData(session.accessToken, RESET_BODY);
 
       const records = await repo(SyncRecordEntity).findBy({ userId: session.userId });
       const oldRecord = records.find((record) => record.entity === "prayer_logs");
       const marker = records.find((record) => record.entity === "data_reset");
+      // The caller learns the marker's time so it can mark the reset as handled.
+      expect(marker?.updatedAt.toISOString()).toBe(resetAt);
       expect(oldRecord?.deletedAt).toBeInstanceOf(Date);
       expect(oldRecord?.data).toEqual({});
       expect(marker?.deletedAt).toBeNull();
@@ -977,5 +1093,26 @@ describe("AuthService", () => {
         "Account closed",
       );
     });
+  });
+});
+
+describe("lockGuestDeviceCreation", () => {
+  const managerFor = (type: string) => {
+    const query = vi.fn().mockResolvedValue([]);
+    return { manager: { connection: { options: { type } }, query } as never, query };
+  };
+
+  it("takes a transaction-scoped advisory lock keyed by the device hash on Postgres", async () => {
+    const { manager, query } = managerFor("postgres");
+    await lockGuestDeviceCreation(manager, "abc123");
+    expect(query).toHaveBeenCalledWith("SELECT pg_advisory_xact_lock(hashtext($1))", [
+      "guest-device:abc123",
+    ]);
+  });
+
+  it("is a no-op on SQLite", async () => {
+    const { manager, query } = managerFor("sqlite");
+    await lockGuestDeviceCreation(manager, "abc123");
+    expect(query).not.toHaveBeenCalled();
   });
 });

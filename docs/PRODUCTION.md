@@ -146,9 +146,13 @@ In each Vercel project settings, confirm **Root Directory** matches the table ab
   `X-Forwarded-For` with the real client address. `create-app.ts` therefore sets
   Express `trust proxy` to `1` whenever `VERCEL` is set and `clientIp` uses `req.ip`.
   Hosting elsewhere (Fly, a load balancer, Cloudflare in front of Vercel …) must set
-  `TRUST_PROXY_HOPS` to the real number of trusted hops (`0` disables); without
-  `trust proxy` the helper falls back to the right-most `X-Forwarded-For` hop, then
-  the socket address. Client IPs are rate-limit keys only — never logged.
+  `TRUST_PROXY_HOPS` to the real number of trusted hops (`0` = clients connect
+  directly). Without `trust proxy` the helper ignores `X-Forwarded-For` entirely —
+  with no trusted proxy every value in it may be client-written — and keys on the
+  TCP peer (`req.socket.remoteAddress`, IPv4-mapped `::ffff:` stripped). Behind an
+  untrusted proxy that peer is the proxy, so every client would share one bucket:
+  production logs a `[SECURITY]` boot warning when `TRUST_PROXY_HOPS` is unset off
+  Vercel. Client IPs are rate-limit keys only — never logged.
 - Optional `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` (+ `VAPID_SUBJECT`) for Web Push (admin + API scheduler).
 - **Masjid finder:** `GEOAPIFY_API_KEY` (Production only, **Sensitive**; never `EXPO_PUBLIC_*`) — key restrictions, quota guard and rotation in [`GEOAPIFY.md`](./GEOAPIFY.md). Unset = public Overpass only.
 - **ActivityKit Live Activity push:** `APNS_*`, `LIVE_ACTIVITY_CRON_SECRET` (+ cron), optional `QSTASH_*` / `API_PUBLIC_URL` / `ACTIVITYKIT_TOKEN_ENCRYPTION_KEY` — [`LIVE_ACTIVITY_PUSH.md`](./LIVE_ACTIVITY_PUSH.md).

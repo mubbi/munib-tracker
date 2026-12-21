@@ -186,9 +186,62 @@ export async function takeTvPairing(code: string): Promise<TvPairingRecord | nul
   return fromMemory;
 }
 
+/** Per-instance claim reservations (code → expiry), used when Redis is unavailable. */
+const claimMemory = new Map<string, number>();
+
+function claimRedisKey(code: string): string {
+  return `${redisNamespace()}:tv-pair-claim:${code}`;
+}
+
+/**
+ * Atomically reserves the right to claim a pending pairing: exactly one caller
+ * wins, so exactly one phone mints a session for the TV. Redis `SET NX PX`
+ * decides across instances; without Redis the in-memory check-and-set runs in
+ * one synchronous step (atomic within this instance). The reservation lives as
+ * long as the pairing could (`ttlMs`, at least one second).
+ */
+export async function reserveTvPairingClaim(code: string, ttlMs: number): Promise<boolean> {
+  const normalized = normalizeTvPairingCode(code);
+  if (!normalized) return false;
+  const ttl = Math.max(1000, Math.ceil(ttlMs));
+
+  const redis = getRedisClient();
+  if (redis?.isOpen) {
+    try {
+      const reply = await redis.set(claimRedisKey(normalized), "1", { NX: true, PX: ttl });
+      return reply === "OK";
+    } catch {
+      // Fall through to the per-instance reservation.
+    }
+  }
+
+  const now = Date.now();
+  for (const [held, expiresAt] of claimMemory) {
+    if (expiresAt <= now) claimMemory.delete(held);
+  }
+  if (claimMemory.has(normalized)) return false;
+  claimMemory.set(normalized, now + ttl);
+  return true;
+}
+
+/** Gives a reservation back (the winner failed before the session was stored). */
+export async function releaseTvPairingClaim(code: string): Promise<void> {
+  const normalized = normalizeTvPairingCode(code);
+  if (!normalized) return;
+  claimMemory.delete(normalized);
+  const redis = getRedisClient();
+  if (!redis?.isOpen) return;
+  try {
+    await redis.del(claimRedisKey(normalized));
+  } catch {
+    // Expires on its own.
+  }
+}
+
 /** Test helper. */
 export function resetTvPairingMemory(): void {
   memory.clear();
+  claimMemory.clear();
 }
 
 export const TV_PAIRING_TTL_MS = TTL_MS;

@@ -19,7 +19,8 @@ function statefulRedis() {
   const store = new Map<string, string>();
   const redis = buildFakeRedis({
     get: vi.fn(async (key: string) => store.get(key) ?? null),
-    set: vi.fn(async (key: string, value: string) => {
+    set: vi.fn(async (key: string, value: string, options?: { NX?: boolean }) => {
+      if (options?.NX && store.has(key)) return null;
       store.set(key, value);
       return "OK";
     }),
@@ -191,6 +192,26 @@ describe("AuthService TV pairing over a shared Redis store (API-SEC-1)", () => {
     await expect(ctx.service.pollTvPairing(code, "1.1.1.1", pollSecret)).resolves.toEqual({
       status: "expired",
     });
+  });
+
+  it("lets one of two instances win a concurrent claim (Redis SET NX)", async () => {
+    const ctx = await setup();
+    const created = await ctx.service.createTvPairing("1.1.1.1", { pollSecret: true });
+    // Two instances: neither has the other's in-memory state.
+    const claim = async () => {
+      resetTvPairingMemory();
+      return ctx.service.claimTvPairing(ctx.phone.accessToken, created.code);
+    };
+    const results = await Promise.allSettled([claim(), claim()]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const [loser] = results.filter((r) => r.status === "rejected");
+    expect((loser as PromiseRejectedResult).reason).toMatchObject({
+      message: "Pairing code already claimed",
+    });
+    const claimKey = [...ctx.store.keys()].find((key) =>
+      key.endsWith(`:tv-pair-claim:${created.code}`),
+    );
+    expect(claimKey).toBeDefined();
   });
 
   it("rejects a second claim of a pairing already ready in Redis", async () => {

@@ -14,6 +14,7 @@ const PROD = {
   NODE_ENV: NodeEnvironment.Production,
   REDIS_URL: "redis://cache",
   JWT_ACCESS_TTL: "15m",
+  VERCEL: "1",
 };
 
 describe("parseDurationSeconds", () => {
@@ -137,6 +138,7 @@ describe("collectProductionWarnings", () => {
   it("reports every problem at once, Redis first, then cron secrets, then the access TTL", () => {
     const warnings = collectProductionWarnings({
       NODE_ENV: NodeEnvironment.Production,
+      VERCEL: "1",
       REDIS_URL: undefined,
       JWT_ACCESS_TTL: "30d",
       LIVE_ACTIVITY_CRON_SECRET: "short-1",
@@ -148,6 +150,28 @@ describe("collectProductionWarnings", () => {
     expect(warnings[2]).toContain("SURFACE_PUSH_CRON_SECRET");
     expect(warnings[3]).toContain("JWT_ACCESS_TTL is 30d: capped at 24h");
     expect(warnings.join(" ")).not.toMatch(/short-[12]/);
+  });
+
+  it.each([
+    ["unset", undefined],
+    ["blank", "  "],
+  ])("warns off Vercel when TRUST_PROXY_HOPS is unset (VERCEL %s)", (_label, VERCEL) => {
+    const warnings = collectProductionWarnings({ ...PROD, VERCEL });
+    expect(warnings).toEqual([expect.stringContaining("TRUST_PROXY_HOPS is not set")]);
+    expect(warnings[0]).toContain("X-Forwarded-For");
+  });
+
+  it.each([[0], [1], [2]])(
+    "does not warn off Vercel once TRUST_PROXY_HOPS=%i is set (0 = direct clients)",
+    (TRUST_PROXY_HOPS) => {
+      expect(collectProductionWarnings({ ...PROD, VERCEL: undefined, TRUST_PROXY_HOPS })).toEqual(
+        [],
+      );
+    },
+  );
+
+  it("does not warn on Vercel, which trusts its single edge hop", () => {
+    expect(collectProductionWarnings({ ...PROD, VERCEL: "1" })).toEqual([]);
   });
 
   it.each([[NodeEnvironment.Test], [undefined]])(

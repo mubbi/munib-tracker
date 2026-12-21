@@ -43,6 +43,34 @@ describe("verifyGoogleAccessToken", () => {
     expect(String(init.body)).toBe("access_token=tok");
   });
 
+  it("bounds tokeninfo and userinfo with a timeout signal", async () => {
+    const { fetchMock, verify } = setup({}, { sub: "u" });
+    await verify();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const [, init] of fetchMock.mock.calls as [string, RequestInit][]) {
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+    }
+  });
+
+  it.each([
+    ["a non-JSON userinfo reply", new Response("<html>oops</html>", { status: 200 })],
+    ["a failed userinfo request", "throw"],
+  ])("still signs in from tokeninfo after %s", async (_label, userInfo) => {
+    const tokenInfo = { sub: "user-1", email: "a@b.com", email_verified: true, name: "T" };
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.includes("tokeninfo")) return jsonResponse(tokenInfo);
+      if (userInfo === "throw") throw new TypeError("fetch failed");
+      return (userInfo as Response).clone();
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(verifyGoogleAccessToken(buildConfig({}), "tok")).resolves.toEqual({
+      sub: "user-1",
+      email: "a@b.com",
+      name: "T",
+      picture: undefined,
+    });
+  });
+
   it.each([
     ["a non-ok tokeninfo response", jsonResponse({ sub: "u" }, 400)],
     ["a tokeninfo error payload", { error: "invalid_token", sub: "u" }],
