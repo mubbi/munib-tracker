@@ -377,6 +377,8 @@ export class OssContentDownloadFailureEntity {
 }
 
 @Entity("content_report_attachments")
+/** FK lookups (attachment counts, cascade on report delete), migration 1720000080000. */
+@Index("content_report_attachments_reportId_idx", ["reportId"])
 export class ContentReportAttachmentEntity {
   @PrimaryColumn("uuid")
   id!: string;
@@ -694,6 +696,9 @@ export class LiveActivityPushJobEntity {
 @Index("surface_push_registrations_user_idx", ["userId"])
 @Index("surface_push_registrations_target_unique", ["targetHash"], { unique: true })
 @Index("surface_push_registrations_session_idx", ["sessionId"])
+/** Per-tick expiry and retention purge, migration 1720000080000. */
+@Index("surface_push_registrations_status_expires_idx", ["status", "expiresAt"])
+@Index("surface_push_registrations_status_updated_idx", ["status", "updatedAt"])
 export class SurfacePushRegistrationEntity {
   @PrimaryGeneratedColumn()
   id!: number;
@@ -743,6 +748,8 @@ export class SurfacePushRegistrationEntity {
 @Index("surface_push_jobs_due_idx", ["status", "executeAt"])
 @Index("surface_push_jobs_registration_idx", ["registrationId"])
 @Index("surface_push_jobs_dedupe_unique", ["registrationId", "dedupeKey"], { unique: true })
+/** Per-tick retention purge of finished jobs, migration 1720000080000. */
+@Index("surface_push_jobs_status_updated_idx", ["status", "updatedAt"])
 /** Partial index (`WHERE "expoTicketId" IS NOT NULL`) from migration 1720000017000. */
 @Index("surface_push_jobs_expo_ticket_idx", { synchronize: false })
 export class SurfacePushJobEntity {

@@ -28,17 +28,21 @@ export const contentReportsTable = pgTable(
   ],
 );
 
-export const contentReportAttachmentsTable = pgTable("content_report_attachments", {
-  id: uuid("id").primaryKey(),
-  reportId: uuid("reportId")
-    .notNull()
-    .references(() => contentReportsTable.id, { onDelete: "cascade" }),
-  mimeType: text("mimeType").notNull(),
-  filename: text("filename").notNull(),
-  sizeBytes: integer("sizeBytes").notNull(),
-  storagePath: text("storagePath").notNull(),
-  createdAt: timestampNow("createdAt"),
-});
+export const contentReportAttachmentsTable = pgTable(
+  "content_report_attachments",
+  {
+    id: uuid("id").primaryKey(),
+    reportId: uuid("reportId")
+      .notNull()
+      .references(() => contentReportsTable.id, { onDelete: "cascade" }),
+    mimeType: text("mimeType").notNull(),
+    filename: text("filename").notNull(),
+    sizeBytes: integer("sizeBytes").notNull(),
+    storagePath: text("storagePath").notNull(),
+    createdAt: timestampNow("createdAt"),
+  },
+  (table) => [index("content_report_attachments_reportId_idx").on(table.reportId)],
+);
 
 export type ContentReport = typeof contentReportsTable.$inferSelect;
 export type ContentReportAttachment = typeof contentReportAttachmentsTable.$inferSelect;

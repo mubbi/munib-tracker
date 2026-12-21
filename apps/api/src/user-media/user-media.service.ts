@@ -48,6 +48,10 @@ export class UserMediaService {
   async upload(accessToken: string, files: UploadedUserMedia[]): Promise<UserMediaDto[]> {
     const user = await this.requireLinkedUser(accessToken);
     this.validateFiles(files);
+    // Every file is type-checked before anything is written (or a rate-limit
+    // slot is spent): a bad second file must not leave the first one stored
+    // under an id the client never receives.
+    const typed = files.map((file) => ({ file, mimeType: this.resolveAndSniffMime(file) }));
     // Storage quota: every request can add up to 5 MB to paid object storage.
     await assertWithinRateLimit(
       {
@@ -65,39 +69,57 @@ export class UserMediaService {
       });
     }
 
-    const saved: UserMediaDto[] = [];
-    for (const file of files) {
-      const mimeType = this.resolveAndSniffMime(file);
-      const mediaId = randomUUID();
-      const ext = extensionForMime(mimeType);
-      const filename = `${mediaId}${ext}`;
-      const { storagePath } = await this.attachmentStorage.saveUserMedia(
-        user.userId,
-        filename,
-        file.buffer,
-        mimeType,
-      );
-
-      try {
-        const row = await this.mediaRepository.save(
-          this.mediaRepository.create({
-            id: mediaId,
-            userId: user.userId,
-            mimeType,
-            filename: normalizeUploadFilename(file.originalname, filename),
-            sizeBytes: file.buffer.length,
-            storagePath,
-          }),
-        );
-        saved.push(this.toDto(row));
-      } catch (error) {
-        // Never leave an unreferenced blob behind when the row cannot be written.
-        await this.attachmentStorage.remove(storagePath, "authenticated");
-        throw error;
+    const saved: UserMediaEntity[] = [];
+    try {
+      for (const { file, mimeType } of typed) {
+        saved.push(await this.saveOne(user.userId, file, mimeType));
       }
+    } catch (error) {
+      // All or nothing: undo the files of this request that were stored.
+      await this.removeStored(saved);
+      throw error;
     }
+    return saved.map((row) => this.toDto(row));
+  }
 
-    return saved;
+  /** Stores one file's blob and row; never leaves the blob behind without its row. */
+  private async saveOne(
+    userId: string,
+    file: UploadedUserMedia,
+    mimeType: string,
+  ): Promise<UserMediaEntity> {
+    const mediaId = randomUUID();
+    const filename = `${mediaId}${extensionForMime(mimeType)}`;
+    const { storagePath } = await this.attachmentStorage.saveUserMedia(
+      userId,
+      filename,
+      file.buffer,
+      mimeType,
+    );
+    try {
+      return await this.mediaRepository.save(
+        this.mediaRepository.create({
+          id: mediaId,
+          userId,
+          mimeType,
+          filename: normalizeUploadFilename(file.originalname, filename),
+          sizeBytes: file.buffer.length,
+          storagePath,
+        }),
+      );
+    } catch (error) {
+      await this.attachmentStorage.remove(storagePath, "authenticated");
+      throw error;
+    }
+  }
+
+  /** Best-effort rollback of rows + blobs written earlier in a failed upload. */
+  private async removeStored(rows: UserMediaEntity[]): Promise<void> {
+    if (rows.length === 0) return;
+    await Promise.allSettled(
+      rows.map((row) => this.attachmentStorage.remove(row.storagePath, "authenticated")),
+    );
+    await this.mediaRepository.delete({ id: In(rows.map((row) => row.id)) }).catch(() => undefined);
   }
 
   async getOwned(accessToken: string, id: string): Promise<UserMediaEntity> {

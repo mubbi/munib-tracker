@@ -57,13 +57,34 @@ export type LiveActivityDeliveryOutcome =
  * (Drizzle/pg) both implement this so delivery stays identical.
  */
 export interface LiveActivityJobStore {
-  /** Atomically claim a pending job (`pending` → `processing`). Returns false if lost the race. */
+  /**
+   * Atomically claim a pending job (`pending` → `processing`) and count the
+   * attempt (`attempts + 1`) in the same statement, so a worker that dies
+   * mid-send still used one up. Returns false if it lost the race.
+   */
   claimJob(jobId: string): Promise<boolean>;
   getJobWithToken(jobId: string): Promise<LiveActivityJobRecord | null>;
   saveJob(job: LiveActivityJobRecord): Promise<void>;
-  saveToken(token: LiveActivityTokenRecord): Promise<void>;
+  /**
+   * Record a delivery's outcome on the activity it was sent with. `token` is
+   * the job's snapshot, which can be older than a re-registration that ran
+   * during the APNs call (rotated push token, new expiry, new jobs). So:
+   * - apply only while the row still holds the snapshot's `tokenCiphertext`
+   *   (re-encrypted with a fresh IV on every registration);
+   * - `status` `active`: write `lastPushAt` only;
+   * - any other `status`: write the status only, and only from `active`
+   *   (never re-activate a row, never overwrite ended/invalid);
+   * - never write the token, its environment or `expiresAt`.
+   * Returns whether the row was updated.
+   */
+  saveToken(token: LiveActivityTokenRecord): Promise<boolean>;
   /** Cancel remaining pending jobs; return QStash message ids to cancel (may be empty). */
   cancelPendingForActivity(activityTokenId: number, reason: string): Promise<string[]>;
+  /**
+   * `processing` jobs whose lease expired (last touched before `now - leaseMs`)
+   * take the state from `expiredLeaseUpdate` (constants): backed off `pending`, or
+   * `failed` at the attempt cap.
+   */
   recoverExpiredLeases(leaseMs: number, now?: Date): Promise<void>;
   listDuePendingJobIds(limit: number, now?: Date): Promise<string[]>;
   /**

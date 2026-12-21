@@ -39,3 +39,31 @@ export function retryDelayMs(attempts: number): number {
   const exponent = Math.max(0, attempts - 1);
   return Math.min(RETRY_MAX_DELAY_MS, RETRY_BASE_DELAY_MS * 2 ** exponent);
 }
+
+/** `lastError` of a job re-queued after its processing lease expired. */
+export const RECOVERED_LEASE_ERROR = "Recovered expired processing lease";
+
+/**
+ * New state of a `processing` job whose lease expired (the worker died or was
+ * killed mid-send). The attempt was already counted when the job was claimed,
+ * so recovery honours the same cap and backoff as a failed send: back off, or
+ * go terminal `failed` once {@link MAX_DELIVERY_ATTEMPTS} is reached. Stores
+ * apply this in `recoverExpiredLeases`.
+ */
+export function expiredLeaseUpdate(
+  attempts: number,
+  now: Date,
+): { status: "pending" | "failed"; nextAttemptAt: Date | null; lastError: string } {
+  if (attempts >= MAX_DELIVERY_ATTEMPTS) {
+    return {
+      status: "failed",
+      nextAttemptAt: null,
+      lastError: `Processing lease expired (gave up after ${attempts} attempts)`,
+    };
+  }
+  return {
+    status: "pending",
+    nextAttemptAt: new Date(now.getTime() + retryDelayMs(attempts)),
+    lastError: RECOVERED_LEASE_ERROR,
+  };
+}
