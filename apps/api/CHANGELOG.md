@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.5.1](https://github.com/mubbi/munib-tracker/compare/api-v1.5.0...api-v1.5.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **api:** harden auth, client IP, version headers and cold start ([f1160bc](https://github.com/mubbi/munib-tracker/commit/f1160bc5706423de59d4123b1ff1638fa2ac9f8a))
+* **api:** harden circle invites, caps and nearby joins ([c6cc1dc](https://github.com/mubbi/munib-tracker/commit/c6cc1dcc71ffdc30da3f3c5072160cc93ba71396))
+* **api:** stop push deliveries overwriting newer registrations ([886d93b](https://github.com/mubbi/munib-tracker/commit/886d93bd6f13ffcd0cab8803119067b6a3eb3915))
+
 ## [1.5.0](https://github.com/mubbi/munib-tracker/compare/api-v1.4.0...api-v1.5.0) (2026-11-30)
 
 
