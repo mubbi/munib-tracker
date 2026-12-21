@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1](https://github.com/mubbi/munib-tracker/compare/admin-v1.4.0...admin-v1.4.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **admin:** validate versions and schedules, fix activity metrics ([0554676](https://github.com/mubbi/munib-tracker/commit/0554676d58fe1f21f8b25e41d4e0b23f11bd687d))
+
 ## [1.4.0](https://github.com/mubbi/munib-tracker/compare/admin-v1.3.0...admin-v1.4.0) (2026-11-30)
 
 
