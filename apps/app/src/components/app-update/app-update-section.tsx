@@ -7,12 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Radius, Spacing } from "@/constants/theme";
-import { useLocalizedSiteUrls } from "@/hooks/use-localized-site-urls";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
-import { isWebPlatform, performAppUpdate } from "@/lib/app/app-update-actions";
+import { isWebPlatform } from "@/lib/app/app-update-actions";
 import { isTV } from "@/lib/platform/is-tv";
 import { useAppVersion } from "@/providers/app-version-provider";
 import { UPDATE_HARD_ICON, UPDATE_SOFT_ICON } from "./update-icons";
+import { useAppUpdateAction } from "./use-app-update-action";
 
 /** Window width at which the update actions sit side by side. */
 const WIDE_MIN_WIDTH = 768;
@@ -22,8 +22,9 @@ export function AppUpdateSection() {
   const { colors, tokens } = useThemeTokens();
   const { versionMeta, clientVersion, hasPendingUpdate, updatePromptDismissed, openUpdatePrompt } =
     useAppVersion();
-  const { locale } = useLocalizedSiteUrls();
   const { width } = useWindowDimensions();
+  const isHard = versionMeta?.updateRequired === "hard";
+  const { runUpdate, opening, failed } = useAppUpdateAction(versionMeta, isHard);
   // Wide web / tablets: buttons side by side in a compact row instead of two
   // full-width bars stretched across the settings column.
   const wide = !isTV() && width >= WIDE_MIN_WIDTH;
@@ -31,7 +32,6 @@ export function AppUpdateSection() {
   if (!hasPendingUpdate || !versionMeta) return null;
   if (versionMeta.updateRequired === "soft" && !updatePromptDismissed) return null;
 
-  const isHard = versionMeta.updateRequired === "hard";
   const isWeb = isWebPlatform();
   const accent = isHard ? tokens.status.warning.color : colors.accent;
 
@@ -67,7 +67,8 @@ export function AppUpdateSection() {
       <View style={[styles.actions, wide && styles.actionsWide]}>
         <Button
           label={isWeb ? t("update.webReloadButton") : t("settings.updateNow")}
-          onPress={() => performAppUpdate(versionMeta, { isHard, locale })}
+          onPress={runUpdate}
+          loading={opening}
           fullWidth
           style={wide ? styles.actionWide : undefined}
         />
@@ -81,6 +82,16 @@ export function AppUpdateSection() {
           />
         ) : null}
       </View>
+      {failed ? (
+        <ThemedText
+          type="caption"
+          style={[styles.webHint, { color: tokens.status.danger.text }]}
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+        >
+          {t("reviews.storeOpenError")}
+        </ThemedText>
+      ) : null}
       {isWeb ? (
         <ThemedText type="caption" themeColor="mutedForeground" style={styles.webHint}>
           {isHard ? t("update.webHardRefreshHint") : t("update.webSoftRefreshHint")}

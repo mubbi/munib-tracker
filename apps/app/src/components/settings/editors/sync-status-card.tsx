@@ -3,9 +3,11 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
+import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Spacing } from "@/constants/theme";
 import { formatRelativeWhen } from "@/lib/relative-time";
+import { useFeatureSwitch } from "@/lib/remote-config";
 import { useAuth } from "@/providers/auth-provider";
 import { useToast } from "@/providers/toast-provider";
 import { usePreferences } from "@/stores/preferences-store";
@@ -23,6 +25,8 @@ export function useManualSync() {
   const toast = useToast();
   const prefs = usePreferences();
   const { isAuthenticated, syncNow } = useAuth();
+  // D85: uploads paused by ops — a sync only downloads, so don't say "backed up".
+  const uploadPaused = !useFeatureSwitch("cloud_sync_upload");
   const [meta, setMeta] = useState<SyncMetadata | null>(null);
   const [syncing, setSyncing] = useState(false);
 
@@ -40,14 +44,15 @@ export function useManualSync() {
     void syncNow()
       .then(async (outcome) => {
         if (outcome === "error") toast.error(t("sync.failed"));
-        else if (outcome === "ok") toast.success(t("sync.done"));
+        else if (outcome === "ok")
+          toast.success(t(uploadPaused ? "sync.uploadPausedDone" : "sync.done"));
         await refresh();
       })
       .catch(() => toast.error(t("sync.failed")))
       .finally(() => setSyncing(false));
-  }, [refresh, syncNow, t, toast]);
+  }, [refresh, syncNow, t, toast, uploadPaused]);
 
-  return { isAuthenticated, lastSynced, syncing, runSync };
+  return { isAuthenticated, lastSynced, syncing, runSync, uploadPaused };
 }
 
 /** "Sync now" button bound to `useManualSync()`. */
@@ -100,6 +105,11 @@ export function SyncStatusCard() {
         value={sync.lastSynced}
         onPress={() => router.push("/profile" as Href)}
       />
+      {sync.uploadPaused ? (
+        <ThemedText type="caption" themeColor="mutedForeground" testID="sync-upload-paused">
+          {t("sync.uploadPaused")}
+        </ThemedText>
+      ) : null}
       <SyncNowButton sync={sync} />
     </View>
   );

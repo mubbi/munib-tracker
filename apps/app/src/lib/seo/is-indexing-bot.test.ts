@@ -1,4 +1,4 @@
-import { isIndexingBot } from "@/lib/seo/is-indexing-bot";
+import { isAutomatedWebClient, isIndexingBot } from "@/lib/seo/is-indexing-bot";
 import { DESKTOP_CHROME_UA, installBrowser } from "@/test-support/browser";
 import { usePlatform, usePlatformSwitch } from "@/test-support/platform";
 
@@ -48,6 +48,36 @@ describe("isIndexingBot default user agent", () => {
     const restore = installBrowser({ userAgent });
     try {
       expect(isIndexingBot()).toBe(expected);
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe("isAutomatedWebClient", () => {
+  const onPlatform = usePlatformSwitch();
+
+  beforeEach(() => onPlatform({ OS: "web" }));
+
+  it.each<[string, Parameters<typeof installBrowser>[0], boolean]>([
+    ["a person's browser", { userAgent: DESKTOP_CHROME_UA }, false],
+    ["a crawler", { userAgent: "Mozilla/5.0 (compatible; PerplexityBot/1.0)" }, true],
+    ["a headless browser", { userAgent: "Mozilla/5.0 HeadlessChrome/131.0.0.0" }, true],
+    ["automation with a spoofed desktop UA", { navigator: { webdriver: true } }, true],
+  ])("%s → %p", (_label, browser, expected) => {
+    const restore = installBrowser(browser);
+    try {
+      expect(isAutomatedWebClient()).toBe(expected);
+    } finally {
+      restore();
+    }
+  });
+
+  it("is always false on native", () => {
+    onPlatform({ OS: "android" });
+    const restore = installBrowser({ navigator: { webdriver: true } });
+    try {
+      expect(isAutomatedWebClient()).toBe(false);
     } finally {
       restore();
     }

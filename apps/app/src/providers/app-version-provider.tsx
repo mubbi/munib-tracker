@@ -26,12 +26,12 @@ import {
   isHardUpdateBlockingApp,
   isPendingUpdate,
   normalizeIncomingVersionMeta,
+  repromptsEveryLaunch,
   shouldShowSettingsUpdateBadge,
   shouldShowUpdateModal,
 } from "@/lib/app/app-version-policy";
-import { resolveAppPlatform } from "@/lib/app/resolve-app-platform";
+import { resolveAppVersionPlatform } from "@/lib/app/resolve-app-platform";
 import { resolveAppVersion } from "@/lib/app/resolve-app-version";
-import { isTV } from "@/lib/platform/is-tv";
 import { useAuth } from "@/providers/auth-provider";
 
 export type AppVersionContextValue = {
@@ -43,6 +43,11 @@ export type AppVersionContextValue = {
   showUpdateModal: boolean;
   isHardUpdateBlocking: boolean;
   showSettingsBadge: boolean;
+  /**
+   * Below the soft minimum: closing the prompt lasts only until the next launch, so
+   * the dismiss action is "Not now" rather than "Remind me in Settings".
+   */
+  repromptsEveryLaunch: boolean;
   dismissUpdatePrompt: () => void;
   openUpdatePrompt: () => void;
 };
@@ -81,7 +86,9 @@ function sameVersionMeta(a: AppVersionMeta | null, b: AppVersionMeta | null): bo
 export function AppVersionProvider({ children }: { children: ReactNode }) {
   const { isReady } = useAuth();
   const clientVersion = resolveAppVersion();
-  const clientPlatform = resolveAppPlatform();
+  // Phone, web, Apple TV and Android TV each report their own version platform, so the
+  // API compares this build against its own `app_versions` row (never the phone's).
+  const clientPlatform = resolveAppVersionPlatform();
   setAppVersionInfo(clientVersion, clientPlatform);
 
   const [versionMeta, setVersionMeta] = useState<AppVersionMeta | null>(null);
@@ -95,6 +102,12 @@ export function AppVersionProvider({ children }: { children: ReactNode }) {
 
   const targetVersion = versionMeta?.latestVersion ?? "";
   const updateRequired: UpdateRequired = versionMeta?.updateRequired ?? "none";
+  // Memoized: a bare derived value used as a `useMemo` dep makes the React Compiler bail
+  // out of this whole provider ("existing memoization could not be preserved").
+  const reprompts = useMemo(
+    () => repromptsEveryLaunch(clientVersion, versionMeta),
+    [clientVersion, versionMeta],
+  );
 
   // Reset the dismiss / forced-open state only when the policy itself moves (a new
   // target version or level) — not for every response that repeats it.
@@ -104,15 +117,18 @@ export function AppVersionProvider({ children }: { children: ReactNode }) {
     setModalForcedOpen(false);
   }, [targetVersion, updateRequired]);
 
+  // A stored dismissal only counts at or above the soft minimum; below it, only a
+  // dismissal from this launch (`localDismissed`, never persisted) hides the prompt.
   const updatePromptDismissed = useMemo(() => {
     if (updateRequired !== "soft" || !targetVersion) return false;
-    return localDismissed || isSoftUpdateDismissedSync(targetVersion);
-  }, [updateRequired, targetVersion, localDismissed]);
+    if (localDismissed) return true;
+    return !reprompts && isSoftUpdateDismissedSync(targetVersion);
+  }, [updateRequired, targetVersion, localDismissed, reprompts]);
 
   // Native keeps dismissals in AsyncStorage only (the sync read above is web-only):
   // apply a dismissal from a previous session once it has loaded.
   useEffect(() => {
-    if (updateRequired !== "soft" || !targetVersion) return;
+    if (updateRequired !== "soft" || !targetVersion || reprompts) return;
     let cancelled = false;
     void isSoftUpdateDismissed(targetVersion)
       .then((dismissed) => {
@@ -122,16 +138,19 @@ export function AppVersionProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [updateRequired, targetVersion]);
+  }, [updateRequired, targetVersion, reprompts]);
 
   const dismissUpdatePrompt = useCallback(() => {
     setModalForcedOpen(false);
     const current = versionMetaRef.current;
     if (current?.updateRequired === "soft" && current.latestVersion) {
       setLocalDismissed(true);
-      void dismissSoftUpdate(current.latestVersion);
+      // Below the soft minimum the prompt must return next launch: don't persist.
+      if (!repromptsEveryLaunch(clientVersion, current)) {
+        void dismissSoftUpdate(current.latestVersion);
+      }
     }
-  }, []);
+  }, [clientVersion]);
 
   const openUpdatePrompt = useCallback(() => {
     setModalForcedOpen(true);
@@ -143,11 +162,6 @@ export function AppVersionProvider({ children }: { children: ReactNode }) {
 
   const ingestVersionMeta = useCallback(
     (meta: AppVersionMeta) => {
-      // TV builds are versioned on their own (EXPO_ANDROID_TV_APP_VERSION /
-      // EXPO_TVOS_APP_VERSION) but report the same platform as the phone app, and
-      // the API has no TV platform yet. Applying the phone policy would put every
-      // TV install behind a permanent "Update required" gate.
-      if (isTV()) return;
       setVersionMeta((prev) => {
         const next = applyVersionMeta(prev, meta, clientVersion);
         return sameVersionMeta(prev, next) ? prev : next;
@@ -184,6 +198,7 @@ export function AppVersionProvider({ children }: { children: ReactNode }) {
         showUpdateModal,
         isHardUpdateBlocking,
         showSettingsBadge,
+        repromptsEveryLaunch: reprompts,
         dismissUpdatePrompt,
         openUpdatePrompt,
       }}

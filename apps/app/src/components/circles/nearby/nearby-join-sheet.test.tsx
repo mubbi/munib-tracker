@@ -9,6 +9,7 @@ import {
   NEARBY_SESSION_ID,
   resetNearbyMocks,
 } from "@/test-support/nearby";
+import { resetRemoteConfig, setRemoteSwitches } from "@/test-support/remote-config";
 import { renderWithTheme } from "@/test-support/render";
 
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
@@ -48,6 +49,7 @@ const FALLBACK = "Can't find it? Use the code or scan the QR instead.";
 
 beforeEach(() => {
   resetNearbyMocks();
+  resetRemoteConfig();
   resetExpoRouterMock();
   resetAuthMock();
   mockJoin.state = { kind: "scanning" };
@@ -88,6 +90,12 @@ function listItem(overrides: Partial<NearbyListItem> = {}): NearbyListItem {
 }
 
 describe("JoinNearbyButton", () => {
+  it("is hidden while ops have nearby joining off (D85)", async () => {
+    setRemoteSwitches({ nearby_join: false });
+    await renderWithTheme(<JoinNearbyButton />);
+    expect(screen.queryByText("Join nearby")).toBeNull();
+  });
+
   it("opens the member sheet on press and closes it again", async () => {
     await renderWithTheme(<JoinNearbyButton />);
     // Closed sheet: the hook is told to stop (never scan behind a closed sheet).

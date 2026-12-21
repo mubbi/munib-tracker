@@ -19,6 +19,7 @@ import { useCircleAuth } from "@/lib/circles/hooks";
 import type { NearbyJoinState, NearbyListItem } from "@/lib/nearby/machine";
 import { isNearbyAvailable } from "@/lib/nearby/native";
 import { useNearbyJoin } from "@/lib/nearby/use-nearby-join";
+import { useFeatureSwitch } from "@/lib/remote-config";
 import { useChevronForward } from "@/lib/rtl";
 
 import { MatchCode } from "./match-code";
@@ -38,8 +39,10 @@ const RADAR_ICON = {
 export function JoinNearbyButton({ purpose = "member" }: { purpose?: NearbyPurpose }) {
   const { t } = useTranslation();
   const available = useMemo(() => isNearbyAvailable(), []);
+  // D85: ops can switch nearby joining off; invite links and codes keep working.
+  const switchedOn = useFeatureSwitch("nearby_join");
   const [open, setOpen] = useState(false);
-  if (!available) return null;
+  if (!available || !switchedOn) return null;
   const child = purpose === "child_link";
   return (
     <>

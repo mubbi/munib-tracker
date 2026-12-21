@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
 
 import { UpdateRequiredModal } from "@/components/app-update/update-required-modal";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
@@ -65,6 +65,14 @@ describe("UpdateRequiredModal", () => {
     expect(mockAppVersion.dismissUpdatePrompt).toHaveBeenCalled();
   });
 
+  it('offers "Not now" when the prompt will return next launch', async () => {
+    mockAppVersion.repromptsEveryLaunch = true;
+    await renderModal();
+    expect(screen.queryByText("Remind me in Settings")).toBeNull();
+    await fireEvent.press(screen.getByText("Not now"));
+    expect(mockAppVersion.dismissUpdatePrompt).toHaveBeenCalled();
+  });
+
   it("has no invisible close target (the sheet's close button dismisses)", async () => {
     await renderModal();
     expect(screen.queryByLabelText("Close")).toBeNull();
@@ -92,7 +100,9 @@ describe("UpdateRequiredModal", () => {
     mockAppVersion.clientVersion = "1.2.0";
     await renderModal({ isHard: true });
     expect(screen.getByText("Update required")).toBeTruthy();
-    expect(screen.getByText("This update is required to continue.")).toBeTruthy();
+    expect(screen.getByText(/to keep using the app/)).toBeTruthy();
+    // The translated body already says it is required — no repeated note.
+    expect(screen.queryByText("This update is required to continue.")).toBeNull();
     expect(screen.queryByText("Remind me in Settings")).toBeNull();
     expect(screen.queryByText("v1.2.0")).toBeNull();
   });
@@ -103,6 +113,47 @@ describe("UpdateRequiredModal", () => {
       presentation: "fullscreen",
     });
     expect(screen.getByText("Critical fix")).toBeTruthy();
+  });
+
+  it("restates that a hard update is required when ops replaced the body text", async () => {
+    await renderModal({ isHard: true, meta: buildAppVersionMeta({ message: "Critical fix" }) });
+    expect(screen.getByText("Critical fix")).toBeTruthy();
+    expect(screen.getByText("This update is required to continue.")).toBeTruthy();
+  });
+
+  it("puts the update action above the dismiss action", async () => {
+    await renderModal();
+    const buttons = screen.getAllByRole("button");
+    const update = screen.getByRole("button", { name: "Update now" });
+    const remind = screen.getByRole("button", { name: "Remind me in Settings" });
+    expect(buttons.indexOf(update)).toBeLessThan(buttons.indexOf(remind));
+  });
+
+  it("reads the version jump as one phrase", async () => {
+    await renderModal();
+    expect(screen.getByLabelText("Your version 1.0.0, Latest 1.2.0")).toBeTruthy();
+  });
+
+  it("ignores repeat presses while the store is opening", async () => {
+    let finish: (opened: boolean) => void = () => {};
+    mockAppUpdateActions.performAppUpdate.mockImplementationOnce(
+      () => new Promise<boolean>((resolve) => (finish = resolve)),
+    );
+    await renderModal();
+    await fireEvent.press(screen.getByText("Update now"));
+    await fireEvent.press(screen.getByText("Update now"));
+    expect(mockAppUpdateActions.performAppUpdate).toHaveBeenCalledTimes(1);
+    await act(async () => finish(true));
+    await fireEvent.press(screen.getByText("Update now"));
+    expect(mockAppUpdateActions.performAppUpdate).toHaveBeenCalledTimes(2);
+  });
+
+  it("says so when no store could be opened", async () => {
+    mockAppUpdateActions.performAppUpdate.mockResolvedValueOnce(false);
+    await renderModal();
+    expect(screen.queryByRole("alert")).toBeNull();
+    await fireEvent.press(screen.getByText("Update now"));
+    expect(screen.getByRole("alert")).toHaveTextContent(/Couldn't open the store/);
   });
 
   it.each([

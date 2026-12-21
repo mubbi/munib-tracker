@@ -11,13 +11,13 @@ import { BorderWidth, Radius, Spacing, ZIndex } from "@/constants/theme";
 import { tvDp } from "@/constants/tv-density";
 import { TvLayout } from "@/constants/tv-layout";
 import { useAppSafeAreaInsets } from "@/hooks/use-app-safe-area-insets";
-import { useLocalizedSiteUrls } from "@/hooks/use-localized-site-urls";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
-import { isWebPlatform, performAppUpdate } from "@/lib/app/app-update-actions";
+import { isWebPlatform } from "@/lib/app/app-update-actions";
 import { isTV } from "@/lib/platform/is-tv";
 import { useChevronForward } from "@/lib/rtl";
 import { useAppVersion } from "@/providers/app-version-provider";
 import { UPDATE_HARD_ICON, UPDATE_SOFT_ICON } from "./update-icons";
+import { useAppUpdateAction } from "./use-app-update-action";
 
 type UpdateRequiredModalProps = {
   visible: boolean;
@@ -32,29 +32,29 @@ export function UpdateRequiredModal({
   isHard,
   presentation = "modal",
 }: UpdateRequiredModalProps) {
-  const { clientVersion, dismissUpdatePrompt } = useAppVersion();
+  const { clientVersion, dismissUpdatePrompt, repromptsEveryLaunch } = useAppVersion();
   const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
   const insets = useAppSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const isWeb = isWebPlatform();
-  const { locale } = useLocalizedSiteUrls();
   const chevronForward = useChevronForward();
   const tv = isTV();
-
-  const handleUpdate = () => {
-    performAppUpdate(meta, { isHard, locale });
-  };
+  const { runUpdate, opening, failed } = useAppUpdateAction(meta, isHard);
 
   const handleDismiss = () => {
     dismissUpdatePrompt();
   };
 
-  const bodyText = meta.message
-    ? meta.message
-    : isHard
+  const customMessage = meta.message?.trim() || null;
+  const bodyText =
+    customMessage ??
+    (isHard
       ? t("update.hardBody", { version: meta.latestVersion })
-      : t("update.body", { version: meta.latestVersion });
+      : t("update.body", { version: meta.latestVersion }));
+  // The translated hard body already says the update is required; an ops message
+  // replaces it (and is not translated), so only then restate it in the user's language.
+  const showHardNote = isHard && customMessage != null;
   const title = isHard ? t("update.hardTitle") : t("update.title");
   const accentColor = isHard ? tokens.status.warning.color : colors.accent;
   const showVersionRow = clientVersion !== meta.latestVersion;
@@ -75,12 +75,18 @@ export function UpdateRequiredModal({
         tone={isHard ? "warning" : "accent"}
       />
 
-      <ThemedText type="title" style={styles.title}>
+      <ThemedText type="title" style={styles.title} accessibilityRole="header">
         {title}
       </ThemedText>
 
       {showVersionRow ? (
-        <View style={[styles.versionRow, { borderColor: colors.border }]}>
+        <View
+          style={[styles.versionRow, { borderColor: colors.border }]}
+          // One spoken phrase ("Your version 1.0.0, Latest 1.2.0") instead of four
+          // fragments and an unlabeled chevron.
+          accessible
+          accessibilityLabel={`${t("update.yourVersion")} ${clientVersion}, ${t("update.latestVersion")} ${meta.latestVersion}`}
+        >
           <View style={styles.versionCol}>
             <ThemedText type="caption" themeColor="mutedForeground">
               {t("update.yourVersion")}
@@ -103,13 +109,7 @@ export function UpdateRequiredModal({
         {bodyText}
       </ThemedText>
 
-      {isWeb ? (
-        <ThemedText type="caption" themeColor="mutedForeground" style={styles.webHint}>
-          {isHard ? t("update.webHardRefreshHint") : t("update.webSoftRefreshHint")}
-        </ThemedText>
-      ) : null}
-
-      {isHard ? (
+      {showHardNote ? (
         <ThemedText
           weight="semibold"
           type="caption"
@@ -119,25 +119,48 @@ export function UpdateRequiredModal({
         </ThemedText>
       ) : null}
 
+      {/* Primary action first: it is the top of the stack (and the remote's first stop on
+          TV); the dismiss action sits below it, like Cancel in a stacked alert. */}
       <View style={styles.actions}>
-        {!isHard ? (
-          <Button
-            label={t("settings.remindInSettings")}
-            onPress={handleDismiss}
-            variant="secondary"
-            fullWidth
-          />
-        ) : null}
         <Button
           label={isWeb ? t("update.webReloadButton") : t("update.updateButton")}
-          onPress={handleUpdate}
+          onPress={runUpdate}
+          loading={opening}
           fullWidth
           // TV: land the remote on the primary action when the prompt opens.
           preferredFocus={tv}
           // A-04: the required update uses the real AA danger variant — no fill override.
           variant={isHard ? "destructive" : "primary"}
         />
+        {!isHard ? (
+          <Button
+            // Below the soft minimum the prompt returns next launch, so don't promise
+            // that it moves to Settings.
+            label={repromptsEveryLaunch ? t("update.notNow") : t("settings.remindInSettings")}
+            onPress={handleDismiss}
+            variant="secondary"
+            fullWidth
+          />
+        ) : null}
       </View>
+
+      {failed ? (
+        <ThemedText
+          type="caption"
+          style={[styles.centered, { color: tokens.status.danger.text }]}
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+        >
+          {t("reviews.storeOpenError")}
+        </ThemedText>
+      ) : null}
+
+      {/* Below the buttons: the hard hint says "Tap Reload above". */}
+      {isWeb ? (
+        <ThemedText type="caption" themeColor="mutedForeground" style={styles.webHint}>
+          {isHard ? t("update.webHardRefreshHint") : t("update.webSoftRefreshHint")}
+        </ThemedText>
+      ) : null}
     </View>
   );
 
@@ -244,6 +267,9 @@ const styles = StyleSheet.create({
     maxWidth: 320,
   },
   hardNote: {
+    textAlign: "center",
+  },
+  centered: {
     textAlign: "center",
   },
   actions: {

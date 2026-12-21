@@ -11,6 +11,7 @@ import {
   NEARBY_SESSION_ID,
   resetNearbyMocks,
 } from "@/test-support/nearby";
+import { resetRemoteConfig, setRemoteSwitches } from "@/test-support/remote-config";
 import { renderWithTheme } from "@/test-support/render";
 
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
@@ -57,6 +58,7 @@ import { JoinNearbyButton, NearbyJoinSheet } from "./nearby-join-sheet";
 
 beforeEach(() => {
   resetNearbyMocks();
+  resetRemoteConfig();
   resetToastMock();
   resetExpoRouterMock();
   mockHost.state = { kind: "idle" };
@@ -78,6 +80,17 @@ beforeEach(() => {
 describe("InviteMethodTabs", () => {
   it("keeps only the code / QR content where nearby isn't available (web, TV, no BLE)", async () => {
     mockNearbyNative.isNearbyAvailable.mockReturnValue(false);
+    await renderWithTheme(
+      <InviteMethodTabs nearby={<Text>nearby panel</Text>}>
+        <Text>code panel</Text>
+      </InviteMethodTabs>,
+    );
+    expect(screen.getByText("code panel")).toBeTruthy();
+    expect(screen.queryByText("Nearby")).toBeNull();
+  });
+
+  it("keeps only the code / QR content while ops have nearby joining off (D85)", async () => {
+    setRemoteSwitches({ nearby_join: false });
     await renderWithTheme(
       <InviteMethodTabs nearby={<Text>nearby panel</Text>}>
         <Text>code panel</Text>

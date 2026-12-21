@@ -33,6 +33,15 @@ export function shouldShowSettingsUpdateBadge(
   return promptDismissed;
 }
 
+/**
+ * Below the soft minimum (but not the hard one): the prompt can be closed, yet only for
+ * this launch — it comes back every time the app starts until the user updates. Between
+ * the soft minimum and latest, closing it is remembered for that latest version.
+ */
+export function repromptsEveryLaunch(clientVersion: string, meta: AppVersionMeta | null): boolean {
+  return meta?.updateRequired === "soft" && isVersionLessThan(clientVersion, meta.minSoftVersion);
+}
+
 export function clientNeedsUpdate(clientVersion: string, meta: AppVersionMeta): boolean {
   if (meta.updateRequired === "hard") {
     return isVersionLessThan(clientVersion, meta.minHardVersion);

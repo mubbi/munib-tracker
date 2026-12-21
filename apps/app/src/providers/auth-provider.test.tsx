@@ -6,6 +6,7 @@ import type { StoredSession } from "@/auth/session-store";
 import { __resetTrackingChangesForTests, markTrackingChanged } from "@/lib/sync/tracking-changes";
 import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { captureAppStateListener } from "@/test-support/app-state";
+import { type BrowserOptions, DESKTOP_CHROME_UA, installBrowser } from "@/test-support/browser";
 import {
   buildAuthSessionDto,
   buildAuthUser,
@@ -1078,5 +1079,27 @@ describe("native guest sessions are unaffected by the web cookie path", () => {
   it("does not run the web migration for a stored token session", async () => {
     await setup({ stored: guest });
     expect(api.refreshSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("crawlers and automated browsers get no guest account", () => {
+  usePlatform({ OS: "web" });
+
+  it.each<[string, BrowserOptions]>([
+    ["a crawler user agent", { userAgent: "Mozilla/5.0 (compatible; Googlebot/2.1)" }],
+    ["a headless browser", { userAgent: "Mozilla/5.0 HeadlessChrome/131.0.0.0 Safari/537.36" }],
+    ["browser automation (navigator.webdriver)", { navigator: { webdriver: true } }],
+  ])("boots local-only for %s", async (_label, browser) => {
+    const restore = installBrowser(browser);
+    const { result } = await setup().finally(restore);
+    expect(api.requestGuestSession).not.toHaveBeenCalled();
+    expect(result.current.session).toBeNull();
+    expect(result.current.sessionStatus).toBe("idle");
+  });
+
+  it("still creates a guest session for a person's browser", async () => {
+    const restore = installBrowser({ userAgent: DESKTOP_CHROME_UA });
+    await setup().finally(restore);
+    expect(api.requestGuestSession).toHaveBeenCalledWith("device-1");
   });
 });

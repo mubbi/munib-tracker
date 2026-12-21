@@ -23,6 +23,7 @@ import { IdleMount } from "@/components/idle-mount";
 import { LocalePathBootstrap } from "@/components/locale-path-bootstrap";
 import { LockAwareToastHost } from "@/components/lock-aware-toast-host";
 import { WebPwaBootstrap } from "@/components/pwa/web-pwa-bootstrap";
+import { RemoteConfigHost } from "@/components/remote-config/remote-config-host";
 import { RtlLayoutBootstrap } from "@/components/rtl-layout-bootstrap";
 import { TvRemoteBridge } from "@/components/tv/tv-remote-bridge";
 import { WebKeyboardShortcuts } from "@/components/web/web-keyboard-shortcuts";
@@ -31,7 +32,7 @@ import { PinLockGate, PinLockProvider } from "@/features/pin-lock";
 import { ReviewDeepLinkBridge } from "@/features/reviews/components/ReviewDeepLinkBridge";
 import { ReviewPromptProvider } from "@/features/reviews/context/ReviewPromptContext";
 import { MiniPlayerInsetProvider } from "@/hooks/use-content-bottom-inset";
-import { resolveAppPlatform } from "@/lib/app/resolve-app-platform";
+import { resolveAppVersionPlatform } from "@/lib/app/resolve-app-platform";
 import { resolveAppVersion } from "@/lib/app/resolve-app-version";
 import { attempt } from "@/lib/attempt";
 import { isTV } from "@/lib/platform/is-tv";
@@ -99,7 +100,7 @@ function DeferredMiniPlayer() {
     </IdleMount>
   );
 }
-setAppVersionInfo(resolveAppVersion(), resolveAppPlatform());
+setAppVersionInfo(resolveAppVersion(), resolveAppVersionPlatform());
 
 SplashScreen.preventAutoHideAsync();
 
@@ -240,6 +241,8 @@ function RootLayout() {
                                               <DeferredInviteHost />
                                               {/* NF-2.23b: seasonal launcher icon (no-op on web / TV). */}
                                               <AppIconHost />
+                                              {/* D85: remote kill switches + Home banner (fetch on launch / foreground). */}
+                                              <RemoteConfigHost />
                                               <DeferredMiniPlayer />
                                               <TvRemoteBridge />
                                               <AnimatedSplashOverlay />

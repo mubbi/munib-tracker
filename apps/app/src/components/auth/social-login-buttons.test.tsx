@@ -3,6 +3,7 @@ import { act, fireEvent, screen } from "@testing-library/react-native";
 import { SocialLoginButtons } from "@/components/auth/social-login-buttons";
 import i18n from "@/i18n";
 import { setMockPathname } from "@/test-support/mocks/expo-router";
+import { resetRemoteConfig, setRemoteSwitches } from "@/test-support/remote-config";
 import { renderWithTheme } from "@/test-support/render";
 
 const mockSocial = {
@@ -43,6 +44,7 @@ describe("SocialLoginButtons", () => {
     mockSocial.signIn.mockReset();
     mockSocial.signIn.mockResolvedValue(undefined);
     setMockPathname("/profile");
+    resetRemoteConfig();
   });
 
   it("explains when no provider is configured", async () => {
@@ -60,6 +62,13 @@ describe("SocialLoginButtons", () => {
     mockSocial.appleConfigured = false;
     await renderButtons();
     expect(screen.getAllByRole("button")).toHaveLength(2);
+  });
+
+  it("hides a provider ops switched off (D85)", async () => {
+    setRemoteSwitches({ oauth_facebook: false });
+    await renderButtons();
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+    expect(screen.queryByLabelText(i18n.t("login.facebook"))).toBeNull();
   });
 
   it("signs in and returns to the current route", async () => {

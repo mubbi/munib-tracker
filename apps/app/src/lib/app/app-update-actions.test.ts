@@ -10,6 +10,7 @@ import {
   performAppUpdate,
   reloadWebWithCacheBust,
   resolveStoreUrl,
+  resolveTvosStoreUrls,
 } from "./app-update-actions";
 
 jest.mock("expo-constants", () => require("@/test-support/mocks/expo-constants").expoConstantsMock);
@@ -74,6 +75,23 @@ describe("resolveStoreUrl", () => {
     });
   });
 
+  describe("on Apple TV", () => {
+    usePlatform({ OS: "ios", isTV: true });
+
+    it("deep-links into the tvOS App Store app, ignoring the phone listing", () => {
+      const storeUrl = "https://apps.apple.com/app/id1";
+      expect(resolveStoreUrl(buildAppVersionMeta({ storeUrl }), "en")).toMatch(
+        /^com\.apple\.TVAppStore:\/\/itunes\.apple\.com\/app\/id\d+$/,
+      );
+    });
+
+    it("ends the fallback chain with the https listing", () => {
+      const urls = resolveTvosStoreUrls();
+      expect(urls[1]).toMatch(/^itms-apps:\/\//);
+      expect(urls.at(-1)).toMatch(/^https:\/\/apps\.apple\.com\/app\/id\d+$/);
+    });
+  });
+
   describe("on Fire TV", () => {
     usePlatform({
       OS: "android",
@@ -97,10 +115,35 @@ describe("performAppUpdate", () => {
     expect(openURL).toHaveBeenCalledWith(expect.stringMatching(/apps\.apple\.com/));
   });
 
-  it("swallows store open failures", async () => {
+  it("opens the store and reports success", async () => {
+    await expect(performAppUpdate(buildAppVersionMeta())).resolves.toBe(true);
+  });
+
+  it("reports (never throws) a store that cannot be opened", async () => {
     openURL.mockRejectedValueOnce(new Error("no store"));
-    expect(() => performAppUpdate(buildAppVersionMeta())).not.toThrow();
-    await Promise.resolve();
+    await expect(performAppUpdate(buildAppVersionMeta())).resolves.toBe(false);
+  });
+
+  describe("on Apple TV", () => {
+    usePlatform({ OS: "ios", isTV: true });
+
+    it("falls through store links the OS cannot open", async () => {
+      openURL.mockRejectedValueOnce(new Error("no handler")).mockRejectedValueOnce(new Error("no"));
+      await expect(performAppUpdate(buildAppVersionMeta())).resolves.toBe(true);
+      expect(openURL.mock.calls.map(([url]) => url)).toEqual(resolveTvosStoreUrls());
+    });
+
+    it("reports failure when no store link opens", async () => {
+      openURL.mockRejectedValue(new Error("no handler"));
+      await expect(performAppUpdate(buildAppVersionMeta())).resolves.toBe(false);
+      expect(openURL).toHaveBeenCalledTimes(resolveTvosStoreUrls().length);
+    });
+
+    it("stops at the first link that opens", async () => {
+      await performAppUpdate(buildAppVersionMeta());
+      expect(openURL).toHaveBeenCalledTimes(1);
+      expect(openURL).toHaveBeenCalledWith(resolveTvosStoreUrls()[0]);
+    });
   });
 
   describe("on web", () => {

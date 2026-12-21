@@ -2,11 +2,20 @@ import { ApiError, apiFetch } from "@munib-tracker/api-client";
 import type {
   ContentReportDetail,
   ContentReportListResponse,
+  ContentReportSummary,
   CreateContentReportPayload,
 } from "@munib-tracker/shared/types/content-report";
 
 import { apiAuthOptions } from "@/api/auth-options";
 import { appendUploadFile } from "@/lib/attachments/multipart-file-part";
+
+/** D84: the team's reply to a report (optional — older APIs don't send it). */
+export type ContentReportReply = Pick<ContentReportSummary, "adminReply" | "repliedAt">;
+
+/** A report in My reports — the summary, including the team's reply when there is one. */
+export type MyContentReport = ContentReportSummary;
+
+export type MyContentReportList = ContentReportListResponse;
 
 export type ReportAttachmentInput = {
   uri: string;
@@ -36,9 +45,9 @@ export async function listContentReports(
   accessToken: string,
   page = 1,
   limit = 20,
-): Promise<ContentReportListResponse> {
+): Promise<MyContentReportList> {
   const query = new URLSearchParams({ page: String(page), limit: String(limit) });
-  return apiFetch<ContentReportListResponse>(
+  return apiFetch<MyContentReportList>(
     {
       url: `/content-reports?${query.toString()}`,
       method: "GET",

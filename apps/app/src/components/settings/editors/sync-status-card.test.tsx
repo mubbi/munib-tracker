@@ -6,6 +6,7 @@ import { deferred } from "@/test-support/async";
 import { mockAuth, resetAuthMock, setMockAuth } from "@/test-support/mocks/auth-provider";
 import { mockRouter, resetExpoRouterMock } from "@/test-support/mocks/expo-router";
 import { mockToast, resetToastMock } from "@/test-support/mocks/toast-provider";
+import { resetRemoteConfig, setRemoteSwitches } from "@/test-support/remote-config";
 import { renderWithTheme } from "@/test-support/render";
 
 import { SyncNowButton, SyncStatusCard, type useManualSync } from "./sync-status-card";
@@ -32,6 +33,7 @@ beforeEach(() => {
   resetAuthMock();
   resetToastMock();
   resetExpoRouterMock();
+  resetRemoteConfig();
   jest.mocked(readSyncMetadata).mockReset();
   jest.mocked(readSyncMetadata).mockResolvedValue({} as never);
 });
@@ -115,6 +117,19 @@ describe("SyncStatusCard", () => {
     expect(mockToast.error).not.toHaveBeenCalled();
   });
 
+  it("says uploads are paused, and never 'backed up', while ops pause them (D85)", async () => {
+    signIn();
+    setRemoteSwitches({ cloud_sync_upload: false });
+    mockAuth.syncNow.mockResolvedValue("ok");
+    await renderWithTheme(<SyncStatusCard />);
+
+    expect(screen.getByText(en.sync.uploadPaused)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: en.sync.now }));
+
+    await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith(en.sync.uploadPausedDone));
+    expect(mockToast.success).not.toHaveBeenCalledWith(en.sync.done);
+  });
+
   it("toasts a failure when the sync throws", async () => {
     signIn();
     mockAuth.syncNow.mockRejectedValue(new Error("offline"));
@@ -133,6 +148,7 @@ describe("SyncNowButton", () => {
     lastSynced: "",
     syncing: false,
     runSync: jest.fn(),
+    uploadPaused: false,
     ...over,
   });
 

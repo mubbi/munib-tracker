@@ -69,6 +69,14 @@ describe("AppUpdateSection", () => {
     expect(screen.queryByText("View details")).toBeNull();
   });
 
+  it("reports a store that could not be opened", async () => {
+    mockAppUpdateActions.performAppUpdate.mockResolvedValueOnce(false);
+    pendingUpdate();
+    await renderWithTheme(<AppUpdateSection />);
+    await fireEvent.press(screen.getByText("Update now"));
+    expect(screen.getByRole("alert")).toHaveTextContent(/Couldn't open the store/);
+  });
+
   it.each([
     ["soft", /Reload to get the latest version/],
     ["hard", /force-refresh the page/],

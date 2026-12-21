@@ -20,6 +20,7 @@ const defaults = (): Omit<AppVersionContextValue, "dismissUpdatePrompt" | "openU
   showUpdateModal: false,
   isHardUpdateBlocking: false,
   showSettingsBadge: false,
+  repromptsEveryLaunch: false,
 });
 
 export const mockAppVersion: AppVersionContextValue = {

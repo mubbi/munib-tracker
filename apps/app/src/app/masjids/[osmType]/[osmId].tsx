@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import { MasjidDetailView } from "@/components/masjid/masjid-detail-view";
+import { MasjidFinderPaused } from "@/components/masjid/masjid-finder-paused";
 import { openDirections } from "@/components/masjid/open-directions";
 import { OsmAttribution } from "@/components/masjid/osm-attribution";
 import { ScreenLayout } from "@/components/screen-layout";
@@ -32,6 +33,7 @@ import {
 import { goBackOrReplace } from "@/lib/navigation";
 import { openExternalLink } from "@/lib/open-external-link";
 import { isTV } from "@/lib/platform/is-tv";
+import { useFeatureSwitch } from "@/lib/remote-config";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { useToast } from "@/providers/toast-provider";
 import { useStore } from "@/stores/create-store";
@@ -235,6 +237,7 @@ export default function MasjidDetailScreen() {
   const osmType = params.osmType;
   const osmId = params.osmId;
   const valid = isMasjidOsmType(osmType) && isValidOsmId(osmId);
+  const finderOn = useFeatureSwitch("masjid_finder");
 
   return (
     <ScreenLayout
@@ -243,7 +246,9 @@ export default function MasjidDetailScreen() {
       onBack={() => goBackOrReplace(router, "/masjids" as Href)}
     >
       <Seo path="/masjids" />
-      {valid ? (
+      {!finderOn ? (
+        <MasjidFinderPaused />
+      ) : valid ? (
         <MasjidDetailScreenBody osmType={osmType} osmId={osmId} />
       ) : (
         <EmptyState
