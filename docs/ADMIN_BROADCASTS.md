@@ -19,6 +19,16 @@ Product app
   → kind: admin_announcement
 ```
 
+## Targeting, history and cron health (console)
+
+- **Targeting:** platform and language filters match on `push_tokens` — a user is included when one of their tokens matches every device filter, and the push goes only to their matching devices (`pushTokenMatchSql`); in-app goes to every included user. Only live linked accounts are targeted (never guests or closed accounts, `LINKED_USER_SQL`). Review shows how many recipients push can reach.
+- **History:** filter by status, schedule, category or title. Columns show the failure or missed-window reason, users not reached, failed pushes and open / click rates. Row actions (send-capable roles only): **Process now** (immediate, or fixed-UTC once due — drives batches from the browser), **Resume** (failed only), **Cancel** (with confirmation), **Duplicate** (`/notifications/new?from=<id>` copies content, targeting, channels and tap action — never the schedule or request key). An immediate send still running after 30 minutes is flagged **Stalled**.
+- **Cron health:** the Notifications overview, the history page, the wizard (for scheduled sends) and `/platform` warn when `CRON_DISABLED` is set, `ADMIN_CRON_SECRET` is missing, no `process-broadcasts` run is recorded in the last 35 minutes (or ever), or the last run failed (`lib/notifications/broadcastCronHealth.ts`).
+- **In-app screens (D87):** an internal link may open any screen in `ADMIN_BROADCAST_INTERNAL_SCREENS` — home, inbox, settings, My reports, Qur'an, hadith, duas, zikr, adhkar builder, search, plus (from Dec 2026) tracker, library, qaza, fasting, calendar, events, masjid finder, circles, group khatm, Names of Allah, duroods, habits, learn Qur'an, achievements and history. The app checks the same list itself, so builds older than D87 ignore links to the newer screens and only open the inbox message; the wizard and review step say so when one is picked (`requiresNewAppForInternalScreen`, `ADMIN_BROADCAST_LEGACY_INTERNAL_SCREENS`). "Message this user" and report replies use the same list.
+- **Local-time window stays 60 minutes (D88):** a `user_local` user whose send time passed more than an hour ago is skipped rather than messaged late; watch cron health instead of widening the window.
+- **Inbox retention (D81):** the API's inbox sweep deletes read inbox rows after 90 days and every row after 180. Broadcast totals (`in_app_sent`, `opened_count`, `clicked_count`, …) live on `admin_broadcasts`, so history stats survive the purge.
+- **Wizard:** closing the tab mid-send asks for confirmation; a replayed create (same request id after a dropped response) says the edits were not applied instead of reporting a fresh send.
+
 ## Delivery guarantees
 
 - **Create is idempotent per wizard session.** The wizard sends a client-generated `requestId` (UUID); the broadcast's `dedupe_key_prefix` is `admin-broadcast-<requestId>`. A repeated submit (double click, retry after a dropped response) returns the broadcast already created instead of inserting a second one (transaction + `pg_advisory_xact_lock` on the prefix). The row is inserted with its final route data and prefix (id reserved with `nextval`), together with its audit row, in one transaction. Confirm is disabled while the create is pending and after the send.
@@ -80,6 +90,7 @@ The admin console does **not** compose broadcasts through these routes — it wr
 - `BROADCAST_USER_BATCH_SIZE` — `200`
 - Audiences, categories, platforms, schedule modes, status enums, title/body limits
 - External URL allowlist helpers for deep links
+- `ADMIN_BROADCAST_INTERNAL_SCREENS` (in-app link allowlist) and `ADMIN_BROADCAST_LEGACY_INTERNAL_SCREENS` / `requiresNewAppForInternalScreen` for screens older builds don't open
 
 Official admin origin: `OFFICIAL_ADMIN_ORIGIN` in `packages/shared/src/constants/site.ts` (`https://admin.munibtracker.app`).
 

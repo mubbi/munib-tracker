@@ -183,6 +183,7 @@ Marketing contact form submissions are stored in Postgres (`contact_messages`); 
 
 - Project root `apps/admin` — see `vercel.json` (`noindex` headers, `ADMIN_URL` defaulted to production).
 - Set production `DATABASE_URL` (same Postgres as API), session + Google admin OAuth, `API_URL=https://api.munibtracker.app`, `ADMIN_CRON_SECRET`, and VAPID keys.
+- Optional admin ops stats: the API's `REDIS_URL` / `REDIS_KEY_PREFIX` (masjid quota + auth-throttle counts on `/platform`) and `GEOAPIFY_DAILY_CREDITS` (set to the API's value; unset = 3000, the API default).
 - Admin does not need to be in API `CORS_ORIGINS` (direct DB access + its own cookie).
 
 ### Expo web on Vercel
