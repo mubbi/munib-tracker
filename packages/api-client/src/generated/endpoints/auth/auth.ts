@@ -91,7 +91,7 @@ export const authControllerCreateGuestSession = (
 
 export const getAuthControllerCreateGuestSessionMutationKey = () => ['authControllerCreateGuestSession'] as const;
 
-export const getAuthControllerCreateGuestSessionMutationOptions = <TError = unknown,
+export const getAuthControllerCreateGuestSessionMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerCreateGuestSession>>, TError,AuthControllerCreateGuestSessionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof authControllerCreateGuestSession>>, TError,AuthControllerCreateGuestSessionMutationVariables, TContext> => {
 
@@ -120,11 +120,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type AuthControllerCreateGuestSessionMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerCreateGuestSession>>>
     export type AuthControllerCreateGuestSessionMutationBody = GuestSessionDto
-    export type AuthControllerCreateGuestSessionMutationError = unknown
+    export type AuthControllerCreateGuestSessionMutationError = void
     export type AuthControllerCreateGuestSessionMutationVariables = {data: GuestSessionDto}
 
     /** @summary Create or resume a guest session */
-export const useAuthControllerCreateGuestSession = <TError = unknown,
+export const useAuthControllerCreateGuestSession = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerCreateGuestSession>>, TError,AuthControllerCreateGuestSessionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authControllerCreateGuestSession>>,

@@ -1,3 +1,4 @@
+import type { AppVersionPlatform } from "@munib-tracker/shared/app-version-platforms";
 import {
   Column,
   CreateDateColumn,
@@ -115,6 +116,18 @@ export class AuthSessionEntity {
   @Column({ type: "varchar", length: 255, nullable: true })
   rotatedTokenSealed?: string | null;
 
+  /** Client X-App-Version when the session was issued or last rotated (D82). */
+  @Column({ type: "varchar", length: 32, nullable: true })
+  appVersion?: string | null;
+
+  /** Client X-App-Platform (normalized `AppVersionPlatform`) at issue / rotation. */
+  @Column({ type: "varchar", length: 16, nullable: true })
+  appPlatform?: string | null;
+
+  /** Last issue / rotation time — "active device" for installed-version stats. */
+  @Column({ type: TIMESTAMP_TYPE, nullable: true })
+  lastSeenAt?: Date | null;
+
   @CreateDateColumn()
   createdAt!: Date;
 }
@@ -207,6 +220,13 @@ export class ContentReportEntity {
   @Column({ type: TIMESTAMP_TYPE, nullable: true })
   resolvedAt?: Date | null;
 
+  /** Admin reply the reporter sees on My reports + in their inbox (D84). */
+  @Column({ type: "text", nullable: true })
+  adminReply?: string | null;
+
+  @Column({ type: TIMESTAMP_TYPE, nullable: true })
+  repliedAt?: Date | null;
+
   @CreateDateColumn()
   createdAt!: Date;
 
@@ -214,11 +234,14 @@ export class ContentReportEntity {
   updatedAt!: Date;
 }
 
-/** Per-platform semver thresholds for soft/hard update prompts. */
+/**
+ * Per-platform semver thresholds for soft/hard update prompts. One row per
+ * separately versioned build — phone, web, Apple TV, Android TV (`APP_VERSION_PLATFORMS`).
+ */
 @Entity("app_versions")
 export class AppVersionEntity {
   @PrimaryColumn({ type: "varchar", length: 16 })
-  platform!: "web" | "android" | "ios";
+  platform!: AppVersionPlatform;
 
   @Column({ type: "varchar", length: 32 })
   latestVersion!: string;
@@ -276,8 +299,69 @@ export class AppFeedbackEntity {
   @Column({ type: "varchar", length: 16, nullable: true })
   locale?: string | null;
 
+  /** Admin triage state (D83): new | reviewed | actioned | archived. Admin-written only. */
+  @Column({ type: "varchar", length: 16, default: "new" })
+  status!: string;
+
+  @Column({ type: "text", nullable: true })
+  adminNotes?: string | null;
+
+  @Column({ type: TIMESTAMP_TYPE, nullable: true })
+  triagedAt?: Date | null;
+
   @CreateDateColumn()
   createdAt!: Date;
+}
+
+/**
+ * Cron run log (`cron_runs`, created by migration 1720000005000 for the admin
+ * broadcast cron). The API writes `api:*` rows (D86) via `CronRunRecorder`;
+ * snake_case columns mirror `cronRunsTable` in `@munib-tracker/db`.
+ */
+@Entity("cron_runs")
+export class CronRunEntity {
+  @PrimaryGeneratedColumn()
+  id!: number;
+
+  @Column({ name: "bucket_id", type: "text" })
+  bucketId!: string;
+
+  @Column({ type: "text" })
+  status!: "ok" | "error";
+
+  @Column({ name: "job_ids", type: JSON_COLUMN_TYPE, nullable: true })
+  jobIds?: string[] | null;
+
+  @Column({ name: "duration_ms", type: "int", nullable: true })
+  durationMs?: number | null;
+
+  @Column({ name: "error_message", type: "text", nullable: true })
+  errorMessage?: string | null;
+
+  @Column({ name: "started_at", type: TIMESTAMP_TYPE })
+  startedAt!: Date;
+
+  @Column({ name: "finished_at", type: TIMESTAMP_TYPE, nullable: true })
+  finishedAt?: Date | null;
+}
+
+/**
+ * Remote config rows (D85): `switch:<name>` → `{ enabled }`, `banner` → banner or
+ * null. Written by the admin console only; served by `GET /remote-config`.
+ */
+@Entity("app_remote_config")
+export class AppRemoteConfigEntity {
+  @PrimaryColumn({ type: "varchar", length: 64 })
+  key!: string;
+
+  @Column({ type: JSON_COLUMN_TYPE })
+  value!: unknown;
+
+  @UpdateDateColumn()
+  updatedAt!: Date;
+
+  @Column({ type: "varchar", length: 320, nullable: true })
+  updatedByEmail?: string | null;
 }
 
 /** Marketing-site contact form submissions (anonymous; keyed by email for rate limits). */
@@ -440,6 +524,8 @@ export class UserMediaEntity {
 /** Server-synced in-app inbox rows (including admin broadcast announcements). */
 @Entity("in_app_notifications")
 @Index("in_app_notifications_userId_idx", ["userId"])
+/** Inbox retention sweep (D81, migration 1720000082000). */
+@Index("in_app_notifications_createdAt_idx", ["createdAt"])
 @Index("in_app_notifications_user_read_idx", ["userId", "readAt"])
 @Index("in_app_notifications_broadcastId_idx", ["broadcastId"])
 @Index("in_app_notifications_user_dedupe", ["userId", "dedupeKey"], { unique: true })

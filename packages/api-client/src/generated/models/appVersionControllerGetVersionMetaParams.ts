@@ -10,6 +10,7 @@ import type { AppVersionControllerGetVersionMetaPlatform } from './appVersionCon
 export type AppVersionControllerGetVersionMetaParams = {
   /** Client semver (major.minor.patch) */
   version: string;
+  /** Version platform. TV builds send tvos / android-tv so they are gated apart from phones. */
   platform?: AppVersionControllerGetVersionMetaPlatform;
   /** Pass 1 or true to invalidate cached platform config */
   refresh?: string;

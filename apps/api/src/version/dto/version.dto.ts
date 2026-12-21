@@ -1,3 +1,4 @@
+import { APP_VERSION_PLATFORMS } from "@munib-tracker/shared/app-version-platforms";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsOptional, IsString, Matches } from "class-validator";
 
@@ -9,7 +10,11 @@ export class VersionMetaQueryDto {
   @Matches(/^\d{1,5}\.\d{1,5}\.\d{1,5}$/)
   version!: string;
 
-  @ApiPropertyOptional({ enum: ["web", "ios", "android"] })
+  @ApiPropertyOptional({
+    enum: APP_VERSION_PLATFORMS,
+    description:
+      "Version platform. TV builds send tvos / android-tv so they are gated apart from phones.",
+  })
   @IsOptional()
   @IsString()
   platform?: string;

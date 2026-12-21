@@ -21,6 +21,7 @@
     "transit": "echo transit"
   },
   "dependencies": {
+    "@munib-tracker/shared": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
     "date-fns": "^4.4.0"
   },

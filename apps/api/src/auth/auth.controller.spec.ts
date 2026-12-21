@@ -1,3 +1,4 @@
+import { ForbiddenException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 import { buildSession } from "../test-support/fixtures/session";
 import { buildAuthUser } from "../test-support/fixtures/user";
@@ -100,6 +101,34 @@ describe("AuthController", () => {
       "192.0.2.4",
     ]);
   });
+
+  it.each([
+    "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36",
+  ])("refuses a guest account to the automated client %s", async (ua) => {
+    const { controller, authService, res } = setup();
+    await expect(
+      controller.createGuestSession(
+        { deviceId: "d" },
+        buildRequest({ headers: { "user-agent": ua } }),
+        res,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(authService.createGuestSession).not.toHaveBeenCalled();
+  });
+
+  it.each(["okhttp/4.12.0", "Munib/124 CFNetwork/1568.200.51 Darwin/24.1.0"])(
+    "creates guest sessions for the native client %s",
+    async (ua) => {
+      const { controller, authService, res } = setup();
+      await controller.createGuestSession(
+        { deviceId: "d" },
+        buildRequest({ headers: { "user-agent": ua } }),
+        res,
+      );
+      expect(authService.createGuestSession).toHaveBeenCalledOnce();
+    },
+  );
 
   it("returns guest tokens in the body to native clients", async () => {
     const { controller, oauth, req, res } = setup();

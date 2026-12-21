@@ -47,6 +47,8 @@ export const SYNC_ENTITIES = [
   "khatm",
   "hifz",
   "custom_adhkar",
+  // Personal adhkar lists: built-in list edits (hide / order / targets / extras) + own lists.
+  "zikr_lists",
   "hajj_checklist",
   "umrah_checklist",
   "friday_checklist",

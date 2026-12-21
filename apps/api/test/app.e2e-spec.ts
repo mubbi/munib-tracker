@@ -6,9 +6,11 @@ import { type INestApplication, RequestMethod, ValidationPipe } from "@nestjs/co
 import { Test, type TestingModule } from "@nestjs/testing";
 import cookieParser from "cookie-parser";
 import request from "supertest";
+import { DataSource } from "typeorm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AppModule } from "../src/app.module";
 import { OAuthProviderService } from "../src/auth/oauth-provider.service";
+import { AuthSessionEntity } from "../src/database/entities";
 import { StubOAuthProviderService } from "./support/oauth-stub";
 
 describe("API (e2e)", () => {
@@ -103,6 +105,32 @@ describe("API (e2e)", () => {
       .post("/api/v1/auth/refresh")
       .send({ refreshToken: `${guest.body.refreshToken}x` })
       .expect(401);
+  });
+
+  it("stamps the session with X-App-Version / X-App-Platform on issue and refresh (D82)", async () => {
+    const guest = await http()
+      .post("/api/v1/auth/guest")
+      .set({ "X-App-Version": "1.4.0", "X-App-Platform": "android" })
+      .send({ deviceId: "e2e-version-stamp-xxxx" })
+      .expect(201);
+    const sessions = app.get(DataSource).getRepository(AuthSessionEntity);
+    const issued = await sessions.findOneOrFail({ where: { userId: guest.body.userId } });
+    expect(issued).toMatchObject({ appVersion: "1.4.0", appPlatform: "android" });
+
+    await http()
+      .post("/api/v1/auth/refresh")
+      .set({ "X-App-Version": "1.5.0", "X-App-Platform": "android" })
+      .send({ refreshToken: guest.body.refreshToken })
+      .expect(201);
+    const rotated = await sessions.findOneOrFail({ where: { id: issued.id } });
+    expect(rotated.appVersion).toBe("1.5.0");
+  });
+
+  it("GET /api/v1/remote-config serves the defaults publicly with a short cache", async () => {
+    const response = await http().get("/api/v1/remote-config").expect(200);
+    expect(response.headers["cache-control"]).toBe("public, max-age=60");
+    expect(response.body.banner).toBeNull();
+    expect(response.body.switches.masjid_finder).toBe(true);
   });
 
   it("POST /api/v1/auth/logout-all revokes every session of the account", async () => {

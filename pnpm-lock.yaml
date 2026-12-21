@@ -908,6 +908,9 @@ importers:
 
   packages/api-client:
     dependencies:
+      '@munib-tracker/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@tanstack/react-query':
         specifier: ^5.108.7
         version: 5.108.7(@types/react@19.3.4)(react@19.3.1)

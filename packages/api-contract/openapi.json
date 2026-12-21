@@ -35,6 +35,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Crawlers and headless browsers get no guest account"
           }
         },
         "summary": "Create or resume a guest session",
@@ -1104,12 +1107,15 @@
             "name": "platform",
             "required": false,
             "in": "query",
+            "description": "Version platform. TV builds send tvos / android-tv so they are gated apart from phones.",
             "schema": {
               "type": "string",
               "enum": [
-                "web",
                 "ios",
-                "android"
+                "android",
+                "web",
+                "tvos",
+                "android-tv"
               ]
             }
           },
@@ -1138,6 +1144,28 @@
         "summary": "Compare client semver with platform update policy",
         "tags": [
           "version"
+        ]
+      }
+    },
+    "/api/v1/remote-config": {
+      "get": {
+        "operationId": "RemoteConfigController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteConfigResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Kill switches and in-app banner (public; fails open to everything on, no banner)",
+        "tags": [
+          "remote-config"
         ]
       }
     },
@@ -4647,6 +4675,7 @@
               "khatm",
               "hifz",
               "custom_adhkar",
+              "zikr_lists",
               "hajj_checklist",
               "umrah_checklist",
               "friday_checklist",
@@ -4898,6 +4927,14 @@
             "type": "object",
             "nullable": true
           },
+          "adminReply": {
+            "type": "object",
+            "nullable": true
+          },
+          "repliedAt": {
+            "type": "object",
+            "nullable": true
+          },
           "suggestedCorrection": {
             "type": "object",
             "nullable": true
@@ -4972,6 +5009,14 @@
             "type": "string"
           },
           "resolvedAt": {
+            "type": "object",
+            "nullable": true
+          },
+          "adminReply": {
+            "type": "object",
+            "nullable": true
+          },
+          "repliedAt": {
             "type": "object",
             "nullable": true
           }
@@ -5076,6 +5121,7 @@
               "quran_edition",
               "hadith_collection",
               "qcf_font",
+              "indopak_mushaf",
               "quran_audio",
               "adhan_audio",
               "content_audio"
@@ -5189,6 +5235,105 @@
           "latestVersion",
           "minSoftVersion",
           "minHardVersion"
+        ]
+      },
+      "RemoteConfigSwitchesDto": {
+        "type": "object",
+        "properties": {
+          "masjid_finder": {
+            "type": "boolean",
+            "description": "Masjid finder search"
+          },
+          "nearby_join": {
+            "type": "boolean",
+            "description": "Joining a circle by Bluetooth nearby"
+          },
+          "cloud_sync_upload": {
+            "type": "boolean",
+            "description": "Uploading cloud sync changes"
+          },
+          "oauth_google": {
+            "type": "boolean",
+            "description": "Sign in with Google"
+          },
+          "oauth_apple": {
+            "type": "boolean",
+            "description": "Sign in with Apple"
+          },
+          "oauth_facebook": {
+            "type": "boolean",
+            "description": "Sign in with Facebook"
+          }
+        },
+        "required": [
+          "masjid_finder",
+          "nearby_join",
+          "cloud_sync_upload",
+          "oauth_google",
+          "oauth_apple",
+          "oauth_facebook"
+        ]
+      },
+      "RemoteConfigBannerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Changes on every edit; a dismissed banner shows again once changed"
+          },
+          "message": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "critical"
+            ]
+          },
+          "platforms": {
+            "type": "array",
+            "nullable": true,
+            "description": "Platforms that show the banner; null = every platform",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ios",
+                "android",
+                "web",
+                "tvos",
+                "android-tv"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "message",
+          "severity",
+          "platforms"
+        ]
+      },
+      "RemoteConfigResponseDto": {
+        "type": "object",
+        "properties": {
+          "switches": {
+            "$ref": "#/components/schemas/RemoteConfigSwitchesDto"
+          },
+          "banner": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RemoteConfigBannerDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "switches",
+          "banner"
         ]
       },
       "VapidPublicKeyResponseDto": {

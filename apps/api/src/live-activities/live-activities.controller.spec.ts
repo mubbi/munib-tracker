@@ -1,5 +1,6 @@
 import { BadRequestException, UnauthorizedException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
+import type { CronRunRecorder } from "../cron-runs/cron-run-recorder.service";
 import { buildRequest, TEST_ACCESS_TOKEN, TEST_BEARER } from "../test-support/http";
 import {
   buildConfigService,
@@ -31,6 +32,25 @@ function setup(env: TestEnv = { LIVE_ACTIVITY_CRON_SECRET: "la-secret" }) {
 }
 
 describe("LiveActivitiesController", () => {
+  it("logs only authenticated dispatch ticks (D86)", async () => {
+    const { service, qstash } = setup();
+    const cronRuns = { record: vi.fn((_id: string, fn: () => Promise<unknown>) => fn()) };
+    const controller = new LiveActivitiesController(
+      service as unknown as LiveActivitiesService,
+      qstash as unknown as LiveActivityQStashService,
+      buildConfigService({ LIVE_ACTIVITY_CRON_SECRET: "la-secret" }),
+      cronRuns as unknown as CronRunRecorder,
+    );
+
+    await expect(controller.dispatchDue("Bearer la-secret")).resolves.toEqual(DISPATCH_RESULT);
+    expect(cronRuns.record).toHaveBeenCalledWith(
+      "api:live-activity-dispatch",
+      expect.any(Function),
+    );
+    await expect(controller.dispatchDue("Bearer nope")).rejects.toThrow();
+    expect(cronRuns.record).toHaveBeenCalledTimes(1);
+  });
+
   it("upserts with the bearer token", async () => {
     const { controller, service } = setup();
     const dto: UpsertLiveActivityDto = {

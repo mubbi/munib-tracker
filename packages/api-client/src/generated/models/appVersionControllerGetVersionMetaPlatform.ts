@@ -10,7 +10,9 @@ export type AppVersionControllerGetVersionMetaPlatform = typeof AppVersionContro
 
 
 export const AppVersionControllerGetVersionMetaPlatform = {
-  web: 'web',
   ios: 'ios',
   android: 'android',
+  web: 'web',
+  tvos: 'tvos',
+  'android-tv': 'android-tv',
 } as const;

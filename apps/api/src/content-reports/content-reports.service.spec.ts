@@ -1,7 +1,10 @@
+import { getRepositoryToken } from "@nestjs/typeorm";
+import type { Repository } from "typeorm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createAuthTestingModule } from "../../test/support/testing-module";
 import { AuthService } from "../auth/auth.service";
 import { AuthProvider } from "../auth/dto/auth.dto";
+import { ContentReportEntity } from "../database/entities";
 import { resetContentReportRateLimits } from "./content-report-rate-limit";
 import { ContentReportsService } from "./content-reports.service";
 
@@ -28,12 +31,14 @@ const samplePayload = {
 describe("ContentReportsService", () => {
   let authService: AuthService;
   let contentReportsService: ContentReportsService;
+  let reports: Repository<ContentReportEntity>;
 
   beforeEach(async () => {
     resetContentReportRateLimits();
     const module = await createAuthTestingModule([ContentReportsService]);
     authService = module.get(AuthService);
     contentReportsService = module.get(ContentReportsService);
+    reports = module.get(getRepositoryToken(ContentReportEntity));
   });
 
   it("blocks guest accounts from submitting reports", async () => {
@@ -64,6 +69,24 @@ describe("ContentReportsService", () => {
 
     expect(list.total).toBe(1);
     expect(list.items[0]?.description).toBe(samplePayload.description);
+  });
+
+  it("returns the admin reply (D84) once the console has written one", async () => {
+    const session = await authService.completeOAuth(AuthProvider.Google, { code: "oauth-code" });
+    const created = await contentReportsService.create(session.accessToken, samplePayload);
+    expect(created.adminReply).toBeNull();
+    expect(created.repliedAt).toBeNull();
+
+    const repliedAt = new Date("2026-12-22T10:00:00.000Z");
+    await reports.update(created.id, { adminReply: "Fixed in the next update.", repliedAt });
+
+    const list = await contentReportsService.list(session.accessToken);
+    expect(list.items[0]).toMatchObject({
+      adminReply: "Fixed in the next update.",
+      repliedAt: repliedAt.toISOString(),
+    });
+    const detail = await contentReportsService.getById(session.accessToken, created.id);
+    expect(detail.adminReply).toBe("Fixed in the next update.");
   });
 
   it("rejects invalid attachment mime types", async () => {

@@ -10,10 +10,12 @@ import { AttachmentStorageService } from "../../src/common/attachment-storage.se
 import { validateEnvironment } from "../../src/config/env.validation";
 import {
   AppFeedbackEntity,
+  AppRemoteConfigEntity,
   AuthSessionEntity,
   CIRCLE_ENTITIES,
   ContentReportAttachmentEntity,
   ContentReportEntity,
+  CronRunEntity,
   DeletedAccountEntity,
   InAppNotificationEntity,
   LiveActivityPushJobEntity,
@@ -45,6 +47,8 @@ const ENTITIES = [
   SurfacePushRegistrationEntity,
   SurfacePushJobEntity,
   DeletedAccountEntity,
+  AppRemoteConfigEntity,
+  CronRunEntity,
   ...CIRCLE_ENTITIES,
 ];
 

@@ -4,12 +4,14 @@ import { TypeOrmModule, type TypeOrmModuleOptions } from "@nestjs/typeorm";
 import { DatabaseType, EnvironmentVariables } from "../config/env.schema";
 import {
   AppFeedbackEntity,
+  AppRemoteConfigEntity,
   AppVersionEntity,
   AuthSessionEntity,
   CIRCLE_ENTITIES,
   ContactMessageEntity,
   ContentReportAttachmentEntity,
   ContentReportEntity,
+  CronRunEntity,
   DeletedAccountEntity,
   InAppNotificationEntity,
   LiveActivityPushJobEntity,
@@ -71,6 +73,8 @@ import {
             SurfacePushJobEntity,
             PushTokenEntity,
             DeletedAccountEntity,
+            AppRemoteConfigEntity,
+            CronRunEntity,
             ...CIRCLE_ENTITIES,
           ],
           synchronize: false,

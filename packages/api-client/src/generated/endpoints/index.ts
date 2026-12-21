@@ -7,6 +7,7 @@ export * from './live-activities/live-activities';
 export * from './masjids/masjids';
 export * from './notifications/notifications';
 export * from './oss-content-failures/oss-content-failures';
+export * from './remote-config/remote-config';
 export * from './surface-push/surface-push';
 export * from './sync/sync';
 export * from './user-media/user-media';

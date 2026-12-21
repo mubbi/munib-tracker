@@ -1,3 +1,4 @@
+import { GUEST_PURGE_DEFAULT_DAYS } from "@munib-tracker/shared/guest-retention";
 import { Transform } from "class-transformer";
 import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Matches, Max, Min } from "class-validator";
 
@@ -138,6 +139,23 @@ export class EnvironmentVariables {
   @Min(1)
   @Max(365)
   JWT_REFRESH_TTL_DAYS = 30;
+
+  /**
+   * Days after sign-up before an unverified guest (one never-refreshed,
+   * expired session and no data — crawler renders and one-off bounces) is
+   * deleted by `GuestRetentionService`. `0` turns the cleanup off.
+   */
+  @Transform(({ value }) => {
+    if (value === undefined || value === null || String(value).trim() === "") {
+      return GUEST_PURGE_DEFAULT_DAYS;
+    }
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : Number.NaN;
+  })
+  @IsInt()
+  @Min(0)
+  @Max(3650)
+  GUEST_PURGE_AFTER_DAYS = GUEST_PURGE_DEFAULT_DAYS;
 
   @IsString()
   @IsOptional()

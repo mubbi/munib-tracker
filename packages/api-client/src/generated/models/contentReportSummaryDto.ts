@@ -6,7 +6,9 @@
  * OpenAPI spec version: 1.0
  */
 import type { ContentReportReferenceDto } from './contentReportReferenceDto';
+import type { ContentReportSummaryDtoAdminReply } from './contentReportSummaryDtoAdminReply';
 import type { ContentReportSummaryDtoIssueType } from './contentReportSummaryDtoIssueType';
+import type { ContentReportSummaryDtoRepliedAt } from './contentReportSummaryDtoRepliedAt';
 import type { ContentReportSummaryDtoResolvedAt } from './contentReportSummaryDtoResolvedAt';
 import type { ContentReportSummaryDtoStatus } from './contentReportSummaryDtoStatus';
 
@@ -21,4 +23,8 @@ export interface ContentReportSummaryDto {
   updatedAt: string;
   /** @nullable */
   resolvedAt?: ContentReportSummaryDtoResolvedAt;
+  /** @nullable */
+  adminReply?: ContentReportSummaryDtoAdminReply;
+  /** @nullable */
+  repliedAt?: ContentReportSummaryDtoRepliedAt;
 }

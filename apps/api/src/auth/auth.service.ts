@@ -52,6 +52,7 @@ import {
   isAuthTvPairCreateRateLimited,
   isAuthTvPairPollRateLimited,
 } from "./auth-rate-limit";
+import { sessionClientStamp } from "./client-app-info";
 import type {
   AuthProvider,
   AuthSessionResponseDto,
@@ -627,6 +628,7 @@ export class AuthService {
         previousRefreshToken: presentedHash,
         rotatedAt: now,
         rotatedTokenSealed: sealRotatedToken(refreshToken, nextToken),
+        ...sessionClientStamp(now),
       })
       .where("refreshToken IN (:...presented)", { presented })
       .andWhere("refreshExpiresAt > :now", { now })
@@ -1046,6 +1048,7 @@ export class AuthService {
         // Only the hash is persisted; the plaintext goes to the client once.
         refreshToken: hashRefreshToken(refreshToken),
         refreshExpiresAt: this.refreshExpiry(),
+        ...sessionClientStamp(new Date()),
       }),
     );
 

@@ -1,3 +1,8 @@
+import {
+  APP_VERSION_PLATFORMS,
+  type AppVersionPlatform,
+  normalizeAppVersionPlatform,
+} from "@munib-tracker/shared/app-version-platforms";
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import type { Repository } from "typeorm";
@@ -11,7 +16,8 @@ import {
 import type { UpdateRequired, VersionMetaResponseDto } from "./dto/version.dto";
 import { isVersionLessThan } from "./lib/semver";
 
-export type AppPlatform = "web" | "android" | "ios";
+/** One `app_versions` row each — phone, web, Apple TV and Android TV are gated apart. */
+export type AppPlatform = AppVersionPlatform;
 
 /** Platform config from DB is cached in memory for this long. */
 export const APP_VERSION_CONFIG_CACHE_TTL_MS = 300_000;
@@ -64,13 +70,9 @@ function defaultMetaForClient(clientVersion: string): VersionMetaResponseDto {
   };
 }
 
-/** Normalize platform from header (e.g. "ios", "Android" -> "ios", "android"). */
+/** Normalize platform from header (e.g. "iPhone" -> "ios", "AndroidTV" -> "android-tv"). */
 export function normalizePlatform(platform: string | undefined): AppPlatform {
-  if (!platform || typeof platform !== "string") return "web";
-  const p = platform.trim().toLowerCase();
-  if (p === "ios" || p === "iphone" || p === "ipad") return "ios";
-  if (p === "android") return "android";
-  return "web";
+  return normalizeAppVersionPlatform(platform);
 }
 
 /** Pure version comparison against DB row fields (unit-tested). */
@@ -173,7 +175,7 @@ export class AppVersionService {
       if (!config) {
         this.logger.warn(
           `No app_versions row for platform "${platform}" — using client version defaults. ` +
-            "Insert a row with platform exactly 'web', 'android', or 'ios'.",
+            `Insert a row with platform exactly one of: ${APP_VERSION_PLATFORMS.join(", ")}.`,
         );
       }
       return config;

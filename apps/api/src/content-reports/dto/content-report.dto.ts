@@ -197,6 +197,14 @@ export class ContentReportSummaryDto {
 
   @ApiPropertyOptional({ nullable: true })
   resolvedAt?: string | null;
+
+  /** Reply from the Munib team, shown to the reporter on My reports (D84). */
+  @ApiPropertyOptional({ nullable: true })
+  adminReply?: string | null;
+
+  /** ISO time the reply was written or last changed. */
+  @ApiPropertyOptional({ nullable: true })
+  repliedAt?: string | null;
 }
 
 export class ContentReportDetailDto extends ContentReportSummaryDto {

@@ -6,6 +6,7 @@ import {
   Headers,
   HttpCode,
   HttpStatus,
+  Optional,
   Param,
   Post,
   Put,
@@ -18,6 +19,7 @@ import type { Request } from "express";
 import { resolveAccessToken } from "../auth/resolve-access-token";
 import { assertCronSecret } from "../common/cron-secret";
 import type { EnvironmentVariables } from "../config/env.schema";
+import { CronRunRecorder, recordCronRun } from "../cron-runs/cron-run-recorder.service";
 import {
   DispatchLiveActivityJobDto,
   LiveActivityDispatchResponseDto,
@@ -48,6 +50,7 @@ export class LiveActivitiesController {
     private readonly liveActivitiesService: LiveActivitiesService,
     private readonly qstash: LiveActivityQStashService,
     private readonly config: ConfigService<EnvironmentVariables, true>,
+    @Optional() private readonly cronRuns?: CronRunRecorder,
   ) {}
 
   @Put()
@@ -106,7 +109,10 @@ export class LiveActivitiesController {
     @Headers("authorization") authorization: string | undefined,
   ): Promise<LiveActivityDispatchResponseDto> {
     this.assertInternalSecret(authorization);
-    return this.liveActivitiesService.dispatchDue();
+    // D86: one `cron_runs` row per authenticated tick.
+    return recordCronRun(this.cronRuns, "api:live-activity-dispatch", () =>
+      this.liveActivitiesService.dispatchDue(),
+    );
   }
 
   private assertInternalSecret(authorization: string | undefined): void {

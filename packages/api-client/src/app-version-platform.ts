@@ -1,9 +1,8 @@
-export type AppPlatform = "web" | "ios" | "android";
-
-export function normalizeAppPlatform(platform: string | undefined): AppPlatform {
-  if (!platform) return "web";
-  const p = platform.trim().toLowerCase();
-  if (p === "ios" || p === "iphone" || p === "ipad") return "ios";
-  if (p === "android") return "android";
-  return "web";
-}
+/**
+ * `X-App-Platform` values — one per separately versioned build (phone, web, Apple TV,
+ * Android TV). Canonical list and rules: `@munib-tracker/shared/app-version-platforms`.
+ */
+export {
+  type AppVersionPlatform as AppPlatform,
+  normalizeAppVersionPlatform as normalizeAppPlatform,
+} from "@munib-tracker/shared/app-version-platforms";

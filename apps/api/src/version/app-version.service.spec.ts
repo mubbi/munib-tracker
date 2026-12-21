@@ -74,6 +74,9 @@ describe("normalizePlatform", () => {
     ["iPhone", "ios"],
     ["ipad", "ios"],
     ["Android", "android"],
+    ["tvos", "tvos"],
+    ["android-tv", "android-tv"],
+    ["wear", "web"],
     ["windows", "web"],
   ])("%j → %s", (input, expected) => {
     expect(normalizePlatform(input)).toBe(expected);
@@ -120,6 +123,20 @@ describe("AppVersionService", () => {
     await service.getAppVersionMeta("ios", "1.2.0");
     expect(repo.findOne).toHaveBeenCalledWith({ where: { platform: "ios" } });
   });
+
+  it.each(["tvos", "android-tv"] as const)(
+    "gates %s on its own row, never the phone row",
+    async (platform) => {
+      const { repo, service } = await setup();
+      await service.getAppVersionMeta(platform, "1.2.0");
+      expect(repo.findOne).toHaveBeenCalledWith({ where: { platform } });
+      expect(cacheSetJson).toHaveBeenCalledWith(
+        `mt:test:app_ver:cfg:${platform}`,
+        expect.anything(),
+        REDIS_TTL_SEC,
+      );
+    },
+  );
 
   it("writes the loaded config to Redis", async () => {
     const { service } = await setup();

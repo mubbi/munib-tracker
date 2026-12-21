@@ -27,6 +27,7 @@ export const SyncRecordDtoEntity = {
   khatm: 'khatm',
   hifz: 'hifz',
   custom_adhkar: 'custom_adhkar',
+  zikr_lists: 'zikr_lists',
   hajj_checklist: 'hajj_checklist',
   umrah_checklist: 'umrah_checklist',
   friday_checklist: 'friday_checklist',
