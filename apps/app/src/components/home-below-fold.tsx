@@ -42,6 +42,7 @@ import {
 } from "@/components/quran-revision-home-card";
 import { RamadanCard } from "@/components/ramadan-card";
 import { RawatibHomeCard, useRawatibHomeVisible } from "@/components/rawatib/rawatib-home-card";
+import { RemoteConfigBanner } from "@/components/remote-config/remote-config-banner";
 import { useSeasonalBanner } from "@/components/seasonal/use-seasonal-banner";
 import { useSeasonalHomeCards } from "@/components/seasonal/use-seasonal-home-cards";
 import { SeasonalThemeBanner } from "@/components/seasonal-theme-banner";
@@ -670,6 +671,8 @@ export function HomeBelowFold({
         <View style={styles.dashboardMain}>
           {hero}
           <IosPwaInstallBanner />
+          {/* D85: ops service notice — first card, outside Stagger (null most of the time). */}
+          <RemoteConfigBanner />
           <Stagger entranceKey="home">
             {showPendingSetup ? <PendingOnboardingCallout /> : null}
             {showDefaultLocationBanner ? <DefaultLocationBanner /> : null}
@@ -742,6 +745,8 @@ export function HomeBelowFold({
     <View style={[styles.body, tv ? { paddingHorizontal: TvLayout.contentPaddingX } : null]}>
       {SnapshotHost}
       <IosPwaInstallBanner />
+      {/* D85: ops service notice — first card, outside Stagger (null most of the time). */}
+      <RemoteConfigBanner />
 
       <Stagger entranceKey="home">
         {/* Mount only when visible — empty Stagger wrappers still take flex `gap`. */}
