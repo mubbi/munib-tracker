@@ -1,3 +1,4 @@
+import { CIRCLE_LIMITS } from "@munib-tracker/shared/circles";
 import { NotFoundException } from "@nestjs/common";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CircleEntity, CircleMemberEntity } from "../database/entities";
@@ -82,6 +83,25 @@ describe("CirclesService edge cases", () => {
       alreadyMember: false,
     });
     expect(await bed.circles.memberCount(circle.id)).toBe(0);
+  });
+
+  it("refuses a new circle at the per-user limit and writes nothing (count is in the write tx)", async () => {
+    const owner = await bed.user();
+    for (let i = 0; i < CIRCLE_LIMITS.maxActiveCirclesPerUser; i += 1) {
+      await bed.circles.create(owner, { type: "khatm_group", name: `G${i}` });
+    }
+    const before = await circles().count();
+    await expect(
+      bed.circles.create(owner, { type: "khatm_group", name: "One too many" }),
+    ).rejects.toThrow("Too many circles");
+    expect(await circles().count()).toBe(before);
+
+    // Leaving one frees a slot.
+    const [first] = (await bed.circles.list(owner)).items;
+    await bed.circles.leave(owner, first?.id as string);
+    await expect(
+      bed.circles.create(owner, { type: "khatm_group", name: "Now fits" }),
+    ).resolves.toMatchObject({ name: "Now fits", myRole: "owner" });
   });
 
   it("counts zero members for a circle id that does not exist", async () => {

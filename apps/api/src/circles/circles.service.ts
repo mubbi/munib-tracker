@@ -39,6 +39,7 @@ import {
   dissolveCircle,
   handOverOrDissolve,
   lockCircleRow,
+  lockUserRow,
   releaseMemberParts,
   transferChildrenConsentedBy,
   voidPendingOwnershipTransfers,
@@ -110,7 +111,8 @@ function codedError(status: CodedStatus, message: string, code: string): HttpExc
 const noPendingTransfer = () =>
   codedError(404, "No pending ownership transfer", "NO_PENDING_TRANSFER");
 
-const MAX_MEMBERS: Record<CircleType, number> = {
+/** Active members (children included) a circle may hold. */
+export const MAX_MEMBERS: Record<CircleType, number> = {
   family: 2 * CIRCLE_LIMITS.familyMaxChildren,
   partner: CIRCLE_LIMITS.partnerMaxMembers,
   khatm_group: CIRCLE_LIMITS.khatmGroupMaxMembers,
@@ -160,15 +162,17 @@ export class CirclesService {
     if (dto.masjidOsmRef && dto.type !== "khatm_group") {
       throw new BadRequestException("Only khatm groups can be tagged with a masjid");
     }
-    const active = await this.dataSource
-      .getRepository(CircleMemberEntity)
-      .count({ where: { memberId: user.userId, leftAt: IsNull() } });
-    if (active >= CIRCLE_LIMITS.maxActiveCirclesPerUser) {
-      throw new ConflictException("Too many circles");
-    }
-
     const circleId = randomUUID();
     await this.dataSource.transaction(async (manager) => {
+      // Count under the user-row lock (same lock as admissions) so parallel
+      // creates / joins can't push the user past the circle limit.
+      await lockUserRow(manager, user.userId);
+      const active = await manager.count(CircleMemberEntity, {
+        where: { memberId: user.userId, leftAt: IsNull() },
+      });
+      if (active >= CIRCLE_LIMITS.maxActiveCirclesPerUser) {
+        throw new ConflictException("Too many circles");
+      }
       await manager.save(
         manager.create(CircleEntity, {
           id: circleId,
@@ -344,6 +348,7 @@ export class CirclesService {
       // The offered member leaving voids the offer.
       await voidPendingOwnershipTransfers(manager, { circleId, memberId: member.memberId }, now);
       await releaseMemberParts(manager, member.memberId, now, circleId);
+      await revokeInvitesCreatedBy(manager, circleId, member.memberId, now);
       const outcome = await handOverOrDissolve(manager, circle, member.memberId, now);
       if (outcome === "dissolved") return null;
       // D34: children this parent consented to pass to a remaining parent
@@ -379,49 +384,29 @@ export class CirclesService {
     const context = await this.access.requireManager(requireUserActor(actor), circleId);
     const target = await this.access.findActiveMemberByPublicId(circleId, publicId);
     const memberId = target.memberId;
-    if (target.role === "owner") throw new ForbiddenException("The owner can't be removed");
-    if (target.memberKind === "child") {
-      throw new BadRequestException("Delete the child profile instead");
-    }
-    if (target.memberId === context.member.memberId) {
-      throw new BadRequestException("Use leave to remove yourself");
-    }
-    // A co-parent can't remove another parent — that would take the consent
-    // holder's ability to erase their child's data away from them (D34).
-    if (
-      context.circle.type === "family" &&
-      isParentRole(target.role) &&
-      context.member.role !== "owner"
-    ) {
-      throw new ForbiddenException("Only the owner can remove a parent");
-    }
-    // Partner circles are flat (every partner manages invites), but removing
-    // someone else is the owner's call alone.
-    if (context.circle.type === "partner" && context.member.role !== "owner") {
-      throw new ForbiddenException("Only the owner can remove a member");
-    }
-    // Group khatm: an admin may remove ordinary members, never another admin
-    // (mirrors the family parent rule).
-    if (
-      context.circle.type === "khatm_group" &&
-      target.role === "admin" &&
-      context.member.role !== "owner"
-    ) {
-      throw new ForbiddenException("Only the owner can remove an admin");
-    }
+    // Fail fast on the snapshot, then decide again under the lock below.
+    assertMayRemoveMember(context.circle.type, context.member, target);
     const now = new Date();
     await this.dataSource.transaction(async (manager) => {
       await lockCircleRow(manager, circleId);
-      // Re-check under the lock: the target may have accepted ownership since
-      // the checks above (exactly one owner at all times).
+      // Re-run every rule on fresh rows under the lock: roles may have changed
+      // since the checks above (the target accepted ownership or was promoted,
+      // the actor was demoted or left) — exactly one owner at all times.
+      const actorNow = await manager.findOne(CircleMemberEntity, {
+        where: { circleId, memberId: context.member.memberId, leftAt: IsNull() },
+      });
+      if (!actorNow || !isManager(context.circle.type, actorNow.role)) {
+        throw new ForbiddenException("Only circle managers can do this");
+      }
       const fresh = await manager.findOne(CircleMemberEntity, {
         where: { circleId, memberId, leftAt: IsNull() },
       });
       if (!fresh) throw new NotFoundException("Member not found");
-      if (fresh.role === "owner") throw new ForbiddenException("The owner can't be removed");
+      assertMayRemoveMember(context.circle.type, actorNow, fresh);
       // A removed member can no longer accept an ownership offer.
       await voidPendingOwnershipTransfers(manager, { circleId, memberId }, now);
       await releaseMemberParts(manager, memberId, now, circleId);
+      await revokeInvitesCreatedBy(manager, circleId, memberId, now);
       if (context.circle.type === "family") {
         await transferChildrenConsentedBy(manager, circleId, memberId, now);
       }
@@ -857,6 +842,15 @@ export class CirclesService {
     await this.throttleJoin(user.userId);
     const { invite, circle } = await this.findUsableInvite(dto.code);
     await this.admitMember(circle, user, invite.role, dto.displayName, async (manager) => {
+      // The inviter's right to issue this role is re-checked at redemption,
+      // under the admission lock: leaving, removal, demotion or handing over
+      // ownership must end every invite they minted.
+      const inviter = await manager.findOne(CircleMemberEntity, {
+        where: { circleId: circle.id, memberId: invite.createdBy, leftAt: IsNull() },
+      });
+      if (!inviter || !canInviteRole(circle.type, inviter.role, invite.role)) {
+        throw new GoneException("Invite expired");
+      }
       const claimed = await manager
         .createQueryBuilder()
         .update(CircleInviteEntity)
@@ -955,9 +949,8 @@ export class CirclesService {
     circleId: string,
     userId: string,
   ): Promise<void> {
-    if (manager.connection.options.type !== "postgres") return;
-    await manager.query(`SELECT "id" FROM "circles" WHERE "id" = $1 FOR UPDATE`, [circleId]);
-    await manager.query(`SELECT "id" FROM "users" WHERE "id" = $1 FOR UPDATE`, [userId]);
+    await lockCircleRow(manager, circleId);
+    await lockUserRow(manager, userId);
   }
 
   /** Active member count of one circle (NF-3.25 nearby preview). */
@@ -1075,4 +1068,52 @@ function toInviteDto(invite: CircleInviteEntity): InviteDto {
     expiresAt: invite.expiresAt.toISOString(),
     createdAt: invite.createdAt.toISOString(),
   };
+}
+
+/**
+ * Who may remove `target` (docs/CIRCLES.md › Removing members). `actor` must
+ * already be a manager. Throws the documented 400 / 403; returns when allowed.
+ * Pure, so it runs on the snapshot and again on fresh rows under the lock.
+ */
+export function assertMayRemoveMember(
+  type: CircleType,
+  actor: Pick<CircleMemberEntity, "memberId" | "role">,
+  target: Pick<CircleMemberEntity, "memberId" | "memberKind" | "role">,
+): void {
+  if (target.role === "owner") throw new ForbiddenException("The owner can't be removed");
+  if (target.memberKind === "child") {
+    throw new BadRequestException("Delete the child profile instead");
+  }
+  if (target.memberId === actor.memberId) {
+    throw new BadRequestException("Use leave to remove yourself");
+  }
+  // A co-parent can't remove another parent — that would take the consent
+  // holder's ability to erase their child's data away from them (D34).
+  if (type === "family" && isParentRole(target.role) && actor.role !== "owner") {
+    throw new ForbiddenException("Only the owner can remove a parent");
+  }
+  // Partner circles are flat (every partner manages invites), but removing
+  // someone else is the owner's call alone.
+  if (type === "partner" && actor.role !== "owner") {
+    throw new ForbiddenException("Only the owner can remove a member");
+  }
+  // Group khatm: an admin may remove ordinary members, never another admin
+  // (mirrors the family parent rule).
+  if (type === "khatm_group" && target.role === "admin" && actor.role !== "owner") {
+    throw new ForbiddenException("Only the owner can remove an admin");
+  }
+}
+
+/** Revoke every still-live invite `memberId` minted for `circleId`. */
+async function revokeInvitesCreatedBy(
+  manager: EntityManager,
+  circleId: string,
+  memberId: string,
+  now: Date,
+): Promise<void> {
+  await manager.update(
+    CircleInviteEntity,
+    { circleId, createdBy: memberId, revokedAt: IsNull() },
+    { revokedAt: now },
+  );
 }

@@ -13,8 +13,9 @@ import {
   GoneException,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from "@nestjs/common";
-import { DataSource } from "typeorm";
+import { DataSource, IsNull } from "typeorm";
 import { assertWithinRateLimit } from "../common/durable-rate-limit";
 import { ChildProfileEntity, CircleMemberEntity } from "../database/entities";
 import {
@@ -24,10 +25,15 @@ import {
   requireUserActor,
 } from "./circle-access.service";
 import { type CircleActor, CircleActorService } from "./circle-auth";
-import { deleteChildProfileData } from "./circle-lifecycle";
+import {
+  deleteChildProfileData,
+  deleteNearbySessions,
+  lockCircleRow,
+  lockUserRow,
+} from "./circle-lifecycle";
 import { isParentRole } from "./circle-policy";
 import { generateChildLinkToken, generateChildSessionToken, sha256Hex } from "./circle-tokens";
-import { CirclesService } from "./circles.service";
+import { CirclesService, MAX_MEMBERS } from "./circles.service";
 import type {
   ChildDeviceLinkDto,
   ChildProfileDto,
@@ -70,16 +76,20 @@ export class ChildProfilesService {
         "Child profiles are for children under 13 — older children join with their own account",
       );
     }
-    const existing = await this.dataSource
-      .getRepository(ChildProfileEntity)
-      .count({ where: { circleId } });
-    if (existing >= CIRCLE_LIMITS.familyMaxChildren) {
-      throw new ConflictException("Too many child profiles");
-    }
-
     const childId = randomUUID();
     const now = new Date();
     await this.dataSource.transaction(async (manager) => {
+      // Caps are counted under the circle-row lock (the lock admissions take)
+      // so parallel creates / joins can't overshoot them.
+      await lockCircleRow(manager, circleId);
+      const existing = await manager.count(ChildProfileEntity, { where: { circleId } });
+      if (existing >= CIRCLE_LIMITS.familyMaxChildren) {
+        throw new ConflictException("Too many child profiles");
+      }
+      const active = await manager.count(CircleMemberEntity, {
+        where: { circleId, leftAt: IsNull() },
+      });
+      if (active >= MAX_MEMBERS.family) throw new ConflictException("This circle is full");
       await manager.save(
         manager.create(ChildProfileEntity, {
           id: childId,
@@ -208,15 +218,21 @@ export class ChildProfilesService {
   async revokeDevice(actor: CircleActor, circleId: string, childId: string): Promise<void> {
     await this.requireParent(requireUserActor(actor), circleId);
     await this.findChild(circleId, childId);
-    await this.dataSource.getRepository(ChildProfileEntity).update(
-      { id: childId },
-      {
-        deviceTokenHash: null,
-        linkedDeviceAt: null,
-        linkTokenHash: null,
-        linkTokenExpiresAt: null,
-      },
-    );
+    await this.dataSource.transaction(async (manager) => {
+      await manager.update(
+        ChildProfileEntity,
+        { id: childId },
+        {
+          deviceTokenHash: null,
+          linkedDeviceAt: null,
+          linkTokenHash: null,
+          linkTokenExpiresAt: null,
+        },
+      );
+      // An accepted nearby pickup would otherwise mint a fresh child session on
+      // the device's next poll and undo the revoke.
+      await deleteNearbySessions(manager, { childId });
+    });
   }
 
   /**
@@ -276,14 +292,29 @@ export class ChildProfilesService {
     if (!child.graduationUnlocked && !isGraduationAge(child.birthYear)) {
       throw new ForbiddenException("Graduation is offered from 13, or earlier if a parent allows");
     }
-    const members = this.dataSource.getRepository(CircleMemberEntity);
-    const existing = await members.findOne({
-      where: { circleId: child.circleId, memberId: user.userId },
-    });
-    if (existing && !existing.leftAt) {
-      throw new ConflictException("This account is already in the family circle");
-    }
     await this.dataSource.transaction(async (manager) => {
+      // Same lock order as admissions (circle row, then user row) so the
+      // membership and per-user circle checks can't race a join or a create.
+      await lockCircleRow(manager, child.circleId);
+      await lockUserRow(manager, user.userId);
+      // A concurrent graduation or deletion may have consumed the profile.
+      const stillThere = await manager.findOne(ChildProfileEntity, {
+        where: { id: child.id },
+        select: { id: true },
+      });
+      if (!stillThere) throw new UnauthorizedException("Child session revoked or unknown");
+      const existing = await manager.findOne(CircleMemberEntity, {
+        where: { circleId: child.circleId, memberId: user.userId, leftAt: IsNull() },
+      });
+      if (existing) {
+        throw new ConflictException("This account is already in the family circle");
+      }
+      const myCircles = await manager.count(CircleMemberEntity, {
+        where: { memberId: user.userId, leftAt: IsNull() },
+      });
+      if (myCircles >= CIRCLE_LIMITS.maxActiveCirclesPerUser) {
+        throw new ConflictException("Too many circles");
+      }
       await deleteChildProfileData(manager, child);
       await manager.save(
         manager.create(CircleMemberEntity, {

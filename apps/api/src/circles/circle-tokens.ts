@@ -72,6 +72,21 @@ export function nearbyMatchCode(sessionId: string): string {
   return String(digest.readUInt32BE(0) % 10_000).padStart(4, "0");
 }
 
+/**
+ * Per-request verification code (4 digits) for a nearby join request: an HMAC
+ * of the server-generated request id with a server key. The joiner's waiting
+ * screen and the host's "Asking to join" row both show it, so the host accepts
+ * only the request whose digits match the phone in front of them — the
+ * session match code (D44) proves the host to the joiner, this proves the
+ * joiner to the host. Never stored; recomputed on read.
+ */
+export function nearbyRequestCode(requestId: string): string {
+  const digest = createHmac("sha256", purposeKey("circle-nearby-request"))
+    .update(requestId, "utf8")
+    .digest();
+  return String(digest.readUInt32BE(0) % 10_000).padStart(4, "0");
+}
+
 /** HMAC key for opaque member ids (dedicated purpose string, derived from JWT_SECRET). */
 function memberIdKey(): Buffer {
   return purposeKey("circle-member-id");

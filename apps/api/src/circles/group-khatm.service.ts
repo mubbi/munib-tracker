@@ -33,6 +33,7 @@ import {
 } from "./circle-access.service";
 import type { CircleActor } from "./circle-auth";
 import { CircleEventsService } from "./circle-events.service";
+import { lockCircleRow } from "./circle-lifecycle";
 import { isManager } from "./circle-policy";
 import { publicMemberId } from "./circle-tokens";
 import type {
@@ -73,14 +74,11 @@ export class GroupKhatmService {
       throw new ForbiddenException("Only the group's creator or admins can start a khatm");
     }
     this.assertFutureDeadline(dto.deadline);
-    const khatms = this.dataSource.getRepository(GroupKhatmEntity);
-    if (await khatms.count({ where: { circleId, status: "active" } })) {
-      throw new ConflictException("This group already has an active khatm");
-    }
     const unit = dto.unit ?? "juz";
     const mode = dto.assignmentMode ?? "self_pick";
     const khatmId = randomUUID();
     await this.dataSource.transaction(async (manager) => {
+      await this.assertNoActiveKhatm(manager, circleId);
       await manager.save(
         manager.create(GroupKhatmEntity, {
           id: khatmId,
@@ -177,11 +175,8 @@ export class GroupKhatmService {
     const context = await this.requireKhatmCircle(actor, circleId);
     this.requireKhatmManager(context);
     const khatm = await this.findKhatm(circleId, khatmId);
-    const others = await this.dataSource
-      .getRepository(GroupKhatmEntity)
-      .count({ where: { circleId, status: "active" } });
-    if (others) throw new ConflictException("This group already has an active khatm");
     await this.dataSource.transaction(async (manager) => {
+      await this.assertNoActiveKhatm(manager, circleId);
       const result = await manager.update(
         GroupKhatmEntity,
         { id: khatmId, status: "completed", round: khatm.round },
@@ -473,6 +468,19 @@ export class GroupKhatmService {
       }),
     );
     await manager.insert(KhatmPartEntity, rows);
+  }
+
+  /**
+   * One active khatm per group. Counted under the circle-row lock inside the
+   * caller's transaction, so two concurrent "start" / "next round" requests
+   * serialize and the second gets 409 instead of a second active khatm.
+   */
+  private async assertNoActiveKhatm(manager: EntityManager, circleId: string): Promise<void> {
+    await lockCircleRow(manager, circleId);
+    const active = await manager.count(GroupKhatmEntity, {
+      where: { circleId, status: "active" },
+    });
+    if (active) throw new ConflictException("This group already has an active khatm");
   }
 
   private async requireKhatmCircle(actor: CircleActor, circleId: string) {

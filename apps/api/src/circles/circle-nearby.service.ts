@@ -44,6 +44,7 @@ import {
   generateNearbyRequestToken,
   generateNearbySessionId,
   nearbyMatchCode,
+  nearbyRequestCode,
   sha256Hex,
 } from "./circle-tokens";
 import { CirclesService } from "./circles.service";
@@ -61,6 +62,12 @@ import type {
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
 const WINDOW_15_MIN = 15 * MINUTE_MS;
+/**
+ * Child-link requests one client IP may send on one session (a child's phone
+ * asking, plus one retry). Requests carry no account, so this is the cap that
+ * stops a single flooder from filling the session's pending slots.
+ */
+export const NEARBY_CHILD_REQUESTS_PER_IP_PER_SESSION = 2;
 
 type UserActor = Extract<CircleActor, { kind: "user" }>;
 
@@ -304,6 +311,16 @@ export class CircleNearbyService {
         code: NEARBY_ERROR_CODES.matchMismatch,
       });
     }
+    // A child-device link needs no account, so cap how often one network may
+    // ask on one session: a flooder can't fill `maxPendingPerSession` and push
+    // the real child's phone out (the host can reopen the session).
+    if (purposeOf(session) === "child_link") {
+      await throttle(
+        `circles:nearby-child-request:${session.id}:${clientIp}`,
+        NEARBY_CHILD_REQUESTS_PER_IP_PER_SESSION,
+        NEARBY_LIMITS.sessionTtlMinutes * MINUTE_MS,
+      );
+    }
 
     const requests = this.dataSource.getRepository(CircleNearbyRequestEntity);
     let requester: UserActor | null = null;
@@ -353,6 +370,7 @@ export class CircleNearbyService {
       requestToken,
       status: "pending",
       expiresAt: session.expiresAt.toISOString(),
+      verifyCode: nearbyRequestCode(saved.id),
     };
   }
 
@@ -570,5 +588,6 @@ function toRequestDto(request: CircleNearbyRequestEntity): NearbyRequestDto {
         : "account",
     status: request.status,
     createdAt: request.createdAt.toISOString(),
+    verifyCode: nearbyRequestCode(request.id),
   };
 }
