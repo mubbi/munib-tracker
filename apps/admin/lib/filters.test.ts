@@ -51,6 +51,13 @@ describe("hasActiveFilters", () => {
     expect(hasActiveFilters(undefined, "  ", "active")).toBe(true);
     expect(hasActiveFilters(undefined, "", undefined)).toBe(false);
   });
+
+  it("reads a repeated param (?q=a&q=b) instead of throwing", () => {
+    expect(cleanParam([" first ", "second"])).toBe("first");
+    expect(cleanParam([])).toBeUndefined();
+    expect(hasActiveFilters(["", "x"], undefined)).toBe(false);
+    expect(hasActiveFilters(undefined, ["x"])).toBe(true);
+  });
 });
 
 describe("parseOptionalInt", () => {

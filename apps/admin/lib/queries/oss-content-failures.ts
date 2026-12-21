@@ -1,6 +1,6 @@
 import "server-only";
 import { ossContentDownloadFailuresTable, usersTable } from "@munib-tracker/db/schema";
-import { and, count, desc, eq, ilike, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, count, desc, eq, ilike, max, ne, or, type SQL, sql } from "drizzle-orm";
 import { getDb } from "../db";
 import type { ClientPlatform } from "../filter-options";
 import {
@@ -170,7 +170,9 @@ export async function getOssContentFailureStats(filters: OssContentFailureFilter
         contentKey: ossContentDownloadFailuresTable.contentKey,
         count: count(),
         affectedUsers: sql<number>`count(distinct ${ossContentDownloadFailuresTable.userId})`,
-        lastSeen: sql<Date>`max(${ossContentDownloadFailuresTable.createdAt})`,
+        // `max()` maps through the column: the UTC timestamp parses as UTC (a raw
+        // sql<Date> field comes back as a zone-less string read in local time).
+        lastSeen: max(ossContentDownloadFailuresTable.createdAt),
       })
       .from(ossContentDownloadFailuresTable)
       .leftJoin(usersTable, eq(ossContentDownloadFailuresTable.userId, usersTable.id))
@@ -197,7 +199,6 @@ export async function getOssContentFailureStats(filters: OssContentFailureFilter
     topKeys: topKeys.map((row) => ({
       ...row,
       affectedUsers: Number(row.affectedUsers),
-      lastSeen: new Date(row.lastSeen),
     })),
   };
 }

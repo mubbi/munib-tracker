@@ -60,7 +60,7 @@ describe("attentionSourcesFor", () => {
     expect(attentionSourcesFor("super_admin").map((s) => s.href)).toEqual([
       "/reports?status=open",
       "/contact-messages?status=new",
-      "/feedback?status=new&rating=low",
+      "/feedback?status=new&rating=low&period=30d",
       "/delivery",
       "/remote-config",
     ]);

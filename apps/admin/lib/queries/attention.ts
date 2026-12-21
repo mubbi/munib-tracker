@@ -2,7 +2,9 @@ import "server-only";
 import type { AdminRole } from "@munib-tracker/db/schema";
 import { contactMessagesTable, contentReportsTable } from "@munib-tracker/db/schema";
 import { count, eq, inArray } from "drizzle-orm";
+import { cache } from "react";
 import { getDb } from "../db";
+import { FEEDBACK_ATTENTION_HREF } from "../feedback-triage";
 import { canAccessModule, NAV_ITEMS } from "../permissions";
 import { remoteConfigAttentionCount } from "../remote-config-admin";
 import { getDeliveryAttention } from "./delivery";
@@ -49,7 +51,7 @@ const SOURCES: AttentionSource[] = [
   },
   {
     module: "/feedback",
-    href: "/feedback?status=new&rating=low",
+    href: FEEDBACK_ATTENTION_HREF,
     label: "New 1–2★ feedback (last 30 days)",
     load: () => countFeedbackNeedingAttention(),
   },
@@ -80,7 +82,7 @@ export function attentionSourcesFor(role: AdminRole): AttentionSource[] {
  * Open work per module for the signed-in admin. A failing count is dropped
  * rather than failing the page: badges are a convenience, not a gate.
  */
-export async function getAttentionItems(role: AdminRole): Promise<AttentionItem[]> {
+async function loadAttentionItems(role: AdminRole): Promise<AttentionItem[]> {
   const sources = attentionSourcesFor(role);
   const results = await Promise.allSettled(sources.map((source) => source.load()));
   return sources.flatMap(({ load: _load, ...item }, i) => {
@@ -88,3 +90,9 @@ export async function getAttentionItems(role: AdminRole): Promise<AttentionItem[
     return result?.status === "fulfilled" ? [{ ...item, count: result.value }] : [];
   });
 }
+
+/**
+ * Per-request memo: the dashboard layout (sidebar badges) and the dashboard page
+ * both ask for the same counts in one render — run the queries once.
+ */
+export const getAttentionItems = cache(loadAttentionItems);

@@ -1,6 +1,7 @@
 import { AdminLink } from "@/components/ui/admin-link";
 import { BarList } from "@/components/ui/charts";
 import { DataTable, SectionCard, StatCard } from "@/components/ui/shell";
+import { shortDayLabel } from "@/lib/auth-abuse";
 import { humanizeEnum } from "@/lib/display";
 import type { ReportHotspot, ReportInsights } from "@/lib/queries/reports";
 import {
@@ -13,14 +14,6 @@ import {
 import { hrefWithParams, reportContentLabel } from "@/lib/support-inbox";
 import { formatDate, formatDurationShort, formatNumber, formatRelativeTime } from "@/lib/utils";
 import { BulkTriageForm } from "./reports-bulk-triage";
-
-function formatWeek(week: string): string {
-  return new Date(`${week}T00:00:00Z`).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
 
 /**
  * Collapsible insights for `/reports`: what gets reported (kind / language /
@@ -93,7 +86,7 @@ export function ReportsInsights({
             rows={[...flow].reverse()}
             rowKey={(w) => w.week}
             columns={[
-              { key: "week", header: "Week of", render: (w) => formatWeek(w.week) },
+              { key: "week", header: "Week of", render: (w) => shortDayLabel(w.week) },
               { key: "opened", header: "Opened", render: (w) => formatNumber(w.opened) },
               { key: "resolved", header: "Resolved", render: (w) => formatNumber(w.resolved) },
               {

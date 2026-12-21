@@ -27,14 +27,17 @@ export const CIRCLE_SIZE_BUCKETS = [
 
 /** Fold `{ members, circles }` rows into the size buckets (all buckets present). */
 export function bucketCircleSizes(rows: readonly { members: unknown; circles: unknown }[]) {
-  const totals = CIRCLE_SIZE_BUCKETS.map((b) => ({ label: b.label, value: 0 }));
-  for (const row of rows) {
+  const lastIndex = CIRCLE_SIZE_BUCKETS.length - 1;
+  const placed = rows.map((row) => {
     const members = Number(row.members ?? 0);
+    // NaN matches no bucket — count it in the open-ended last one.
     const index = CIRCLE_SIZE_BUCKETS.findIndex((b) => members <= b.max);
-    const slot = totals[index === -1 ? totals.length - 1 : index];
-    if (slot) slot.value += Number(row.circles ?? 0);
-  }
-  return totals;
+    return { index: index === -1 ? lastIndex : index, circles: Number(row.circles ?? 0) };
+  });
+  return CIRCLE_SIZE_BUCKETS.map((bucket, i) => ({
+    label: bucket.label,
+    value: placed.reduce((sum, row) => (row.index === i ? sum + row.circles : sum), 0),
+  }));
 }
 
 /** `{ type, count }` rows → one entry per circle type (zero-filled, fixed order). */

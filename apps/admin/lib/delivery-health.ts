@@ -54,6 +54,17 @@ export function pipelineHealthVariant(
 }
 
 /**
+ * Bracketed text is dropped before grouping: Expo puts the push token there
+ * (`ExponentPushToken[…]`), which is both a device identifier and unique per
+ * row — left in, every failing device would be its own "top error". POSIX
+ * (Postgres) form; {@link normalizeDeliveryError} applies the JS twin.
+ */
+export const ERROR_BRACKET_PATTERN = "\\[[^]]*\\]";
+const ERROR_BRACKET_RE = /\[[^\]]*\]/g;
+/** What a bracketed span is replaced with (SQL and JS). */
+export const ERROR_BRACKET_REPLACEMENT = "[…]";
+
+/**
  * SQL pattern used to fold provider error strings into groups: long hex / uuid
  * runs, then digit runs, become `#`. Kept here so the grouping is documented
  * and unit-tested with {@link normalizeDeliveryError}.
@@ -61,9 +72,10 @@ export function pipelineHealthVariant(
 export const ERROR_NORMALIZE_PATTERN = "[0-9a-fA-F-]{16,}|[0-9]+";
 export const ERROR_SNIPPET_LENGTH = 140;
 
-/** JS twin of the SQL normalisation (used in tests and for display fallbacks). */
+/** JS twin of the SQL normalisation (tests, per-user diagnostics, display fallbacks). */
 export function normalizeDeliveryError(message: string): string {
   return message
+    .replace(ERROR_BRACKET_RE, ERROR_BRACKET_REPLACEMENT)
     .replace(new RegExp(ERROR_NORMALIZE_PATTERN, "g"), "#")
     .slice(0, ERROR_SNIPPET_LENGTH);
 }

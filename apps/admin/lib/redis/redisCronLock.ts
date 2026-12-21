@@ -12,6 +12,7 @@ import {
   parseRedisTlsEnvFlag,
 } from "@munib-tracker/shared/utils/normalize-redis-url";
 import { createClient, type RedisClientType } from "redis";
+import { redisNamespaceFrom } from "../platform-ops";
 
 const REDIS_CONNECT_TIMEOUT_MS = 10_000;
 
@@ -25,8 +26,7 @@ function isRedisConfigured(): boolean {
 
 /** `mt:<REDIS_KEY_PREFIX | NODE_ENV>` — the API's namespace (shared with `lib/redis/ops-stats.ts`). */
 export function redisNamespace(): string {
-  const segment = process.env.REDIS_KEY_PREFIX?.trim() || process.env.NODE_ENV || "development";
-  return `mt:${segment}`;
+  return redisNamespaceFrom(process.env);
 }
 
 /** The admin's one Redis connection (null without `REDIS_URL`, in tests, or when unreachable). */

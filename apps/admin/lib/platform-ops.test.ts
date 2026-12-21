@@ -99,7 +99,23 @@ describe("shapeCdnProbe", () => {
   it("explains jsDelivr refusals, missing files and network failures with fixed text", () => {
     expect(shapeCdnProbe(target, { status: 403, latencyMs: 50 }).problem).toMatch(/falls back/);
     expect(shapeCdnProbe(target, { status: 404, latencyMs: 50 }).problem).toMatch(/not found/);
+    expect(shapeCdnProbe(target, { status: 429, latencyMs: 50 }).problem).toBe(
+      "429 — rate limited",
+    );
     expect(shapeCdnProbe(target, { status: 502, latencyMs: 50 }).problem).toBe("HTTP 502");
+    expect(shapeCdnProbe(target, { status: 400, latencyMs: 50 })).toMatchObject({
+      ok: false,
+      problem: "HTTP 400",
+    });
+    expect(shapeCdnProbe(target, { status: 101, latencyMs: 50 }).ok).toBe(false);
+    expect(shapeCdnProbe(target, { status: 304, latencyMs: 50 }).ok).toBe(true);
+    expect(shapeCdnProbe(target, { error: "network", latencyMs: 30 })).toEqual({
+      ...target,
+      ok: false,
+      httpStatus: null,
+      latencyMs: 30,
+      problem: "Unreachable (DNS / network)",
+    });
     expect(shapeCdnProbe(target, { error: "timeout", latencyMs: 4000 })).toMatchObject({
       ok: false,
       httpStatus: null,

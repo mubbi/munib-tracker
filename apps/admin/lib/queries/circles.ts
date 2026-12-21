@@ -43,7 +43,8 @@ async function loadCirclesOverview(now: Date) {
   const trendSince = new Date(now);
   trendSince.setUTCHours(0, 0, 0, 0);
   trendSince.setUTCDate(trendSince.getUTCDate() - (CIRCLE_TREND_DAYS - 1));
-  const day7 = utcDay(since7d);
+  // Text-day windows include today: 7 days = today and the 6 before it.
+  const day7 = utcDay(new Date(now.getTime() - 6 * DAY_MS));
   const day14 = utcDay(new Date(now.getTime() - 13 * DAY_MS));
 
   const c = circlesTable;

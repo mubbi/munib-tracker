@@ -1,6 +1,6 @@
 import * as schema from "@munib-tracker/db/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { localeLabel, platformLabel, providerLabel, totalUsersHint } from "./dashboard-format";
 import { buildUserTotalsQuery, signupTrendDaySql } from "./queries/metrics";
 
@@ -85,8 +85,35 @@ describe("dashboard chart labels", () => {
     expect(platformLabel("ios")).toBe("iOS");
     expect(platformLabel("android-tv")).toBe("Android TV");
     expect(platformLabel("unknown")).toBe("Unknown");
+    expect(platformLabel(null)).toBe("Unknown");
+    expect(platformLabel("kaios")).toBe("kaios");
     expect(localeLabel("ar")).toBe("Arabic (ar)");
     expect(localeLabel("zz-invalid-!!")).toBe("zz-invalid-!!");
     expect(localeLabel(undefined)).toBe("Unknown");
+  });
+});
+
+describe("localeLabel fallbacks", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it("keeps a tag with no English name as-is", () => {
+    expect(localeLabel("qaa")).toBe("qaa");
+  });
+
+  it("returns the raw tag when Intl.DisplayNames is unavailable", async () => {
+    vi.resetModules();
+    class BrokenDisplayNames {
+      constructor() {
+        throw new RangeError("unsupported");
+      }
+    }
+    vi.stubGlobal("Intl", { ...Intl, DisplayNames: BrokenDisplayNames });
+    const fresh = await import("./dashboard-format");
+    expect(fresh.localeLabel("ar")).toBe("ar");
+    // The failed lookup is cached; later calls still fall back without retrying.
+    expect(fresh.localeLabel("ur")).toBe("ur");
   });
 });

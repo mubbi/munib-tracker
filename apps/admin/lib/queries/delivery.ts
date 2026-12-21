@@ -9,6 +9,8 @@ import {
 import { sql } from "drizzle-orm";
 import { getDb } from "../db";
 import {
+  ERROR_BRACKET_PATTERN,
+  ERROR_BRACKET_REPLACEMENT,
   ERROR_NORMALIZE_PATTERN,
   ERROR_SNIPPET_LENGTH,
   fillDailyOutcomes,
@@ -76,7 +78,11 @@ async function pipelineStats(t: JobTable, now: Date): Promise<PipelineStats> {
       where ${t.status} in ('delivered', 'failed') and ${finishedAt} >= ${outcomeSince}
       group by 1`),
     rows(sql`
-      select left(regexp_replace(${t.lastError}, ${ERROR_NORMALIZE_PATTERN}, '#', 'g'), ${ERROR_SNIPPET_LENGTH}) as error,
+      select left(
+               regexp_replace(
+                 regexp_replace(${t.lastError}, ${ERROR_BRACKET_PATTERN}, ${ERROR_BRACKET_REPLACEMENT}, 'g'),
+                 ${ERROR_NORMALIZE_PATTERN}, '#', 'g'),
+               ${ERROR_SNIPPET_LENGTH}) as error,
              count(*)::int as count,
              max(${t.updatedAt}) at time zone 'UTC' as "lastSeenAt"
       from ${t}

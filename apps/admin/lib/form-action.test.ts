@@ -25,6 +25,11 @@ describe("runFormAction", () => {
     await expect(run).rejects.toMatchObject({ url: "/media?done=media_deleted&n=3" });
   });
 
+  it("redirects to a fixed success path string", async () => {
+    const run = runFormAction("/media", async () => 3, { success: "/media?done=media_deleted" });
+    await expect(run).rejects.toMatchObject({ url: "/media?done=media_deleted" });
+  });
+
   it("does not redirect on success without a success path", async () => {
     await expect(runFormAction("/media", async () => undefined)).resolves.toBeUndefined();
   });

@@ -23,6 +23,25 @@ export function chartColor(index: number): string {
   return CHART_COLORS[slot] ?? CHART_COLORS[0];
 }
 
+/**
+ * Stable React keys for display labels that may repeat (two raw values mapped
+ * to the same name): "Other", "Other#2", … — never the array index.
+ */
+export function uniqueLabelKeys(labels: readonly string[]): string[] {
+  const seen = new Map<string, number>();
+  return labels.map((label) => {
+    const n = (seen.get(label) ?? 0) + 1;
+    seen.set(label, n);
+    return n === 1 ? label : `${label}#${n}`;
+  });
+}
+
+/** `items` paired with their {@link uniqueLabelKeys} key. */
+function withLabelKeys<T extends { label: string }>(items: readonly T[]): (T & { key: string })[] {
+  const keys = uniqueLabelKeys(items.map((item) => item.label));
+  return items.map((item, i) => ({ ...item, key: keys[i] ?? item.label }));
+}
+
 function defaultFormat(n: number): string {
   return new Intl.NumberFormat("en-US").format(n);
 }
@@ -72,7 +91,7 @@ export function BarList({
   className,
   maxRows,
 }: BarListProps) {
-  const rows = maxRows ? data.slice(0, maxRows) : data;
+  const rows = withLabelKeys(maxRows ? data.slice(0, maxRows) : data);
   if (rows.length === 0) {
     return <EmptyChart message={emptyMessage} />;
   }
@@ -83,7 +102,7 @@ export function BarList({
       {rows.map((row, i) => {
         const pct = Math.max((row.value / max) * 100, row.value > 0 ? 2 : 0);
         return (
-          <div key={row.label} className="group">
+          <div key={row.key} className="group">
             <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
               {row.href ? (
                 <Link
@@ -151,10 +170,11 @@ export function DonutChart({
   const fractions = data.map((d) => d.value / total);
   // Cumulative fraction *before* each segment, computed without mutation.
   const startFraction = (i: number) => fractions.slice(0, i).reduce((sum, f) => sum + f, 0);
+  const keyed = withLabelKeys(data);
   const segments = fractions.map((fraction, i) => {
     const len = Math.max(fraction * circumference - gap, 0);
     return {
-      label: data[i]?.label ?? `segment-${i}`,
+      key: keyed[i]?.key ?? String(fraction),
       color: chartColor(i),
       dasharray: `${len} ${circumference - len}`,
       dashoffset: -startFraction(i) * circumference,
@@ -186,7 +206,7 @@ export function DonutChart({
           />
           {segments.map((seg) => (
             <circle
-              key={seg.label}
+              key={seg.key}
               cx={center}
               cy={center}
               r={radius}
@@ -211,8 +231,8 @@ export function DonutChart({
         </div>
       </div>
       <ul className="min-w-0 flex-1 space-y-2">
-        {data.map((d, i) => (
-          <li key={d.label} className="flex items-center gap-2.5 text-sm">
+        {keyed.map((d, i) => (
+          <li key={d.key} className="flex items-center gap-2.5 text-sm">
             <span
               className="h-2.5 w-2.5 shrink-0 rounded-full"
               style={{ background: chartColor(i) }}
@@ -396,7 +416,8 @@ export function RadialGauge({
 
 /* -------------------------------------------------------------------------- */
 
-function EmptyChart({ message }: { message: string }) {
+/** Dashed placeholder shown by every chart with no data (also usable on its own). */
+export function EmptyChart({ message }: { message: string }) {
   return (
     <div className="flex min-h-[120px] items-center justify-center rounded-xl border border-dashed border-line px-6 py-8 text-center text-sm text-fg-subtle">
       {message}
@@ -440,6 +461,7 @@ export function StackedColumns({
   className,
 }: StackedColumnsProps) {
   const totals = columns.map((c) => series.reduce((sum, s) => sum + (c.values[s.key] ?? 0), 0));
+  const columnKeys = uniqueLabelKeys(columns.map((c) => c.label));
   const max = Math.max(0, ...totals);
   if (columns.length === 0 || max === 0) return <EmptyChart message={emptyMessage} />;
   const seriesTotals = series.map((s) =>
@@ -460,7 +482,7 @@ export function StackedColumns({
           ].join("\n");
           return (
             <div
-              key={column.label}
+              key={columnKeys[i]}
               title={tooltip}
               className="group/col flex h-full min-w-0 flex-1 flex-col justify-end"
             >
@@ -504,7 +526,7 @@ export function StackedColumns({
         </thead>
         <tbody>
           {columns.map((column, i) => (
-            <tr key={column.label}>
+            <tr key={columnKeys[i]}>
               <th scope="row">{column.label}</th>
               {series.map((s) => (
                 <td key={s.key}>{valueFormatter(column.values[s.key] ?? 0)}</td>

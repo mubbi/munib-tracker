@@ -43,24 +43,25 @@ export default async function ContactMessageDetailPage({
 }: ContactMessageDetailProps) {
   const session = await requirePageSession();
   assertModuleAccess(session.role, "/contact-messages");
-  const { id } = await params;
-  const query = await searchParams;
-  const message = await getContactMessage(id);
-  if (!message) notFound();
-  // The module is support / super_admin only and always shows the sender's name and email.
-  await auditPersonalDataAccess(
-    session,
-    identityViewEvent(session.role, {
-      action: "view_contact_message",
-      targetType: "contact_message",
-      targetId: message.id,
-    }),
-  );
-
   const canTriage = canPerformSupportActions(session.role);
-  const [others, canned] = await Promise.all([
-    listOtherContactMessagesFrom(message.email, message.id),
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  // Canned replies only depend on the role — load them alongside the message.
+  const [message, canned] = await Promise.all([
+    getContactMessage(id),
     canTriage ? listCannedReplies() : Promise.resolve([]),
+  ]);
+  if (!message) notFound();
+  const [others] = await Promise.all([
+    listOtherContactMessagesFrom(message.email, message.id),
+    // The module is support / super_admin only and always shows the sender's name and email.
+    auditPersonalDataAccess(
+      session,
+      identityViewEvent(session.role, {
+        action: "view_contact_message",
+        targetType: "contact_message",
+        targetId: message.id,
+      }),
+    ),
   ]);
   const replyHref = mailtoReplyHref(message.email, `Re: your message to ${APP_NAME}`);
   const detailPath = `/contact-messages/${message.id}`;

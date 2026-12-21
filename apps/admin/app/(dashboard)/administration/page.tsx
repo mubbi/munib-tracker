@@ -84,7 +84,9 @@ export default async function AdministrationPage({ searchParams }: Administratio
     from: params.sessionFrom,
     to: params.sessionTo,
   });
-  const role = cleanParam(params.role) as (typeof ADMIN_ROLES)[number] | undefined;
+  const roleParam = cleanParam(params.role);
+  // Only a known role filters the list; anything else from the URL is ignored.
+  const role = ADMIN_ROLES.find((r) => r === roleParam);
   const enabled = parseOptionalBool(params.enabled);
   const auditFilters: AuditLogFilters = {
     from,

@@ -21,15 +21,18 @@ export function parseDateEnd(raw: string | undefined): Date | undefined {
   return Number.isNaN(d.getTime()) ? undefined : d;
 }
 
-/** Normalize a search-param string: trims and treats "" as "no filter". */
-export function cleanParam(raw: string | undefined): string | undefined {
-  const v = raw?.trim();
+/** A raw Next.js search-param value: `?q=a&q=b` arrives as an array at runtime. */
+export type SearchParamValue = string | string[] | undefined;
+
+/** Normalize a search-param string: first value of a repeat, trimmed, "" = "no filter". */
+export function cleanParam(raw: SearchParamValue): string | undefined {
+  const v = (Array.isArray(raw) ? raw[0] : raw)?.trim();
   return v ? v : undefined;
 }
 
 /** True if any of the given params is set — used to show the "Clear" control. */
-export function hasActiveFilters(...values: (string | undefined)[]): boolean {
-  return values.some((v) => Boolean(v?.trim()));
+export function hasActiveFilters(...values: SearchParamValue[]): boolean {
+  return values.some((v) => cleanParam(v) !== undefined);
 }
 
 export function parseOptionalInt(raw: string | undefined): number | undefined {

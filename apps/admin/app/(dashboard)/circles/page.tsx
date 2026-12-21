@@ -5,6 +5,7 @@ import { BarList, DonutChart, ProgressRow, StackedColumns } from "@/components/u
 import { PageShell, SectionCard, StatCard } from "@/components/ui/shell";
 import { requirePageSession } from "@/lib/auth/guards";
 import { assertModuleAccess } from "@/lib/auth/module-guard";
+import { shortDayLabel } from "@/lib/auth-abuse";
 import { CIRCLE_TYPE_LABELS, ratio } from "@/lib/circles-stats";
 import { humanizeEnum } from "@/lib/display";
 import { formatRate } from "@/lib/engagement-stats";
@@ -85,7 +86,7 @@ export default async function CirclesPage() {
             title={`Circles created per day over the last ${CIRCLE_TREND_DAYS} days, by type`}
             series={TYPE_SERIES}
             columns={o.trend.map((d) => ({
-              label: d.day,
+              label: shortDayLabel(d.day),
               values: { family: d.family, partner: d.partner, khatm_group: d.khatm_group },
             }))}
             emptyMessage="No circles created in this period"

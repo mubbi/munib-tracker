@@ -74,6 +74,5 @@ export function summarizeSync(rows: readonly SyncEntityRow[]): SyncSummary {
  * delivery module, and the result is truncated.
  */
 export function redactDeliveryError(message: string | null | undefined): string | null {
-  if (!message) return null;
-  return normalizeDeliveryError(message.replace(/\[[^\]]*\]/g, "[…]"));
+  return message ? normalizeDeliveryError(message) : null;
 }

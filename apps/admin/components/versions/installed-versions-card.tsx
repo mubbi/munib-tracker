@@ -62,23 +62,29 @@ export function InstalledVersionsCard({
             {
               key: "gate",
               header: "Under the current gate",
-              render: (p) =>
-                p.belowHard == null ? (
-                  <span className="text-xs text-fg-faint">No gate</span>
-                ) : (
+              render: (p) => {
+                if (p.belowHard == null) {
+                  return <span className="text-xs text-fg-faint">No gate</span>;
+                }
+                // Each band is "below this gate, not below the stricter one" (never negative,
+                // even for a row saved out of order before validation existed).
+                const everyLaunch = Math.max(0, (p.belowSoft ?? 0) - p.belowHard);
+                const once = Math.max(0, (p.belowLatest ?? 0) - (p.belowSoft ?? 0));
+                return (
                   <span className="flex flex-wrap gap-1">
                     <Badge variant={p.belowHard > 0 ? "danger" : "muted"} dot>
                       {formatNumber(p.belowHard)}
                       {share(p.belowHard, p.total)} blocked
                     </Badge>
-                    <Badge variant={(p.belowSoft ?? 0) > p.belowHard ? "warning" : "muted"} dot>
-                      {formatNumber((p.belowSoft ?? 0) - p.belowHard)} prompted every launch
+                    <Badge variant={everyLaunch > 0 ? "warning" : "muted"} dot>
+                      {formatNumber(everyLaunch)} prompted every launch
                     </Badge>
                     <Badge variant="info" dot>
-                      {formatNumber((p.belowLatest ?? 0) - (p.belowSoft ?? 0))} prompted once
+                      {formatNumber(once)} prompted once
                     </Badge>
                   </span>
-                ),
+                );
+              },
             },
           ]}
         />

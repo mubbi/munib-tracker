@@ -5,7 +5,10 @@ import {
   fillDailyOutcomes,
   normalizeDeliveryError,
   OVERDUE_ALERT_THRESHOLD,
+  PIPELINE_HEALTH_LABELS,
+  type PipelineHealth,
   pipelineHealth,
+  pipelineHealthVariant,
 } from "./delivery-health";
 
 const base = { pending: 3, overdue: 0, stuck: 0, delivered24h: 100, failed24h: 1 };
@@ -32,6 +35,18 @@ describe("pipelineHealth", () => {
   });
 });
 
+describe("pipelineHealthVariant", () => {
+  it.each([
+    ["healthy", "brand", "Healthy"],
+    ["degraded", "warning", "Degraded"],
+    ["failing", "danger", "Needs attention"],
+    ["idle", "muted", "Idle"],
+  ] as const)("maps %s to the %s badge", (health: PipelineHealth, variant, label) => {
+    expect(pipelineHealthVariant(health)).toBe(variant);
+    expect(PIPELINE_HEALTH_LABELS[health]).toBe(label);
+  });
+});
+
 describe("failureRate", () => {
   it("is null when nothing finished", () => {
     expect(failureRate({ delivered24h: 0, failed24h: 0 })).toBeNull();
@@ -49,6 +64,13 @@ describe("normalizeDeliveryError", () => {
     );
     expect(normalizeDeliveryError("x".repeat(500))).toHaveLength(ERROR_SNIPPET_LENGTH);
   });
+
+  it("drops bracketed push tokens so one error groups across devices", () => {
+    const a = normalizeDeliveryError('"ExponentPushToken[AbCdEfGhIjKl]" is not registered');
+    const b = normalizeDeliveryError('"ExponentPushToken[ZyXwVuTsRqPo]" is not registered');
+    expect(a).toBe('"ExponentPushToken[…]" is not registered');
+    expect(b).toBe(a);
+  });
 });
 
 describe("fillDailyOutcomes", () => {
@@ -61,5 +83,12 @@ describe("fillDailyOutcomes", () => {
         { day: "2026-12-03", delivered: 0, failed: 0 },
       ],
     );
+  });
+
+  it("reads null counts on a present day as zero", () => {
+    const since = new Date("2026-12-01T00:00:00Z");
+    expect(
+      fillDailyOutcomes([{ day: "2026-12-01", delivered: null, failed: undefined }], since, 1),
+    ).toEqual([{ day: "2026-12-01", delivered: 0, failed: 0 }]);
   });
 });

@@ -41,9 +41,14 @@ function Multiline({ value }: { value: string | null | undefined }) {
 export default async function ReportDetailPage({ params, searchParams }: ReportDetailProps) {
   const session = await requirePageSession();
   assertModuleAccess(session.role, "/reports");
-  const { id } = await params;
-  const query = await searchParams;
-  const detail = await getContentReport(id);
+  const canTriage = canModerateReports(session.role);
+  const showIdentity = canViewUserData(session.role);
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  // Canned replies only depend on the role — load them alongside the report.
+  const [detail, canned] = await Promise.all([
+    getContentReport(id),
+    canTriage ? listCannedReplies() : Promise.resolve([]),
+  ]);
   if (!detail) notFound();
 
   const { report, attachments } = detail;
@@ -56,9 +61,8 @@ export default async function ReportDetailPage({ params, searchParams }: ReportD
       targetId: report.id,
     }),
   );
-  const canTriage = canModerateReports(session.role);
-  const showIdentity = canViewUserData(session.role);
-  const canned = canTriage ? await listCannedReplies() : [];
+  // A closed account has no inbox left: no reply form, no "Message reporter" link.
+  const reporterClosed = isTombstoneEmail(report.userEmail);
   const content = parseReportContent(report.content);
   const { snapshot } = content;
   const hasSnapshot = Object.values(snapshot).some(Boolean);
@@ -100,9 +104,11 @@ export default async function ReportDetailPage({ params, searchParams }: ReportD
                   <AdminLink href={`/reports?userId=${report.userId}`} className="text-xs">
                     All reports from this user →
                   </AdminLink>
-                  <AdminLink href={`/users/${report.userId}#message`} className="text-xs">
-                    Message reporter →
-                  </AdminLink>
+                  {reporterClosed ? null : (
+                    <AdminLink href={`/users/${report.userId}#message`} className="text-xs">
+                      Message reporter →
+                    </AdminLink>
+                  )}
                 </span>
               ) : (
                 <span className="text-xs text-fg-faint">hidden</span>
@@ -253,7 +259,7 @@ export default async function ReportDetailPage({ params, searchParams }: ReportD
               <p className="whitespace-pre-wrap break-words text-sm text-fg">{report.adminReply}</p>
             </div>
           ) : null}
-          {isTombstoneEmail(report.userEmail) ? (
+          {reporterClosed ? (
             <Alert variant="info">This reporter closed their account — no reply can be sent.</Alert>
           ) : (
             <ReportReplyForm

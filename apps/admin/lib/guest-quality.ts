@@ -25,8 +25,9 @@ import { type SQL, sql } from "drizzle-orm";
  *   the API's cleanup job uses the same list).
  *
  * Everything else is **unverified**: crawler renders, plus people who opened the
- * app once for a few minutes and never returned. Sessions are never pruned, so
- * this holds for historic rows too. The API deletes unverified guests that own
+ * app once for a few minutes and never returned. The API does delete sessions
+ * (logout, logout-all, refresh-token reuse, expired refresh), so a guest with
+ * zero sessions also counts as unverified. The API deletes unverified guests that own
  * no data once they are 30+ days old (`GuestRetentionService`).
  */
 

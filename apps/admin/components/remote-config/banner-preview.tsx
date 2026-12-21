@@ -13,7 +13,7 @@ function readDraft(form: HTMLFormElement): Draft {
   const value = severity instanceof HTMLSelectElement ? severity.value : "info";
   return {
     message: message instanceof HTMLTextAreaElement ? message.value.trim() : "",
-    severity: value in SEVERITY_VARIANT ? (value as Draft["severity"]) : "info",
+    severity: Object.hasOwn(SEVERITY_VARIANT, value) ? (value as Draft["severity"]) : "info",
   };
 }
 

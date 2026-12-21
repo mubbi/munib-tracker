@@ -9,7 +9,7 @@ import {
   pushTokensTable,
   usersTable,
 } from "@munib-tracker/db/schema";
-import { and, count, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, max, or, sql } from "drizzle-orm";
 import type { ApiCronRun } from "../api-cron-health";
 import { APP_VERSION_PLATFORMS } from "../app-versions";
 import { fillDailyCounts, resolveAbuseWindow } from "../auth-abuse";
@@ -37,10 +37,11 @@ export type DashboardMetricsFilters = MetricsDateRange & {
 /** Auth & abuse has no platform column to filter on (users / auth_sessions carry none). */
 export type AuthAbuseFilters = MetricsDateRange;
 
+const DAY_MS = 86_400_000;
+
+/** `days` × 24 h before now (not local-calendar arithmetic, so no DST drift). */
 function daysAgo(days: number): Date {
-  const d = new Date();
-  d.setDate(d.getDate() - days);
-  return d;
+  return new Date(Date.now() - days * DAY_MS);
 }
 
 /**
@@ -361,18 +362,28 @@ export async function getAuthAbuseStats(filters: AuthAbuseFilters = {}, now: Dat
   };
 }
 
+/** Content reports filed in the last 24 h / 7 d, plus the open queue (one scan). */
+async function reportSignals(db: AdminExecutor, since1d: Date, since7d: Date) {
+  const [row] = await db
+    .select({
+      last24h: sql<number>`count(*) filter (where ${contentReportsTable.createdAt} >= ${since1d})`,
+      last7d: sql<number>`count(*) filter (where ${contentReportsTable.createdAt} >= ${since7d})`,
+      pending: sql<number>`count(*) filter (where ${inArray(contentReportsTable.status, [...OPEN_REPORT_STATUSES])})`,
+    })
+    .from(contentReportsTable);
+  return {
+    reports24h: Number(row?.last24h ?? 0),
+    reports7d: Number(row?.last7d ?? 0),
+    pendingReports: Number(row?.pending ?? 0),
+  };
+}
+
 export async function getAbuseSignals() {
   const db = getDb();
   const since1d = daysAgo(1);
   const since7d = daysAgo(7);
   const [reports, feedback] = await Promise.all([
-    db
-      .select({
-        last24h: sql<number>`count(*) filter (where ${contentReportsTable.createdAt} >= ${since1d})`,
-        last7d: sql<number>`count(*) filter (where ${contentReportsTable.createdAt} >= ${since7d})`,
-        pending: sql<number>`count(*) filter (where ${inArray(contentReportsTable.status, [...OPEN_REPORT_STATUSES])})`,
-      })
-      .from(contentReportsTable),
+    reportSignals(db, since1d, since7d),
     db
       .select({
         last24h: sql<number>`count(*) filter (where ${appFeedbackTable.createdAt} >= ${since1d})`,
@@ -382,9 +393,7 @@ export async function getAbuseSignals() {
   ]);
 
   return {
-    reports24h: Number(reports[0]?.last24h ?? 0),
-    reports7d: Number(reports[0]?.last7d ?? 0),
-    pendingReports: Number(reports[0]?.pending ?? 0),
+    ...reports,
     feedback24h: Number(feedback[0]?.last24h ?? 0),
     feedback7d: Number(feedback[0]?.last7d ?? 0),
   };
@@ -415,32 +424,22 @@ export async function getMigrationJournalStatus(): Promise<{
   }
 }
 
-export async function getDashboardAlertSignals() {
+export async function getDashboardAlertSignals(now: Date = new Date()) {
   const db = getDb();
-  const since1d = daysAgo(1);
-  const since7d = daysAgo(7);
-  const [reportRows, cronRows] = await Promise.all([
-    db
-      .select({
-        last24h: sql<number>`count(*) filter (where ${contentReportsTable.createdAt} >= ${since1d})`,
-        last7d: sql<number>`count(*) filter (where ${contentReportsTable.createdAt} >= ${since7d})`,
-        pending: sql<number>`count(*) filter (where ${inArray(contentReportsTable.status, [...OPEN_REPORT_STATUSES])})`,
-      })
-      .from(contentReportsTable),
-    db.select({ latest: sql<Date | null>`max(${cronRunsTable.startedAt})` }).from(cronRunsTable),
+  const [reports, cronRows] = await Promise.all([
+    reportSignals(db, daysAgo(1), daysAgo(7)),
+    // `max()` maps through the column, so the UTC timestamp parses as UTC (a raw
+    // sql<Date> field would come back as a zone-less string read in local time).
+    db.select({ latest: max(cronRunsTable.startedAt) }).from(cronRunsTable),
   ]);
-  const latest = cronRows[0]?.latest ?? null;
-  const latestCronRunAt = latest ? new Date(latest) : null;
+  const latestCronRunAt = cronRows[0]?.latest ?? null;
   return {
-    reports24h: Number(reportRows[0]?.last24h ?? 0),
-    reports7d: Number(reportRows[0]?.last7d ?? 0),
-    pendingReports: Number(reportRows[0]?.pending ?? 0),
+    ...reports,
     latestCronRunAt,
-    cronAgeMs: latestCronRunAt ? Date.now() - latestCronRunAt.getTime() : null,
+    cronAgeMs: latestCronRunAt ? now.getTime() - latestCronRunAt.getTime() : null,
   };
 }
 
-/** Newest `cron_runs` row for one bucket (Platform cron health card), or null. */
 /**
  * Latest run, and latest failed run, of every API cron job (`bucket_id`
  * `api:*`, D86) — one `distinct on` scan each over the `bucket_id` index.
@@ -475,6 +474,7 @@ export async function getLatestApiCronRuns() {
   };
 }
 
+/** Newest `cron_runs` row for one bucket (Platform + broadcast cron health), or null. */
 export async function getLatestCronRun(bucketId: string) {
   const [row] = await getDb()
     .select({

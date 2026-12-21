@@ -18,15 +18,22 @@ describe("auth-session activity", () => {
   });
 
   it("broadcast activity filters compare last activity, not createdAt", () => {
-    const where = audienceWhereClause("all_linked", { activeWithinDays: 7, inactiveForDays: 30 });
+    const now = new Date("2026-12-22T12:00:00Z");
+    const where = audienceWhereClause(
+      "all_linked",
+      { activeWithinDays: 7, inactiveForDays: 30 },
+      now,
+    );
     if (!where) throw new Error("expected a where clause");
-    const { sql } = dialect.sqlToQuery(where);
+    const { sql, params } = dialect.sqlToQuery(where);
     expect(
-      sql.match(
-        /coalesce\("auth_sessions"\."rotatedAt", "auth_sessions"\."createdAt"\) >= now\(\)/g,
-      ),
+      sql.match(/coalesce\("auth_sessions"\."rotatedAt", "auth_sessions"\."createdAt"\) >= \$\d+/g),
     ).toHaveLength(2);
-    expect(sql).not.toMatch(/"auth_sessions"\."createdAt" >= now\(\)/);
+    expect(sql).toMatch(/not exists/);
+    // UTC cut-offs bound as Dates — never `now()`, which follows the DB session TimeZone.
+    expect(sql).not.toMatch(/now\(\)/);
+    expect(params).toContainEqual(new Date("2026-12-15T12:00:00Z"));
+    expect(params).toContainEqual(new Date("2026-11-22T12:00:00Z"));
   });
 });
 

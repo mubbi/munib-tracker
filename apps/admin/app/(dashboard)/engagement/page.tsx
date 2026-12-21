@@ -2,23 +2,16 @@ export const dynamic = "force-dynamic";
 
 import { Activity } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { BarList, DonutChart, StackedColumns } from "@/components/ui/charts";
+import { DonutChart, EmptyChart, StackedColumns } from "@/components/ui/charts";
 import { DataTable, PageShell, SectionCard, StatCard } from "@/components/ui/shell";
 import { requirePageSession } from "@/lib/auth/guards";
 import { assertModuleAccess } from "@/lib/auth/module-guard";
+import { shortDayLabel } from "@/lib/auth-abuse";
 import { closureReasonLabel, formatRate, RETENTION_WINDOWS } from "@/lib/engagement-stats";
 import { CLOSURE_WINDOW_DAYS, COHORT_WEEKS, getEngagementOverview } from "@/lib/queries/engagement";
 import { formatDate, formatNumber, formatRelativeTime } from "@/lib/utils";
 
 const CLOSURE_SERIES = [{ key: "count", label: "Accounts deleted", color: "var(--chart-5)" }];
-
-function formatWeek(week: string): string {
-  return new Date(`${week}T00:00:00Z`).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
 
 /**
  * Module 18 — Engagement & churn. Which features people use (from what they
@@ -102,7 +95,7 @@ export default async function EngagementPage() {
           rowKey={(c) => c.week}
           emptyMessage="No sign-ups in this period"
           columns={[
-            { key: "week", header: "Week of", render: (c) => formatWeek(c.week) },
+            { key: "week", header: "Week of", render: (c) => shortDayLabel(c.week) },
             { key: "size", header: "New people", render: (c) => formatNumber(c.size) },
             ...RETENTION_WINDOWS.map((days) => ({
               key: `d${days}`,
@@ -124,7 +117,7 @@ export default async function EngagementPage() {
             columnHeader="Week"
             series={CLOSURE_SERIES}
             columns={closures.weekly.map((w) => ({
-              label: formatWeek(w.week),
+              label: shortDayLabel(w.week),
               values: { count: w.count },
             }))}
             emptyMessage="No accounts deleted in this period"
@@ -156,7 +149,7 @@ export default async function EngagementPage() {
         description={`Latest optional comments from the deletion form (last ${CLOSURE_WINDOW_DAYS} days). No user id is kept with them.`}
       >
         {closures.comments.length === 0 ? (
-          <BarList data={[]} emptyMessage="No comments left in this period" />
+          <EmptyChart message="No comments left in this period" />
         ) : (
           <ul className="divide-y divide-line">
             {closures.comments.map((c) => (

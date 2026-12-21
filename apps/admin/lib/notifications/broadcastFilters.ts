@@ -43,8 +43,25 @@ export function matchingPushTokenExistsSql(filters: AdminBroadcastFilters): SQL 
   );
 }
 
-function buildFilterConditions(filters: AdminBroadcastFilters): SQL[] {
-  const db = getDb();
+/**
+ * The user's auth sessions active within the last `days` days. The cutoff is a
+ * JS Date (sent as UTC, `lib/db.ts`), not `now() - interval`: session times are
+ * UTC `timestamp without time zone`, so `now()` would shift with the DB TimeZone.
+ */
+function sessionsActiveWithin(days: number, now: Date) {
+  const since = new Date(now.getTime() - days * 86_400_000);
+  return getDb()
+    .select({ id: authSessionsTable.id })
+    .from(authSessionsTable)
+    .where(
+      and(
+        eq(authSessionsTable.userId, usersTable.id),
+        sql`${AUTH_SESSION_LAST_ACTIVE_SQL} >= ${since}`,
+      ),
+    );
+}
+
+function buildFilterConditions(filters: AdminBroadcastFilters, now: Date): SQL[] {
   const conditions: SQL[] = [];
 
   if (pushTokenMatchSql(filters)) {
@@ -54,37 +71,11 @@ function buildFilterConditions(filters: AdminBroadcastFilters): SQL[] {
   }
 
   if (filters.activeWithinDays != null && filters.activeWithinDays > 0) {
-    const days = Math.floor(filters.activeWithinDays);
-    conditions.push(
-      exists(
-        db
-          .select({ id: authSessionsTable.id })
-          .from(authSessionsTable)
-          .where(
-            and(
-              eq(authSessionsTable.userId, usersTable.id),
-              sql`${AUTH_SESSION_LAST_ACTIVE_SQL} >= now() - (${days}::int * interval '1 day')`,
-            ),
-          ),
-      ),
-    );
+    conditions.push(exists(sessionsActiveWithin(Math.floor(filters.activeWithinDays), now)));
   }
 
   if (filters.inactiveForDays != null && filters.inactiveForDays > 0) {
-    const days = Math.floor(filters.inactiveForDays);
-    conditions.push(
-      notExists(
-        db
-          .select({ id: authSessionsTable.id })
-          .from(authSessionsTable)
-          .where(
-            and(
-              eq(authSessionsTable.userId, usersTable.id),
-              sql`${AUTH_SESSION_LAST_ACTIVE_SQL} >= now() - (${days}::int * interval '1 day')`,
-            ),
-          ),
-      ),
-    );
+    conditions.push(notExists(sessionsActiveWithin(Math.floor(filters.inactiveForDays), now)));
   }
 
   return conditions;
@@ -94,8 +85,9 @@ function buildFilterConditions(filters: AdminBroadcastFilters): SQL[] {
 export function audienceWhereClause(
   _audience: AdminBroadcastAudience,
   filters: AdminBroadcastFilters,
+  now: Date = new Date(),
 ): SQL | undefined {
-  return and(LINKED_USER_SQL, ...buildFilterConditions(filters));
+  return and(LINKED_USER_SQL, ...buildFilterConditions(filters, now));
 }
 
 /** Users without an inbox row for this broadcast yet (dedupe key `<prefix>-<userId>`). */

@@ -49,6 +49,22 @@ export const OPEN_REPORT_STATUSES = ["pending", "in_review", "in_progress"] as c
 /** Virtual `status` filter value: every {@link OPEN_REPORT_STATUSES} report. */
 export const OPEN_REPORTS_FILTER = "open";
 
+/** Terminal statuses: reaching one stamps `resolvedAt` (once). */
+const RESOLVED_REPORT_STATUSES: ReadonlySet<string> = new Set(["completed", "cancelled", "spam"]);
+
+/**
+ * `resolvedAt` for a status change: the first resolution time is kept (re-saving
+ * notes on a resolved report must not move the "resolved on" date the reporter
+ * sees), stamped on the first terminal status, cleared when the report reopens.
+ * A JS Date (sent as UTC, `lib/db.ts`), not `now()`: cast to this
+ * `timestamp without time zone` column, `now()` would follow the DB TimeZone.
+ */
+function resolvedAtFor(status: string, now: Date): SQL | null {
+  return RESOLVED_REPORT_STATUSES.has(status)
+    ? sql`coalesce(${contentReportsTable.resolvedAt}, ${now}::timestamp)`
+    : null;
+}
+
 function reportStatusCondition(status: string | undefined): SQL | undefined {
   if (!status) return undefined;
   if (status === OPEN_REPORTS_FILTER) {
@@ -130,8 +146,8 @@ export async function listContentReports(
       status: contentReportsTable.status,
       issueType: contentReportsTable.issueType,
       description: contentReportsTable.description,
-      contentKind: sql<string | null>`${contentReportsTable.content}->>'kind'`,
-      contentTitle: sql<string | null>`${contentReportsTable.content}->'snapshot'->>'title'`,
+      contentKind: CONTENT_KIND_SQL,
+      contentTitle: CONTENT_TITLE_SQL,
       appVersion: contentReportsTable.appVersion,
       platform: contentReportsTable.platform,
       createdAt: contentReportsTable.createdAt,
@@ -219,20 +235,15 @@ export async function updateContentReportStatus(
     .for("update")
     .limit(1);
   if (!current) return null;
-  const resolvedStatuses = new Set(["completed", "cancelled", "spam"]);
+  const now = new Date();
   const [row] = await db
     .update(contentReportsTable)
     .set({
       status: input.status,
-      adminNotes: input.adminNotes === undefined ? undefined : input.adminNotes,
-      updatedAt: new Date(),
-      // Keep the first resolution time: re-saving notes on a resolved report must not
-      // move the "resolved on" date the reporter sees in the app.
-      resolvedAt: resolvedStatuses.has(input.status)
-        ? // A JS Date (UTC via lib/db.ts), not now(): `now()` cast to this
-          // timestamp-without-zone column would follow the DB session TimeZone.
-          sql`coalesce(${contentReportsTable.resolvedAt}, ${new Date()}::timestamp)`
-        : null,
+      // undefined leaves the notes untouched (Drizzle skips undefined values).
+      adminNotes: input.adminNotes,
+      updatedAt: now,
+      resolvedAt: resolvedAtFor(input.status, now),
     })
     .where(eq(contentReportsTable.id, id))
     .returning({ id: contentReportsTable.id });
@@ -416,18 +427,13 @@ export async function bulkSetReportStatus(
   input: { status: ContentReportStatus; note: string | null; notesMax: number },
 ) {
   if (ids.length === 0) return [];
-  const resolvedStatuses = new Set(["completed", "cancelled", "spam"]);
   const now = new Date();
   return tx
     .update(contentReportsTable)
     .set({
       status: input.status,
       updatedAt: now,
-      resolvedAt: resolvedStatuses.has(input.status)
-        ? // ISO string, not a Date: a bare Date param is sent in the server's local
-          // offset, which a `timestamp without time zone` would silently drop.
-          sql`coalesce(${contentReportsTable.resolvedAt}, ${now.toISOString()}::timestamp)`
-        : null,
+      resolvedAt: resolvedAtFor(input.status, now),
       ...(input.note
         ? {
             // concat_ws is variadic "any": untyped params fail with 42P18, so cast them.

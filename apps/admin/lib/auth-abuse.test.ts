@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AUTH_ABUSE_MAX_CHART_DAYS,
   abuseWindowLabel,
@@ -37,6 +37,36 @@ describe("resolveAbuseWindow", () => {
     expect(w.chartDays).toBe(AUTH_ABUSE_MAX_CHART_DAYS);
   });
 
+  it("runs a from-only range up to now", () => {
+    const w = resolveAbuseWindow({ from: new Date("2026-12-08T09:00:00Z") }, NOW);
+    expect(w).toEqual({
+      from: new Date("2026-12-08T09:00:00Z"),
+      to: NOW,
+      chartSince: new Date("2026-12-08T00:00:00Z"),
+      chartDays: 3,
+      isDefault: false,
+    });
+  });
+
+  it("shows at least one chart day when from is after to", () => {
+    const w = resolveAbuseWindow(
+      { from: new Date("2026-12-09T00:00:00Z"), to: new Date("2026-12-05T00:00:00Z") },
+      NOW,
+    );
+    expect(w.chartDays).toBe(1);
+  });
+
+  describe("without an explicit now", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("defaults to the current clock", () => {
+      vi.useFakeTimers({ now: NOW });
+      expect(resolveAbuseWindow({})).toEqual(resolveAbuseWindow({}, NOW));
+    });
+  });
+
   it("charts the capped tail of an open-ended range", () => {
     const w = resolveAbuseWindow({ to: NOW }, NOW);
     expect(w.from).toBeUndefined();
@@ -53,12 +83,21 @@ describe("fillDailyCounts", () => {
       { day: "2026-12-03", count: 0 },
     ]);
   });
+
+  it("reads a null count as zero", () => {
+    const since = new Date("2026-12-01T00:00:00Z");
+    expect(fillDailyCounts([{ day: "2026-12-01", count: null }], since, 1)).toEqual([
+      { day: "2026-12-01", count: 0 },
+    ]);
+  });
 });
 
 describe("labels", () => {
   it("names the window", () => {
     expect(abuseWindowLabel(undefined, true)).toBe("last 7 days");
+    expect(abuseWindowLabel("7d", false)).toBe("last 7 days");
     expect(abuseWindowLabel("30d", false)).toBe("last 30 days");
+    expect(abuseWindowLabel("90d", false)).toBe("last 90 days");
     expect(abuseWindowLabel("365d", false)).toBe("last 12 months");
     expect(abuseWindowLabel("custom", false)).toBe("selected period");
   });

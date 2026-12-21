@@ -1,6 +1,8 @@
 export const dynamic = "force-dynamic";
 
 import { Mail } from "lucide-react";
+import { ActionErrorAlert } from "@/components/ui/action-error-alert";
+import { ActionNoticeAlert } from "@/components/ui/action-notice-alert";
 import { AdminLink } from "@/components/ui/admin-link";
 import { Badge } from "@/components/ui/badge";
 import { DateRangeFields } from "@/components/ui/date-range-fields";
@@ -38,6 +40,9 @@ type ContactMessagesPageProps = {
     from?: string;
     to?: string;
     status?: string;
+    /** Set by "Save & next new" on the detail page when the queue is empty. */
+    done?: string;
+    error?: string;
   }>;
 };
 
@@ -99,6 +104,8 @@ export default async function ContactMessagesPage({ searchParams }: ContactMessa
       icon={<Mail className="h-5 w-5" />}
       description="Marketing-site contact form submissions. Add notes for context and reminders."
     >
+      <ActionErrorAlert error={params.error} />
+      <ActionNoticeAlert params={params} />
       <TabNav tabs={tabs} activeId={status ?? ""} />
 
       <SearchForm

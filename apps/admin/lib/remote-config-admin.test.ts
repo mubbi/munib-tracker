@@ -35,6 +35,8 @@ describe("parseBannerForm", () => {
         "b",
       ),
     ).toEqual({ ok: false });
+    expect(parseBannerForm({ message: 42, severity: "info" }, "b")).toEqual({ ok: false });
+    expect(parseBannerForm({ severity: "info" }, "b")).toEqual({ ok: false });
     expect(parseBannerForm({ message: "Hi", severity: "loud" }, "b")).toEqual({ ok: false });
     expect(
       parseBannerForm({ message: "Hi", severity: "info", platforms: ["symbian"] }, "b"),
@@ -63,6 +65,26 @@ describe("describeRemoteConfig", () => {
     expect(remoteConfigAttentionCount(state)).toBe(2);
   });
 
+  it("keeps the newest change whatever the row order, and ignores a non-critical banner", () => {
+    const state = describeRemoteConfig([
+      {
+        key: "banner",
+        value: { id: "b", message: "Heads up", severity: "info", platforms: null },
+        updatedAt: at("2026-12-21T10:00:00Z"),
+        updatedByEmail: null,
+      },
+      {
+        key: "switch:masjid_finder",
+        value: { enabled: true },
+        updatedAt: at("2026-12-20T10:00:00Z"),
+        updatedByEmail: "a@example.com",
+      },
+    ]);
+    expect(state.lastChange).toEqual({ at: at("2026-12-21T10:00:00Z"), by: null });
+    expect(state.switchesOff).toEqual([]);
+    expect(remoteConfigAttentionCount(state)).toBe(0);
+  });
+
   it("is all-on with no change recorded when nothing is stored", () => {
     const state = describeRemoteConfig([]);
     expect(state.switchesOff).toEqual([]);
@@ -73,5 +95,6 @@ describe("describeRemoteConfig", () => {
   it("recognises switch names", () => {
     expect(isRemoteConfigSwitch("oauth_apple")).toBe(true);
     expect(isRemoteConfigSwitch("oauth_myspace")).toBe(false);
+    expect(isRemoteConfigSwitch(null)).toBe(false);
   });
 });

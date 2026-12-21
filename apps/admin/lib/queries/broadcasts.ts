@@ -1,14 +1,13 @@
 import "server-only";
-import { adminBroadcastsTable, cronRunsTable } from "@munib-tracker/db/schema";
+import { adminBroadcastsTable } from "@munib-tracker/db/schema";
 import { and, desc, eq, ilike, type SQL } from "drizzle-orm";
+import { PROCESS_BROADCASTS_BUCKET } from "@/lib/admin-cron-buckets";
 import { getDb } from "@/lib/db";
 import { getAdminEnv } from "@/lib/env";
 import { broadcastCronHealth } from "@/lib/notifications/broadcastCronHealth";
 import type { BroadcastHistoryFilters } from "@/lib/notifications/broadcastHistory";
 import { containsPattern } from "@/lib/query-conditions";
-
-/** The only admin cron bucket (`lib/admin-cron-buckets.ts`). */
-const PROCESS_BROADCASTS_BUCKET = "process-broadcasts";
+import { getLatestCronRun } from "./metrics";
 
 function historyWhere(filters: BroadcastHistoryFilters): SQL | undefined {
   return and(
@@ -44,21 +43,6 @@ export async function getAdminBroadcast(id: number): Promise<AdminBroadcastRow |
     .select()
     .from(adminBroadcastsTable)
     .where(eq(adminBroadcastsTable.id, id))
-    .limit(1);
-  return row ?? null;
-}
-
-/** Latest recorded run of a cron bucket (health check for scheduled sends). */
-export async function getLatestCronRun(bucketId: string) {
-  const [row] = await getDb()
-    .select({
-      startedAt: cronRunsTable.startedAt,
-      status: cronRunsTable.status,
-      errorMessage: cronRunsTable.errorMessage,
-    })
-    .from(cronRunsTable)
-    .where(eq(cronRunsTable.bucketId, bucketId))
-    .orderBy(desc(cronRunsTable.startedAt))
     .limit(1);
   return row ?? null;
 }

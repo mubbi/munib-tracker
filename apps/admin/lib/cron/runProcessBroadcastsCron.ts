@@ -1,11 +1,11 @@
 import "server-only";
-import { getAdminCronHttpBucket } from "@/lib/admin-cron-buckets";
+import { getAdminCronHttpBucket, PROCESS_BROADCASTS_BUCKET } from "@/lib/admin-cron-buckets";
 import { recordCronRun } from "@/lib/cron/recordCronRun";
 import { getAdminEnv } from "@/lib/env";
 import { processDueBroadcasts } from "@/lib/notifications/broadcastCron";
 import { tryAcquireCronLock } from "@/lib/redis/redisCronLock";
 
-const BUCKET_ID = "process-broadcasts";
+const BUCKET_ID = PROCESS_BROADCASTS_BUCKET;
 
 /** ~14 minutes — slightly under the typical 15m external cron interval. */
 const BROADCAST_CRON_LOCK_MS = 14 * 60 * 1000;

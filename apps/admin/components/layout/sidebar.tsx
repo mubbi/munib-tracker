@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CommandPalette } from "@/components/layout/command-palette";
+import { groupNavItems } from "@/components/layout/nav-groups";
 import { adminRoleLabel, NAV_ICONS } from "@/components/layout/nav-icons";
 import { SIDEBAR_WIDTH_CLASS } from "@/components/layout/sidebar-layout";
 import { Badge } from "@/components/ui/badge";
@@ -37,49 +38,6 @@ function useShortcutLabel(): string {
     if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) setLabel("⌘K");
   }, []);
   return label;
-}
-
-const NAV_GROUPS: { label: string; prefixes: string[] }[] = [
-  { label: "Overview", prefixes: ["/dashboard"] },
-  {
-    label: "Users & content",
-    prefixes: [
-      "/users",
-      "/reports",
-      "/feedback",
-      "/contact-messages",
-      "/oss-failures",
-      "/media",
-      "/playbooks",
-    ],
-  },
-  {
-    label: "Product",
-    prefixes: ["/versions", "/notifications", "/sync", "/quran-practice"],
-  },
-  { label: "Platform & ops", prefixes: ["/auth-abuse", "/platform", "/administration"] },
-];
-
-function groupNavItems(items: NavItem[]): { label: string; items: NavItem[] }[] {
-  const byHref = new Map(items.map((item) => [item.href, item]));
-  const used = new Set<string>();
-  const groups: { label: string; items: NavItem[] }[] = [];
-
-  for (const group of NAV_GROUPS) {
-    const matched = group.prefixes
-      .map((href) => byHref.get(href))
-      .filter((item): item is NavItem => Boolean(item));
-    if (matched.length === 0) continue;
-    for (const item of matched) used.add(item.href);
-    groups.push({ label: group.label, items: matched });
-  }
-
-  const remaining = items.filter((item) => !used.has(item.href));
-  if (remaining.length > 0) {
-    groups.push({ label: "Other", items: remaining });
-  }
-
-  return groups;
 }
 
 function NavLink({

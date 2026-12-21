@@ -26,7 +26,27 @@ export function CommandPalette({ commands, scopes, open, onOpenChange }: Command
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
+  // Start every opening from an empty query, reset during render (not in an
+  // effect) so the first frame never shows the previous search.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setQuery("");
+      setActive(0);
+    }
+  }
   const results = useMemo(() => paletteResults(query, commands, scopes), [query, commands, scopes]);
+  // Consecutive results of one group render as an ARIA `group` inside the listbox.
+  const sections = useMemo(() => {
+    const out: { group: string; items: { command: PaletteCommand; index: number }[] }[] = [];
+    results.forEach((command, index) => {
+      const last = out[out.length - 1];
+      if (last && last.group === command.group) last.items.push({ command, index });
+      else out.push({ group: command.group, items: [{ command, index }] });
+    });
+    return out;
+  }, [results]);
 
   // Global shortcut: ⌘K / Ctrl+K toggles from anywhere in the console.
   useEffect(() => {
@@ -42,8 +62,6 @@ export function CommandPalette({ commands, scopes, open, onOpenChange }: Command
 
   useEffect(() => {
     if (!open) return;
-    setQuery("");
-    setActive(0);
     const previous = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -94,8 +112,6 @@ export function CommandPalette({ commands, scopes, open, onOpenChange }: Command
     }
   };
 
-  let lastGroup: string | undefined;
-
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-start justify-center p-4 pt-[12vh]">
       <button
@@ -142,45 +158,58 @@ export function CommandPalette({ commands, scopes, open, onOpenChange }: Command
           {results.length === 0 ? (
             <p className="px-3 py-8 text-center text-sm text-fg-subtle">No matches</p>
           ) : (
-            results.map((command, index) => {
-              const Icon = NAV_ICONS[command.module];
-              const heading = command.group !== lastGroup ? command.group : null;
-              lastGroup = command.group;
-              const selected = index === active;
+            sections.map((section, sectionIndex) => {
+              const headingId = `${listId}-group-${sectionIndex}`;
               return (
-                <div key={command.id} role="presentation">
-                  {heading ? (
-                    <p className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-fg-faint first:pt-1">
-                      {heading}
-                    </p>
-                  ) : null}
-                  {/* biome-ignore lint/a11y/useKeyWithClickEvents: keyboard handled by the combobox input */}
-                  <div
-                    id={`${listId}-${index}`}
-                    role="option"
-                    aria-selected={selected}
-                    tabIndex={-1}
-                    onMouseMove={() => setActive(index)}
-                    onClick={() => run(command)}
+                // biome-ignore lint/a11y/useSemanticElements: an ARIA listbox groups options with role="group"; a <fieldset> is a form control
+                <div key={headingId} role="group" aria-labelledby={headingId}>
+                  <p
+                    id={headingId}
+                    role="presentation"
                     className={cn(
-                      "flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm",
-                      selected ? "bg-surface-muted text-fg" : "text-fg-muted",
+                      "px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-fg-faint",
+                      sectionIndex === 0 ? "pt-1" : "pt-3",
                     )}
                   >
-                    {Icon ? (
-                      <Icon
+                    {section.group}
+                  </p>
+                  {section.items.map(({ command, index }) => {
+                    const Icon = NAV_ICONS[command.module];
+                    const selected = index === active;
+                    return (
+                      // biome-ignore lint/a11y/useKeyWithClickEvents: keyboard handled by the combobox input
+                      <div
+                        key={command.id}
+                        id={`${listId}-${index}`}
+                        role="option"
+                        aria-selected={selected}
+                        tabIndex={-1}
+                        onMouseMove={() => setActive(index)}
+                        onClick={() => run(command)}
                         className={cn(
-                          "h-4 w-4 shrink-0",
-                          selected ? "text-brand-600 dark:text-brand-300" : "text-fg-faint",
+                          "flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm",
+                          selected ? "bg-surface-muted text-fg" : "text-fg-muted",
                         )}
-                        aria-hidden
-                      />
-                    ) : null}
-                    <span className="min-w-0 flex-1 truncate">{command.label}</span>
-                    {selected ? (
-                      <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-fg-faint" aria-hidden />
-                    ) : null}
-                  </div>
+                      >
+                        {Icon ? (
+                          <Icon
+                            className={cn(
+                              "h-4 w-4 shrink-0",
+                              selected ? "text-brand-600 dark:text-brand-300" : "text-fg-faint",
+                            )}
+                            aria-hidden
+                          />
+                        ) : null}
+                        <span className="min-w-0 flex-1 truncate">{command.label}</span>
+                        {selected ? (
+                          <CornerDownLeft
+                            className="h-3.5 w-3.5 shrink-0 text-fg-faint"
+                            aria-hidden
+                          />
+                        ) : null}
+                      </div>
+                    );
+                  })}
                 </div>
               );
             })

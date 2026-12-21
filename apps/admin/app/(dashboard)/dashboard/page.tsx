@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { GUEST_PURGE_DEFAULT_DAYS } from "@munib-tracker/shared/guest-retention";
 import {
   Activity,
   Bell,
@@ -24,11 +25,13 @@ import { Select } from "@/components/ui/input";
 import { PageShell, SectionCard, StatCard } from "@/components/ui/shell";
 import { requirePageSession } from "@/lib/auth/guards";
 import { assertModuleAccess } from "@/lib/auth/module-guard";
+import { shortDayLabel } from "@/lib/auth-abuse";
 import { localeLabel, platformLabel, providerLabel, totalUsersHint } from "@/lib/dashboard-format";
 import { getAdminEnv } from "@/lib/env";
 import { CLIENT_PLATFORMS, clientPlatformLabel } from "@/lib/filter-options";
 import { hasActiveFilters, parseClientPlatform, parseDateRangeParams } from "@/lib/filters";
-import { canAccessModule, canViewUserData, NAV_ITEMS } from "@/lib/permissions";
+import { hrefIfAllowed } from "@/lib/module-links";
+import { canViewUserData } from "@/lib/permissions";
 import { getAttentionItems } from "@/lib/queries/attention";
 import { getDashboardAlertSignals, getDashboardMetrics } from "@/lib/queries/metrics";
 import { formatDate, formatNumber } from "@/lib/utils";
@@ -62,10 +65,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const env = getAdminEnv();
 
   // Drill-down links only for modules this admin can open.
-  const linkIf = (module: string, href: string = module) => {
-    const item = NAV_ITEMS.find((n) => n.href === module);
-    return item && canAccessModule(session.role, item) ? href : undefined;
-  };
+  const linkIf = (module: string, href?: string) => hrefIfAllowed(session.role, module, href);
   const showUserLinks = canViewUserData(session.role);
 
   const reportSpike =
@@ -100,11 +100,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const guestsSeen = metrics.guestUsers + metrics.unverifiedGuests;
   const unverifiedShare = guestsSeen > 0 ? metrics.unverifiedGuests / guestsSeen : 0;
   const signupColumns = metrics.signupTrend.map((d) => ({
-    label: new Date(`${d.day}T00:00:00Z`).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      timeZone: "UTC",
-    }),
+    label: shortDayLabel(d.day),
     values: {
       linked: d.linked,
       verifiedGuests: d.verifiedGuests,
@@ -349,8 +345,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             push, or sent feedback or a report. Unverified guests had one short session and nothing
             else: search-engine and AI crawler renders from before bot filtering, plus people who
             opened the app once and left. Crawlers and headless browsers no longer get guest
-            accounts, and the API deletes unverified guests that own no data 30 days after sign-up
-            (GUEST_PURGE_AFTER_DAYS).
+            accounts, and the API deletes unverified guests that own no data{" "}
+            {GUEST_PURGE_DEFAULT_DAYS} days after sign-up by default (GUEST_PURGE_AFTER_DAYS).
           </p>
           {showUserLinks ? (
             <p className="mt-3 text-sm">

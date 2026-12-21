@@ -50,8 +50,6 @@ type OssFailuresPageProps = {
   }>;
 };
 
-const truncate = (value: string, max = 64) => truncateText(value, max);
-
 export default async function OssFailuresPage({ searchParams }: OssFailuresPageProps) {
   const session = await requirePageSession();
   assertModuleAccess(session.role, "/oss-failures");
@@ -286,7 +284,7 @@ export default async function OssFailuresPage({ searchParams }: OssFailuresPageP
                     href={hrefWithParams("/oss-failures", { ...keep, key: row.contentKey })}
                     className="break-all font-mono text-xs"
                   >
-                    {truncate(row.contentKey, 64)}
+                    {truncateText(row.contentKey, 64)}
                   </AdminLink>
                 ),
               },
@@ -318,7 +316,7 @@ export default async function OssFailuresPage({ searchParams }: OssFailuresPageP
               header: "Content",
               render: (row) => (
                 <AdminLink href={`/oss-failures/${row.id}`} className="font-mono text-xs">
-                  {truncate(row.contentKey, 48)}
+                  {truncateText(row.contentKey, 48)}
                 </AdminLink>
               ),
             },
@@ -337,7 +335,7 @@ export default async function OssFailuresPage({ searchParams }: OssFailuresPageP
               header: "Provider",
               render: (row) => (
                 <span className="font-mono text-xs text-fg-subtle">
-                  {truncate(row.sourceProvider, 28)}
+                  {truncateText(row.sourceProvider, 28)}
                 </span>
               ),
             },

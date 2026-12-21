@@ -43,6 +43,17 @@ describe("buildFeatureAdoption", () => {
     expect(adoption.at(-1)?.users).toBe(0);
   });
 
+  it("reads null counts as zero and breaks ties by label", () => {
+    const adoption = buildFeatureAdoption([{ key: "coach", users: null, active30d: null }], 5);
+    expect(adoption.find((f) => f.key === "coach")).toMatchObject({
+      users: 0,
+      active30d: 0,
+      share: 0,
+    });
+    const labels = adoption.map((f) => f.label);
+    expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b)));
+  });
+
   it("has no share when nobody syncs", () => {
     expect(buildFeatureAdoption([], 0).every((f) => f.share === null)).toBe(true);
   });
@@ -68,6 +79,19 @@ describe("buildCohorts", () => {
     const [cohort] = buildCohorts([{ week: "2026-12-13", size: 4, d1: 1, d7: 0, d30: 0 }], now);
     expect(cohort?.rates[1]).toBe(0.25);
     expect(cohort?.rates[7]).toBeNull();
+  });
+
+  it("reads null counts as zero", () => {
+    const [cohort] = buildCohorts(
+      [{ week: "2025-01-06", size: null, d1: null, d7: null, d30: null }],
+      now,
+    );
+    expect(cohort).toEqual({ week: "2025-01-06", size: 0, rates: { 1: null, 7: null, 30: null } });
+    const [partial] = buildCohorts(
+      [{ week: "2025-01-06", size: 5, d1: undefined, d7: null, d30: null }],
+      now,
+    );
+    expect(partial?.rates).toEqual({ 1: 0, 7: 0, 30: 0 });
   });
 
   it("guards an empty cohort", () => {

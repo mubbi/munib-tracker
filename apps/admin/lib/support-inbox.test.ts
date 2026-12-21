@@ -132,6 +132,16 @@ describe("senderLabel", () => {
       senderLabel({ userId: "0123456789abcdef", userEmail: null, deviceId: "d" }, maskEmail),
     ).toBe("Guest · 01234567");
     expect(
+      senderLabel(
+        {
+          userId: "0123456789abcdef",
+          userEmail: `deleted_${"a".repeat(32)}_closed`,
+          deviceId: "d",
+        },
+        maskEmail,
+      ),
+    ).toBe("Closed account · 01234567");
+    expect(
       senderLabel({ userId: null, userEmail: null, deviceId: "x".repeat(20) }, maskEmail),
     ).toBe(`${"x".repeat(16)}…`);
   });

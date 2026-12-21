@@ -46,6 +46,22 @@ describe("summarizeSync", () => {
     ]);
   });
 
+  it("puts never-synced entities last, alphabetically, whatever the input order", () => {
+    const summary = summarizeSync([
+      { entity: "zakat_calculator", live: 1, deleted: 0, lastServerUpdateAt: null },
+      { entity: "khatm", live: 1, deleted: 0, lastServerUpdateAt: null },
+      { entity: "fasting", live: 1, deleted: 0, lastServerUpdateAt: at("2026-12-02T00:00:00Z") },
+      { entity: "hifz", live: 1, deleted: 0, lastServerUpdateAt: at("2026-12-02T00:00:00Z") },
+    ]);
+    expect(summary.rows.map((r) => r.entity)).toEqual([
+      "fasting",
+      "hifz",
+      "khatm",
+      "zakat_calculator",
+    ]);
+    expect(summary.lastServerUpdateAt).toEqual(at("2026-12-02T00:00:00Z"));
+  });
+
   it("handles a user with no synced data", () => {
     expect(summarizeSync([])).toEqual({
       liveRecords: 0,

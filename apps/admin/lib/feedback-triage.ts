@@ -50,5 +50,11 @@ export function feedbackAttentionSince(now: Date): Date {
   return new Date(now.getTime() - FEEDBACK_ATTENTION_DAYS * 86_400_000);
 }
 
+/**
+ * Drill-down for the low-star badge: the same window as the count, so the list
+ * shows the rows the badge counted (not every new low rating ever).
+ */
+export const FEEDBACK_ATTENTION_HREF = `/feedback?status=new&rating=low&period=${FEEDBACK_ATTENTION_DAYS}d`;
+
 /** Most rows one bulk "mark reviewed" touches (oldest first). */
 export const FEEDBACK_BULK_MAX = 200;

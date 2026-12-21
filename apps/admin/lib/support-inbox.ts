@@ -127,6 +127,7 @@ export function mailtoReplyHref(email: string, subject: string): string | null {
 
 /**
  * Who sent a row (feedback, report …): the masked email of a linked account,
+ * `Closed account · <id prefix>` when the email was tombstoned since,
  * `Guest · <id prefix>` for a guest (no email), else the device id prefix.
  */
 export function senderLabel(
@@ -135,7 +136,10 @@ export function senderLabel(
 ): string {
   if (row.userId) {
     const masked = maskEmail(row.userEmail);
-    return masked === "—" ? `Guest · ${row.userId.slice(0, 8)}` : masked;
+    if (masked !== "—") return masked;
+    // maskEmail hides a tombstoned email too — that is a closed account, not a guest.
+    const prefix = row.userEmail?.trim() ? "Closed account" : "Guest";
+    return `${prefix} · ${row.userId.slice(0, 8)}`;
   }
   const device = row.deviceId ?? "";
   if (!device) return "—";

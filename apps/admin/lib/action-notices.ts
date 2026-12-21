@@ -26,8 +26,6 @@ export const ACTION_NOTICE_MESSAGES = {
   admin_created: "Admin provisioned.",
   admin_updated: "Admin updated.",
   admin_session_revoked: "Admin session revoked.",
-  broadcast_cancelled: "Broadcast cancelled.",
-  broadcast_resumed: "Broadcast resumed.",
   queue_empty: "Saved — nothing else is waiting in this queue.",
   message_sent: "Message added to this user's in-app inbox.",
   feedback_saved: "Feedback updated.",

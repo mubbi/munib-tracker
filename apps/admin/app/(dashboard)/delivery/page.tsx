@@ -7,6 +7,7 @@ import { BarList, StackedColumns } from "@/components/ui/charts";
 import { DataTable, PageShell, SectionCard, StatCard } from "@/components/ui/shell";
 import { requirePageSession } from "@/lib/auth/guards";
 import { assertModuleAccess } from "@/lib/auth/module-guard";
+import { shortDayLabel } from "@/lib/auth-abuse";
 import { platformLabel } from "@/lib/dashboard-format";
 import {
   failureRate,
@@ -88,7 +89,7 @@ function PipelineSection({
           title={`${title}: delivered and failed jobs per day, last ${OUTCOME_DAYS} days`}
           series={OUTCOME_SERIES}
           columns={stats.daily.map((d) => ({
-            label: d.day,
+            label: shortDayLabel(d.day),
             values: { delivered: d.delivered, failed: d.failed },
           }))}
           emptyMessage={`No finished jobs in the last ${OUTCOME_DAYS} days`}

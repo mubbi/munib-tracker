@@ -18,6 +18,25 @@ describe("bucketCircleSizes", () => {
     ]);
     expect(buckets.map((b) => b.value)).toEqual([4, 3, 3, 0, 1]);
   });
+
+  it("treats missing counts as zero and unparseable sizes as the largest bucket", () => {
+    const buckets = bucketCircleSizes([
+      { members: null, circles: 2 },
+      { members: 3, circles: undefined },
+      { members: "not-a-number", circles: 5 },
+    ]);
+    expect(buckets.map((b) => b.value)).toEqual([2, 0, 0, 0, 5]);
+  });
+
+  it("returns every bucket at zero for no rows", () => {
+    expect(bucketCircleSizes([])).toEqual([
+      { label: "Just the owner", value: 0 },
+      { label: "2 members", value: 0 },
+      { label: "3–5 members", value: 0 },
+      { label: "6–10 members", value: 0 },
+      { label: "11+ members", value: 0 },
+    ]);
+  });
 });
 
 describe("countsByCircleType", () => {
@@ -27,6 +46,14 @@ describe("countsByCircleType", () => {
       { type: "partner", label: "Partner", value: 2 },
       { type: "khatm_group", label: "Group khatm", value: 0 },
     ]);
+  });
+
+  it("reads a null count as zero", () => {
+    expect(countsByCircleType([{ type: "family", count: null }])[0]).toEqual({
+      type: "family",
+      label: "Family",
+      value: 0,
+    });
   });
 });
 

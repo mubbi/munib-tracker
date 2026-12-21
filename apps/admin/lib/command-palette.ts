@@ -1,4 +1,5 @@
 import type { AdminRole } from "@munib-tracker/db/schema";
+import { FEEDBACK_ATTENTION_HREF } from "./feedback-triage";
 import { canSendBroadcasts, canViewUserData, visibleNavItems } from "./permissions";
 
 /**
@@ -69,7 +70,7 @@ export function paletteCommandsFor(role: AdminRole): PaletteCommand[] {
     visible.has("/feedback") && {
       id: "action:low-star-feedback",
       label: "New low-star feedback (1–2★)",
-      href: "/feedback?status=new&rating=low",
+      href: FEEDBACK_ATTENTION_HREF,
       module: "/feedback",
       group: "Quick actions",
       keywords: "rating complaint unhappy triage review",

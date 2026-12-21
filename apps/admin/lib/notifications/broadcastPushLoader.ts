@@ -67,9 +67,11 @@ export async function recordExpoTickets(
       tickets.map((t) => sql`(${t.token}, ${t.ticketId})`),
       sql`, `,
     );
+    // A JS Date (sent as UTC, `lib/db.ts`), not `now()`: the column is a UTC
+    // `timestamp without time zone`, and `now()` would follow the DB TimeZone.
     await getDb().execute(sql`
       update ${pushTokensTable}
-      set "expoTicketId" = v.ticket_id, "expoTicketAt" = now()
+      set "expoTicketId" = v.ticket_id, "expoTicketAt" = ${new Date()}::timestamp
       from (values ${values}) as v(token, ticket_id)
       where ${pushTokensTable.token} = v.token
     `);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { devicesBelow, type VersionCount } from "@/lib/installed-versions";
+import { ACTIVE_DEVICE_DAYS, devicesBelow, type VersionCount } from "@/lib/installed-versions";
 
 type Impact = { hard: number; soft: number; latest: number };
 
@@ -56,7 +56,7 @@ export function VersionImpactHint({
   }
   return (
     <p ref={ref} className="text-xs text-fg-muted" aria-live="polite">
-      Of {plural(total)} active in the last 30 days:{" "}
+      Of {plural(total)} active in the last {ACTIVE_DEVICE_DAYS} days:{" "}
       <span className={impact?.hard ? "font-medium text-danger" : undefined}>
         {impact ? plural(impact.hard) : "…"} blocked
       </span>

@@ -6,12 +6,13 @@ import {
 } from "@munib-tracker/shared/admin-ops";
 import { Server } from "lucide-react";
 import { ApiCronCard } from "@/components/platform/api-cron-card";
+import { AdminLink } from "@/components/ui/admin-link";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { ProgressRow } from "@/components/ui/charts";
 import { DescriptionList } from "@/components/ui/description-list";
 import { DataTable, PageShell, SectionCard, StatCard } from "@/components/ui/shell";
-import { ADMIN_CRON_HTTP_BUCKETS } from "@/lib/admin-cron-buckets";
+import { ADMIN_CRON_HTTP_BUCKETS, PROCESS_BROADCASTS_BUCKET } from "@/lib/admin-cron-buckets";
 import { describeApiCronJobs } from "@/lib/api-cron-health";
 import { requirePageSession } from "@/lib/auth/guards";
 import { assertModuleAccess } from "@/lib/auth/module-guard";
@@ -34,8 +35,6 @@ import { getDatabaseOpsStats } from "@/lib/queries/platform-ops";
 import { getAuthThrottleStats, getMasjidQuotaStats } from "@/lib/redis/ops-stats";
 import { formatBytes, formatDate, formatNumber, formatRelativeTime } from "@/lib/utils";
 
-const BROADCAST_BUCKET = "process-broadcasts";
-
 const QUOTA_COLORS: Record<QuotaState, string> = {
   ok: "var(--chart-1)",
   high: "var(--chart-4)",
@@ -56,7 +55,7 @@ export default async function PlatformPage() {
     await Promise.all([
       fetchApiHealth(),
       getMigrationJournalStatus(),
-      getLatestCronRun(BROADCAST_BUCKET),
+      getLatestCronRun(PROCESS_BROADCASTS_BUCKET),
       getLatestApiCronRuns().catch(() => null),
       probeAdminDatabase(),
       getDatabaseOpsStats(),
@@ -73,8 +72,9 @@ export default async function PlatformPage() {
     : null;
   const cronRedis = adminCronRedisConfigured();
   const cron = describeCronHealth({ latest: latestCron, ...adminCronConfig() });
-  const bucket = ADMIN_CRON_HTTP_BUCKETS.find((b) => b.id === BROADCAST_BUCKET);
+  const bucket = ADMIN_CRON_HTTP_BUCKETS.find((b) => b.id === PROCESS_BROADCASTS_BUCKET);
   const cronHistoryHref = hrefIfAllowed(session.role, "/notifications");
+  const ossFailuresHref = hrefIfAllowed(session.role, "/oss-failures");
 
   return (
     <PageShell
@@ -86,7 +86,13 @@ export default async function PlatformPage() {
       {cdns.length > 0 && cdnDown.length === cdns.length ? (
         <Alert variant="error" title="Content CDNs unreachable">
           No Qur'an / hadith source answered from this server. Downloads of extra editions may be
-          failing for users too — check OSS download failures.
+          failing for users too — check{" "}
+          {ossFailuresHref ? (
+            <AdminLink href={ossFailuresHref}>OSS download failures</AdminLink>
+          ) : (
+            "OSS download failures"
+          )}
+          .
         </Alert>
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

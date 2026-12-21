@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { GUEST_PURGE_DEFAULT_DAYS } from "@munib-tracker/shared/guest-retention";
 import { ShieldX } from "lucide-react";
 import { StackedColumns } from "@/components/ui/charts";
 import { DateRangeFields } from "@/components/ui/date-range-fields";
@@ -136,8 +137,8 @@ export default async function AuthAbusePage({ searchParams }: AuthAbusePageProps
           A guest is unverified while it has a single session that was never refreshed and owns no
           data — what a search-engine or AI crawler render leaves behind, or someone who opened the
           app once for a few minutes. Known crawlers can no longer create guest accounts, and the
-          API deletes unverified guests that own no data 30 days after sign-up by default.
-          Unverified guests never count towards people or active-user totals.
+          API deletes unverified guests that own no data {GUEST_PURGE_DEFAULT_DAYS} days after
+          sign-up by default. Unverified guests never count towards people or active-user totals.
         </p>
       </SectionCard>
     </PageShell>

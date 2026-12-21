@@ -20,6 +20,13 @@ describe("userAgentLabel", () => {
     expect(userAgentLabel(ua)).toBe(label);
   });
 
+  it("names just the browser or just the system when only one is recognisable", () => {
+    expect(userAgentLabel("HeadlessThing OPR/99.0")).toBe("Opera");
+    expect(userAgentLabel("FxiOS/133.0 custom-shell")).toBe("Firefox");
+    expect(userAgentLabel("Dalvik/2.1.0 (Linux; U; Android 14; Pixel 8)")).toBe("Android");
+    expect(userAgentLabel("okhttp (X11; CrOS x86_64 15633.69.0)")).toBe("ChromeOS");
+  });
+
   it("falls back to a truncated raw string, or a dash when missing", () => {
     expect(userAgentLabel("curl/8.4.0")).toBe("curl/8.4.0");
     expect(userAgentLabel(`x${"y".repeat(60)}`)).toHaveLength(41);

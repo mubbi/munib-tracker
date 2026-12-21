@@ -43,4 +43,13 @@ describe("administration filter sections", () => {
     );
     expect(currentAdministrationHref({ page: "1" })).toBe("/administration");
   });
+
+  it("reads the first value of a repeated param", () => {
+    expect(
+      otherSectionParams({ role: ["support", "ops"], actor: [" a@b.c ", "x"] }, "sessions"),
+    ).toEqual({ role: "support", actor: "a@b.c" });
+    expect(currentAdministrationHref({ page: ["2"], targetType: [] })).toBe(
+      "/administration?page=2",
+    );
+  });
 });

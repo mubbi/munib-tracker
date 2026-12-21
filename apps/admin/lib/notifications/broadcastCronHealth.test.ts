@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { BROADCAST_CRON_STALE_AFTER_MS, broadcastCronHealth } from "./broadcastCronHealth";
 
 const NOW = new Date("2026-12-21T12:00:00Z");
@@ -28,6 +28,20 @@ describe("broadcastCronHealth", () => {
     const health = broadcastCronHealth({ ...healthy, ...overrides });
     expect(health.state).toBe(state);
     expect(health.problem).toMatch(/cron/i);
+  });
+
+  describe("without an explicit now", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("measures staleness against the current clock", () => {
+      vi.useFakeTimers({ now: NOW });
+      const { now: _now, ...input } = healthy;
+      expect(broadcastCronHealth(input).state).toBe("ok");
+      vi.setSystemTime(new Date(NOW.getTime() + BROADCAST_CRON_STALE_AFTER_MS));
+      expect(broadcastCronHealth(input).state).toBe("stale");
+    });
   });
 
   it("reports the kill switch before anything else", () => {
