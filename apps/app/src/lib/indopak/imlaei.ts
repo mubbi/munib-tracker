@@ -26,12 +26,33 @@ export function parseTanzilText(raw: string): ImlaeiText {
   if (ayahs.size !== TOTAL_AYAHS) {
     throw new Error(`Imla'i text: expected ${TOTAL_AYAHS} ayahs, found ${ayahs.size}`);
   }
-  const basmala = `${ayahs.get("1:1") ?? ""} `;
+  const basmala = (ayahs.get("1:1") ?? "").split(" ").map(bareLetters);
   for (let surah = 2; surah <= 114; surah += 1) {
     if (surah === 9) continue;
     const key = `${surah}:1`;
     const text = ayahs.get(key);
-    if (text?.startsWith(basmala)) ayahs.set(key, text.slice(basmala.length));
+    const rest = text == null ? null : afterBasmala(text, basmala);
+    if (rest) ayahs.set(key, rest);
   }
   return ayahs;
+}
+
+/** Arabic combining marks (harakat, superscript alef, Qur'anic annotation signs). */
+const ARABIC_MARKS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g;
+const bareLetters = (word: string) => word.replace(ARABIC_MARKS, "");
+
+/**
+ * The ayah after its leading basmala, or null when it doesn't open with one.
+ * Words are compared by their letters only: a print can vowel a surah's basmala
+ * differently (a shadda on its first letter after an assimilated ending), and that
+ * one must be hidden too. The rest of the ayah is returned exactly as written.
+ */
+function afterBasmala(text: string, basmala: readonly string[]): string | null {
+  let at = 0;
+  for (const word of basmala) {
+    const end = text.indexOf(" ", at);
+    if (end < 0 || bareLetters(text.slice(at, end)) !== word) return null;
+    at = end + 1;
+  }
+  return at < text.length ? text.slice(at) : null;
 }

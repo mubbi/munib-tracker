@@ -6,6 +6,7 @@ import type {
   PackText,
 } from "@munib-tracker/shared/types";
 
+import { ayahSpan } from "@/lib/indopak/layout";
 import { getSurahByNumber } from "@/lib/quran-meta";
 import {
   bundledWordCounts,
@@ -90,7 +91,7 @@ export function packPageWordMap(layout: PackLayout, text: PackText, page: number
   let wordExact = true;
   for (const key of wordsPerAyah.keys()) {
     const [surah, ayah] = key.split(":").map(Number) as [number, number];
-    const span = text.ayahs.find(([s, a]) => s === surah && a === ayah);
+    const span = ayahSpan(text, surah, ayah);
     const qulWords = span ? span[3] - span[2] + 1 : 0;
     if (qulWords !== bundledWordCounts(surah)[ayah]) wordExact = false;
   }

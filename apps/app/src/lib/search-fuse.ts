@@ -24,12 +24,17 @@ const SEPARATORS = /[^0-9a-z؀-ۿ]+/g;
 
 /** Fold the common Arabic letter variants so spelling differences still match. */
 function foldArabicLetters(text: string): string {
-  return text
-    .replace(/[آأإٱ]/g, "ا") // aa/hamza-alef variants -> alef
-    .replace(/ى/g, "ي") // alef maksura -> yaa
-    .replace(/ة/g, "ه") // taa marbuta -> haa
-    .replace(/ؤ/g, "و") // waw+hamza -> waw
-    .replace(/ئ/g, "ي"); // yaa+hamza -> yaa
+  return (
+    text
+      .replace(/[آأإٱ]/g, "ا") // aa/hamza-alef variants -> alef
+      .replace(/[ىی]/g, "ي") // alef maksura, Farsi/Urdu yeh (U+06CC) -> yaa
+      .replace(/ک/g, "ك") // keheh (Urdu/Persian keyboards, U+06A9) -> kaf
+      // taa marbuta, Urdu heh goal (U+06C1), ae (U+06D5) -> haa. Not do-chashmi ھ:
+      // a separate letter in Urdu (بھ ≠ بہ) — same rule as `confirm-word.ts`.
+      .replace(/[ةہە]/g, "ه")
+      .replace(/ؤ/g, "و") // waw+hamza -> waw
+      .replace(/ئ/g, "ي") // yaa+hamza -> yaa
+  );
 }
 
 /**

@@ -10,12 +10,18 @@ import { type ImlaeiText, parseTanzilText } from "@/lib/indopak/imlaei";
  */
 type SimpleCleanAsset = { source: string; text: string };
 
-let cached: ImlaeiText | undefined;
+let loading: Promise<ImlaeiText> | null = null;
 
-export async function ensureImlaeiSearchText(): Promise<ImlaeiText> {
-  if (cached) return cached;
-  const asset = (await import("@/assets/data/quran/imlaei/simple-clean.json"))
-    .default as SimpleCleanAsset;
-  cached = parseTanzilText(asset.text);
-  return cached;
+/** The parsed text, loaded once (concurrent callers share it; a failed load is retried next time). */
+export function ensureImlaeiSearchText(): Promise<ImlaeiText> {
+  if (!loading) {
+    loading = import("@/assets/data/quran/imlaei/simple-clean.json").then(
+      (mod) => parseTanzilText((mod.default as SimpleCleanAsset).text),
+      (error: unknown) => {
+        loading = null;
+        throw error;
+      },
+    );
+  }
+  return loading;
 }

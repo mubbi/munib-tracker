@@ -636,14 +636,28 @@ function buildAyahFuse(
   ]);
 }
 
-/** Ensure the heavy ayah Fuse index is built (loads Qur'an JSON chunk on web). */
-export async function ensureAyahFuse(): Promise<void> {
-  if (ayahFuse) return;
-  const [quran, imlaei] = await Promise.all([
-    quranModuleForTests ?? import("@/lib/quran"),
-    imlaeiTextForTests ?? ensureImlaeiSearchText(),
-  ]);
-  ayahFuse = buildAyahFuse(quran, imlaei);
+let ayahFuseBuild: Promise<void> | null = null;
+
+/**
+ * Ensure the heavy ayah Fuse index is built (loads Qur'an JSON chunk on web).
+ * Concurrent callers share one build. The Imla'i text only adds modern-spelling
+ * matches: if its chunk fails to load, the index is built without it.
+ */
+export function ensureAyahFuse(): Promise<void> {
+  if (ayahFuse) return Promise.resolve();
+  if (!ayahFuseBuild) {
+    ayahFuseBuild = Promise.all([
+      quranModuleForTests ?? import("@/lib/quran"),
+      imlaeiTextForTests ?? ensureImlaeiSearchText().catch(() => undefined),
+    ])
+      .then(([quran, imlaei]) => {
+        ayahFuse = buildAyahFuse(quran, imlaei);
+      })
+      .finally(() => {
+        ayahFuseBuild = null;
+      });
+  }
+  return ayahFuseBuild;
 }
 
 // ── Public search API ────────────────────────────────────────────────────────

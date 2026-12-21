@@ -3,6 +3,8 @@ import { act, renderHook } from "@testing-library/react-native";
 import { QCF_BSML_FONT_FAMILY, qcfPageFontFamily } from "@/lib/arabic-fonts";
 import { isMushafPageFontReady, loadQcfBsmlFont, loadQcfPageFont } from "@/lib/qcf-font-cache";
 import { deferred } from "@/test-support/async";
+import { installWindowEvents } from "@/test-support/browser";
+import { usePlatform } from "@/test-support/platform";
 
 import { useQcfPageFont } from "./use-qcf-page-font";
 
@@ -79,6 +81,17 @@ describe("useQcfPageFont", () => {
     expect(result.current.fontFamily).toBe(qcfPageFontFamily(7));
   });
 
+  it("ignores a failure that arrives after switching pages", async () => {
+    const pending = deferred<void>();
+    (loadQcfPageFont as jest.Mock)
+      .mockReturnValueOnce(pending.promise)
+      .mockReturnValueOnce(new Promise(() => {}));
+    const { result, rerender } = await setup(9);
+    await rerender({ page: 10 });
+    await act(async () => pending.reject(new Error("network")));
+    expect(result.current).toMatchObject({ ready: false, failed: false });
+  });
+
   it("reports a failed load and loads again on retry", async () => {
     (loadQcfPageFont as jest.Mock).mockRejectedValueOnce(new Error("network"));
     const { result } = await setup(8);
@@ -96,5 +109,26 @@ describe("useQcfPageFont", () => {
     expect(loadQcfPageFont).not.toHaveBeenCalled();
     expect(loadQcfBsmlFont).not.toHaveBeenCalled();
     expect(result.current.ready).toBe(false);
+  });
+});
+
+describe("useQcfPageFont (web)", () => {
+  usePlatform({ OS: "web" });
+
+  it("loads again by itself when the connection is back, and stops listening on unmount", async () => {
+    const browser = installWindowEvents();
+    try {
+      (loadQcfPageFont as jest.Mock).mockRejectedValueOnce(new Error("network"));
+      const { result, unmount } = await setup(11);
+      expect(result.current.failed).toBe(true);
+      expect(browser.listeners.has("online")).toBe(true);
+      await act(async () => browser.listeners.get("online")?.());
+      expect(loadQcfPageFont).toHaveBeenCalledTimes(2);
+      expect(result.current).toMatchObject({ ready: true, failed: false });
+      expect(browser.listeners.has("online")).toBe(false);
+      await unmount();
+    } finally {
+      browser.restore();
+    }
   });
 });

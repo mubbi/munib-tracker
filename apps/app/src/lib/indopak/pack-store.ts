@@ -77,11 +77,28 @@ class PackHttpError extends Error {
   }
 }
 
+/**
+ * One download per target file at a time: two callers asking for the same file
+ * share it, so they never write the same `.part` file at once.
+ */
+const nativeDownloads = new Map<string, Promise<string>>();
+
 /** Native: the stored file's URI, downloading it first on a miss. */
-async function ensureNativeFile(baseUrl: string, path: string): Promise<string> {
+function ensureNativeFile(baseUrl: string, path: string): Promise<string> {
   const target = nativeFileUri(baseUrl, path);
-  if (!target) throw new Error("No documents directory for the Indo-Pak pack");
-  if (fileInfo(target).exists) return target;
+  if (!target) return Promise.reject(new Error("No documents directory for the Indo-Pak pack"));
+  if (fileInfo(target).exists) return Promise.resolve(target);
+  const pending = nativeDownloads.get(target);
+  if (pending) return pending;
+  const task = downloadNativeFile(baseUrl, path, target).finally(() =>
+    nativeDownloads.delete(target),
+  );
+  nativeDownloads.set(target, task);
+  return task;
+}
+
+/** Downloads beside the final name, then moves it in place: a cut-off download never lands. */
+async function downloadNativeFile(baseUrl: string, path: string, target: string): Promise<string> {
   ensureDirectory(target.slice(0, target.lastIndexOf("/") + 1));
   const url = `${baseUrl}/${path}`;
   const partial = `${target}.part`;
@@ -112,7 +129,8 @@ async function ensureWebResponse(baseUrl: string, path: string): Promise<Respons
     try {
       const response = await fetch(candidate);
       if (!response.ok) throw new PackHttpError(response.status, candidate);
-      if (cache) await cache.put(url, response.clone());
+      // A full disk (QuotaExceededError) only costs the offline copy, never this read.
+      if (cache) await cache.put(url, response.clone()).catch(() => undefined);
       return response;
     } catch (error) {
       lastError = error;
@@ -122,29 +140,49 @@ async function ensureWebResponse(baseUrl: string, path: string): Promise<Respons
   throw lastError;
 }
 
-/** A pack JSON file, from the device when stored, else downloaded and stored. */
-export async function readPackJson<T>(baseUrl: string, path: string): Promise<T> {
+/** The stored file's text (downloaded and stored first on a miss). */
+async function readStoredText(baseUrl: string, path: string): Promise<string> {
+  if (Platform.OS === "web") return (await ensureWebResponse(baseUrl, path)).text();
+  return new File(await ensureNativeFile(baseUrl, path)).text();
+}
+
+/**
+ * Forget one stored pack file (a truncated download, a captive-portal page saved
+ * in its place, bytes a font loader rejected), so the next use downloads it again.
+ */
+export async function dropStoredPackFile(baseUrl: string, path: string): Promise<void> {
   if (Platform.OS === "web") {
-    const response = await ensureWebResponse(baseUrl, path);
-    return (await response.json()) as T;
+    if (webCacheAvailable()) {
+      const cache = await caches.open(WEB_INDOPAK_CACHE);
+      await cache.delete(`${baseUrl}/${path}`);
+    }
+    return;
   }
-  const uri = await ensureNativeFile(baseUrl, path);
+  const uri = nativeFileUri(baseUrl, path);
+  if (uri) deletePath(uri);
+}
+
+/**
+ * A pack text file parsed by `parse` (default: as is), from the device when
+ * stored. A file that can't be read or parsed is dropped, so it never sticks
+ * (dropping a file that never arrived is a no-op).
+ */
+export async function readPackText<T = string>(
+  baseUrl: string,
+  path: string,
+  parse: (raw: string) => T = (raw) => raw as T,
+): Promise<T> {
   try {
-    return JSON.parse(await new File(uri).text()) as T;
+    return parse(await readStoredText(baseUrl, path));
   } catch (error) {
-    // A truncated / corrupt file must not stick: drop it so the next try downloads again.
-    deletePath(uri);
+    await dropStoredPackFile(baseUrl, path).catch(() => undefined);
     throw error;
   }
 }
 
-/** A pack text file (e.g. the verbatim Tanzil text), from the device when stored. */
-export async function readPackText(baseUrl: string, path: string): Promise<string> {
-  if (Platform.OS === "web") {
-    const response = await ensureWebResponse(baseUrl, path);
-    return response.text();
-  }
-  return new File(await ensureNativeFile(baseUrl, path)).text();
+/** A pack JSON file, from the device when stored, else downloaded and stored. */
+export function readPackJson<T>(baseUrl: string, path: string): Promise<T> {
+  return readPackText(baseUrl, path, (raw) => JSON.parse(raw) as T);
 }
 
 /**

@@ -30,6 +30,15 @@ describe("color glyph fonts per device", () => {
     });
   });
 
+  describe("other platforms", () => {
+    usePlatform({ OS: "windows" });
+
+    it("offers no color format where no color glyph support is known", () => {
+      expect(deviceColorFontFormats()).toEqual([]);
+      expect(tajweedFontFormat(["colrv1", "ot-svg"])).toBeNull();
+    });
+  });
+
   describe("web", () => {
     usePlatform({ OS: "web" });
     const supports = (tech: string[]) =>

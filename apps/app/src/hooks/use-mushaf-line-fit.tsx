@@ -17,11 +17,23 @@ function rememberWidths(key: string, widths: ReadonlyArray<number | undefined>):
   }
 }
 
+/**
+ * One line to measure: its text as one run (glyph lines), its words when the
+ * renderer lays them out one by one with a gap (Indo-Pak rows), or `null` for a
+ * banner / basmala slot.
+ */
+export type MushafMeasureLine = string | readonly string[] | null;
+
 type UseMushafLineFitOptions = {
   /** Page + typeface (+ layout): widths are reused only for the same key. */
   cacheKey: string;
-  /** Each line's text to measure, or `null` for a banner / basmala slot. */
-  lines: ReadonlyArray<string | null>;
+  lines: ReadonlyArray<MushafMeasureLine>;
+  /**
+   * Word lines: the gap the renderer puts between words, as a share of the font
+   * size. The measured row uses the same gap, so a fitted row never outgrows the
+   * column (a space glyph can be narrower than the drawn gap).
+   */
+  wordGapRatio?: number;
   fontFamily: string;
   /** Measure only once the face is registered (a fallback face measures wrong). */
   enabled: boolean;
@@ -51,6 +63,7 @@ export function useMushafLineFit({
   lineHeightRatio,
   centered,
   maxStretch,
+  wordGapRatio = 0,
 }: UseMushafLineFitOptions): UseMushafLineFit {
   const [columnWidth, setColumnWidth] = useState(0);
   const [measured, setMeasured] = useState(() => ({
@@ -91,6 +104,11 @@ export function useMushafLineFit({
     setMeasured({ key: cacheKey, widths: complete });
   };
 
+  const measureText = {
+    fontFamily,
+    fontSize: MUSHAF_MEASURE_SIZE,
+    lineHeight: MUSHAF_MEASURE_SIZE * 2,
+  };
   const measureLayer =
     enabled && columnWidth > 0 && !widths && textCount > 0 ? (
       <View
@@ -101,25 +119,43 @@ export function useMushafLineFit({
         importantForAccessibility="no-hide-descendants"
       >
         <View style={styles.track}>
-          {lines.map((line, index) =>
-            line == null ? null : (
-              <Text
+          {lines.map((line, index) => {
+            if (line == null) return null;
+            const onLayout = (event: LayoutChangeEvent) =>
+              onLineMeasured(index, event.nativeEvent.layout.width);
+            if (typeof line === "string") {
+              return (
+                <Text
+                  // biome-ignore lint/suspicious/noArrayIndexKey: one measure per line slot, fixed order.
+                  key={index}
+                  testID={`mushaf-measure-${index}`}
+                  onLayout={onLayout}
+                  style={[styles.measure, measureText]}
+                >
+                  {line}
+                </Text>
+              );
+            }
+            return (
+              <View
                 // biome-ignore lint/suspicious/noArrayIndexKey: one measure per line slot, fixed order.
                 key={index}
-                onLayout={(event) => onLineMeasured(index, event.nativeEvent.layout.width)}
-                style={[
-                  styles.measure,
-                  {
-                    fontFamily,
-                    fontSize: MUSHAF_MEASURE_SIZE,
-                    lineHeight: MUSHAF_MEASURE_SIZE * 2,
-                  },
-                ]}
+                testID={`mushaf-measure-${index}`}
+                onLayout={onLayout}
+                style={[styles.measureRow, { columnGap: MUSHAF_MEASURE_SIZE * wordGapRatio }]}
               >
-                {line}
-              </Text>
-            ),
-          )}
+                {line.map((word, wordIndex) => (
+                  <Text
+                    // biome-ignore lint/suspicious/noArrayIndexKey: a word can repeat on a line; order is fixed.
+                    key={wordIndex}
+                    style={[styles.measure, measureText]}
+                  >
+                    {word}
+                  </Text>
+                ))}
+              </View>
+            );
+          })}
         </View>
       </View>
     ) : null;
@@ -132,4 +168,6 @@ const styles = StyleSheet.create({
   clip: { position: "absolute", top: 0, start: 0, width: 0, height: 0, overflow: "hidden" },
   track: { width: 10_000, alignItems: "flex-start", opacity: 0 },
   measure: { fontWeight: "400", writingDirection: "rtl" },
+  // Sized to its words (the track aligns rows to the start), never wrapped.
+  measureRow: { flexDirection: "row", flexWrap: "nowrap", alignSelf: "flex-start" },
 });

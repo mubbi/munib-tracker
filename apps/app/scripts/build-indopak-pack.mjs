@@ -31,10 +31,23 @@
 // text: KFGQPC Mushaf terms. Imla'i text: Tanzil, CC BY 3.0, verbatim copies only.
 
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { basename, extname, join, resolve } from "node:path";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { basename, dirname, extname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+
+import { validateTanzilText } from "./build-data/schemas.mjs";
+
+/** The bundled surah table (`build:data`): ayah counts for the order checks. */
+const QURAN_META = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "assets",
+  "data",
+  "quran",
+  "meta.json",
+);
 
 export const PACK_VERSION = 2;
 export const TOTAL_AYAHS = 6236;
@@ -87,7 +100,6 @@ export const LAYOUTS = {
 /** Formats the V4 color page fonts come in; the app picks the one the device draws. */
 export const V4_FONT_FORMATS = ["colrv1", "ot-svg"];
 const IMLAEI_FILE = "imlaei-tanzil-simple.txt";
-const TANZIL_NOTICE_HEAD = "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK";
 /** An ayah-end word is the ayah number (Arabic-Indic / Persian digits, optionally ۝). */
 const AYAH_END_RE = /^[\s\u06DD\u0660-\u0669\u06F0-\u06F9]+$/u;
 
@@ -186,6 +198,16 @@ export function buildText(words, { glyph = false } = {}) {
     }
   }
   check(ayahs.length === TOTAL_AYAHS, `expected ${TOTAL_AYAHS} ayahs, got ${ayahs.length}`);
+  // Reading order, every ayah once: 1:1, then the next ayah or the next surah's first.
+  ayahs.forEach((ayah, index) => {
+    const prev = ayahs[index - 1];
+    const next = prev
+      ? (ayah.surah === prev.surah && ayah.ayah === prev.ayah + 1) ||
+        (ayah.surah === prev.surah + 1 && ayah.ayah === 1)
+      : ayah.surah === 1 && ayah.ayah === 1;
+    check(next, `ayah ${ayah.surah}:${ayah.ayah} is out of order (word ${ayah.first})`);
+  });
+  check(ayahs.at(-1)?.surah === 114, "the text does not end with surah 114");
   return {
     version: PACK_VERSION,
     words: words.map((word) => word.text),
@@ -289,22 +311,18 @@ export function buildLayout(id, { linesPerPage, pageCount, rows }, words) {
 }
 
 /**
- * Checks a Tanzil `surah|ayah|text` download without changing it: every ayah of
- * the Hafs count, in order, and the copyright block its terms require.
+ * Checks a Tanzil `surah|ayah|text` download without changing it: every Hafs ayah
+ * in order (against the bundled surah table), the copyright block its terms
+ * require, and exactly the "Simple" text type — not Simple Clean / Minimal /
+ * Plain, which drop the marks the Imla'i script shows.
  */
-export function checkTanzilText(raw) {
-  const rows = raw.split(/\r?\n/).filter((line) => line && !line.startsWith("#"));
-  check(rows.length === TOTAL_AYAHS, `Imla'i text: ${rows.length} ayahs, expected ${TOTAL_AYAHS}`);
-  check(
-    /^1\|1\|/.test(rows[0] ?? "") && /^114\|6\|/.test(rows.at(-1) ?? ""),
-    'Imla\'i text: not surah|ayah|text from 1:1 to 114:6 (pick "Text (with aya numbers)")',
-  );
-  check(
-    raw.includes(TANZIL_NOTICE_HEAD) && raw.includes("Tanzil"),
-    "Imla'i text: Tanzil's copyright block is missing (download it again from tanzil.net)",
-  );
-  check(raw.includes("(Simple"), 'Imla\'i text: expected the Tanzil "Simple" text type');
-  return rows.length;
+export function checkTanzilText(raw, surahs) {
+  try {
+    validateTanzilText(raw, { surahs, textType: "Simple" });
+  } catch (error) {
+    fail(`Imla'i text: ${error.message} (download Quran type "Simple", "Text (with aya numbers)")`);
+  }
+  return TOTAL_AYAHS;
 }
 
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -335,6 +353,10 @@ export async function v4PageFonts(dir) {
     const match = /(\d{1,3})\.(ttf|otf)$/i.exec(name);
     if (!match) continue;
     const page = Number(match[1]);
+    check(
+      page >= 1 && page <= MADANI_PAGES,
+      `${dir}: ${name} is not a page 1–${MADANI_PAGES} font`,
+    );
     check(!byPage.has(page), `${dir}: two fonts for page ${page}`);
     byPage.set(page, join(dir, name));
   }
@@ -392,54 +414,64 @@ async function main() {
     check(/\.(ttf|otf)$/i.test(path), `--font ${script}: native expo-font needs .ttf or .otf`);
   }
 
-  const outDir = resolve(values.out);
-  await mkdir(outDir, { recursive: true });
-  const files = { texts: {}, fonts: {}, layouts: {}, qpcV4Fonts: {} };
-
+  // 1. Build and check everything in memory: a bad input fails before a byte is written.
+  const builtTexts = new Map();
   const wordsByScript = new Map();
   for (const [script, path] of texts) {
     const words = await readWords(path);
-    const text = buildText(words, { glyph: SCRIPTS[script].glyph });
+    builtTexts.set(script, buildText(words, { glyph: SCRIPTS[script].glyph }));
     wordsByScript.set(script, words);
+    console.log(`✓ ${script}: ${words.length} words`);
+  }
+  const builtLayouts = new Map();
+  for (const [id, path] of layouts) {
+    const layout = buildLayout(id, readLayoutDb(path), wordsByScript.get(LAYOUTS[id].script));
+    builtLayouts.set(id, layout);
+    console.log(`✓ ${id}: ${layout.pageCount} pages (${basename(path)})`);
+  }
+  const v4Fonts = new Map();
+  for (const [format, dir] of v4Inputs) v4Fonts.set(format, await v4PageFonts(resolve(dir)));
+  const imlaeiBytes = await readFile(resolve(values.imlaei));
+  const { surahs } = JSON.parse(await readFile(QURAN_META, "utf8"));
+  checkTanzilText(imlaeiBytes.toString("utf8"), surahs);
+  console.log("✓ every input checks out");
+
+  // 2. Write. The manifest goes last (an old one is removed first), so a folder cut
+  // short by a failed write is never taken for a whole pack.
+  const outDir = resolve(values.out);
+  await mkdir(outDir, { recursive: true });
+  await rm(join(outDir, "manifest.json"), { force: true });
+  const files = { texts: {}, fonts: {}, layouts: {}, qpcV4Fonts: {} };
+
+  for (const [script, text] of builtTexts) {
     files.texts[script] = await writeFileEntry(
       outDir,
       `text-${script}.json`,
       Buffer.from(JSON.stringify(text)),
     );
-    console.log(`✓ ${script}: ${words.length} words, ${text.ayahs.length} ayahs`);
   }
-
-  for (const [id, path] of layouts) {
-    const layout = buildLayout(id, readLayoutDb(path), wordsByScript.get(LAYOUTS[id].script));
+  for (const [id, layout] of builtLayouts) {
     files.layouts[id] = await writeFileEntry(
       outDir,
       `layout-${id}.json`,
       Buffer.from(JSON.stringify(layout)),
     );
-    console.log(`✓ ${id}: ${layout.pageCount} pages (${basename(path)})`);
   }
-
   for (const [script, path] of fontInputs) {
     const name = `${SCRIPTS[script].font}${extname(path).toLowerCase()}`;
     files.fonts[script] = await copyEntry(outDir, name, path);
     console.log(`✓ ${script} face copied (${basename(path)})`);
   }
-
-  for (const [format, dir] of v4Inputs) {
-    const fonts = await v4PageFonts(resolve(dir));
+  for (const [format, fonts] of v4Fonts) {
     const folder = `qpc-v4/${format}`;
     await mkdir(join(outDir, folder), { recursive: true });
     let bytes = 0;
     for (const [page, path] of fonts) {
-      await copyFile(path, join(outDir, folder, `p${page}.ttf`));
-      bytes += (await readFile(path)).length;
+      bytes += (await copyEntry(outDir, `${folder}/p${page}.ttf`, path)).bytes;
     }
     files.qpcV4Fonts[format] = { dir: folder, pageCount: MADANI_PAGES, bytes };
     console.log(`✓ V4 ${format}: ${MADANI_PAGES} page fonts copied`);
   }
-
-  const imlaeiBytes = await readFile(resolve(values.imlaei));
-  checkTanzilText(imlaeiBytes.toString("utf8"));
   files.imlaei = await writeFileEntry(outDir, IMLAEI_FILE, imlaeiBytes);
   console.log(`✓ Imla'i (Tanzil Simple) copied verbatim`);
 

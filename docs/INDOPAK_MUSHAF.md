@@ -130,10 +130,12 @@ pnpm --filter app build:indopak-pack \
 
 Every input is required. The app offers every print as soon as a pack URL is set, so a partial pack would show options that can't open. The builder writes nothing unless all of these hold:
 
-- each text has all **6,236** ayahs, with contiguous word ids;
+- each text has all **6,236** ayahs in reading order, with contiguous word ids;
 - each layout matches its id's lines per page and page count, has 114 surah banners, and has contiguous word spans;
-- each V4 folder has all 604 page fonts;
-- the Tanzil file has all 6,236 ayahs and its copyright block.
+- each V4 folder has all 604 page fonts (and no font for a page outside 1–604);
+- the Tanzil file is the **Simple** type (not Simple Clean / Minimal / Plain), has every ayah in order, and keeps its copyright block.
+
+It checks every input before writing, and writes `manifest.json` last (removing an old one first), so a failed build never leaves a folder that passes for a pack.
 
 The builder only reorganizes the data. Arabic words pass through unchanged, and fonts and the Tanzil file are copied byte for byte.
 
@@ -220,7 +222,7 @@ Tests cover the data path. These need eyes on real devices:
 **Config and storage** (`apps/app/src/lib/indopak/`):
 
 - `config.ts`: the env var, and the face family for each Unicode script.
-- `pack-store.ts`: native files under `<documents>/munib-indopak/<pack key>/`; on web, the Cache Storage bucket `munib-indopak-v1`. Also the stored size and delete, used by Settings › Offline data.
+- `pack-store.ts`: native files under `<documents>/munib-indopak/<pack key>/`; on web, the Cache Storage bucket `munib-indopak-v1`. Native downloads land as `<file>.part` and are moved in place, one download per file at a time. A stored file that fails to parse (or a font the loader rejects) is dropped, so a retry downloads it again. Also the stored size and delete, used by Settings › Offline data.
 - `pack.ts`: the manifest (v2 only), the text, layout and Imla'i loaders, and face registration.
 - `glyph-page-fonts.ts`: V1 page fonts from nuqayah, and V4 page fonts from the pack in the format the device draws (`color-fonts.ts`). It keeps the last 8 registered.
 - `pack-words.ts`: word maps for recitation follow and note tints. It also turns a V1/V4 page into the same line model the Madani renderer draws.

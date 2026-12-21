@@ -13,6 +13,10 @@ describe("updateQuranPrefs routes each Qur'an pref through its registered settin
   it.each([
     [{ readerLayout: "page" }, "quran.reader.layout", "page"],
     [{ readerLayout: undefined }, "quran.reader.layout", "ayah"],
+    [{ arabicScript: "indopak" }, "quran.reader.script", "indopak"],
+    [{ arabicScript: undefined }, "quran.reader.script", "uthmani"],
+    [{ mushafLayout: "indopak-15" }, "quran.reader.mushafLayout", "indopak-15"],
+    [{ mushafLayout: undefined }, "quran.reader.mushafLayout", "madani-15"],
     [{ preferredTranslationIds: ["en.sahih", "ur.x"] }, "quran.reader.translation", "en.sahih"],
     [{ secondaryTranslationId: "ur.x" }, "quran.reader.secondTranslation", "ur.x"],
     [{ secondaryTranslationId: undefined }, "quran.reader.secondTranslation", ""],

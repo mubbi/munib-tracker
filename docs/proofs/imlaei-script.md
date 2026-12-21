@@ -47,7 +47,7 @@ Checked once on 2026-12-21 against the reference copy (a throwaway test, not kep
 
 ## 5. Automated checks in the app
 
-- `apps/app/src/lib/indopak/imlaei.test.ts` — all ayahs read, copyright lines skipped, basmala handling for surahs 1, 2, 9 and 114, an incomplete file refused.
+- `apps/app/src/lib/indopak/imlaei.test.ts` — all ayahs read, copyright lines skipped, basmala handling for surahs 1, 2, 9 and 114 (matched by letters, so a differently vowelled basmala is hidden too, and an ayah that only starts like it is left whole), an incomplete file refused.
 - `apps/app/src/lib/indopak/pack.test.ts` — the manifest's Imla'i file is read once; a pack without it fails clearly; a failed download is retried.
 - `apps/app/src/lib/indopak/pack-store.test.ts` — the text file is read as stored (native and web).
 - `apps/app/src/hooks/use-quran-script.test.ts` — Imla'i text swapped in the app face; Uthmani kept while downloading; failure surfaced.

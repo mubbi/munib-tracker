@@ -8,16 +8,29 @@ export type AyahRef = { surah: number; ayah: number };
 
 const order = (ref: AyahRef) => ref.surah * 1000 + ref.ayah;
 
+/** `"2:6"` → `{2, 6}`, or null unless both parts are positive numbers. */
+function parseRef(ref: string): AyahRef | null {
+  const [surah, ayah] = ref.split(":").map(Number);
+  return surah && ayah ? { surah, ayah } : null;
+}
+
+/** A text line's range (`"2:6-2:7"`, or `"2:6"` for one ayah) as its first and last ayah. */
+function parseRange(range: string): [AyahRef, AyahRef] | null {
+  const dash = range.indexOf("-");
+  const from = parseRef(dash < 0 ? range : range.slice(0, dash));
+  const to = dash < 0 ? from : parseRef(range.slice(dash + 1));
+  return from && to ? [from, to] : null;
+}
+
 /** `"2:6-2:7"` → `[{2,6}, {2,7}]`; a range crossing a surah end covers both tails. */
 export function expandRange(range: string): AyahRef[] {
-  const [from, to] = range.split("-");
-  const [fs, fa] = (from ?? "").split(":").map(Number);
-  const [ts, ta] = (to ?? from ?? "").split(":").map(Number);
-  if (!fs || !fa || !ts || !ta) return [];
+  const bounds = parseRange(range);
+  if (!bounds) return [];
+  const [from, to] = bounds;
   const out: AyahRef[] = [];
-  for (let surah = fs; surah <= ts; surah += 1) {
-    const start = surah === fs ? fa : 1;
-    const end = surah === ts ? ta : (getSurahByNumber(surah)?.ayahCount ?? start);
+  for (let surah = from.surah; surah <= to.surah; surah += 1) {
+    const start = surah === from.surah ? from.ayah : 1;
+    const end = surah === to.surah ? to.ayah : (getSurahByNumber(surah)?.ayahCount ?? start);
     for (let ayah = start; ayah <= end; ayah += 1) out.push({ surah, ayah });
   }
   return out;
@@ -56,15 +69,24 @@ export function ayahsOnPage(layout: PackLayout, page: number): AyahRef[] {
   return out;
 }
 
-/** Page whose first text line begins the ayah (or the page where it continues). */
+/**
+ * Page an ayah begins on: the first page with a line holding any of its words, so
+ * an ayah that runs over a page break opens where it starts (like the Madani
+ * `getPageForAyah`). A ref no line holds gets the last page before it (1 at worst).
+ */
 export function pageForAyah(layout: PackLayout, surah: number, ayah: number): number {
   const target = surah * 1000 + ayah;
   let found = 1;
-  layout.pages.forEach((lines, index) => {
-    const first = lines.find((line) => line.t === "a");
-    const start = first ? lineStart(first) : null;
-    if (start && order(start) <= target) found = index + 1;
-  });
+  for (const [index, lines] of layout.pages.entries()) {
+    for (const line of lines) {
+      if (line.t !== "a") continue;
+      const bounds = parseRange(line.r);
+      if (!bounds) continue;
+      if (order(bounds[0]) > target) return found;
+      found = index + 1;
+      if (order(bounds[1]) >= target) return found;
+    }
+  }
   return found;
 }
 
@@ -77,17 +99,29 @@ export function pageStartAyah(layout: PackLayout, page: number): AyahRef | null 
 const ayahIndexCache = new WeakMap<PackText, Map<number, number>>();
 
 /**
- * An ayah's Indo-Pak text without its number marker (readers draw their own),
- * or `undefined` when the pack doesn't hold it.
+ * An ayah's `[surah, ayah, first, last, marker]` word span in a pack text, or
+ * `undefined` when the pack doesn't hold it (indexed once per text, not scanned).
  */
-export function indoPakAyahText(text: PackText, surah: number, ayah: number): string | undefined {
+export function ayahSpan(
+  text: PackText,
+  surah: number,
+  ayah: number,
+): PackText["ayahs"][number] | undefined {
   let index = ayahIndexCache.get(text);
   if (!index) {
     index = new Map(text.ayahs.map(([s, a], i) => [s * 1000 + a, i]));
     ayahIndexCache.set(text, index);
   }
   const at = index.get(surah * 1000 + ayah);
-  const row = at == null ? undefined : text.ayahs[at];
+  return at == null ? undefined : text.ayahs[at];
+}
+
+/**
+ * An ayah's Indo-Pak text without its number marker (readers draw their own),
+ * or `undefined` when the pack doesn't hold it.
+ */
+export function indoPakAyahText(text: PackText, surah: number, ayah: number): string | undefined {
+  const row = ayahSpan(text, surah, ayah);
   if (!row) return undefined;
   return text.words.slice(row[2] - 1, row[3]).join(" ");
 }

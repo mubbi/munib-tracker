@@ -1,5 +1,6 @@
 import {
   deleteStoredPack,
+  dropStoredPackFile,
   packFontUri,
   packKey,
   readPackJson,
@@ -7,6 +8,7 @@ import {
   storedPackBytes,
   WEB_INDOPAK_CACHE,
 } from "@/lib/indopak/pack-store";
+import type { DirectoryEntry } from "@/lib/native-file-store";
 import { reportOssContentDownloadFailure } from "@/lib/report-oss-content-download-failure";
 import { fakeResponse, mockFetch } from "@/test-support/fetch";
 import {
@@ -14,6 +16,7 @@ import {
   mockDownloadToUri,
   mockNativeFileStore,
   mockNativeFiles,
+  nativeFileStoreMock,
   resetNativeFileStoreMock,
 } from "@/test-support/mocks/native-file-store";
 import { usePlatform } from "@/test-support/platform";
@@ -102,9 +105,62 @@ describe("Indo-Pak pack store (native)", () => {
     expect(mockDeletePath).toHaveBeenCalledWith(STORED);
   });
 
+  it("shares one download between callers asking for the same file at once", async () => {
+    const [a, b] = await Promise.all([
+      readPackJson(BASE, "text.json"),
+      readPackJson(BASE, "text.json"),
+    ]);
+    expect(a).toEqual({ version: 1 });
+    expect(b).toEqual({ version: 1 });
+    expect(mockDownloadToUri).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops a stored text the parser rejects, and passes the parser's error on", async () => {
+    const stored = STORED.replace("text.json", "imlaei.txt");
+    mockNativeFiles.set(stored, { size: 10 });
+    mockFileText.mockResolvedValue("<html>captive portal</html>");
+    const parse = () => {
+      throw new Error("not a Tanzil file");
+    };
+    await expect(readPackText(BASE, "imlaei.txt", parse)).rejects.toThrow("not a Tanzil file");
+    expect(mockNativeFiles.has(stored)).toBe(false);
+  });
+
+  it("names the open font mirror as the source when a QPC V1 page font fails", async () => {
+    mockDownloadToUri.mockRejectedValue(new Error("Network request failed"));
+    const base = "https://cdn.jsdelivr.net/gh/nuqayah/qpc-fonts@master/mushaf";
+    await expect(packFontUri(base, "QCF_P001.TTF")).rejects.toThrow("Network request failed");
+    expect(report).toHaveBeenCalledWith(
+      expect.objectContaining({ sourceProvider: "nuqayah/qpc-fonts" }),
+    );
+  });
+
+  it("passes the read error on even when dropping the bad file fails too", async () => {
+    mockNativeFiles.set(STORED, { size: 10 });
+    mockFileText.mockResolvedValue("{truncated");
+    mockDeletePath.mockImplementationOnce(() => {
+      throw new Error("read-only");
+    });
+    await expect(readPackJson(BASE, "text.json")).rejects.toThrow(SyntaxError);
+  });
+
+  it("drops one stored file on request", async () => {
+    mockNativeFiles.set(STORED, { size: 10 });
+    await dropStoredPackFile(BASE, "text.json");
+    expect(mockNativeFiles.has(STORED)).toBe(false);
+  });
+
   it("refuses when the device has no documents directory", async () => {
     mockNativeFileStore.documentDir = null;
     await expect(readPackJson(BASE, "text.json")).rejects.toThrow("No documents directory");
+  });
+
+  it("has nothing to drop, size or delete without a documents directory", async () => {
+    mockNativeFileStore.documentDir = null;
+    await dropStoredPackFile(BASE, "text.json");
+    await expect(storedPackBytes()).resolves.toBe(0);
+    await deleteStoredPack();
+    expect(mockDeletePath).not.toHaveBeenCalled();
   });
 
   it("reads a text file as stored, without parsing it", async () => {
@@ -129,6 +185,40 @@ describe("Indo-Pak pack store (native)", () => {
       await expect(storedPackBytes()).resolves.toBe(15);
     });
 
+    it("walks nested folders, counting entries it can't stat as 0", async () => {
+      // The real listing returns one level; folders come back with or without a trailing slash.
+      const entry = (uri: string, size: number | null, isDirectory = false): DirectoryEntry => ({
+        name: uri.slice(uri.lastIndexOf("/") + 1),
+        uri,
+        size,
+        isDirectory,
+      });
+      const tree: Record<string, DirectoryEntry[]> = {
+        [ROOT]: [
+          entry(`${ROOT}a1`, null, true),
+          entry(`${ROOT}b2/`, null, true),
+          entry(`${ROOT}unstatable.json`, null),
+        ],
+        [`${ROOT}a1/`]: [entry(`${ROOT}a1/text.json`, 10)],
+        [`${ROOT}b2/`]: [entry(`${ROOT}b2/font.ttf`, 7)],
+      };
+      const list = jest
+        .spyOn(nativeFileStoreMock, "listDirectory")
+        .mockImplementation((dir: string) => tree[dir] ?? []);
+      try {
+        await expect(storedPackBytes()).resolves.toBe(17);
+        expect(list).toHaveBeenCalledWith(`${ROOT}a1/`);
+        expect(list).toHaveBeenCalledWith(`${ROOT}b2/`);
+      } finally {
+        list.mockRestore();
+      }
+    });
+
+    it("reports 0 when the folder can't be read", async () => {
+      mockNativeFileStore.directoriesExist = new Error("EACCES");
+      await expect(storedPackBytes()).resolves.toBe(0);
+    });
+
     it("reports nothing stored when the pack folder does not exist", async () => {
       mockNativeFileStore.directoriesExist = false;
       await expect(storedPackBytes()).resolves.toBe(0);
@@ -140,6 +230,19 @@ describe("Indo-Pak pack store (native)", () => {
       expect(mockDeletePath).toHaveBeenCalledWith(ROOT);
       expect(mockNativeFiles.size).toBe(0);
     });
+  });
+});
+
+describe("Indo-Pak pack store (web without Cache Storage)", () => {
+  usePlatform({ OS: "web" });
+
+  it("reads straight from the network, and has nothing to drop, size or delete", async () => {
+    const fetchMock = mockFetch(fakeResponse('{"version":6}'));
+    await expect(readPackJson(BASE, "text.json")).resolves.toEqual({ version: 6 });
+    expect(fetchMock).toHaveBeenCalledWith(`${BASE}/text.json`);
+    await expect(dropStoredPackFile(BASE, "text.json")).resolves.toBeUndefined();
+    await expect(storedPackBytes()).resolves.toBe(0);
+    await expect(deleteStoredPack()).resolves.toBeUndefined();
   });
 });
 
@@ -175,6 +278,19 @@ describe("Indo-Pak pack store (web)", () => {
     await expect(readPackJson(BASE, "text.json")).resolves.toEqual({ version: 4 });
   });
 
+  it("still serves the response when storing it fails (full disk)", async () => {
+    mockFetch(fakeCacheResponse({ body: '{"version":5}' }));
+    web.cache.put.mockRejectedValueOnce(new Error("QuotaExceededError"));
+    await expect(readPackJson(BASE, "text.json")).resolves.toEqual({ version: 5 });
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it("drops a stored response that no longer parses", async () => {
+    web.store.set(`${BASE}/text.json`, fakeCacheResponse({ body: "{truncated" }));
+    await expect(readPackJson(BASE, "text.json")).rejects.toThrow();
+    expect(web.store.has(`${BASE}/text.json`)).toBe(false);
+  });
+
   it("reads a text file through Cache Storage", async () => {
     mockFetch(fakeCacheResponse({ body: "1|1|text" }));
     await expect(readPackText(BASE, "imlaei.txt")).resolves.toBe("1|1|text");
@@ -198,6 +314,8 @@ describe("Indo-Pak pack store (web)", () => {
     it("sizes the stored responses in the pack bucket", async () => {
       web.store.set(`${BASE}/text.json`, fakeCacheResponse({ body: "12345" }));
       web.store.set(`${BASE}/indopak-nastaleeq.ttf`, fakeCacheResponse({ body: "123" }));
+      // An opaque entry's size can't be read: it is left out.
+      web.store.set(`${BASE}/opaque.json`, fakeCacheResponse({ body: "999999", type: "opaque" }));
       await expect(storedPackBytes()).resolves.toBe(8);
       expect(web.caches.open).toHaveBeenCalledWith(WEB_INDOPAK_CACHE);
     });

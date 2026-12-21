@@ -15,10 +15,12 @@ import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { INDOPAK_FONT_FAMILY, isUnicodePackScript, PACK_FACE_FAMILY } from "@/lib/indopak/config";
 import {
   type AyahRef,
+  ayahSpan,
   expandRange,
   indoPakAyahText,
   lineStart,
   lineText,
+  lineWords,
 } from "@/lib/indopak/layout";
 import { packLineTokens } from "@/lib/indopak/pack-words";
 import { isTV } from "@/lib/platform/is-tv";
@@ -96,9 +98,8 @@ export function IndoPakPageRenderer({
   // Recitation follow-along: the recited word, by its QUL word position in the ayah.
   const recitedRef = parseAyahKey(useRecitedAyahKey());
   const recitedOnPage = recitedRef != null && lines.some((line) => lineHasAyah(line, recitedRef));
-  const recitedSpan = recitedOnPage
-    ? text.ayahs.find(([s, a]) => s === recitedRef?.surah && a === recitedRef.ayah)
-    : undefined;
+  const recitedSpan =
+    recitedOnPage && recitedRef ? ayahSpan(text, recitedRef.surah, recitedRef.ayah) : undefined;
   const recitedWord = useRecitedWordIndex(
     recitedRef?.surah,
     recitedRef?.ayah,
@@ -127,8 +128,9 @@ export function IndoPakPageRenderer({
     return out;
   }, [isDark, lineTokens, notesIndex]);
 
+  // Measured as the rows are drawn: word by word with the same gap.
   const measureLines = useMemo(
-    () => lines.map((line) => (line.t === "a" ? lineText(text, line) : null)),
+    () => lines.map((line) => (line.t === "a" ? lineWords(text, line) : null)),
     [lines, text],
   );
   const centeredLines = useMemo(() => lines.map((line) => line.t === "a" && line.c === 1), [lines]);
@@ -140,6 +142,7 @@ export function IndoPakPageRenderer({
     lineHeightRatio: LINE_HEIGHT_RATIO,
     centered: centeredLines,
     maxStretch: WORD_MAX_STRETCH,
+    wordGapRatio: WORD_GAP_RATIO,
   });
   const fontSize = fit?.fontSize ?? FALLBACK_SIZE;
   const textStyle = {

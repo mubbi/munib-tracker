@@ -3,7 +3,7 @@ import { Platform } from "react-native";
 
 import { tajweedFontFormat } from "@/lib/indopak/color-fonts";
 import { loadIndoPakManifest, packBaseUrl, type QpcV4FontFormat } from "@/lib/indopak/pack";
-import { packFontUri } from "@/lib/indopak/pack-store";
+import { dropStoredPackFile, packFontUri } from "@/lib/indopak/pack-store";
 
 /** Pack scripts drawn with one glyph font per page (the other Madinah prints). */
 export type GlyphPackScript = "qpc-v1" | "qpc-v4";
@@ -20,38 +20,85 @@ export function glyphPageFontFamily(script: GlyphPackScript, page: number): stri
   return `${script === "qpc-v1" ? "QPC1" : "QPC4"}_P${page}`;
 }
 
+/** Registered families → last use (LRU tick). */
 const registered = new Map<string, number>();
+/** Web: the `FontFace` behind each registered family, so eviction frees its bytes. */
+const webFaces = new Map<string, FontFace>();
 const inflight = new Map<string, Promise<void>>();
 let tick = 0;
 
-async function pageFontUri(script: GlyphPackScript, page: number): Promise<string> {
+/** Where a page font is stored: the open V1 mirror, or the pack's V4 folder for this device. */
+async function pageFontSource(
+  script: GlyphPackScript,
+  page: number,
+): Promise<{ base: string; path: string }> {
   if (script === "qpc-v1") {
-    return packFontUri(QPC_V1_FONT_BASE, `QCF_P${String(page).padStart(3, "0")}.TTF`);
+    return { base: QPC_V1_FONT_BASE, path: `QCF_P${String(page).padStart(3, "0")}.TTF` };
   }
   const manifest = await loadIndoPakManifest();
   const hosted = manifest.files.qpcV4Fonts ?? {};
   const format = tajweedFontFormat(Object.keys(hosted) as QpcV4FontFormat[]);
   const dir = format ? hosted[format]?.dir : undefined;
   if (!dir) throw new Error("No color-tajweed page font this device can draw is hosted");
-  return packFontUri(packBaseUrl(), `${dir}/p${page}.ttf`);
+  return { base: packBaseUrl(), path: `${dir}/p${page}.ttf` };
+}
+
+function usesFontFace(): boolean {
+  return (
+    Platform.OS === "web" && typeof FontFace !== "undefined" && typeof document !== "undefined"
+  );
 }
 
 async function register(family: string, uri: string): Promise<void> {
   // Web: FontFace rejects bytes it can't use, so a page is never marked ready with empty boxes.
-  if (Platform.OS === "web" && typeof FontFace !== "undefined" && typeof document !== "undefined") {
-    const face = new FontFace(family, `url("${uri}")`);
-    document.fonts.add(await face.load());
+  if (usesFontFace()) {
+    const face = await new FontFace(family, `url("${uri}")`).load();
+    document.fonts.add(face);
+    webFaces.set(family, face);
     return;
   }
   await Font.loadAsync({ [family]: uri });
 }
 
+async function unregister(family: string): Promise<void> {
+  const face = webFaces.get(family);
+  if (face) {
+    webFaces.delete(family);
+    document.fonts.delete(face);
+    return;
+  }
+  await Font.unloadAsync(family).catch(() => undefined);
+}
+
+/** Download (or read from the device) and register one page font. */
+async function loadPageFont(script: GlyphPackScript, page: number, family: string): Promise<void> {
+  const { base, path } = await pageFontSource(script, page);
+  const uri = await packFontUri(base, path);
+  try {
+    await register(family, uri);
+  } catch (error) {
+    // Bytes the font loader rejects must not stick on the device: the next try downloads again.
+    await dropStoredPackFile(base, path).catch(() => undefined);
+    throw error;
+  } finally {
+    // Web hands out a `blob:` URL per call; the loaded FontFace holds its own copy of the bytes.
+    if (uri.startsWith("blob:")) URL.revokeObjectURL(uri);
+  }
+}
+
 async function evictOldest(): Promise<void> {
   while (registered.size > RUNTIME_MAX) {
-    const [oldest] = [...registered.entries()].sort((a, b) => a[1] - b[1]);
-    if (!oldest) return;
-    registered.delete(oldest[0]);
-    await Font.unloadAsync(oldest[0]).catch(() => undefined);
+    let oldest: string | undefined;
+    let oldestTick = Number.POSITIVE_INFINITY;
+    for (const [family, used] of registered) {
+      if (used < oldestTick) {
+        oldest = family;
+        oldestTick = used;
+      }
+    }
+    if (oldest == null) return;
+    registered.delete(oldest);
+    await unregister(oldest);
   }
 }
 
@@ -68,8 +115,7 @@ export function ensureGlyphPageFont(script: GlyphPackScript, page: number): Prom
   }
   const pending = inflight.get(family);
   if (pending) return pending;
-  const task = pageFontUri(script, page)
-    .then((uri) => register(family, uri))
+  const task = loadPageFont(script, page, family)
     .then(() => {
       registered.set(family, ++tick);
       void evictOldest();
@@ -82,6 +128,7 @@ export function ensureGlyphPageFont(script: GlyphPackScript, page: number): Prom
 /** @internal Jest. */
 export function __resetGlyphPageFontsForTests(): void {
   registered.clear();
+  webFaces.clear();
   inflight.clear();
   tick = 0;
 }

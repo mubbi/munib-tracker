@@ -3,7 +3,12 @@ import * as Font from "expo-font";
 
 import { indoPakPackUrl, PACK_FACE_FAMILY, type UnicodePackScript } from "@/lib/indopak/config";
 import { type ImlaeiText, parseTanzilText } from "@/lib/indopak/imlaei";
-import { packFontUri, readPackJson, readPackText } from "@/lib/indopak/pack-store";
+import {
+  dropStoredPackFile,
+  packFontUri,
+  readPackJson,
+  readPackText,
+} from "@/lib/indopak/pack-store";
 
 type PackFile = { path: string };
 
@@ -87,19 +92,38 @@ export function loadIndoPakManifest(): Promise<IndoPakManifest> {
   });
 }
 
+/**
+ * Parses a pack file and checks its shape, so a file from another pack version
+ * (or a wrong file under the right name) fails here, is dropped from the device,
+ * and never reaches a renderer.
+ */
+function parseChecked<T>(what: string, valid: (value: T) => boolean): (raw: string) => T {
+  return (raw) => {
+    const value = JSON.parse(raw) as T;
+    if (!value || !valid(value)) throw new IndoPakUnavailableError(`${what} is malformed`);
+    return value;
+  };
+}
+
 /** A script's word text (Unicode words or glyph codes, by global word id). */
 export function loadPackText(script: PackScriptId): Promise<PackText> {
   return once(`text:${script}`, async () => {
     const manifest = await loadIndoPakManifest();
     const file = manifest.files.texts[script];
     if (!file) throw new IndoPakUnavailableError(`the hosted pack has no ${script} text`);
-    return readPackJson<PackText>(baseUrl(), file.path);
+    return readPackText(
+      baseUrl(),
+      file.path,
+      parseChecked<PackText>(
+        `the ${script} text`,
+        (text) =>
+          Array.isArray(text.words) &&
+          text.words.length > 0 &&
+          Array.isArray(text.ayahs) &&
+          text.ayahs.length > 0,
+      ),
+    );
   });
-}
-
-/** The Indo-Pak Nastaleeq text (the Indo-Pak option of the ayah view). */
-export function loadIndoPakText(): Promise<PackText> {
-  return loadPackText("nastaleeq");
 }
 
 export function loadPackLayout(id: PackLayoutId): Promise<PackLayout> {
@@ -107,7 +131,18 @@ export function loadPackLayout(id: PackLayoutId): Promise<PackLayout> {
     const manifest = await loadIndoPakManifest();
     const file = manifest.files.layouts[id];
     if (!file) throw new IndoPakUnavailableError(`the hosted pack has no ${id} layout`);
-    return readPackJson<PackLayout>(baseUrl(), file.path);
+    return readPackText(
+      baseUrl(),
+      file.path,
+      parseChecked<PackLayout>(
+        `the ${id} layout`,
+        (layout) =>
+          layout.id === id &&
+          Array.isArray(layout.pages) &&
+          layout.pages.length === layout.pageCount &&
+          layout.pageCount > 0,
+      ),
+    );
   });
 }
 
@@ -117,7 +152,8 @@ export function loadImlaeiText(): Promise<ImlaeiText> {
     const manifest = await loadIndoPakManifest();
     const file = manifest.files.imlaei;
     if (!file) throw new IndoPakUnavailableError("the hosted pack has no Imla'i text");
-    return parseTanzilText(await readPackText(baseUrl(), file.path));
+    // An incomplete / wrong file fails parsing and is dropped, so a Retry downloads again.
+    return readPackText(baseUrl(), file.path, parseTanzilText);
   });
 }
 
@@ -125,10 +161,6 @@ const loadedFaces = new Set<UnicodePackScript>();
 
 export function isPackFaceLoaded(script: UnicodePackScript): boolean {
   return loadedFaces.has(script);
-}
-
-export function isIndoPakFontLoaded(): boolean {
-  return isPackFaceLoaded("nastaleeq");
 }
 
 /** Download (once) and register a Unicode script's face. */
@@ -139,12 +171,13 @@ export function ensurePackFace(script: UnicodePackScript): Promise<void> {
     const file = manifest.files.fonts[script];
     if (!file) throw new IndoPakUnavailableError(`the hosted pack has no ${script} face`);
     const uri = await packFontUri(baseUrl(), file.path);
-    await Font.loadAsync({ [PACK_FACE_FAMILY[script]]: uri });
+    try {
+      await Font.loadAsync({ [PACK_FACE_FAMILY[script]]: uri });
+    } catch (error) {
+      // Bytes the font loader rejects must not stick on the device: a Retry downloads again.
+      await dropStoredPackFile(baseUrl(), file.path).catch(() => undefined);
+      throw error;
+    }
     loadedFaces.add(script);
   });
-}
-
-/** Download (once) and register the Indo-Pak Nastaleeq face. */
-export function ensureIndoPakFont(): Promise<void> {
-  return ensurePackFace("nastaleeq");
 }

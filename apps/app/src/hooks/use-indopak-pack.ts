@@ -1,5 +1,5 @@
 import type { PackLayout, PackLayoutId, PackScriptId, PackText } from "@munib-tracker/shared/types";
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 
 import {
   isIndoPakAvailable,
@@ -50,27 +50,28 @@ export function useIndoPakPack(layoutId: PackLayoutId | null, enabled = true): I
   const on = available && enabled;
   const layout = useQuery({
     queryKey: ["indopak", "layout", layoutId],
-    queryFn: () => loadPackLayout(layoutId ?? "indopak-15"),
-    enabled: on && layoutId != null,
+    // skipToken (not `enabled`): the loader is typed to run only with an id.
+    queryFn: on && layoutId != null ? () => loadPackLayout(layoutId) : skipToken,
     ...PACK_QUERY,
   });
   const script: PackScriptId | null =
     layoutId == null ? "nastaleeq" : (layout.data?.script ?? null);
   const text = useQuery({
     queryKey: ["indopak", "text", script],
-    queryFn: () => loadPackText(script ?? "nastaleeq"),
-    enabled: on && script != null,
+    queryFn: on && script != null ? () => loadPackText(script) : skipToken,
     ...PACK_QUERY,
   });
   const faceScript: UnicodePackScript | null =
     script != null && isUnicodePackScript(script) ? script : null;
   const face = useQuery({
     queryKey: ["indopak", "face", faceScript],
-    queryFn: async () => {
-      await ensurePackFace(faceScript ?? "nastaleeq");
-      return true;
-    },
-    enabled: on && faceScript != null,
+    queryFn:
+      on && faceScript != null
+        ? async () => {
+            await ensurePackFace(faceScript);
+            return true;
+          }
+        : skipToken,
     ...PACK_QUERY,
   });
   const wanted = [

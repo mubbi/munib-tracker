@@ -1,4 +1,7 @@
+import type { PackLayout, PackText } from "@munib-tracker/shared/types";
+
 import { getSurahByNumber } from "@/lib/quran-meta";
+import { bundledWordCounts } from "@/lib/quran-notes/mushaf-word-spans";
 import { defined } from "@/test-support/assert";
 import { buildIndoPakPack } from "@/test-support/fixtures/quran";
 
@@ -21,6 +24,18 @@ describe("packLineTokens", () => {
     ]);
   });
 
+  it("leaves words outside every ayah (and ids past the text) unmapped", () => {
+    // Word 1 belongs to no ayah; id 4 is past the three-word text.
+    const loose: PackText = { version: 1, words: ["x", "y", "1"], ayahs: [[1, 1, 2, 2, 3]] };
+    const tokens = packLineTokens(loose, { t: "a", w: [1, 4], r: "1:1-1:1" });
+    expect(tokens.map((t) => [t.text, t.surah, t.ayah, t.word, t.end])).toEqual([
+      ["x", null, null, 0, false],
+      ["y", 1, 1, 0, false],
+      ["1", 1, 1, null, true],
+      ["", null, null, null, false],
+    ]);
+  });
+
   it("has no tokens for banners and the basmala", () => {
     expect(packLineTokens(text, defined(page2[0], "banner"))).toEqual([]);
     expect(packLineTokens(text, defined(page2[1], "basmala"))).toEqual([]);
@@ -37,6 +52,16 @@ describe("packPageWordMap", () => {
   it("is not word-exact when QUL's word counts differ from the bundled text", () => {
     // The fixture has two words per ayah; the bundled Uthmani Al-Baqarah 2:2 has more.
     expect(packPageWordMap(layout, text, 2).wordExact).toBe(false);
+  });
+
+  it("is word-exact when every ayah's QUL word count matches the bundled text", () => {
+    const count = defined(bundledWordCounts(1)[1], "1:1 word count");
+    const words = [...Array.from({ length: count }, (_, i) => `w${i}`), "1"];
+    const exact: PackText = { version: 1, words, ayahs: [[1, 1, 1, count, count + 1]] };
+    const page: PackLayout = { ...layout, pages: [[{ t: "a", w: [1, count + 1], r: "1:1-1:1" }]] };
+    const map = packPageWordMap(page, exact, 1);
+    expect(map.wordExact).toBe(true);
+    expect(map.lines[0]).toHaveLength(count + 1);
   });
 
   it("is empty past the last page", () => {
@@ -62,6 +87,14 @@ describe("glyphPageLayout", () => {
       glyphs: "w2_1a w2_1b 1 w2_2a w2_2b 2",
       verseRange: "2:1-2:2",
     });
+  });
+
+  it("has no lines past the last page, and an empty banner for an unknown surah", () => {
+    expect(glyphPageLayout(glyph.layout, glyph.text, 99).lines).toEqual([]);
+    const odd: PackLayout = { ...glyph.layout, pages: [[{ t: "s", s: 999 }]] };
+    expect(glyphPageLayout(odd, glyph.text, 1).lines).toEqual([
+      { type: "surah_name", surah: 999, text: "" },
+    ]);
   });
 
   it("keeps centered lines centered", () => {

@@ -43,7 +43,7 @@ function setImlaei(overrides: Partial<ImlaeiTextState> = {}) {
 }
 
 /** Set before each render (no subscriber yet, so no act needed). */
-function chooseScript(arabicScript: "uthmani" | "indopak" | "imlaei") {
+function chooseScript(arabicScript: "uthmani" | "indopak" | "imlaei" | undefined) {
   quranStore.setState({ prefs: { ...DEFAULT_QURAN_PREFS, arabicScript } });
 }
 
@@ -98,12 +98,24 @@ describe("useQuranScript", () => {
     );
   });
 
+  it("reads prefs saved before the script setting existed as Uthmani", async () => {
+    chooseScript(undefined);
+    const { result } = await renderHook(() => useQuranScript());
+    expect(packHook).toHaveBeenLastCalledWith(null, false);
+    expect(imlaeiHook).toHaveBeenLastCalledWith(false);
+    expect(result.current.apply(AYAHS)).toBe(AYAHS);
+  });
+
   describe("Imla'i", () => {
     beforeEach(() => chooseScript("imlaei"));
 
     it("swaps in the Tanzil Simple text, in the app's own Arabic face", async () => {
       const { result } = await renderHook(() => useQuranScript());
-      expect(result.current.apply(AYAHS)[0]?.arabic).toBe("t2_3");
+      const unknown = buildAyah({ surah: 200, ayah: 1 });
+      const [swapped, kept] = result.current.apply([buildAyah({ surah: 2, ayah: 3 }), unknown]);
+      expect(swapped?.arabic).toBe("t2_3");
+      // An ayah the text lacks keeps its Uthmani text.
+      expect(kept).toBe(unknown);
       expect(result.current.face).toBeNull();
       expect(imlaeiHook).toHaveBeenLastCalledWith(true);
       // The Indo-Pak pack is not fetched for Imla'i.

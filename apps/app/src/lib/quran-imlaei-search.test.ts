@@ -7,6 +7,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
 import { parseTanzilText } from "@/lib/indopak/imlaei";
+import { buildTanzilText } from "@/test-support/fixtures/quran";
 
 const SRC = resolve(__dirname, "..");
 const ASSET = "assets/data/quran/imlaei/simple-clean.json";
@@ -51,5 +52,46 @@ describe("bundled Imla'i search text", () => {
     expect(readFileSync(join(SRC, "lib/quran-imlaei-search.ts"), "utf8")).toContain(
       `import("@/${ASSET}")`,
     );
+  });
+});
+
+describe("ensureImlaeiSearchText", () => {
+  type Loader = typeof import("./quran-imlaei-search");
+  const ASSET_MODULE = `@/${ASSET}`;
+  /**
+   * A fresh loader (its module-level promise reset) whose asset `import()` runs
+   * `load`. `resetModules` rather than `isolateModules`: the `import()` resolves
+   * after an isolated block has ended, so it must hit a freshly reset registry.
+   */
+  function loaderWith(load: () => unknown): Loader {
+    jest.resetModules();
+    jest.doMock(ASSET_MODULE, load);
+    return require("./quran-imlaei-search") as Loader;
+  }
+
+  afterEach(() => jest.dontMock(ASSET_MODULE));
+
+  it("parses the bundled text once and shares it between callers", async () => {
+    const load = jest.fn(() => ({ source: "https://tanzil.net/", text: buildTanzilText() }));
+    const { ensureImlaeiSearchText } = loaderWith(load);
+    const first = ensureImlaeiSearchText();
+    expect(ensureImlaeiSearchText()).toBe(first);
+    const text = await first;
+    expect(text.size).toBe(6236);
+    expect(text.get("2:1")).toBe("t2_1");
+    await expect(ensureImlaeiSearchText()).resolves.toBe(text);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it("forgets a failed load, so the next search tries again", async () => {
+    let calls = 0;
+    const { ensureImlaeiSearchText } = loaderWith(() => {
+      calls += 1;
+      if (calls === 1) throw new Error("chunk failed to load");
+      return { source: "https://tanzil.net/", text: buildTanzilText() };
+    });
+    await expect(ensureImlaeiSearchText()).rejects.toThrow("chunk failed to load");
+    await expect(ensureImlaeiSearchText()).resolves.toHaveProperty("size", 6236);
+    expect(calls).toBe(2);
   });
 });

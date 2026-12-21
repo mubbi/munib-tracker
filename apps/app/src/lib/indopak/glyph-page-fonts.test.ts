@@ -1,7 +1,7 @@
 import * as Font from "expo-font";
 
 import { type IndoPakManifest, loadIndoPakManifest, packBaseUrl } from "@/lib/indopak/pack";
-import { packFontUri } from "@/lib/indopak/pack-store";
+import { dropStoredPackFile, packFontUri } from "@/lib/indopak/pack-store";
 import { usePlatform } from "@/test-support/platform";
 
 import {
@@ -16,13 +16,17 @@ jest.mock("expo-font", () => ({
   loadAsync: jest.fn(async () => undefined),
   unloadAsync: jest.fn(async () => undefined),
 }));
-jest.mock("@/lib/indopak/pack-store", () => ({ packFontUri: jest.fn() }));
+jest.mock("@/lib/indopak/pack-store", () => ({
+  packFontUri: jest.fn(),
+  dropStoredPackFile: jest.fn(async () => undefined),
+}));
 jest.mock("@/lib/indopak/pack", () => ({
   loadIndoPakManifest: jest.fn(),
   packBaseUrl: jest.fn(() => "https://pack"),
 }));
 
 const fontUri = jest.mocked(packFontUri);
+const dropFile = jest.mocked(dropStoredPackFile);
 const manifest = jest.mocked(loadIndoPakManifest);
 const loadFont = jest.mocked(Font.loadAsync);
 const unloadFont = jest.mocked(Font.unloadAsync);
@@ -69,6 +73,15 @@ describe("ensureGlyphPageFont", () => {
     expect(isGlyphPageFontLoaded("qpc-v4", 3)).toBe(false);
   });
 
+  it("fails when the manifest hosts no V4 page fonts at all", async () => {
+    manifest.mockResolvedValue({
+      version: 2,
+      files: { texts: {}, fonts: {}, layouts: {} },
+    } as unknown as IndoPakManifest);
+    await expect(ensureGlyphPageFont("qpc-v4", 5)).rejects.toThrow("can draw");
+    expect(fontUri).not.toHaveBeenCalled();
+  });
+
   it("shares one download between concurrent callers and skips registered pages", async () => {
     await Promise.all([ensureGlyphPageFont("qpc-v1", 1), ensureGlyphPageFont("qpc-v1", 1)]);
     await ensureGlyphPageFont("qpc-v1", 1);
@@ -81,6 +94,29 @@ describe("ensureGlyphPageFont", () => {
     await expect(ensureGlyphPageFont("qpc-v1", 2)).resolves.toBeUndefined();
   });
 
+  it("drops a stored font the loader rejects, so the next try downloads it again", async () => {
+    loadFont.mockRejectedValueOnce(new Error("bad font"));
+    await expect(ensureGlyphPageFont("qpc-v1", 4)).rejects.toThrow("bad font");
+    expect(dropFile).toHaveBeenCalledWith(QPC_V1_FONT_BASE, "QCF_P004.TTF");
+    expect(isGlyphPageFontLoaded("qpc-v1", 4)).toBe(false);
+  });
+
+  it("still rejects with the loader's error when dropping the stored file fails too", async () => {
+    loadFont.mockRejectedValueOnce(new Error("bad font"));
+    dropFile.mockRejectedValueOnce(new Error("disk busy"));
+    await expect(ensureGlyphPageFont("qpc-v1", 5)).rejects.toThrow("bad font");
+    expect(dropFile).toHaveBeenCalledWith(QPC_V1_FONT_BASE, "QCF_P005.TTF");
+  });
+
+  it("evicts a page even when unloading its font fails", async () => {
+    unloadFont.mockRejectedValueOnce(new Error("not loaded"));
+    for (let page = 1; page <= 9; page += 1) await ensureGlyphPageFont("qpc-v1", page);
+    await Promise.resolve();
+    expect(unloadFont).toHaveBeenCalledWith(glyphPageFontFamily("qpc-v1", 1));
+    expect(isGlyphPageFontLoaded("qpc-v1", 1)).toBe(false);
+    expect(isGlyphPageFontLoaded("qpc-v1", 9)).toBe(true);
+  });
+
   it("keeps the 8 most recently used pages registered", async () => {
     for (let page = 1; page <= 8; page += 1) await ensureGlyphPageFont("qpc-v1", page);
     await ensureGlyphPageFont("qpc-v1", 1); // touch page 1: page 2 is now the oldest
@@ -89,5 +125,49 @@ describe("ensureGlyphPageFont", () => {
     expect(unloadFont).toHaveBeenCalledWith(glyphPageFontFamily("qpc-v1", 2));
     expect(isGlyphPageFontLoaded("qpc-v1", 2)).toBe(false);
     expect(isGlyphPageFontLoaded("qpc-v1", 1)).toBe(true);
+  });
+});
+
+describe("ensureGlyphPageFont (web)", () => {
+  usePlatform({ OS: "web" });
+  const added = new Set<unknown>();
+  const revoke = jest.fn();
+  const g = globalThis as Record<string, unknown>;
+  const saved = { FontFace: g.FontFace, document: g.document, revoke: URL.revokeObjectURL };
+
+  beforeEach(() => {
+    added.clear();
+    let blobs = 0;
+    fontUri.mockImplementation(async () => `blob:page-${++blobs}`);
+    g.FontFace = jest.fn().mockImplementation((family: string) => {
+      const face = { family, load: async () => face };
+      return face;
+    });
+    g.document = {
+      fonts: {
+        add: (face: unknown) => added.add(face),
+        delete: (face: unknown) => added.delete(face),
+      },
+    };
+    URL.revokeObjectURL = revoke;
+    revoke.mockClear();
+  });
+
+  afterAll(() => {
+    g.FontFace = saved.FontFace;
+    g.document = saved.document;
+    URL.revokeObjectURL = saved.revoke;
+  });
+
+  it("registers through FontFace, frees the blob URL, and removes evicted faces", async () => {
+    for (let page = 1; page <= 9; page += 1) await ensureGlyphPageFont("qpc-v1", page);
+    await Promise.resolve();
+    expect(revoke).toHaveBeenCalledTimes(9);
+    expect(revoke).toHaveBeenCalledWith("blob:page-1");
+    // Page 1 was evicted: its FontFace left document.fonts instead of piling up.
+    expect(added.size).toBe(8);
+    expect(isGlyphPageFontLoaded("qpc-v1", 1)).toBe(false);
+    expect(loadFont).not.toHaveBeenCalled();
+    expect(unloadFont).not.toHaveBeenCalled();
   });
 });

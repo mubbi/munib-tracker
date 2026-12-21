@@ -30,8 +30,9 @@ function formatSource(absPath, contents) {
     encoding: "utf8",
     maxBuffer: 256 * 1024 * 1024,
   });
-  if (run.status !== 0) {
-    throw new Error(`biome format failed for ${relative(REPO_ROOT, absPath)}: ${run.stderr}`);
+  if (run.error || run.status !== 0) {
+    const reason = run.error?.message ?? run.stderr;
+    throw new Error(`biome format failed for ${relative(REPO_ROOT, absPath)}: ${reason}`);
   }
   return run.stdout;
 }
