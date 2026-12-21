@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { countActiveBroadcastFilters, formatBroadcastFilterSummary } from "./broadcastFilterUtils";
+import {
+  countActiveBroadcastFilters,
+  formatBroadcastFilterSummary,
+  pushTokenFilterValues,
+} from "./broadcastFilterUtils";
 
 describe("countActiveBroadcastFilters", () => {
   it("returns zero for empty filters", () => {
@@ -36,10 +40,25 @@ describe("formatBroadcastFilterSummary", () => {
         inactiveForDays: 60,
       }),
     ).toEqual([
-      "Platforms: IOS, WEB",
+      "Platforms: iOS, Web",
       "Languages: en, ur",
       "Active within 14 days",
       "Inactive for 60+ days",
     ]);
+  });
+});
+
+describe("pushTokenFilterValues", () => {
+  it("is unconstrained without platform / language filters", () => {
+    expect(pushTokenFilterValues({ activeWithinDays: 7 })).toEqual({ platforms: [], locales: [] });
+  });
+
+  it("keeps known platforms and trimmed, de-duplicated locales", () => {
+    expect(
+      pushTokenFilterValues({
+        platforms: ["ios", "tvos" as never, "ios"],
+        locales: [" ar ", "", "ar", "en"],
+      }),
+    ).toEqual({ platforms: ["ios"], locales: ["ar", "en"] });
   });
 });

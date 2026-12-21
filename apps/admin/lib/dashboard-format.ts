@@ -35,3 +35,49 @@ export function totalUsersHint(input: {
   if (input.to) return `${count} until ${shortDate(input.to)}`;
   return `${count} in the selected period`;
 }
+
+const PROVIDER_LABELS: Record<string, string> = {
+  google: "Google",
+  apple: "Apple",
+  facebook: "Facebook",
+};
+
+/** Sign-in provider for chart labels ("google" → "Google"). */
+export function providerLabel(provider: string | null | undefined): string {
+  if (!provider) return "Unknown";
+  return PROVIDER_LABELS[provider] ?? provider.charAt(0).toUpperCase() + provider.slice(1);
+}
+
+const PLATFORM_LABELS: Record<string, string> = {
+  ios: "iOS",
+  android: "Android",
+  web: "Web",
+  tvos: "Apple TV",
+  "android-tv": "Android TV",
+};
+
+/** Push-token client platform for chart labels ("ios" → "iOS"). */
+export function platformLabel(platform: string | null | undefined): string {
+  if (!platform || platform === "unknown") return "Unknown";
+  return PLATFORM_LABELS[platform] ?? platform;
+}
+
+let languageNames: Intl.DisplayNames | null | undefined;
+
+/** App language for chart labels ("ar" → "Arabic (ar)"); unknown tags stay as-is. */
+export function localeLabel(locale: string | null | undefined): string {
+  if (!locale || locale === "unknown") return "Unknown";
+  if (languageNames === undefined) {
+    try {
+      languageNames = new Intl.DisplayNames(["en"], { type: "language", fallback: "none" });
+    } catch {
+      languageNames = null;
+    }
+  }
+  try {
+    const name = languageNames?.of(locale);
+    return name && name.toLowerCase() !== locale.toLowerCase() ? `${name} (${locale})` : locale;
+  } catch {
+    return locale;
+  }
+}

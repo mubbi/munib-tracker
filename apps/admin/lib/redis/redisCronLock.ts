@@ -23,12 +23,14 @@ function isRedisConfigured(): boolean {
   return typeof url === "string" && url.length > 0;
 }
 
-function redisNamespace(): string {
+/** `mt:<REDIS_KEY_PREFIX | NODE_ENV>` — the API's namespace (shared with `lib/redis/ops-stats.ts`). */
+export function redisNamespace(): string {
   const segment = process.env.REDIS_KEY_PREFIX?.trim() || process.env.NODE_ENV || "development";
   return `mt:${segment}`;
 }
 
-async function getRedisClient(): Promise<RedisClientType | null> {
+/** The admin's one Redis connection (null without `REDIS_URL`, in tests, or when unreachable). */
+export async function getRedisClient(): Promise<RedisClientType | null> {
   if (!isRedisConfigured() || process.env.NODE_ENV === "test") return null;
   if (client?.isOpen) return client;
   if (connectInFlight) {

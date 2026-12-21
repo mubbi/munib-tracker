@@ -7,6 +7,7 @@ import {
   formatDurationShort,
   formatNumber,
   formatPercent,
+  formatRelativeTime,
   isTombstoneEmail,
   maskEmail,
   normalizeEmail,
@@ -106,6 +107,40 @@ describe("formatDate", () => {
 
     const fromString = formatDate("2024-06-15T14:30:00Z");
     expect(fromString).toMatch(/Jun/);
+  });
+
+  it("always renders in UTC with a zone label, whatever the server zone", () => {
+    expect(formatDate("2024-06-15T23:30:00Z")).toBe("Jun 15, 2024, 23:30 UTC");
+    expect(formatDate("2024-06-15T00:05:00Z")).toBe("Jun 15, 2024, 00:05 UTC");
+  });
+
+  it("returns em dash for an invalid date", () => {
+    expect(formatDate("not a date")).toBe("—");
+  });
+});
+
+describe("formatRelativeTime", () => {
+  const now = new Date("2026-12-21T12:00:00Z");
+  const ago = (ms: number) => new Date(now.getTime() - ms);
+
+  it.each([
+    [ago(20_000), "just now"],
+    [ago(12 * 60_000), "12 min ago"],
+    [ago(5 * 3_600_000), "5 h ago"],
+    [ago(3 * 86_400_000), "3 d ago"],
+    [ago(30 * 86_400_000), "30 d ago"],
+  ])("formats %s relative to now", (value, expected) => {
+    expect(formatRelativeTime(value, now)).toBe(expected);
+  });
+
+  it("falls back to the absolute date for old, future or missing values", () => {
+    const old = ago(45 * 86_400_000);
+    expect(formatRelativeTime(old, now)).toBe(formatDate(old));
+    const future = new Date(now.getTime() + 60_000);
+    expect(formatRelativeTime(future, now)).toBe(formatDate(future));
+    expect(formatRelativeTime(null, now)).toBe("—");
+    expect(formatRelativeTime("not a date", now)).toBe("—");
+    expect(formatRelativeTime(now.toISOString(), now)).toBe("just now");
   });
 });
 

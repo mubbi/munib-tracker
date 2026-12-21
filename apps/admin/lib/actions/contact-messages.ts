@@ -31,8 +31,14 @@ export async function triageContactMessage(
     if (!updated) {
       throw new AdminActionValidationError("Contact message not found", "not_found");
     }
+    // `status` kept for existing audit consumers; `from` makes the transition traceable.
     await writeAuditLog(
-      auditEntry(ctx, "triage_contact_message", "contact_message", input.id, { status }),
+      auditEntry(ctx, "triage_contact_message", "contact_message", input.id, {
+        status,
+        from: updated.previousStatus,
+        to: status,
+        notesChanged: updated.previousNotes !== adminNotes,
+      }),
       tx,
     );
   });

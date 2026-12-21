@@ -64,20 +64,27 @@ const PRESET_DAYS: Record<Exclude<DatePreset, "custom">, number> = {
   "365d": 365,
 };
 
-/** Resolve `period` preset or explicit `from`/`to` into a date range. */
+/**
+ * Resolve `period` preset or explicit `from`/`to` into a date range. A rolling
+ * preset wins over leftover dates (the filter form keeps the date boxes filled
+ * when an admin switches "Period" back to "Last 7 days"); `from`/`to` apply
+ * when the period is "custom" or empty.
+ */
 export function resolveDateRange(
   period: string | undefined,
   fromRaw: string | undefined,
   toRaw: string | undefined,
 ): { from?: Date; to?: Date; preset?: DatePreset } {
+  const isPreset =
+    period != null && period !== "custom" && DATE_PRESETS.includes(period as DatePreset);
   const fromParam = parseDateStart(fromRaw);
   const toParam = parseDateEnd(toRaw);
 
-  if (fromParam || toParam) {
+  if (!isPreset && (fromParam || toParam)) {
     return { from: fromParam, to: toParam ?? new Date(), preset: "custom" };
   }
 
-  if (period && period !== "custom" && DATE_PRESETS.includes(period as DatePreset)) {
+  if (isPreset) {
     const preset = period as Exclude<DatePreset, "custom">;
     const to = new Date();
     const from = new Date();

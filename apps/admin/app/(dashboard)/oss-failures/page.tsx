@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { CloudOff } from "lucide-react";
 import { AdminLink } from "@/components/ui/admin-link";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { BarList, DonutChart } from "@/components/ui/charts";
 import { DateRangeFields } from "@/components/ui/date-range-fields";
@@ -31,6 +32,7 @@ import {
   listOssContentFailures,
   type OssContentFailureFilters,
 } from "@/lib/queries/oss-content-failures";
+import { hrefWithParams, truncateText } from "@/lib/support-inbox";
 import { formatDate, formatNumber, maskEmail } from "@/lib/utils";
 
 type OssFailuresPageProps = {
@@ -44,14 +46,11 @@ type OssFailuresPageProps = {
     error?: string;
     provider?: string;
     platform?: string;
+    key?: string;
   }>;
 };
 
-function truncate(value: string, max = 64): string {
-  const trimmed = value.trim();
-  if (!trimmed) return "—";
-  return trimmed.length > max ? `${trimmed.slice(0, max)}…` : trimmed;
-}
+const truncate = (value: string, max = 64) => truncateText(value, max);
 
 export default async function OssFailuresPage({ searchParams }: OssFailuresPageProps) {
   const session = await requirePageSession();
@@ -65,8 +64,10 @@ export default async function OssFailuresPage({ searchParams }: OssFailuresPageP
   const errorCode = cleanParam(params.error);
   const sourceProvider = cleanParam(params.provider);
   const platform = parseClientPlatform(params.platform);
+  const contentKey = cleanParam(params.key);
 
   const filters: OssContentFailureFilters = {
+    contentKey,
     from,
     to,
     contentKind,
@@ -86,18 +87,21 @@ export default async function OssFailuresPage({ searchParams }: OssFailuresPageP
     params.provider,
     params.platform,
     q,
+    contentKey,
   );
 
-  const paginationParams = filterParamsForPagination({
+  const keep = {
     q,
     period: preset ?? cleanParam(params.period),
     from: cleanParam(params.from),
     to: cleanParam(params.to),
-    kind: params.kind,
-    error: params.error,
-    provider: params.provider,
-    platform: params.platform,
-  });
+    kind: contentKind,
+    error: errorCode,
+    provider: sourceProvider,
+    platform: cleanParam(params.platform),
+    key: contentKey,
+  };
+  const paginationParams = filterParamsForPagination(keep);
 
   const [rowsRaw, stats] = await Promise.all([
     listOssContentFailures(PAGE_SIZE + 1, pageOffset(page), filters),
@@ -130,8 +134,18 @@ export default async function OssFailuresPage({ searchParams }: OssFailuresPageP
       icon={<CloudOff className="h-5 w-5" />}
       description="On-demand open-source CDN failures (Qur'an editions, hadith, fonts, audio) reported by the app — use these to find and fix broken upstream content."
     >
+      {contentKey ? (
+        <Alert variant="info">
+          Showing failures for <span className="break-all font-mono text-xs">{contentKey}</span>.{" "}
+          <AdminLink href={hrefWithParams("/oss-failures", { ...keep, key: undefined })}>
+            Show all content
+          </AdminLink>
+        </Alert>
+      ) : null}
+
       <SearchForm
         action="/oss-failures"
+        hidden={keep}
         defaultValue={q ?? ""}
         placeholder={
           showIdentity
@@ -140,7 +154,12 @@ export default async function OssFailuresPage({ searchParams }: OssFailuresPageP
         }
       />
 
-      <FilterBar action="/oss-failures" active={filterActive} hidden={{ q }}>
+      <FilterBar
+        action="/oss-failures"
+        active={filterActive}
+        hidden={{ q, key: contentKey }}
+        clearHref={hrefWithParams("/oss-failures", { q })}
+      >
         <DateRangeFields
           period={preset ?? params.period}
           from={params.from}
@@ -195,12 +214,22 @@ export default async function OssFailuresPage({ searchParams }: OssFailuresPageP
         <PlatformFilterField defaultValue={params.platform} />
       </FilterBar>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Failures"
           value={formatNumber(stats.total)}
           accent="var(--chart-1)"
           hint={filterActive ? "Filtered" : "All time"}
+        />
+        <StatCard
+          label="Affected users"
+          value={formatNumber(stats.affectedUsers)}
+          accent="var(--chart-2)"
+          hint={
+            stats.total > 0
+              ? `${(stats.total / Math.max(stats.affectedUsers, 1)).toFixed(1)} failures per user`
+              : "No failures yet"
+          }
         />
         <StatCard
           label="Top kind"
@@ -233,6 +262,44 @@ export default async function OssFailuresPage({ searchParams }: OssFailuresPageP
             <BarList colorByIndex data={errorChartData} />
           </SectionCard>
         </div>
+      ) : null}
+
+      {stats.topKeys.length > 0 && !contentKey ? (
+        <SectionCard
+          title="Top failing content"
+          description="Most-reported content keys — many users on one key usually means broken upstream content."
+        >
+          <DataTable
+            rows={stats.topKeys}
+            rowKey={(row) => `${row.contentKind}:${row.contentKey}`}
+            columns={[
+              {
+                key: "kind",
+                header: "Kind",
+                render: (row) => <Badge>{humanizeEnum(row.contentKind)}</Badge>,
+              },
+              {
+                key: "key",
+                header: "Content key",
+                render: (row) => (
+                  <AdminLink
+                    href={hrefWithParams("/oss-failures", { ...keep, key: row.contentKey })}
+                    className="break-all font-mono text-xs"
+                  >
+                    {truncate(row.contentKey, 64)}
+                  </AdminLink>
+                ),
+              },
+              { key: "count", header: "Failures", render: (row) => formatNumber(row.count) },
+              {
+                key: "users",
+                header: "Users",
+                render: (row) => formatNumber(row.affectedUsers),
+              },
+              { key: "last", header: "Last seen", render: (row) => formatDate(row.lastSeen) },
+            ]}
+          />
+        </SectionCard>
       ) : null}
 
       <SectionCard title="Recent failures">

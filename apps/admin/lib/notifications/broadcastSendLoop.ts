@@ -75,6 +75,14 @@ export async function readProcessResponse(
   return { ok: res.ok, body: parsed as ProcessRouteResponse };
 }
 
+/** Browser `fetch` of the manual batch route (wizard send + history "Process now"). */
+export async function postBroadcastProcess(
+  broadcastId: number,
+): Promise<{ ok: boolean; body: ProcessRouteResponse }> {
+  const res = await fetch(`/api/broadcasts/${broadcastId}/process`, { method: "POST" });
+  return readProcessResponse(res);
+}
+
 export async function driveBroadcastBatches(
   broadcastId: number,
   totalUsers: number,

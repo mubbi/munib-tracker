@@ -6,8 +6,8 @@ import { PageShell, SectionCard, StatCard } from "@/components/ui/shell";
 import { requirePageSession } from "@/lib/auth/guards";
 import { assertModuleAccess } from "@/lib/auth/module-guard";
 import { getQuranPracticeOverview } from "@/lib/queries/quran-practice";
-import { formatShare } from "@/lib/quran-practice-stats";
-import { formatNumber } from "@/lib/utils";
+import { formatSessionDuration, formatShare } from "@/lib/quran-practice-stats";
+import { formatDate, formatNumber, formatRelativeTime } from "@/lib/utils";
 
 /**
  * Module 15 — Qur'an practice. Aggregates from the synced practice blobs only
@@ -17,7 +17,7 @@ import { formatNumber } from "@/lib/utils";
 export default async function QuranPracticePage() {
   const session = await requirePageSession();
   assertModuleAccess(session.role, "/quran-practice");
-  const { sessions, prefs, memorization } = await getQuranPracticeOverview();
+  const { sessions, prefs, memorization, generatedAt } = await getQuranPracticeOverview();
   const listener = sessions.listener;
 
   return (
@@ -27,6 +27,13 @@ export default async function QuranPracticePage() {
       icon={<BookOpenCheck className="h-5 w-5" />}
       description="How signed-in users practise recitation: sessions, modes, listener quality, and revision. Aggregates only."
     >
+      <p className="text-xs text-fg-subtle">
+        Figures are cached for up to 5 minutes — updated{" "}
+        <time dateTime={generatedAt.toISOString()} title={formatDate(generatedAt)}>
+          {formatRelativeTime(generatedAt)}
+        </time>
+        .
+      </p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Practising users"
@@ -41,11 +48,7 @@ export default async function QuranPracticePage() {
         />
         <StatCard
           label="Median session"
-          value={
-            sessions.medianDurationSec == null
-              ? "—"
-              : `${Math.max(1, Math.round(sessions.medianDurationSec / 60))} min`
-          }
+          value={formatSessionDuration(sessions.medianDurationSec)}
           hint={
             sessions.meanAyahs == null
               ? "No sessions in 30 days"
@@ -53,7 +56,7 @@ export default async function QuranPracticePage() {
           }
         />
         <StatCard
-          label="Ayahs due today"
+          label="Ayahs due (incl. overdue)"
           value={formatNumber(memorization.dueToday)}
           hint={`${formatNumber(memorization.ayahsTracked)} tracked by ${formatNumber(memorization.users)} users`}
         />

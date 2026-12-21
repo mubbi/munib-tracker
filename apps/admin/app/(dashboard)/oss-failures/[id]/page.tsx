@@ -5,15 +5,16 @@ import { notFound } from "next/navigation";
 import { AdminLink } from "@/components/ui/admin-link";
 import { Badge } from "@/components/ui/badge";
 import { DescriptionList } from "@/components/ui/description-list";
-import { PageShell, SectionCard } from "@/components/ui/shell";
+import { DataTable, PageShell, SectionCard } from "@/components/ui/shell";
 import { requirePageSession } from "@/lib/auth/guards";
 import { assertModuleAccess } from "@/lib/auth/module-guard";
 import { humanizeEnum } from "@/lib/display";
 import { canViewUserData } from "@/lib/permissions";
 import { auditPersonalDataAccess } from "@/lib/pii-audit";
 import { identityViewEvent } from "@/lib/pii-audit-core";
-import { getOssContentFailureById } from "@/lib/queries/oss-content-failures";
-import { formatDate, safeExternalHref } from "@/lib/utils";
+import { getOssContentFailureById, getOssFailuresForKey } from "@/lib/queries/oss-content-failures";
+import { hrefWithParams } from "@/lib/support-inbox";
+import { formatDate, formatNumber, safeExternalHref } from "@/lib/utils";
 
 type OssFailureDetailProps = {
   params: Promise<{ id: string }>;
@@ -34,6 +35,7 @@ export default async function OssFailureDetailPage({ params }: OssFailureDetailP
     ),
   );
   const sourceHref = safeExternalHref(row.sourceUrl);
+  const sameKey = await getOssFailuresForKey(row.contentKey, row.id);
 
   return (
     <PageShell
@@ -103,6 +105,58 @@ export default async function OssFailureDetailPage({ params }: OssFailureDetailP
                 </pre>
               ),
             },
+          ]}
+        />
+      </SectionCard>
+
+      <SectionCard
+        title="Other failures for this content"
+        description={
+          sameKey.total > 0
+            ? `${formatNumber(sameKey.total)} other report${sameKey.total === 1 ? "" : "s"} from ${formatNumber(sameKey.affectedUsers)} user${sameKey.affectedUsers === 1 ? "" : "s"} — newest 10 below.`
+            : "No other reports for this content key — likely device- or network-specific."
+        }
+        action={
+          sameKey.total > 0 ? (
+            <AdminLink
+              href={hrefWithParams("/oss-failures", { key: row.contentKey })}
+              className="text-sm"
+            >
+              View all →
+            </AdminLink>
+          ) : null
+        }
+      >
+        <DataTable
+          rows={sameKey.rows}
+          rowKey={(r) => r.id}
+          emptyMessage="No other failures"
+          columns={[
+            {
+              key: "error",
+              header: "Error",
+              render: (r) => (
+                <AdminLink href={`/oss-failures/${r.id}`}>
+                  {humanizeEnum(r.errorCode)}
+                  {r.httpStatus != null ? ` · ${r.httpStatus}` : ""}
+                </AdminLink>
+              ),
+            },
+            {
+              key: "provider",
+              header: "Provider",
+              render: (r) => <span className="font-mono text-xs">{r.sourceProvider}</span>,
+            },
+            {
+              key: "platform",
+              header: "Platform",
+              render: (r) => (
+                <span className="font-mono text-xs text-fg-subtle">
+                  {r.platform} · {r.appVersion}
+                </span>
+              ),
+            },
+            { key: "created", header: "Reported", render: (r) => formatDate(r.createdAt) },
           ]}
         />
       </SectionCard>

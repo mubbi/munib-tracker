@@ -5,6 +5,8 @@ type TabItem = {
   id: string;
   label: string;
   href: string;
+  /** Optional count pill (e.g. rows in that status). */
+  count?: number;
 };
 
 type TabNavProps = {
@@ -36,6 +38,18 @@ export function TabNav({ tabs, activeId }: TabNavProps) {
                 )}
               >
                 {item.label}
+                {item.count != null ? (
+                  <span
+                    className={cn(
+                      "ml-2 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums",
+                      active
+                        ? "bg-brand-600/10 text-brand-600 dark:text-brand-300"
+                        : "bg-surface-muted text-fg-subtle",
+                    )}
+                  >
+                    {item.count.toLocaleString("en-US")}
+                  </span>
+                ) : null}
               </Link>
             );
           })}

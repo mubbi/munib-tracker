@@ -2,16 +2,13 @@
 
 import { Monitor, Moon, Sun } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from "react";
+import { THEME_STORAGE_KEY } from "@/components/ui/theme-script";
 import { cn } from "@/lib/utils";
 
 export type Theme = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
-export const THEME_STORAGE_KEY = "admin-theme";
 const THEME_EVENT = "admin-theme-change";
-
-/** Runs before paint (injected in <head>) to set the theme class with no flash. */
-export const THEME_INIT_SCRIPT = `(function(){try{var k="${THEME_STORAGE_KEY}";var t=localStorage.getItem(k);var m=window.matchMedia("(prefers-color-scheme: dark)").matches;var d=t==="dark"||((!t||t==="system")&&m);var c=document.documentElement.classList;c.add(d?"dark":"light");c.remove(d?"light":"dark");document.documentElement.style.colorScheme=d?"dark":"light";}catch(e){document.documentElement.classList.add("dark");}})();`;
 
 type ThemeContextValue = {
   theme: Theme;

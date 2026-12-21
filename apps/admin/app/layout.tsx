@@ -2,7 +2,8 @@ import { APP_DESCRIPTION, APP_NAME } from "@munib-tracker/shared/constants/brand
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-import { THEME_INIT_SCRIPT, ThemeProvider } from "@/components/ui/theme-provider";
+import { ThemeProvider } from "@/components/ui/theme-provider";
+import { THEME_INIT_SCRIPT } from "@/components/ui/theme-script";
 
 const inter = Inter({
   subsets: ["latin"],

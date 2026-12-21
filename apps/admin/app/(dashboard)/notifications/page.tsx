@@ -3,6 +3,8 @@ export const dynamic = "force-dynamic";
 import { Bell } from "lucide-react";
 import { NotificationsTabNav } from "@/components/notifications/notifications-tab-nav";
 import { AdminLink } from "@/components/ui/admin-link";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { DonutChart } from "@/components/ui/charts";
 import { DateRangeFields } from "@/components/ui/date-range-fields";
 import { FILTER_CONTROL_CLASS, FilterBar, FilterField } from "@/components/ui/filter-bar";
@@ -15,8 +17,14 @@ import { getAdminEnv } from "@/lib/env";
 import { cleanParam, hasActiveFilters, parseDateRangeParams } from "@/lib/filters";
 import { canSendBroadcasts } from "@/lib/permissions";
 import { listCronRuns } from "@/lib/queries/admin";
+import { getBroadcastCronHealth } from "@/lib/queries/broadcasts";
 import { getNotificationStats } from "@/lib/queries/metrics";
-import { formatDate, formatNumber } from "@/lib/utils";
+import { formatDate, formatNumber, formatRelativeTime } from "@/lib/utils";
+
+const PUSH_PLATFORM_LABELS: Record<string, string> = {
+  expo: "Mobile (Expo)",
+  web: "Web Push",
+};
 
 type NotificationsOverviewPageProps = {
   searchParams: Promise<{
@@ -45,15 +53,16 @@ export default async function NotificationsOverviewPage({
     params.status,
   );
 
-  const [stats, cronRuns] = await Promise.all([
+  const [stats, cronRuns, cron] = await Promise.all([
     getNotificationStats(),
     listCronRuns({ from, to, bucketId, status }),
+    getBroadcastCronHealth(),
   ]);
   const env = getAdminEnv();
   const showNew = canSendBroadcasts(session.role);
 
   const platformData = stats.pushByPlatform.map((r) => ({
-    label: r.platform === "expo" ? "Mobile (Expo)" : r.platform,
+    label: PUSH_PLATFORM_LABELS[r.platform] ?? r.platform,
     value: r.count,
   }));
 
@@ -73,13 +82,43 @@ export default async function NotificationsOverviewPage({
     >
       <NotificationsTabNav activeId="overview" showNewTab={showNew} />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Push tokens" value={formatNumber(stats.pushTotal)} />
-        <StatCard label="Open broadcasts" value={formatNumber(stats.openBroadcasts)} />
+      {cron.problem ? (
+        <Alert variant="warning" title="Broadcast cron needs attention">
+          {cron.problem}
+        </Alert>
+      ) : null}
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="Push tokens"
+          value={formatNumber(stats.pushTotal)}
+          hint="Devices that can receive push"
+        />
+        <StatCard
+          label="Open broadcasts"
+          value={formatNumber(stats.openBroadcasts)}
+          hint="Pending, scheduled or sending"
+          href="/notifications/broadcasts"
+        />
         <StatCard
           label="Cron"
           value={env.CRON_DISABLED ? "Disabled" : "Enabled"}
-          hint={env.CRON_DISABLED ? "CRON_DISABLED is set" : undefined}
+          hint={
+            env.CRON_DISABLED
+              ? "CRON_DISABLED is set"
+              : env.ADMIN_CRON_SECRET
+                ? "Every 15 min via external scheduler"
+                : "ADMIN_CRON_SECRET not set"
+          }
+        />
+        <StatCard
+          label="Last cron run"
+          value={cron.lastRun ? formatRelativeTime(cron.lastRun.startedAt) : "Never"}
+          hint={
+            cron.lastRun
+              ? `${cron.lastRun.status === "ok" ? "OK" : "Failed"} · ${formatDate(cron.lastRun.startedAt)}`
+              : "No process-broadcasts run recorded"
+          }
         />
       </div>
 
@@ -102,25 +141,57 @@ export default async function NotificationsOverviewPage({
         <FilterField label="Status">
           <Select name="status" defaultValue={status ?? ""} className={FILTER_CONTROL_CLASS}>
             <option value="">Any</option>
-            <option value="ok">ok</option>
-            <option value="error">error</option>
+            <option value="ok">OK</option>
+            <option value="error">Error</option>
           </Select>
         </FilterField>
       </FilterBar>
 
-      <SectionCard title="Recent cron runs">
+      <SectionCard
+        title="Recent cron runs"
+        description="Latest 50 runs that held the cron lock (UTC)."
+      >
         <DataTable
           rows={cronRuns}
           rowKey={(r) => String(r.id)}
           emptyMessage="No cron runs"
           columns={[
             { key: "bucket", header: "Bucket", render: (r) => r.bucketId },
-            { key: "status", header: "Status", render: (r) => r.status },
+            {
+              key: "status",
+              header: "Status",
+              render: (r) => (
+                <Badge variant={r.status === "ok" ? "brand" : "danger"} dot>
+                  {r.status === "ok" ? "OK" : r.status === "error" ? "Error" : r.status}
+                </Badge>
+              ),
+            },
             { key: "started", header: "Started", render: (r) => formatDate(r.startedAt) },
             {
               key: "duration",
               header: "Duration",
-              render: (r) => (r.durationMs != null ? `${r.durationMs}ms` : "—"),
+              render: (r) =>
+                r.durationMs != null
+                  ? r.durationMs >= 1000
+                    ? `${(r.durationMs / 1000).toFixed(1)} s`
+                    : `${r.durationMs} ms`
+                  : "—",
+            },
+            {
+              key: "error",
+              header: "Error",
+              className: "whitespace-normal",
+              render: (r) =>
+                r.errorMessage ? (
+                  <span
+                    className="line-clamp-2 block max-w-md text-xs text-danger"
+                    title={r.errorMessage}
+                  >
+                    {r.errorMessage}
+                  </span>
+                ) : (
+                  <span className="text-fg-faint">—</span>
+                ),
             },
           ]}
         />

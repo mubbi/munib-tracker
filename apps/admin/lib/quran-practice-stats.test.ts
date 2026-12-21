@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatShare, summarizePrefs, summarizeSessions, unwrapBlob } from "./quran-practice-stats";
+import {
+  formatSessionDuration,
+  formatShare,
+  summarizePrefs,
+  summarizeSessions,
+  unwrapBlob,
+} from "./quran-practice-stats";
 
 const NOW = new Date("2026-11-17T12:00:00.000Z");
 
@@ -205,5 +211,16 @@ describe("summarizeSessions 30-day window", () => {
     expect(stats.last30Days).toBe(1);
     expect(stats.topSurahs).toEqual([{ label: "Surah 1", value: 1 }]);
     expect(stats.dailyLast14.reduce((a, b) => a + b, 0)).toBe(1);
+  });
+});
+
+describe("formatSessionDuration", () => {
+  it("shows seconds under a minute instead of rounding up to 1 min", () => {
+    expect(formatSessionDuration(0.2)).toBe("1 s");
+    expect(formatSessionDuration(42)).toBe("42 s");
+    expect(formatSessionDuration(60)).toBe("1 min");
+    expect(formatSessionDuration(150)).toBe("3 min");
+    expect(formatSessionDuration(null)).toBe("—");
+    expect(formatSessionDuration(-5)).toBe("—");
   });
 });

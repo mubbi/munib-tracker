@@ -199,6 +199,13 @@ describe("processBroadcastBatch — atomic batch claim", () => {
     expect(pushedUserIds).toHaveLength(USERS.length);
   });
 
+  it("loads only the devices matching the broadcast's platform / language filters", async () => {
+    const filters = { platforms: ["ios" as const], locales: ["ar"] };
+    row = makeBroadcast({ filters });
+    await processBroadcastBatch(7);
+    expect(loadPushTargetsForUsers).toHaveBeenCalledWith(expect.any(Array), filters);
+  });
+
   it("hands the batch back when it fails before anything was pushed", async () => {
     vi.mocked(loadPushTargetsForUsers).mockRejectedValueOnce(new Error("db hiccup"));
     await expect(processBroadcastBatch(7)).rejects.toThrow(/db hiccup/);

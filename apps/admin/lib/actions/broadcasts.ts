@@ -20,6 +20,7 @@ import { getDb } from "@/lib/db";
 import { getAdminEnv } from "@/lib/env";
 import {
   countAudienceUsers,
+  countPushReachableUsers,
   normalizeBroadcastFilters,
 } from "@/lib/notifications/broadcastAudience";
 import {
@@ -193,7 +194,7 @@ export async function createAdminBroadcast(
 
 export async function previewBroadcastAudience(input: {
   filters?: AdminBroadcastFilters;
-}): Promise<ActionResult<{ totalUsers: number }>> {
+}): Promise<ActionResult<{ totalUsers: number; pushReachableUsers: number }>> {
   try {
     const ctx = await getActionContext();
     assertBroadcastActions(ctx);
@@ -203,8 +204,11 @@ export async function previewBroadcastAudience(input: {
       throw new AdminActionValidationError(parsed.error.issues[0]?.message ?? "Invalid filters");
     }
     const filters = normalizeBroadcastFilters(parsed.data);
-    const totalUsers = await countAudienceUsers({ audience: "all_linked", filters });
-    return { ok: true, data: { totalUsers } };
+    const [totalUsers, pushReachableUsers] = await Promise.all([
+      countAudienceUsers({ audience: "all_linked", filters }),
+      countPushReachableUsers({ audience: "all_linked", filters }),
+    ]);
+    return { ok: true, data: { totalUsers, pushReachableUsers } };
   } catch (error) {
     return toActionFailure(error);
   }

@@ -52,16 +52,46 @@ export function formatDurationShort(seconds: number | null | undefined): string 
   return `${(hours / 24).toFixed(1)}d`;
 }
 
+/**
+ * Absolute timestamp, always in UTC and labelled as such. Pages render on the
+ * server, so the machine's local zone would be arbitrary (and unlabelled).
+ */
 export function formatDate(value: Date | string | null | undefined): string {
   if (!value) return "—";
   const date = typeof value === "string" ? new Date(value) : value;
-  return date.toLocaleString("en-US", {
+  if (!Number.isFinite(date.getTime())) return "—";
+  return `${date.toLocaleString("en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  });
+    hourCycle: "h23",
+    timeZone: "UTC",
+  })} UTC`;
+}
+
+/**
+ * "just now" / "12 min ago" / "5 h ago" / "3 d ago" for the last 30 days, then
+ * the absolute date. Pair with a `title={formatDate(…)}` for the exact time.
+ */
+export function formatRelativeTime(
+  value: Date | string | null | undefined,
+  now: Date = new Date(),
+): string {
+  if (!value) return "—";
+  const date = typeof value === "string" ? new Date(value) : value;
+  const ms = now.getTime() - date.getTime();
+  if (!Number.isFinite(ms)) return "—";
+  if (ms < 0) return formatDate(date);
+  const minutes = Math.floor(ms / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.floor(hours / 24);
+  if (days <= 30) return `${days} d ago`;
+  return formatDate(date);
 }
 
 export function normalizeEmail(email: string): string {

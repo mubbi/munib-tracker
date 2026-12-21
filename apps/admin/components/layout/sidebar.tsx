@@ -1,65 +1,43 @@
 "use client";
 
 import type { AdminRole } from "@munib-tracker/db/schema";
-import {
-  Bell,
-  BookOpen,
-  BookOpenCheck,
-  CloudOff,
-  Flag,
-  Image,
-  LayoutDashboard,
-  LogOut,
-  type LucideIcon,
-  Mail,
-  Menu,
-  RefreshCw,
-  Server,
-  ShieldEllipsis,
-  ShieldX,
-  Smartphone,
-  Star,
-  Users,
-  X,
-} from "lucide-react";
+import { LogOut, Menu, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CommandPalette } from "@/components/layout/command-palette";
+import { adminRoleLabel, NAV_ICONS } from "@/components/layout/nav-icons";
+import { SIDEBAR_WIDTH_CLASS } from "@/components/layout/sidebar-layout";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { LOGO_ICON_RADIUS_CLASS, LogoIcon } from "@/components/ui/logo-icon";
 import { ThemeToggle } from "@/components/ui/theme-provider";
+import type { PaletteCommand, PaletteSearchScopes } from "@/lib/command-palette";
 import { type NavItem, visibleNavItems } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 type SidebarProps = {
   role: AdminRole;
   email: string;
+  /** Open-work count per module href (`getAttentionItems`), shown as nav badges. */
+  badges?: Record<string, number>;
+  commands: PaletteCommand[];
+  scopes: PaletteSearchScopes;
 };
 
-/** Desktop sidebar width — keep in sync with the layout's `lg:pl-*` content offset. */
-export const SIDEBAR_WIDTH_CLASS = "w-64";
-/** Left padding applied to the main content so it clears the fixed desktop sidebar. */
-export const SIDEBAR_OFFSET_CLASS = "lg:pl-64";
-
-/** Per-route icons — kept in sync with each page's PageShell icon. */
-const NAV_ICONS: Record<string, LucideIcon> = {
-  "/dashboard": LayoutDashboard,
-  "/users": Users,
-  "/reports": Flag,
-  "/feedback": Star,
-  "/contact-messages": Mail,
-  "/oss-failures": CloudOff,
-  "/versions": Smartphone,
-  "/notifications": Bell,
-  "/media": Image,
-  "/sync": RefreshCw,
-  "/quran-practice": BookOpenCheck,
-  "/auth-abuse": ShieldX,
-  "/platform": Server,
-  "/administration": ShieldEllipsis,
-  "/playbooks": BookOpen,
+type SidebarContentProps = Pick<SidebarProps, "role" | "email" | "badges"> & {
+  onNavigate?: () => void;
+  onOpenPalette: () => void;
 };
+
+/** Platform-aware shortcut hint, resolved after hydration (server renders Ctrl). */
+function useShortcutLabel(): string {
+  const [label, setLabel] = useState("Ctrl K");
+  useEffect(() => {
+    if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) setLabel("⌘K");
+  }, []);
+  return label;
+}
 
 const NAV_GROUPS: { label: string; prefixes: string[] }[] = [
   { label: "Overview", prefixes: ["/dashboard"] },
@@ -107,10 +85,12 @@ function groupNavItems(items: NavItem[]): { label: string; items: NavItem[] }[] 
 function NavLink({
   item,
   active,
+  badge,
   onNavigate,
 }: {
   item: NavItem;
   active: boolean;
+  badge?: number;
   onNavigate?: () => void;
 }) {
   const Icon = NAV_ICONS[item.href];
@@ -137,13 +117,23 @@ function NavLink({
           aria-hidden
         />
       ) : null}
-      <span className="truncate">{item.label}</span>
+      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+      {badge ? (
+        <span
+          className="ml-auto inline-flex min-w-[1.375rem] shrink-0 items-center justify-center rounded-full bg-warning-bg px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-warning ring-1 ring-inset ring-warning-line/50"
+          title={`${badge} need${badge === 1 ? "s" : ""} attention`}
+        >
+          {badge > 99 ? "99+" : badge}
+          <span className="sr-only"> need attention</span>
+        </span>
+      ) : null}
     </Link>
   );
 }
 
-function SidebarContent({ role, email, onNavigate }: SidebarProps & { onNavigate?: () => void }) {
+function SidebarContent({ role, email, badges, onNavigate, onOpenPalette }: SidebarContentProps) {
   const pathname = usePathname();
+  const shortcut = useShortcutLabel();
   const items = visibleNavItems(role);
   const groups = groupNavItems(items);
 
@@ -158,8 +148,22 @@ function SidebarContent({ role, email, onNavigate }: SidebarProps & { onNavigate
         />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-fg">Munib Tracker Admin</p>
-          <p className="text-xs text-fg-subtle">Super Admin</p>
+          <p className="text-xs text-fg-subtle">{adminRoleLabel(role)}</p>
         </div>
+      </div>
+
+      <div className="shrink-0 px-3 pt-4">
+        <button
+          type="button"
+          onClick={onOpenPalette}
+          className="flex w-full items-center gap-2 rounded-lg border border-line bg-surface-muted/40 px-3 py-2 text-left text-sm text-fg-subtle transition-colors hover:border-input-border-hover hover:text-fg"
+        >
+          <Search className="h-4 w-4 shrink-0" aria-hidden />
+          <span className="flex-1">Search / jump to…</span>
+          <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px]">
+            {shortcut}
+          </kbd>
+        </button>
       </div>
 
       <nav
@@ -177,7 +181,12 @@ function SidebarContent({ role, email, onNavigate }: SidebarProps & { onNavigate
                   const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
                   return (
                     <li key={item.href}>
-                      <NavLink item={item} active={active} onNavigate={onNavigate} />
+                      <NavLink
+                        item={item}
+                        active={active}
+                        badge={badges?.[item.href]}
+                        onNavigate={onNavigate}
+                      />
                     </li>
                   );
                 })}
@@ -203,8 +212,8 @@ function SidebarContent({ role, email, onNavigate }: SidebarProps & { onNavigate
             <p className="truncate text-sm font-medium text-fg" title={email}>
               {email}
             </p>
-            <Badge variant="brand" dot className="mt-1 capitalize">
-              {role.replace("_", " ")}
+            <Badge variant="brand" dot className="mt-1">
+              {adminRoleLabel(role)}
             </Badge>
           </div>
           <form action="/api/auth/signout" method="post" className="shrink-0">
@@ -224,21 +233,53 @@ function SidebarContent({ role, email, onNavigate }: SidebarProps & { onNavigate
   );
 }
 
-export function Sidebar({ role, email }: SidebarProps) {
+export function Sidebar({ role, email, badges, commands, scopes }: SidebarProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const openPalette = useCallback(() => {
+    setMobileOpen(false);
+    setPaletteOpen(true);
+  }, []);
 
   const closeMobile = useCallback(() => setMobileOpen(false), []);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
+  const drawerCloseRef = useRef<HTMLButtonElement>(null);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: close drawer on route change
   useEffect(() => {
     closeMobile();
   }, [pathname, closeMobile]);
 
+  // Modal drawer: focus moves in on open, Tab stays inside, and focus returns to
+  // the Menu button on close (unless something else, like the palette, took it).
   useEffect(() => {
     if (!mobileOpen) return;
+    const drawer = drawerRef.current;
+    drawerCloseRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeMobile();
+      if (e.key === "Escape") {
+        closeMobile();
+        return;
+      }
+      if (e.key !== "Tab" || !drawer) return;
+      const focusable = Array.from(
+        drawer.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || !drawer.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !drawer.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -246,6 +287,10 @@ export function Sidebar({ role, email }: SidebarProps) {
     return () => {
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
+      const active = document.activeElement;
+      if (!active || active === document.body || drawer?.contains(active)) {
+        menuButtonRef.current?.focus();
+      }
     };
   }, [mobileOpen, closeMobile]);
 
@@ -253,8 +298,11 @@ export function Sidebar({ role, email }: SidebarProps) {
     <>
       <header className="fixed inset-x-0 top-0 z-40 flex min-h-14 items-center gap-3 border-b border-line bg-surface/95 px-4 pt-[env(safe-area-inset-top,0px)] shadow-sm backdrop-blur-sm lg:hidden">
         <button
+          ref={menuButtonRef}
           type="button"
           onClick={() => setMobileOpen(true)}
+          aria-expanded={mobileOpen}
+          aria-controls="admin-mobile-nav"
           className="flex h-9 w-9 items-center justify-center rounded-md text-fg-subtle ring-1 ring-inset ring-line/50 hover:bg-surface-hover hover:text-fg"
           aria-label="Open navigation"
         >
@@ -264,7 +312,15 @@ export function Sidebar({ role, email }: SidebarProps) {
           <LogoIcon className={`h-7 w-7 ${LOGO_ICON_RADIUS_CLASS}`} />
           <span className="text-sm font-semibold text-fg">Munib Tracker Admin</span>
         </div>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={openPalette}
+            className="flex h-9 w-9 items-center justify-center rounded-md text-fg-subtle ring-1 ring-inset ring-line/50 hover:bg-surface-hover hover:text-fg"
+            aria-label="Search and jump to"
+          >
+            <Search className="h-4 w-4" />
+          </button>
           <ThemeToggle />
         </div>
       </header>
@@ -272,6 +328,7 @@ export function Sidebar({ role, email }: SidebarProps) {
       {mobileOpen ? (
         <button
           type="button"
+          tabIndex={-1}
           className="fixed inset-0 z-40 bg-black/50 lg:hidden"
           aria-label="Close navigation"
           onClick={closeMobile}
@@ -279,6 +336,11 @@ export function Sidebar({ role, email }: SidebarProps) {
       ) : null}
 
       <aside
+        ref={drawerRef}
+        id="admin-mobile-nav"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Navigation"
         className={cn(
           "fixed inset-y-0 left-0 z-50 flex w-[min(16rem,85vw)] max-w-full flex-col bg-surface pt-[env(safe-area-inset-top,0px)] shadow-xl ring-1 ring-line/80 transition-transform duration-200 lg:hidden",
           mobileOpen ? "translate-x-0" : "-translate-x-full",
@@ -287,6 +349,7 @@ export function Sidebar({ role, email }: SidebarProps) {
         inert={!mobileOpen}
       >
         <button
+          ref={drawerCloseRef}
           type="button"
           onClick={closeMobile}
           className="absolute right-3 top-4 flex h-8 w-8 items-center justify-center rounded-md text-fg-subtle hover:bg-surface-hover hover:text-fg"
@@ -294,7 +357,13 @@ export function Sidebar({ role, email }: SidebarProps) {
         >
           <X className="h-4 w-4" />
         </button>
-        <SidebarContent role={role} email={email} onNavigate={closeMobile} />
+        <SidebarContent
+          role={role}
+          email={email}
+          badges={badges}
+          onNavigate={closeMobile}
+          onOpenPalette={openPalette}
+        />
       </aside>
 
       <aside
@@ -303,8 +372,15 @@ export function Sidebar({ role, email }: SidebarProps) {
           SIDEBAR_WIDTH_CLASS,
         )}
       >
-        <SidebarContent role={role} email={email} />
+        <SidebarContent role={role} email={email} badges={badges} onOpenPalette={openPalette} />
       </aside>
+
+      <CommandPalette
+        commands={commands}
+        scopes={scopes}
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+      />
     </>
   );
 }

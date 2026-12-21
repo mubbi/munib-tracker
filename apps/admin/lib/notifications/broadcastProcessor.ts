@@ -75,7 +75,7 @@ async function deliverClaimedBatch(
   let pushUserIds: ReadonlySet<string> = new Set(userIds);
   try {
     if (claimed.sendPush) {
-      tokenRows = await loadPushTargetsForUsers(userIds);
+      tokenRows = await loadPushTargetsForUsers(userIds, claimed.filters ?? {});
     }
     if (claimed.sendInApp) {
       const inApp = await bulkInsertInAppNotifications(userIds, claimed);

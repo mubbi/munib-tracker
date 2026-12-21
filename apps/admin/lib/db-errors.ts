@@ -174,3 +174,14 @@ export function sanitizeDatabaseErrorDetail(error: unknown): string {
     .replace(/postgres:\/\/[^\s]+/gi, "postgres://***")
     .slice(0, 280);
 }
+
+const PG_UNIQUE_VIOLATION = "23505";
+
+/**
+ * Whether `error` (anywhere in its cause chain, e.g. wrapped by Drizzle) is a
+ * Postgres unique-constraint violation — a lost race between a pre-check and
+ * the INSERT/UPDATE that callers map to a fixed `*_exists` action code.
+ */
+export function isUniqueViolation(error: unknown): boolean {
+  return extractPgError(error)?.code === PG_UNIQUE_VIOLATION;
+}

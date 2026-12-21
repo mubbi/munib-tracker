@@ -18,6 +18,23 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("runFormAction", () => {
+  it("redirects to the success path once the task completes", async () => {
+    const run = runFormAction("/media", async () => 3, {
+      success: (deleted) => `/media?done=media_deleted&n=${deleted}`,
+    });
+    await expect(run).rejects.toMatchObject({ url: "/media?done=media_deleted&n=3" });
+  });
+
+  it("does not redirect on success without a success path", async () => {
+    await expect(runFormAction("/media", async () => undefined)).resolves.toBeUndefined();
+  });
+
+  it("an error replaces a stale success notice", () => {
+    expect(withErrorParam("/users/a?done=saved&sent=1&failed=0", "forbidden")).toBe(
+      "/users/a?error=forbidden",
+    );
+  });
+
   it("redirects an expected error to ?error=<code>", async () => {
     const run = runFormAction("/administration", async () => {
       throw new AdminActionForbiddenError("Cannot demote the last", "last_super_admin");

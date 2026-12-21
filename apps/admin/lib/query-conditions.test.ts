@@ -1,6 +1,8 @@
-import { usersTable } from "@munib-tracker/db/schema";
+import { authSessionsTable, usersTable } from "@munib-tracker/db/schema";
 import { sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
 import { describe, expect, it } from "vitest";
+import { HUMAN_SIGNAL_SQL } from "./guest-quality";
 import {
   ACTIVE_USER_SQL,
   containsPattern,
@@ -10,6 +12,7 @@ import {
   isUuid,
   MAX_SEARCH_LENGTH,
   normalizeSearchTerm,
+  selectField,
   whereAll,
 } from "./query-conditions";
 
@@ -76,5 +79,32 @@ describe("LIKE helpers", () => {
     expect(normalizeSearchTerm("   ")).toBeUndefined();
     expect(normalizeSearchTerm(undefined)).toBeUndefined();
     expect(normalizeSearchTerm(" ok ")).toBe("ok");
+  });
+});
+
+describe("selectField (single-table select qualifiers)", () => {
+  const mockDb = drizzle.mock();
+  const correlated = sql`(select count(*) from ${authSessionsTable} where ${authSessionsTable.userId} = ${usersTable.id})`;
+
+  it("keeps table qualifiers on a correlated subquery", () => {
+    const query = mockDb
+      .select({ id: usersTable.id, n: selectField<number>(correlated) })
+      .from(usersTable)
+      .toSQL().sql;
+    expect(query).toContain('"auth_sessions"."userId" = "users"."id"');
+  });
+
+  it("documents the Drizzle behaviour it guards against", () => {
+    const query = mockDb.select({ id: usersTable.id, n: correlated }).from(usersTable).toSQL().sql;
+    expect(query).toContain('where "userId" = "id"');
+  });
+
+  it("HUMAN_SIGNAL_SQL stays correlated when used directly as a field", () => {
+    const query = mockDb
+      .select({ id: usersTable.id, human: HUMAN_SIGNAL_SQL })
+      .from(usersTable)
+      .toSQL().sql;
+    expect(query).not.toMatch(/"userId" = "id"/);
+    expect(query).toContain('"auth_sessions"."userId" = "users"."id"');
   });
 });

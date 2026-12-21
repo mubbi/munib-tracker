@@ -25,6 +25,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { Field, FormGrid } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
 import type { BroadcastFilterOptions } from "@/lib/notifications/broadcastFilterOptions";
+import { internalScreenNote, internalScreenOptionLabel } from "@/lib/notifications/internalScreens";
 import {
   deliverySummary,
   type PatchWizardState,
@@ -40,6 +41,8 @@ type BroadcastStepTargetProps = {
   filterOptions: BroadcastFilterOptions;
   audienceCount: number | null;
   previewLoading: boolean;
+  /** Why the last reach preview failed (null when it worked or hasn't run). */
+  previewError?: string | null;
   activeFilterCount: number;
   audienceSummaryText: string;
   selectedFilterPresetId: string | null;
@@ -55,6 +58,7 @@ export function BroadcastStepTarget({
   filterOptions,
   audienceCount,
   previewLoading,
+  previewError,
   activeFilterCount,
   audienceSummaryText,
   selectedFilterPresetId,
@@ -153,7 +157,19 @@ export function BroadcastStepTarget({
               />
             </FilterSection>
 
-            <div className="flex justify-end pt-1">
+            {(filterDraft.platforms?.length ?? 0) > 0 || (filterDraft.locales?.length ?? 0) > 0 ? (
+              <p className="text-xs text-fg-subtle">
+                Push goes only to each user&apos;s devices that match the platform and language
+                filters; users need at least one such device to be included.
+              </p>
+            ) : null}
+
+            <div className="flex items-center justify-end gap-3 pt-1">
+              {previewError ? (
+                <p role="alert" className="mr-auto text-xs text-danger">
+                  {previewError}
+                </p>
+              ) : null}
               <button
                 type="button"
                 className={buttonClasses("ghost", undefined, "xs")}
@@ -260,7 +276,7 @@ export function BroadcastStepTarget({
               </Select>
             </Field>
             {state.linkType === "internal" ? (
-              <Field label="Screen">
+              <Field label="Screen" hint={internalScreenNote(state.internalScreen) ?? undefined}>
                 <Select
                   value={state.internalScreen}
                   onChange={(e) =>
@@ -271,7 +287,7 @@ export function BroadcastStepTarget({
                 >
                   {ADMIN_BROADCAST_INTERNAL_SCREENS.map((screen) => (
                     <option key={screen} value={screen}>
-                      {screen}
+                      {internalScreenOptionLabel(screen)}
                     </option>
                   ))}
                 </Select>

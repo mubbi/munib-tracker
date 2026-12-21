@@ -1,3 +1,5 @@
+import { ArrowUpRight } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { MiniTrend } from "@/components/ui/charts";
 import { cn } from "@/lib/utils";
@@ -13,6 +15,8 @@ type StatCardProps = {
   trend?: number[];
   /** Accent colour for the icon + trend (CSS colour, e.g. var(--chart-2)). */
   accent?: string;
+  /** Drill-down link: the whole card becomes a link to the module behind the number. */
+  href?: string;
   className?: string;
 };
 
@@ -24,17 +28,21 @@ export function StatCard({
   delta,
   trend,
   accent = "var(--chart-1)",
+  href,
   className,
 }: StatCardProps) {
-  return (
-    <div
-      className={cn(
-        "glass-card group relative overflow-hidden p-5 transition-shadow duration-150 hover:shadow-md",
-        className,
-      )}
-    >
+  const body = (
+    <>
       <div className="flex min-w-0 items-start justify-between gap-3">
-        <p className="text-xs font-medium text-fg-subtle">{label}</p>
+        <p className="flex items-center gap-1 text-xs font-medium text-fg-subtle">
+          {label}
+          {href ? (
+            <ArrowUpRight
+              className="h-3.5 w-3.5 text-fg-faint opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+              aria-hidden
+            />
+          ) : null}
+        </p>
         {icon ? (
           <span
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset ring-line/50"
@@ -71,7 +79,20 @@ export function StatCard({
       {trend && trend.length > 1 ? (
         <MiniTrend data={trend} color={accent} className="mt-4" />
       ) : null}
-    </div>
+    </>
+  );
+  const cardClass = cn(
+    "glass-card group relative block overflow-hidden p-5 transition-shadow duration-150 hover:shadow-md",
+    href &&
+      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 hover:ring-1 hover:ring-brand-500/30",
+    className,
+  );
+  return href ? (
+    <Link href={href} className={cardClass}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cardClass}>{body}</div>
   );
 }
 

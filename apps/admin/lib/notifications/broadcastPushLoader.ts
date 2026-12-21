@@ -1,12 +1,19 @@
 import "server-only";
+import type { AdminBroadcastFilters } from "@munib-tracker/db/schema";
 import { pushTokensTable } from "@munib-tracker/db/schema";
-import { inArray, sql } from "drizzle-orm";
+import { and, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
+import { pushTokenMatchSql } from "./broadcastFilters";
 import type { PushTargetRow } from "./pushDelivery";
 
-/** Load push tokens for a user batch; drops duplicate token strings. */
+/**
+ * Load push tokens for a user batch; drops duplicate token strings. Only the
+ * devices matching the broadcast's platform / language filters are returned —
+ * the users were picked for having such a token, not for all their devices.
+ */
 export async function loadPushTargetsForUsers(
   userIds: readonly string[],
+  filters: AdminBroadcastFilters = {},
 ): Promise<PushTargetRow[]> {
   if (userIds.length === 0) return [];
   const db = getDb();
@@ -17,7 +24,7 @@ export async function loadPushTargetsForUsers(
       platform: pushTokensTable.platform,
     })
     .from(pushTokensTable)
-    .where(inArray(pushTokensTable.userId, [...userIds]));
+    .where(and(inArray(pushTokensTable.userId, [...userIds]), pushTokenMatchSql(filters)));
 
   const seen = new Set<string>();
   const unique: PushTargetRow[] = [];

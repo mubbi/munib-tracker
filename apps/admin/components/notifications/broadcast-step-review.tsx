@@ -4,12 +4,15 @@ import { BroadcastNotificationPreview } from "@/components/notifications/broadca
 import { BroadcastSendSummary } from "@/components/notifications/broadcast-send-summary";
 import { WizardPanel } from "@/components/notifications/broadcast-wizard-ui";
 import { buttonClasses } from "@/components/ui/button";
+import { internalScreenNote } from "@/lib/notifications/internalScreens";
 import { formatNumber } from "@/lib/utils";
-import type { WizardState } from "./broadcast-wizard-state";
+import { tapActionSummary, type WizardState } from "./broadcast-wizard-state";
 
 type BroadcastStepReviewProps = {
   state: WizardState;
   audienceCount: number | null;
+  /** Audience users with a matching push token (null = unknown). */
+  pushReachableCount?: number | null;
   activeFilterCount: number;
   confirmOpen: boolean;
   onOpenConfirm: () => void;
@@ -27,6 +30,7 @@ type BroadcastStepReviewProps = {
 export function BroadcastStepReview({
   state,
   audienceCount,
+  pushReachableCount = null,
   activeFilterCount,
   confirmOpen,
   onOpenConfirm,
@@ -47,6 +51,7 @@ export function BroadcastStepReview({
         <div className="space-y-3">
           <BroadcastSendSummary
             totalUsers={audienceCount ?? 0}
+            pushReachableUsers={pushReachableCount}
             title={state.title}
             category={state.category}
             body={state.body}
@@ -57,9 +62,15 @@ export function BroadcastStepReview({
             scheduleDate={state.scheduleDate}
             scheduleTime={state.scheduleTime}
             linkType={state.linkType}
+            tapAction={tapActionSummary(state)}
             filters={state.filters}
             activeFilterCount={activeFilterCount}
           />
+          {state.linkType === "internal" && internalScreenNote(state.internalScreen) ? (
+            <p className="rounded-md border border-warning-line bg-warning-bg/40 p-2 text-xs text-fg">
+              {internalScreenNote(state.internalScreen)}
+            </p>
+          ) : null}
           {sent && !busy ? (
             <button
               type="button"
