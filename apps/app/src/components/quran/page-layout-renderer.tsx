@@ -285,7 +285,9 @@ export function PageLayoutRenderer({
   );
 
   return (
-    <MushafPageFrame page={page} compact={compactFrame}>
+    // A whole page fills the reader like the mushaf leaf, so the frame keeps one
+    // size from page to page however much text it holds (passages stay compact).
+    <MushafPageFrame page={page} compact={compactFrame} fill={!compactFrame}>
       {groups.map((group) => {
         const meta = getSurahByNumber(group.surah);
         const startsSurah = group.ayahs[0]?.ayah === 1;

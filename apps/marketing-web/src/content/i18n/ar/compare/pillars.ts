@@ -17,7 +17,7 @@ export const vsPillarsAr: ComparePage = {
   keywords: ["بديل تطبيق Pillars", "مقارنة Munib Tracker و Pillars", "تطبيق Pillars للصلاة"],
   cluster: "comparison",
   published: "2026-11-23",
-  updated: "2026-11-23",
+  updated: "2026-12-22",
   eyebrow: "مقارنة",
   intro: [
     "يصف Pillars نفسه بأنه «تطبيق الصلاة الذي يمكنك الوثوق به». ومثل Munib Tracker، لا يعرض إعلانات ولا يتطلب حسابًا، ويحسب مواقيت الصلاة على الجهاز. وهو يركّز على الصلاة: المواقيت، والأذان، ومتابعة الصلاة، والأدوات على الشاشة الرئيسية، وأدوات Premium مثل حجب التطبيقات ومنبّه الفجر.",

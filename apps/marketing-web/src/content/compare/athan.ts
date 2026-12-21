@@ -16,7 +16,7 @@ export const vsAthan: ComparePage = {
   keywords: ["munib tracker vs athan", "athan app alternative", "islamicfinder athan alternative"],
   cluster: "comparison",
   published: "2026-11-23",
-  updated: "2026-11-23",
+  updated: "2026-12-22",
   eyebrow: "Comparison",
   intro: [
     "Athan, from IslamicFinder, is one of the most popular prayer-times apps, rated 4.8 on Google Play from over 300,000 ratings. Beyond times and Adhan, it logs your five daily Salah with streaks and daily goals, and includes a menstrual mode, duas and a Qur'an reader.",

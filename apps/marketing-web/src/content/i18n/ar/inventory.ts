@@ -214,9 +214,11 @@ export const TRANSLATIONS: readonly InventoryGroup[] = [
         href: "/features/zikr-tracker",
       },
       {
-        name: "منشئ الأذكار المخصصة",
-        detail: "أذكارك الخاصة، مع تحويل الكلام إلى نص",
+        name: "أذكارك وقوائمك الخاصة",
+        detail:
+          "اكتب أذكارك مع تحويل الكلام إلى نص؛ وأعد ترتيب أي مجموعة مضمّنة أو أخفِ منها أو غيّر أعدادها، أو أنشئ قوائم تقرؤها في جلسة موجَّهة",
         status: "shipped",
+        href: "/features/zikr-tracker",
       },
       {
         name: `${DUA_COUNT} دعاءً`,
@@ -265,6 +267,13 @@ export const TRANSLATIONS: readonly InventoryGroup[] = [
         href: "/features/quran",
       },
       {
+        name: "الرسم العثماني والهندي الباكستاني والإملائي",
+        detail:
+          "مع مصاحف هندية باكستانية من 13 و15 و16 سطرًا؛ يُنزَّل الهندي الباكستاني والإملائي مرة واحدة ثم يعملان دون اتصال",
+        status: "shipped",
+        href: "/features/quran",
+      },
+      {
         name: "كلمة بكلمة وألوان التجويد",
         status: "shipped",
       },
@@ -295,7 +304,8 @@ export const TRANSLATIONS: readonly InventoryGroup[] = [
       },
       {
         name: "البحث والإشارات المرجعية",
-        detail: "البحث في الآيات، والبحث الشامل، ومركز واحد للإشارات المرجعية",
+        detail:
+          "البحث في الآيات (بالرسم العثماني أو بالإملاء الحديث)، والبحث الشامل، ومركز واحد للإشارات المرجعية",
         status: "shipped",
       },
       {

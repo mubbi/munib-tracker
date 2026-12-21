@@ -40,6 +40,7 @@ jest.mock("@/lib/wipe-local-data", () => {
 jest.mock("@/lib/cache-manager", () => ({
   clearDownloadedAudio: jest.fn(async () => undefined),
   clearDownloadedQcfFonts: jest.fn(async () => undefined),
+  clearDownloadedScriptPack: jest.fn(async () => undefined),
 }));
 jest.mock("@/lib/appSurfaces/widgets/snapshotStorage", () => ({
   emptyWidgetSnapshot: () => ({ version: 1 }),

@@ -11,7 +11,7 @@ export const zikrTracker: FeaturePage = {
   seoTitle: "Zikr Tracker & Tasbeeh Counter — Daily Adhkar App",
   seoDescription: `Morning, evening, after-Salah and bedtime adhkar with their source hadith, guided sessions, a tasbeeh counter and ${DUA_COUNT} duas. Free, offline and ad-free.`,
   description:
-    "Guided morning, evening, after-Salah and bedtime adhkar with sources, a tasbeeh counter, duas and your own custom adhkar.",
+    "Guided morning, evening, after-Salah and bedtime adhkar with sources, a tasbeeh counter, duas, and your own adhkar and lists.",
   keywords: [
     "zikr tracker",
     "dhikr tracker app",
@@ -21,7 +21,7 @@ export const zikrTracker: FeaturePage = {
   ],
   cluster: "zikr",
   published: "2026-11-23",
-  updated: "2026-11-30",
+  updated: "2026-12-22",
   eyebrow: "Zikr tracker",
   intro:
     "Remember Allah throughout the day with the adhkar the Prophet ﷺ taught, each shown with its source. Follow a guided session after Salah, count with a tactile tasbeeh, and keep track of what you've said today.",
@@ -39,6 +39,8 @@ export const zikrTracker: FeaturePage = {
           "Arabic, transliteration and translation for each one",
           "The full source hadith for each zikr, so you can see where it comes from",
           "Favorites you can reorder, and search across every zikr",
+          "Make any set your own: reorder it, hide what you don't recite, change how many times to recite each zikr, add more, and reset it to the default at any time. The sourced text never changes",
+          "Your own adhkar lists, from the library and from adhkar you wrote, each zikr with its own count, recited as a guided session",
         ],
       },
       {
@@ -148,7 +150,7 @@ export const zikrTracker: FeaturePage = {
       },
       {
         title: "Building your own list",
-        text: "Add a dua your teacher gave you in the adhkar builder, with Arabic and meaning, and count it like any other zikr.",
+        text: "Make a list of the adhkar your teacher gave you: add them from the library or write them in the adhkar builder, set how many times to recite each, and go through the list as a guided session.",
       },
     ],
   },
@@ -188,6 +190,11 @@ export const zikrTracker: FeaturePage = {
       question: "Can I add my own zikr?",
       answer:
         "Yes. The custom adhkar builder lets you add Arabic, transliteration and translation, and you can dictate with speech-to-text.",
+    },
+    {
+      question: "Can I change a set of adhkar or make my own list?",
+      answer:
+        "Yes. In any set, such as the after-Salah adhkar, you can reorder adhkar, hide the ones you don't recite, change how many times to recite each, and add more; reset brings back the default. You can also create your own lists from library adhkar and your own, and recite them as a guided session. The Arabic, translation and source of each zikr stay as they are. When you sign in, your lists sync across your devices.",
     },
     {
       question: "Can I count tasbeeh without tapping?",

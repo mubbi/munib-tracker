@@ -487,6 +487,14 @@ jest.mock("./src/lib/search", () =>
     const { duas, zikr, duroods, names } = mockTestCorpora();
     m.__setSearchCorporaForTests({ duas, zikr, duroods, names });
     m.__setQuranModuleForTests(mockTestQuran());
+    // The bundled Imla'i search text loads with `import()` in the app; Jest reads it directly.
+    m.__setImlaeiSearchTextForTests(
+      (
+        require("./src/lib/indopak/imlaei") as typeof import("./src/lib/indopak/imlaei")
+      ).parseTanzilText(
+        (require("./assets/data/quran/imlaei/simple-clean.json") as { text: string }).text,
+      ),
+    );
     m.__setSearchGuideGroupsForTests(
       (require("./src/lib/search-guides") as typeof import("./src/lib/search-guides"))
         .searchGuideGroups,

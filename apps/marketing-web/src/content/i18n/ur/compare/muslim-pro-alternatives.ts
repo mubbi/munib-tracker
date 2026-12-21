@@ -30,7 +30,7 @@ export const muslimProAlternativesUr: ComparePage = {
   ],
   cluster: "comparison",
   published: "2026-11-27",
-  updated: "2026-11-27",
+  updated: "2026-12-22",
   eyebrow: "جائزہ",
   intro: [
     "Bitsmedia کی Muslim Pro سب سے مشہور مسلم ایپس میں سے ایک ہے، جسے Google Play پر 100 ملین سے زیادہ بار ڈاؤن لوڈ کیا جا چکا ہے۔ جو لوگ اس کا متبادل ڈھونڈتے ہیں وہ عموماً تین میں سے کوئی ایک وجہ بتاتے ہیں: مفت ورژن کے اشتہارات، Premium سبسکرپشن، یا پرائیویسی۔",

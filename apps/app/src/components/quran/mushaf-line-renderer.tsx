@@ -17,14 +17,18 @@ import { SurahBanner } from "@/components/quran/surah-banner";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { Spacing } from "@/constants/theme";
 import { useFinePointerHover } from "@/hooks/use-fine-pointer-hover";
+import { useGlyphPageFont } from "@/hooks/use-glyph-page-font";
+import { useMushafLineFit } from "@/hooks/use-mushaf-line-fit";
 import { useQcfPageFont } from "@/hooks/use-qcf-page-font";
 import { useRecitedAyahKey, useRecitedWordIndex } from "@/hooks/use-recitation-follow";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import type { GlyphPackScript } from "@/lib/indopak/glyph-page-fonts";
 import { isTV } from "@/lib/platform/is-tv";
 import { getSurahByNumber, parseVerseRange } from "@/lib/quran";
 import {
   bundledWordCounts,
   mapPageWords,
+  type PageWordMap,
   type PageWordToken,
 } from "@/lib/quran-notes/mushaf-word-spans";
 import { DEFAULT_ARABIC_SIZE } from "@/lib/reading-typography";
@@ -61,6 +65,13 @@ type MushafLineRendererProps = {
    * Unicode text of the ayahs that start on it (each ayah is read once).
    */
   ayahs?: Ayah[];
+  /**
+   * Another Madinah print from the script pack (D80): its page fonts draw the
+   * glyphs instead of the bundled V2 ones.
+   */
+  glyphScript?: GlyphPackScript;
+  /** The page's word map when it isn't a bundled V2 page (pack prints map by word id). */
+  wordMap?: PageWordMap;
 };
 
 /** Line index → Unicode Arabic of the ayahs whose first glyph line it is. */
@@ -86,22 +97,27 @@ function readableTextByLine(lines: MushafLine[], ayahs: Ayah[] | undefined): Map
 }
 
 /**
- * Base glyph metrics tuned for the QCF V2 page font at the default reading size.
+ * Fallback glyph metrics (before the page is measured, or where layout events never
+ * fire). Once measured, {@link useMushafLineFit} sizes the page to the column.
  * The line-height is a tight glyph box (just enough for harakat/waqf marks) — the
- * airy inter-line spacing of a real leaf comes from vertically justifying the
- * lines (space-between), so a full 15-line page fits one screen without scrolling.
+ * airy inter-line spacing of a real leaf comes from the equal line slots.
  */
 const BASE_MUSHAF_SIZE = 22;
 const BASE_MUSHAF_LINE_HEIGHT = 38;
+const MUSHAF_LINE_HEIGHT_RATIO = BASE_MUSHAF_LINE_HEIGHT / BASE_MUSHAF_SIZE;
 const BASE_BASMALA_SIZE = 20;
-const BASE_BASMALA_LINE_HEIGHT = 32;
+/** The basmala run is set a touch smaller than the text lines, as in print. */
+const BASMALA_SIZE_RATIO = BASE_BASMALA_SIZE / BASE_MUSHAF_SIZE;
+const BASMALA_LINE_HEIGHT_RATIO = 1.6;
 
 /**
- * At/above this many text lines a page is "full" and its lines are spread to
- * fill the leaf edge-to-edge (a real 15-line mushaf page). Sparse pages (surah
- * openings, short closings) are centered instead so gaps never gape.
+ * Lines on a Madani page. Every page except the two opening ones fills this grid
+ * (surah banners and basmalas take a line each), so each line gets an equal slot
+ * and every leaf has the same rhythm. The opening pages are a centered block.
  */
-const DENSE_LINE_THRESHOLD = 13;
+const MADANI_LINES_PER_PAGE = 15;
+/** QCF V2 lines are pre-justified per page; full lines differ by a few percent at most. */
+const GLYPH_MAX_STRETCH = 1.08;
 
 /** QCF V2 page fonts ship a single regular master; medium weight triggers web fallback. */
 const MUSHAF_GLYPH_STYLE = {
@@ -180,6 +196,8 @@ export function MushafLineRenderer({
   renderLineGlyphs,
   showAnnotations = false,
   ayahs,
+  glyphScript,
+  wordMap: wordMapOverride,
 }: MushafLineRendererProps) {
   const { t } = useTranslation();
   const readableByLine = useMemo(
@@ -188,26 +206,54 @@ export function MushafLineRenderer({
   );
   const { colors, tokens } = useThemeTokens();
 
-  const scale = (arabicSize ?? DEFAULT_ARABIC_SIZE) / DEFAULT_ARABIC_SIZE;
-  const mushafTextStyle = {
-    fontSize: Math.round(BASE_MUSHAF_SIZE * scale),
-    lineHeight: Math.round(BASE_MUSHAF_LINE_HEIGHT * scale),
-    color: colors.foreground,
-  };
-  const basmalaStyle = {
-    fontSize: Math.round(BASE_BASMALA_SIZE * scale),
-    lineHeight: Math.round(BASE_BASMALA_LINE_HEIGHT * scale),
-    color: colors.foreground,
-  };
-
-  const textLineCount = layout.lines.filter((line) => line.type === "text").length;
-  const dense = textLineCount >= DENSE_LINE_THRESHOLD;
   const hasGlyphLines = layout.lines.some(
     (line) => line.type === "basmala" || line.type === "text",
   );
   const hasBasmala = layout.lines.some((line) => line.type === "basmala");
-  const { ready, failed, retry, fontFamily, basmalaFontFamily } = useQcfPageFont(page, hasBasmala);
-  const annotations = useMushafAnnotations(page, layout, showAnnotations && !renderLineGlyphs);
+  // One of the two loads: the bundled V2 page fonts, or a pack print's (never both).
+  const v2Font = useQcfPageFont(page, hasBasmala, glyphScript == null);
+  const packFont = useGlyphPageFont(glyphScript ?? null, page, hasBasmala);
+  const { ready, failed, retry, fontFamily, basmalaFontFamily } = glyphScript ? packFont : v2Font;
+  const fullPage = layout.lines.length >= MADANI_LINES_PER_PAGE;
+  const measureLines = useMemo(
+    () => layout.lines.map((line) => (line.type === "text" ? line.glyphs : null)),
+    [layout.lines],
+  );
+  const centeredLines = useMemo(
+    () => layout.lines.map((line) => line.type === "text" && line.alignment === "centered"),
+    [layout.lines],
+  );
+  const { fit, onColumnLayout, measureLayer } = useMushafLineFit({
+    cacheKey: `madani:${page}:${fontFamily}`,
+    lines: measureLines,
+    fontFamily,
+    enabled: ready,
+    lineHeightRatio: MUSHAF_LINE_HEIGHT_RATIO,
+    centered: centeredLines,
+    maxStretch: GLYPH_MAX_STRETCH,
+  });
+
+  // Fitted to the column once measured; until then the reading size (A−/A+) scales a fallback.
+  const scale = (arabicSize ?? DEFAULT_ARABIC_SIZE) / DEFAULT_ARABIC_SIZE;
+  const textSize = fit?.fontSize ?? Math.round(BASE_MUSHAF_SIZE * scale);
+  const mushafTextStyle = {
+    fontSize: textSize,
+    lineHeight: fit?.lineHeight ?? Math.round(BASE_MUSHAF_LINE_HEIGHT * scale),
+    color: colors.foreground,
+  };
+  const basmalaSize = Math.round(textSize * BASMALA_SIZE_RATIO);
+  const basmalaStyle = {
+    fontSize: basmalaSize,
+    lineHeight: Math.round(basmalaSize * BASMALA_LINE_HEIGHT_RATIO),
+    color: colors.foreground,
+  };
+  const slotStyle = fullPage ? styles.slot : null;
+  const annotations = useMushafAnnotations(
+    page,
+    layout,
+    showAnnotations && !renderLineGlyphs,
+    wordMapOverride,
+  );
   // Recitation follow-along: the word being recited, when its ayah is on this
   // page and the page maps glyph tokens to words exactly (else the line band only).
   const recitedRef = parseAyahKey(useRecitedAyahKey());
@@ -218,7 +264,7 @@ export function MushafLineRenderer({
       (line) =>
         line.type === "text" && lineHighlightsAyah(parseVerseRange(line.verseRange), recitedRef),
     );
-  const wordMap = recitedOnPage ? mapPageWords(page, layout) : null;
+  const wordMap = recitedOnPage ? (wordMapOverride ?? mapPageWords(page, layout)) : null;
   const recitedWordIndex = useRecitedWordIndex(
     recitedRef?.surah,
     recitedRef?.ayah,
@@ -266,41 +312,49 @@ export function MushafLineRenderer({
 
   return (
     <MushafPageFrame page={page} fill>
-      <View style={[styles.lines, dense ? styles.linesDense : styles.linesSparse]}>
+      <View
+        testID="mushaf-lines"
+        style={[styles.lines, fullPage ? styles.linesFull : styles.linesSparse]}
+        onLayout={onColumnLayout}
+      >
+        {measureLayer}
         {layout.lines.map((line, lineIndex) => {
           const lineKey = mushafLineKey(page, line);
           if (line.type === "surah_name") {
             const meta = getSurahByNumber(line.surah);
             return (
-              <SurahBanner
-                key={lineKey}
-                nameArabic={line.text}
-                nameEnglish={meta?.nameEnglish}
-                revelationPlace={meta?.revelationPlace}
-                ayahCount={meta?.ayahCount}
-              />
+              <View key={lineKey} style={slotStyle}>
+                <SurahBanner
+                  nameArabic={line.text}
+                  nameEnglish={meta?.nameEnglish}
+                  revelationPlace={meta?.revelationPlace}
+                  ayahCount={meta?.ayahCount}
+                />
+              </View>
             );
           }
           if (!ready) return null;
           if (line.type === "basmala") {
             return (
-              <Text
-                key={lineKey}
-                // Glyph codes are unreadable; speak the Unicode basmala instead.
-                accessibilityLabel={BISMILLAH}
-                accessibilityLanguage="ar"
-                style={[
-                  styles.basmala,
-                  basmalaStyle,
-                  MUSHAF_GLYPH_STYLE,
-                  { fontFamily: basmalaFontFamily },
-                ]}
-              >
-                {line.glyphs}
-              </Text>
+              <View key={lineKey} style={slotStyle}>
+                <Text
+                  // Glyph codes are unreadable; speak the Unicode basmala instead.
+                  accessibilityLabel={BISMILLAH}
+                  accessibilityLanguage="ar"
+                  style={[
+                    styles.basmala,
+                    basmalaStyle,
+                    MUSHAF_GLYPH_STYLE,
+                    { fontFamily: basmalaFontFamily },
+                  ]}
+                >
+                  {line.glyphs}
+                </Text>
+              </View>
             );
           }
           const refs = parseVerseRange(line.verseRange);
+          const stretch = fit?.stretch[lineIndex] ?? null;
           const primary = refs[0];
           const highlighted = lineHighlightsAyah(refs, highlightAyah);
           const annotationTint = highlighted ? null : (annotations?.lineTint(lineIndex) ?? null);
@@ -347,6 +401,7 @@ export function MushafLineRenderer({
               {...lineHint}
               style={[
                 styles.textLine,
+                slotStyle,
                 highlighted ? { backgroundColor: tokens.mushaf.highlight } : null,
                 annotationTint ? { backgroundColor: annotationTint } : null,
               ]}
@@ -357,7 +412,10 @@ export function MushafLineRenderer({
                   mushafTextStyle,
                   MUSHAF_GLYPH_STYLE,
                   { fontFamily },
-                  line.alignment === "centered" ? styles.centeredText : styles.justifiedText,
+                  // Every line is centered in its slot; a measured full line is then
+                  // stretched about its center until both ends sit on the margins.
+                  styles.centeredText,
+                  stretch != null && stretch !== 1 ? { transform: [{ scaleX: stretch }] } : null,
                   lineNote && annotations?.lineLevelNotes
                     ? noteUnderlineStyle(lineNote.underline)
                     : null,
@@ -397,8 +455,12 @@ const styles = StyleSheet.create({
   lines: { flexGrow: 1 },
   tvNoteOverlay: { position: "absolute", start: 0, end: 0, bottom: 0 },
   // Full page → spread lines edge-to-edge; sparse page → center the block.
-  linesDense: { justifyContent: "space-between" },
+  linesFull: { justifyContent: "space-between" },
   linesSparse: { justifyContent: "center", gap: Spacing.two },
+  // Each printed line takes its content height plus an equal share of the leaf's
+  // spare height (default basis: Yoga has no min-content floor, so a zero basis
+  // could collapse a line on a content-sized leaf), its content centered vertically.
+  slot: { flexGrow: 1, justifyContent: "center" },
   basmala: {
     alignSelf: "stretch",
     textAlign: "center",
@@ -413,5 +475,4 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   centeredText: { textAlign: "center" },
-  justifiedText: { textAlign: "justify" },
 });

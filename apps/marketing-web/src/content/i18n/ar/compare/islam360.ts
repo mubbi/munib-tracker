@@ -17,7 +17,7 @@ export const vsIslam360Ar: ComparePage = {
   keywords: ["مقارنة Munib Tracker و Islam360", "بديل Islam360", "Islam360 بدون إعلانات"],
   cluster: "comparison",
   published: "2026-11-23",
-  updated: "2026-11-23",
+  updated: "2026-12-22",
   eyebrow: "مقارنة",
   intro: [
     "يصف Islam360 نفسه بأنه «أول تطبيق في العالم للبحث في القرآن والحديث». وهو منتشر خصوصًا في جنوب آسيا، ويقدّم ترجمات بالأردية والهندية والأردية بالحروف اللاتينية، وتفاسير لعلماء معروفين، ومكتبة حديث كبيرة.",
@@ -102,7 +102,10 @@ export const vsIslam360Ar: ComparePage = {
         },
         {
           feature: "أذكارك الخاصة",
-          cells: { munib: cell.yes("مع تحويل الكلام إلى نص"), [I3]: cell.unverified() },
+          cells: {
+            munib: cell.yes("مع تحويل الكلام إلى نص؛ وتعديل المجموعات المضمّنة أو إنشاء قوائمك"),
+            [I3]: cell.unverified(),
+          },
         },
       ],
     },

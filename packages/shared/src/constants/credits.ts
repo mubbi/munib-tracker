@@ -26,6 +26,47 @@ export type DataCredit = {
   notice?: string;
 };
 
+/**
+ * Verbatim copyright block of the Tanzil "Simple" text (Imla'i script). Its terms
+ * require the notice in every copy; the hosted script pack ships the file unchanged.
+ */
+export const TANZIL_SIMPLE_NOTICE = [
+  "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK",
+  "#====================================================================",
+  "#",
+  "#  Tanzil Quran Text (Simple, Version 1.1)",
+  "#  Copyright (C) 2007-2026 Tanzil Project",
+  "#  License: Creative Commons Attribution 3.0",
+  "#",
+  "#  This copy of the Quran text is carefully produced, highly",
+  "#  verified and continuously monitored by a group of specialists",
+  "#  at Tanzil Project.",
+  "#",
+  "#  TERMS OF USE:",
+  "#",
+  "#  - Permission is granted to copy and distribute verbatim copies",
+  "#    of this text, but CHANGING IT IS NOT ALLOWED.",
+  "#",
+  "#  - This Quran text can be used in any website or application,",
+  "#    provided that its source (Tanzil Project) is clearly indicated,",
+  "#    and a link is made to tanzil.net to enable users to keep",
+  "#    track of changes.",
+  "#",
+  "#  - This copyright notice shall be included in all verbatim copies",
+  "#    of the text, and shall be reproduced appropriately in all files",
+  "#    derived from or containing substantial portion of this text.",
+  "#",
+  "#  Please check updates at: http://tanzil.net/updates/",
+  "#",
+  "#====================================================================",
+].join("\n");
+
+/** The same block as it heads the Tanzil "Simple Clean" text bundled for ayah search. */
+export const TANZIL_SIMPLE_CLEAN_NOTICE = TANZIL_SIMPLE_NOTICE.replace(
+  "Tanzil Quran Text (Simple, Version 1.1)",
+  "Tanzil Quran Text (Simple Clean, Version 1.1)",
+);
+
 /** Datasets shipped inside the app binary / shared content packages. */
 export const BUNDLED_DATA_CREDITS: readonly DataCredit[] = [
   {
@@ -70,6 +111,15 @@ export const BUNDLED_DATA_CREDITS: readonly DataCredit[] = [
       "Mushaf page layout: zonetecde/mushaf-layout (Madani 15-line Hafs, QPC V2 glyphs). QCF fonts: King Fahd Glorious Qur'an Printing Complex via nuqayah/qpc-fonts.",
     url: "https://github.com/zonetecde/mushaf-layout",
     note: "madinah-15-line-hafs",
+  },
+  {
+    id: "quran-imlaei-search",
+    name: "Imla'i search text (Tanzil Simple Clean)",
+    license: "CC BY 3.0 — verbatim copies only; source credited with a link to tanzil.net",
+    attribution:
+      "Tanzil Quran Text (Simple Clean, version 1.1), © Tanzil Project — tanzil.net. Bundled unchanged with its copyright block and used only to match modern-spelling queries in ayah search; the reader still shows the Uthmani text.",
+    url: "https://tanzil.net/",
+    notice: TANZIL_SIMPLE_CLEAN_NOTICE,
   },
   {
     id: "tasbeeh-sounds",
@@ -147,6 +197,62 @@ export const QURANIC_ARABIC_CORPUS_NOTICE = [
 
 /** Content fetched or streamed at runtime (cached on device when enabled). */
 export const RUNTIME_DATA_CREDITS: readonly DataCredit[] = [
+  {
+    id: "quran-indopak-text",
+    name: "Indo-Pak Qur'an script & Nastaleeq font",
+    license:
+      "Sadaqa-e-Jaria — free apps only (no ads, no paywall, no premium tier), credited; font files and text never modified or sold",
+    attribution:
+      "Indopak Nastaleeq script (word by word) from the Quranic Universal Library (Tarteel); Indopak Nastaleeq font by QuranWBW, published on QUL.",
+    url: "https://qul.tarteel.ai/resources/quran-script/59",
+    note: "Downloaded on first use of the Indo-Pak script or an Indo-Pak mushaf, then kept on the device.",
+  },
+  {
+    id: "quran-imlaei-text",
+    name: "Imla'i Qur'an text (Tanzil Simple)",
+    license: "CC BY 3.0 — verbatim copies only; source credited with a link to tanzil.net",
+    attribution:
+      "Tanzil Quran Text (Simple, version 1.1), © Tanzil Project — tanzil.net. Modern (imla'i) spelling of the Hafs text. The file is hosted and downloaded unchanged; the basmala the file prints before the first ayah of each surah is shown in the surah header instead.",
+    url: "https://tanzil.net/",
+    note: "Downloaded on first use of the Imla'i script, then kept on the device.",
+    notice: TANZIL_SIMPLE_NOTICE,
+  },
+  {
+    id: "quran-indopak-layouts",
+    name: "Mushaf layouts (Indo-Pak 9, 13, 15, 16 lines; Madani 1405 AH and tajweed)",
+    license: "CC BY 4.0",
+    attribution:
+      "Page and line layouts of the Indo-Pak 13-line (Taj Company and Qudratullah), 15-line (Qudratullah), 16-line (Taj Company) and 9-line (Gaba) mushafs and of the Madani V1 (1405 AH) and V4 tajweed prints, Quranic Universal Library (Tarteel).",
+    url: "https://qul.tarteel.ai/resources/mushaf-layout",
+  },
+  {
+    id: "quran-digital-khatt-indopak",
+    name: "Digital Khatt Indo-Pak script & font (9-line mushaf)",
+    license: "Font: SIL Open Font License 1.1. Script: CC BY 4.0",
+    attribution:
+      "Digital Khatt Indopak font and its word-by-word script by the DigitalKhatt project, published on the Quranic Universal Library (Tarteel).",
+    url: "https://qul.tarteel.ai/resources/font",
+    note: "Downloaded on first use of the 9-line Indo-Pak mushaf, then kept on the device.",
+  },
+  {
+    id: "quran-qpc-v1",
+    name: "Madani mushaf 1405 AH (QPC V1 glyphs & fonts)",
+    license: "KFGQPC fonts — free to use, never modified",
+    attribution:
+      "QCF V1 page fonts by the King Fahd Glorious Qur'an Printing Complex, served unchanged from nuqayah/qpc-fonts; the matching V1 glyph codes (word by word) from the Quranic Universal Library (Tarteel).",
+    url: "https://github.com/nuqayah/qpc-fonts",
+    note: "Each page's font downloads when the page opens, then stays on the device.",
+  },
+  {
+    id: "quran-qpc-v4-tajweed",
+    name: "Madani tajweed mushaf (QPC V4 color fonts)",
+    license:
+      "Sadaqa-e-Jaria — free apps only (no ads, no paywall, no premium tier), credited; font files never modified or sold",
+    attribution:
+      "QPC V4 tajweed page fonts (COLRv1 and OpenType-SVG color glyphs) and their glyph codes (word by word), Quranic Universal Library (Tarteel).",
+    url: "https://qul.tarteel.ai/resources/font",
+    note: "Offered only on devices that draw color fonts. Each page's font downloads when the page opens, then stays on the device.",
+  },
   {
     id: "quran-extra-translations",
     name: "Extra Qur'an translations & tafsir",

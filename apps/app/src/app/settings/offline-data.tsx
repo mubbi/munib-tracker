@@ -24,6 +24,7 @@ import {
   clearCacheKeys,
   clearDownloadedAudio,
   clearDownloadedQcfFonts,
+  clearDownloadedScriptPack,
   formatBytes,
   getCacheSummary,
   getRecitationListenerBytes,
@@ -71,6 +72,7 @@ export default function OfflineDataScreen() {
       await QuranStudyCacheRepository.clear();
     }
     if (group.id === "mushafFonts") await clearDownloadedQcfFonts();
+    if (group.id === "quranScripts") await clearDownloadedScriptPack();
     if (group.id === "hadith") await HadithRepository.clearBookCache();
     if (group.id === "audio") await clearDownloadedAudio();
     await clearCacheKeys(group.keys);
@@ -84,6 +86,7 @@ export default function OfflineDataScreen() {
     await HadithRepository.clearBookCache();
     await clearDownloadedAudio();
     await clearDownloadedQcfFonts();
+    if (groups.some((g) => g.id === "quranScripts")) await clearDownloadedScriptPack();
     await clearCacheKeys(groups.flatMap((g) => g.keys));
     await refresh();
     toast.success(t("offlineData.cleared"));

@@ -4,7 +4,7 @@ import { Platform } from "react-native";
 import { QCF_BSML_FONT_FAMILY, qcfPageFontFamily } from "@/lib/arabic-fonts";
 import { isMushafPageFontReady, loadQcfBsmlFont, loadQcfPageFont } from "@/lib/qcf-font-cache";
 
-type QcfPageFontState = {
+export type QcfPageFontState = {
   ready: boolean;
   /** Every source failed for this page — show a retry instead of an endless spinner. */
   failed: boolean;
@@ -15,8 +15,11 @@ type QcfPageFontState = {
 
 type LoadState = { page: number; ready: boolean; failed: boolean };
 
-/** Lazy-load the QCF V2 page font + shared basmala font for mushaf rendering. */
-export function useQcfPageFont(page: number, needsBsml = false): QcfPageFontState {
+/**
+ * Lazy-load the QCF V2 page font + shared basmala font for mushaf rendering.
+ * `enabled` false (another print's fonts draw the page): nothing is loaded.
+ */
+export function useQcfPageFont(page: number, needsBsml = false, enabled = true): QcfPageFontState {
   const fontFamily = qcfPageFontFamily(page);
   const basmalaFontFamily = QCF_BSML_FONT_FAMILY;
   const [attempt, setAttempt] = useState(0);
@@ -26,12 +29,13 @@ export function useQcfPageFont(page: number, needsBsml = false): QcfPageFontStat
     failed: false,
   }));
   const current = loadState.page === page;
-  const ready = isMushafPageFontReady(page, needsBsml) || (current && loadState.ready);
+  const ready = enabled && (isMushafPageFontReady(page, needsBsml) || (current && loadState.ready));
   const failed = !ready && current && loadState.failed;
 
   // useLayoutEffect so stale `ready` from the previous page never paints.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` re-runs the load on retry.
   useLayoutEffect(() => {
+    if (!enabled) return;
     if (isMushafPageFontReady(page, needsBsml)) {
       setLoadState({ page, ready: true, failed: false });
       return;
@@ -51,7 +55,7 @@ export function useQcfPageFont(page: number, needsBsml = false): QcfPageFontStat
     return () => {
       cancelled = true;
     };
-  }, [needsBsml, page, attempt]);
+  }, [enabled, needsBsml, page, attempt]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 

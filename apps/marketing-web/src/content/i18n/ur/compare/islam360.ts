@@ -20,7 +20,7 @@ export const vsIslam360Ur: ComparePage = {
   keywords: ["munib tracker بمقابلہ islam360", "islam360 کا متبادل", "بغیر اشتہارات کے islam360"],
   cluster: "comparison",
   published: "2026-11-23",
-  updated: "2026-11-23",
+  updated: "2026-12-22",
   eyebrow: "موازنہ",
   intro: [
     'Islam360 خود کو "دنیا کی پہلی قرآن اور حدیث کی قابلِ تلاش ایپلی کیشن" کہتی ہے۔ یہ خاص طور پر جنوبی ایشیا میں مقبول ہے، جہاں اس کے اردو، ہندی اور رومن اردو تراجم، معروف علماء کی تفاسیر اور حدیث کی بڑی لائبریری پسند کی جاتی ہے۔',
@@ -108,7 +108,9 @@ export const vsIslam360Ur: ComparePage = {
         {
           feature: "اپنے بنائے ہوئے اذکار",
           cells: {
-            munib: cell.yes("آواز سے متن (speech-to-text) کے ساتھ"),
+            munib: cell.yes(
+              "آواز سے متن (speech-to-text) کے ساتھ؛ شامل مجموعے بدلیں یا اپنی فہرستیں بنائیں",
+            ),
             [I3]: cell.unverified(),
           },
         },

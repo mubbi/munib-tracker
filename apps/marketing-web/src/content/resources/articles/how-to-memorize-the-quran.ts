@@ -17,7 +17,7 @@ export const article: Article = {
   ],
   cluster: "quran-practice",
   published: "2026-11-23",
-  updated: "2026-11-23",
+  updated: "2026-12-22",
   takeaways: [
     "Memorise from one mushaf so the page layout becomes part of your memory.",
     "Each day has three parts: a small new portion (sabaq), recent review (sabqi) and older review (manzil).",
@@ -201,7 +201,7 @@ export const article: Article = {
   ],
   appTieIn: {
     feature: "quran",
-    text: "Munib Tracker includes a hifz tracker for what you have memorised, alongside the full offline Qur'an with a 604-page mushaf view and several reciters to listen to.",
+    text: "Munib Tracker includes a hifz tracker for what you have memorised, alongside the full offline Qur'an with a page view of the Madani mushaf or an Indo-Pak 13-, 15- or 16-line mushaf, so you can keep to the print you memorise from, and several reciters to listen to.",
   },
   related: [
     "/resources/quran-learning/how-to-improve-quran-recitation",

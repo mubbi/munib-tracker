@@ -7,7 +7,7 @@ import { quranNotesStore } from "@/stores/quran-notes-store";
 import { mockAudioPlayer, resetAudioPlayerMock } from "@/test-support/mocks/audio-player-provider";
 import { resetExpoRouterMock, setMockSearchParams } from "@/test-support/mocks/expo-router";
 import { usePlatform } from "@/test-support/platform";
-import { renderWithTheme } from "@/test-support/render";
+import { renderWithQueryClient } from "@/test-support/render";
 
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
 jest.mock("@/components/ui/sheet", () => require("@/test-support/mocks/sheet").sheetMock);
@@ -63,7 +63,7 @@ function hasRow(ayah: number): boolean {
 
 async function renderReader(params: Record<string, string>) {
   setMockSearchParams(params);
-  const view = await renderWithTheme(<SurahReaderScreen />);
+  const view = await renderWithQueryClient(<SurahReaderScreen />);
   await screen.findByTestId("ayah-row-1");
   return view;
 }

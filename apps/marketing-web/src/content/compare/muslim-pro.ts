@@ -16,7 +16,7 @@ export const vsMuslimPro: ComparePage = {
   keywords: ["munib tracker vs muslim pro", "muslim pro alternative", "muslim pro without ads"],
   cluster: "comparison",
   published: "2026-11-23",
-  updated: "2026-11-23",
+  updated: "2026-12-22",
   eyebrow: "Comparison",
   intro: [
     "Muslim Pro, by Bitsmedia, is one of the best-known Muslim apps, with over 100 million downloads on Google Play. It covers prayer times, Qur'an, duas, a prayer and fasting tracker, a video service called Qalbox, a halal place finder and much more.",
@@ -125,7 +125,10 @@ export const vsMuslimPro: ComparePage = {
         { feature: "Adhkar and duas", cells: { munib: M.zikr, [MP]: cell.yes("Dua library") } },
         {
           feature: "Your own custom adhkar",
-          cells: { munib: cell.yes("With speech-to-text"), [MP]: cell.unverified() },
+          cells: {
+            munib: cell.yes("With speech-to-text; edit built-in sets or make your own lists"),
+            [MP]: cell.unverified(),
+          },
         },
         {
           feature: "Hands-free (voice) tasbeeh",

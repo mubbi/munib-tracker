@@ -25,7 +25,7 @@ export const bestQuranMemorizationApps: ComparePage = {
   ],
   cluster: "comparison",
   published: "2026-11-27",
-  updated: "2026-11-27",
+  updated: "2026-12-22",
   eyebrow: "Roundup",
   intro: [
     "Apps help with memorizing the Qur'an (hifz) in different ways. Some listen while you recite and point out mistakes. Some repeat a reciter until the ayah stays with you. Others hide the text so you can test yourself, or keep a schedule so that what you have memorized comes back for revision before it fades.",

@@ -1,0 +1,93 @@
+import * as Font from "expo-font";
+
+import { type IndoPakManifest, loadIndoPakManifest, packBaseUrl } from "@/lib/indopak/pack";
+import { packFontUri } from "@/lib/indopak/pack-store";
+import { usePlatform } from "@/test-support/platform";
+
+import {
+  __resetGlyphPageFontsForTests,
+  ensureGlyphPageFont,
+  glyphPageFontFamily,
+  isGlyphPageFontLoaded,
+  QPC_V1_FONT_BASE,
+} from "./glyph-page-fonts";
+
+jest.mock("expo-font", () => ({
+  loadAsync: jest.fn(async () => undefined),
+  unloadAsync: jest.fn(async () => undefined),
+}));
+jest.mock("@/lib/indopak/pack-store", () => ({ packFontUri: jest.fn() }));
+jest.mock("@/lib/indopak/pack", () => ({
+  loadIndoPakManifest: jest.fn(),
+  packBaseUrl: jest.fn(() => "https://pack"),
+}));
+
+const fontUri = jest.mocked(packFontUri);
+const manifest = jest.mocked(loadIndoPakManifest);
+const loadFont = jest.mocked(Font.loadAsync);
+const unloadFont = jest.mocked(Font.unloadAsync);
+
+function hostV4(formats: Record<string, string>) {
+  const qpcV4Fonts = Object.fromEntries(
+    Object.entries(formats).map(([format, dir]) => [format, { dir, pageCount: 604 }]),
+  );
+  manifest.mockResolvedValue({
+    version: 2,
+    files: { texts: {}, fonts: {}, layouts: {}, qpcV4Fonts },
+  } as IndoPakManifest);
+}
+
+beforeEach(() => {
+  __resetGlyphPageFontsForTests();
+  jest.clearAllMocks();
+  fontUri.mockImplementation(async (base, path) => `file:///${base.length}/${path}`);
+});
+
+describe("ensureGlyphPageFont", () => {
+  usePlatform({ OS: "ios" });
+
+  it("reads V1 page fonts from nuqayah, padded like its file names", async () => {
+    await ensureGlyphPageFont("qpc-v1", 7);
+    expect(fontUri).toHaveBeenCalledWith(QPC_V1_FONT_BASE, "QCF_P007.TTF");
+    expect(loadFont).toHaveBeenCalledWith({ QPC1_P7: expect.any(String) });
+    expect(isGlyphPageFontLoaded("qpc-v1", 7)).toBe(true);
+    expect(manifest).not.toHaveBeenCalled();
+  });
+
+  it("reads V4 page fonts from the pack in the format this device draws", async () => {
+    hostV4({ colrv1: "qpc-v4/colrv1", "ot-svg": "qpc-v4/ot-svg" });
+    await ensureGlyphPageFont("qpc-v4", 12);
+    expect(packBaseUrl).toHaveBeenCalled();
+    expect(fontUri).toHaveBeenCalledWith("https://pack", "qpc-v4/ot-svg/p12.ttf");
+    expect(isGlyphPageFontLoaded("qpc-v4", 12)).toBe(true);
+  });
+
+  it("fails, without registering, when no hosted V4 format draws here", async () => {
+    hostV4({ colrv1: "qpc-v4/colrv1" });
+    await expect(ensureGlyphPageFont("qpc-v4", 3)).rejects.toThrow("can draw");
+    expect(loadFont).not.toHaveBeenCalled();
+    expect(isGlyphPageFontLoaded("qpc-v4", 3)).toBe(false);
+  });
+
+  it("shares one download between concurrent callers and skips registered pages", async () => {
+    await Promise.all([ensureGlyphPageFont("qpc-v1", 1), ensureGlyphPageFont("qpc-v1", 1)]);
+    await ensureGlyphPageFont("qpc-v1", 1);
+    expect(loadFont).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries a failed page on the next call", async () => {
+    fontUri.mockRejectedValueOnce(new Error("offline"));
+    await expect(ensureGlyphPageFont("qpc-v1", 2)).rejects.toThrow("offline");
+    await expect(ensureGlyphPageFont("qpc-v1", 2)).resolves.toBeUndefined();
+  });
+
+  it("keeps the 8 most recently used pages registered", async () => {
+    for (let page = 1; page <= 8; page += 1) await ensureGlyphPageFont("qpc-v1", page);
+    await ensureGlyphPageFont("qpc-v1", 1); // touch page 1: page 2 is now the oldest
+    await ensureGlyphPageFont("qpc-v1", 9);
+    await Promise.resolve();
+    expect(unloadFont).toHaveBeenCalledWith(glyphPageFontFamily("qpc-v1", 2));
+    expect(isGlyphPageFontLoaded("qpc-v1", 2)).toBe(false);
+    expect(isGlyphPageFontLoaded("qpc-v1", 1)).toBe(true);
+  });
+});

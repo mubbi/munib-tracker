@@ -19,7 +19,7 @@ export const bestSalahTrackerApps: ComparePage = {
   ],
   cluster: "comparison",
   published: "2026-11-23",
-  updated: "2026-11-30",
+  updated: "2026-12-22",
   eyebrow: "Roundup",
   intro: [
     "A Salah tracker helps you log each of the five daily prayers and see your consistency over time. Some apps stop there; others add missed-prayer (Qaza) tracking, adhkar, the Qur'an or learning content. Business models differ too: some show ads, some charge a subscription, some are free.",

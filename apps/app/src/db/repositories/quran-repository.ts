@@ -1,4 +1,6 @@
 import type {
+  MushafLayoutId,
+  QuranArabicScript,
   QuranReaderLayout,
   QuranRepeatMode,
   QuranTranslationAudio,
@@ -55,6 +57,10 @@ export interface QuranPrefs {
   preferredTafsirId?: string;
   /** Reader layout: ayah cards, page view, or mushaf lines (NF-1.11). */
   readerLayout?: QuranReaderLayout;
+  /** Arabic script of the ayah / page readers (Indo-Pak needs the hosted pack). */
+  arabicScript?: QuranArabicScript;
+  /** Printed mushaf the Mushaf layout follows (Madani 15 lines, or an Indo-Pak print). */
+  mushafLayout?: MushafLayoutId;
   /** Speak translation after each Arabic ayah via native TTS. */
   translationAudio?: QuranTranslationAudio;
   /** Repeat plan for ayah-study playback. */
@@ -74,6 +80,8 @@ export const DEFAULT_QURAN_PREFS: QuranPrefs = {
   showWordByWord: false,
   showTajweed: false,
   readerLayout: "ayah",
+  arabicScript: "uthmani",
+  mushafLayout: "madani-15",
   translationAudio: "off",
   repeatMode: "off",
   ttsVoiceByLang: {},

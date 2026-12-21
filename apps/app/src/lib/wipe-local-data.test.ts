@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { DB_KEYS } from "@/db/keys";
 import { readJSON, writeJSON } from "@/db/store";
+import { clearDownloadedScriptPack } from "@/lib/cache-manager";
 import { clearPendingExternalCommands } from "@/lib/external-commands/native-bridge";
 import {
   appendInAppNotification,
@@ -23,6 +24,7 @@ import { loadTrackerStore, resetTrackerStore } from "@/test-support/store";
 jest.mock("@/lib/cache-manager", () => ({
   clearDownloadedAudio: jest.fn(async () => undefined),
   clearDownloadedQcfFonts: jest.fn(async () => undefined),
+  clearDownloadedScriptPack: jest.fn(async () => undefined),
 }));
 
 jest.mock("@/lib/appSurfaces/widgets/snapshotStorage", () => ({
@@ -117,7 +119,7 @@ describe("wipeLocalDeviceData", () => {
     }
   });
 
-  it("deletes printable exports, queued widget commands and web OCR data, and ends the vault unlock window", async () => {
+  it("deletes printable exports, queued widget commands, web OCR data and the Qur'an script pack, and ends the vault unlock window", async () => {
     markVaultUnlocked();
     expect(isVaultSessionUnlocked()).toBe(true);
 
@@ -126,6 +128,7 @@ describe("wipeLocalDeviceData", () => {
     expect(clearPrintableExports).toHaveBeenCalledTimes(1);
     expect(clearPendingExternalCommands).toHaveBeenCalledTimes(1);
     expect(clearOcrBrowserData).toHaveBeenCalledTimes(1);
+    expect(clearDownloadedScriptPack).toHaveBeenCalledTimes(1);
     expect(isVaultSessionUnlocked()).toBe(false);
   });
 

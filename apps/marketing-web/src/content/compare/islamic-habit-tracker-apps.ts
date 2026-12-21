@@ -17,7 +17,7 @@ export const islamicHabitTrackerApps: ComparePage = {
   ],
   cluster: "comparison",
   published: "2026-11-23",
-  updated: "2026-11-23",
+  updated: "2026-12-22",
   eyebrow: "Roundup",
   intro: [
     "Islamic habit trackers help you build routines around Salah, zikr, Qur'an reading and fasting. Some are general habit apps with an Islamic theme, where you create each habit yourself; others are built around worship and know your Salah times and the Hijri calendar.",

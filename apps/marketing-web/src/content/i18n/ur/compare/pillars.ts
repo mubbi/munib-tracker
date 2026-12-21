@@ -20,7 +20,7 @@ export const vsPillarsUr: ComparePage = {
   keywords: ["munib tracker بمقابلہ pillars", "pillars ایپ کا متبادل", "pillars نماز ایپ"],
   cluster: "comparison",
   published: "2026-11-23",
-  updated: "2026-11-23",
+  updated: "2026-12-22",
   eyebrow: "موازنہ",
   intro: [
     'Pillars خود کو "وہ نماز ایپ جس پر آپ بھروسا کر سکیں" کہتی ہے۔ Munib Tracker کی طرح اس میں بھی کوئی اشتہار نہیں، اکاؤنٹ کی ضرورت نہیں، اور یہ نماز کے اوقات ڈیوائس پر ہی حساب کرتی ہے۔ اس کا مرکز نماز ہے: اوقات، اذان، ٹریکر، وجیٹس، اور Premium ٹولز جیسے ایپ بلاکر اور فجر الارم۔',

@@ -1,3 +1,4 @@
+import { appQueryClient } from "@munib-tracker/api-client";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { DB_KEYS } from "@/db/keys";
@@ -6,10 +7,13 @@ import {
   clearCacheKeys,
   clearDownloadedAudio,
   clearDownloadedQcfFonts,
+  clearDownloadedScriptPack,
   formatBytes,
   getCacheSummary,
   getRecitationListenerBytes,
 } from "@/lib/cache-manager";
+import * as indoPakPack from "@/lib/indopak/pack";
+import * as packStore from "@/lib/indopak/pack-store";
 import * as qcfFontCache from "@/lib/qcf-font-cache";
 import * as modelStore from "@/lib/quran-companion/model/model-store";
 
@@ -93,5 +97,36 @@ describe("downloaded files", () => {
   it("reports zero when the model size cannot be read", async () => {
     jest.spyOn(modelStore, "recitationModelBytesOnDisk").mockRejectedValue(new Error("io"));
     await expect(getRecitationListenerBytes()).resolves.toBe(0);
+  });
+});
+
+describe("Qur'an script pack", () => {
+  const PACK_URL = process.env.EXPO_PUBLIC_INDOPAK_PACK_URL;
+  afterEach(() => {
+    jest.restoreAllMocks();
+    if (PACK_URL === undefined) delete process.env.EXPO_PUBLIC_INDOPAK_PACK_URL;
+    else process.env.EXPO_PUBLIC_INDOPAK_PACK_URL = PACK_URL;
+  });
+
+  it("is listed with its stored size only in builds that host a pack", async () => {
+    jest.spyOn(packStore, "storedPackBytes").mockResolvedValue(5120);
+    delete process.env.EXPO_PUBLIC_INDOPAK_PACK_URL;
+    expect((await getCacheSummary()).some((g) => g.id === "quranScripts")).toBe(false);
+    process.env.EXPO_PUBLIC_INDOPAK_PACK_URL = "https://cdn.jsdelivr.net/gh/o/r@v1";
+    const group = (await getCacheSummary()).find((g) => g.id === "quranScripts");
+    expect(group).toMatchObject({ bytes: 5120, keys: [] });
+  });
+
+  it("deletes the stored pack and forgets what this session loaded", async () => {
+    const deleted = jest.spyOn(packStore, "deleteStoredPack").mockResolvedValue(undefined);
+    const forgot = jest.spyOn(indoPakPack, "forgetIndoPakPack");
+    appQueryClient.setQueryData(["indopak", "text"], { words: [] });
+    appQueryClient.setQueryData(["other"], 1);
+    await clearDownloadedScriptPack();
+    expect(deleted).toHaveBeenCalledTimes(1);
+    expect(forgot).toHaveBeenCalledTimes(1);
+    expect(appQueryClient.getQueryData(["indopak", "text"])).toBeUndefined();
+    expect(appQueryClient.getQueryData(["other"])).toBe(1);
+    appQueryClient.removeQueries({ queryKey: ["other"] });
   });
 });

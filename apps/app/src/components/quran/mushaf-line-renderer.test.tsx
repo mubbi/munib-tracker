@@ -5,6 +5,7 @@ import { MushafLineRenderer } from "@/components/quran/mushaf-line-renderer";
 import { useQcfPageFont } from "@/hooks/use-qcf-page-font";
 import { getPageLayout } from "@/lib/quran";
 import { mapPageWords } from "@/lib/quran-notes/mushaf-word-spans";
+import { defined } from "@/test-support/assert";
 import {
   buildAyah,
   buildMushafPageLayout,
@@ -159,6 +160,76 @@ describe("MushafLineRenderer", () => {
       <MushafLineRenderer layout={buildMushafPageLayout({ page: 3, lines })} page={3} />,
     );
     expect(screen.getAllByRole("button")).toHaveLength(15);
+  });
+
+  describe("fitting the page to the column", () => {
+    const FULL_PAGE = Array.from({ length: 15 }, (_, i) =>
+      buildMushafTextLine({ glyphs: `g${i}`, verseRange: `2:${i + 1}-2:${i + 1}` }),
+    );
+    const visibleLine = (glyphs: string) => flattenStyle(screen.getByText(glyphs).props.style);
+    // Measured widths are cached per page + face: a fresh face per test measures afresh.
+    let face = 0;
+
+    const fullPage = (key = "first") => (
+      <MushafLineRenderer
+        key={key}
+        layout={buildMushafPageLayout({ page: 3, lines: FULL_PAGE })}
+        page={3}
+      />
+    );
+    const layOutColumn = () =>
+      fireEvent(screen.getByTestId("mushaf-lines"), "layout", {
+        nativeEvent: { layout: { width: 300, height: 600 } },
+      });
+
+    async function renderMeasured(widths: (index: number) => number) {
+      face += 1;
+      fontState.mockReturnValue({
+        ready: true,
+        fontFamily: `F_FIT_${face}`,
+        basmalaFontFamily: "B",
+      });
+      const view = await renderWithTheme(fullPage());
+      await layOutColumn();
+      for (let i = 0; i < FULL_PAGE.length; i++) {
+        // The hidden measuring pass (first in the tree) repeats each line; screen readers skip it.
+        const [measure] = screen.getAllByText(`g${i}`, { includeHiddenElements: true });
+        await fireEvent(defined(measure, `measure g${i}`), "layout", {
+          nativeEvent: { layout: { width: widths(i), height: 40 } },
+        });
+      }
+      return view;
+    }
+
+    it("sizes every line from the widest one", async () => {
+      await renderMeasured((i) => (i === 0 ? 150 : 145));
+      // 300 × 0.985 / 150 × 20 → 39.
+      expect(visibleLine("g0").fontSize).toBe(39);
+      expect(visibleLine("g7").fontSize).toBe(39);
+    });
+
+    it("stretches a shorter full line flush and centers a short closing one", async () => {
+      await renderMeasured((i) => (i === 0 ? 150 : i === 14 ? 60 : 145));
+      const stretched = visibleLine("g3").transform?.[0] as { scaleX: number } | undefined;
+      expect(stretched?.scaleX).toBeCloseTo((300 * 0.985) / (145 * (39 / 20)));
+      expect(visibleLine("g14").transform).toBeUndefined();
+      expect(visibleLine("g14").textAlign).toBe("center");
+    });
+
+    it("reuses the measured widths when the page is shown again", async () => {
+      const view = await renderMeasured((i) => (i === 0 ? 150 : 145));
+      // A new key remounts the page, as the pager does when the reader turns back to it.
+      await view.rerender(fullPage("again"));
+      await layOutColumn();
+      expect(screen.getAllByText("g0", { includeHiddenElements: true })).toHaveLength(1);
+      expect(visibleLine("g0").fontSize).toBe(39);
+      expect(visibleLine("g3").transform?.[0]).toEqual({ scaleX: expect.any(Number) });
+    });
+
+    it("drops the measuring pass once the page is measured", async () => {
+      await renderMeasured(() => 150);
+      expect(screen.getAllByText("g0", { includeHiddenElements: true })).toHaveLength(1);
+    });
   });
 
   it("does not request TV focus on phones", async () => {

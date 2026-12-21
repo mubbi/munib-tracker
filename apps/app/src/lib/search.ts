@@ -17,6 +17,8 @@ import {
   NAMES_CORPUS,
 } from "@/lib/content-loaders";
 import { ensureBundledCollection, getBundledCollection, getBundledCollections } from "@/lib/hadith";
+import type { ImlaeiText } from "@/lib/indopak/imlaei";
+import { ensureImlaeiSearchText } from "@/lib/quran-imlaei-search";
 import { getSurahMeta } from "@/lib/quran-meta";
 import {
   createFuzzyIndex,
@@ -134,6 +136,7 @@ type GuideGroupsFn = (
 
 let searchGuideGroupsForTests: GuideGroupsFn | undefined;
 let quranModuleForTests: typeof import("@/lib/quran") | undefined;
+let imlaeiTextForTests: ImlaeiText | undefined;
 
 /** Jest-only: avoid `await import("./search-guides")` (needs experimental-vm-modules). */
 export function __setSearchGuideGroupsForTests(fn: GuideGroupsFn): void {
@@ -143,6 +146,11 @@ export function __setSearchGuideGroupsForTests(fn: GuideGroupsFn): void {
 /** Jest-only: inject `@/lib/quran` for ayah index / knowledge card without `require` in prod. */
 export function __setQuranModuleForTests(mod: typeof import("@/lib/quran")): void {
   quranModuleForTests = mod;
+}
+
+/** Jest-only: inject the Imla'i search text (the bundled file loads with `import()`). */
+export function __setImlaeiSearchTextForTests(text: ImlaeiText | undefined): void {
+  imlaeiTextForTests = text;
 }
 
 async function ensureDuaItems(): Promise<DuaItem[]> {
@@ -564,6 +572,8 @@ interface AyahRef {
   translation: string;
   transliteration: string;
   arabic: string;
+  /** Modern (Imla'i) spelling, so everyday spelling finds the Uthmani ayah. */
+  imlaei: string;
 }
 
 let ayahFuse: Fuse<FuseDoc<AyahRef>> | null = null;
@@ -591,13 +601,16 @@ export function clearAyahIndex(): void {
 function getAyahFuse(): Fuse<FuseDoc<AyahRef>> {
   if (ayahFuse) return ayahFuse;
   if (quranModuleForTests) {
-    ayahFuse = buildAyahFuse(quranModuleForTests);
+    ayahFuse = buildAyahFuse(quranModuleForTests, imlaeiTextForTests);
     return ayahFuse;
   }
   throw new Error("Ayah index not ready — call ensureAyahFuse() first");
 }
 
-function buildAyahFuse(quran: typeof import("@/lib/quran")): Fuse<FuseDoc<AyahRef>> {
+function buildAyahFuse(
+  quran: typeof import("@/lib/quran"),
+  imlaei: ImlaeiText | undefined,
+): Fuse<FuseDoc<AyahRef>> {
   const refs: AyahRef[] = [];
   for (const surah of getSurahMeta()) {
     const translation = quran.getBundledEdition(QURAN_SEARCH_EDITION, surah.number);
@@ -611,6 +624,7 @@ function buildAyahFuse(quran: typeof import("@/lib/quran")): Fuse<FuseDoc<AyahRe
         translation: translation[String(a)] ?? "",
         transliteration: transliteration[String(a)] ?? "",
         arabic: ayahs[a - 1]?.arabic ?? "",
+        imlaei: imlaei?.get(`${surah.number}:${a}`) ?? "",
       });
     }
   }
@@ -618,14 +632,18 @@ function buildAyahFuse(quran: typeof import("@/lib/quran")): Fuse<FuseDoc<AyahRe
     { key: "translation", weight: 2, get: (r) => r.translation },
     { key: "translit", weight: 2, get: (r) => r.transliteration },
     { key: "arabic", weight: 2, get: (r) => r.arabic },
+    { key: "imlaei", weight: 2, get: (r) => r.imlaei },
   ]);
 }
 
 /** Ensure the heavy ayah Fuse index is built (loads Qur'an JSON chunk on web). */
 export async function ensureAyahFuse(): Promise<void> {
   if (ayahFuse) return;
-  const quran = quranModuleForTests ?? (await import("@/lib/quran"));
-  ayahFuse = buildAyahFuse(quran);
+  const [quran, imlaei] = await Promise.all([
+    quranModuleForTests ?? import("@/lib/quran"),
+    imlaeiTextForTests ?? ensureImlaeiSearchText(),
+  ]);
+  ayahFuse = buildAyahFuse(quran, imlaei);
 }
 
 // ── Public search API ────────────────────────────────────────────────────────

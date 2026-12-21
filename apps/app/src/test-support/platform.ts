@@ -2,6 +2,8 @@ import { Platform } from "react-native";
 
 export type PlatformOverrides = {
   OS?: typeof Platform.OS;
+  /** `Platform.Version` (Android API level, iOS version string). */
+  Version?: number | string;
   /** Drives `isTV()` (`src/lib/platform/is-tv.ts`), which reads `Platform.isTV`. */
   isTV?: boolean;
   /**

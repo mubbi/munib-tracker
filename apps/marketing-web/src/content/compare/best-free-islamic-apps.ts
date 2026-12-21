@@ -29,7 +29,7 @@ export const bestFreeIslamicApps: ComparePage = {
   ],
   cluster: "comparison",
   published: "2026-11-27",
-  updated: "2026-11-27",
+  updated: "2026-12-22",
   eyebrow: "Roundup",
   intro: [
     'Almost every Islamic app is free to download, but "free" covers very different things. Some apps are free with nothing to buy. Some have no ads but keep certain features for a paid tier. Others are free because they show ads, with a subscription to remove them.',

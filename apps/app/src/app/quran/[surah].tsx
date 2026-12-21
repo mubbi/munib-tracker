@@ -59,9 +59,11 @@ import { TvLayout } from "@/constants/tv-layout";
 import { useContentBottomInset } from "@/hooks/use-content-bottom-inset";
 import { useLargeScreenLayout } from "@/hooks/use-large-screen-layout";
 import { usePlaybackSummaryLabel } from "@/hooks/use-playback-summary-label";
+import { useQuranScript } from "@/hooks/use-quran-script";
 import { useReadingFullscreen } from "@/hooks/use-reading-fullscreen";
 import { useShareContentCard } from "@/hooks/use-share-content-card";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
+import { ArabicFaceOverride } from "@/lib/indopak/arabic-face";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { getSurahAyahs, getSurahByNumber, getSurahMeta, getTransliteration } from "@/lib/quran";
@@ -164,7 +166,13 @@ export default function SurahReaderScreen() {
     onScrollOffset: onChromeScrollOffset,
   } = useReaderChromeVisibility(showTajweed);
 
-  const ayahs = useMemo(() => (surah ? getSurahAyahs(surahNumber) : []), [surah, surahNumber]);
+  const uthmaniAyahs = useMemo(
+    () => (surah ? getSurahAyahs(surahNumber) : []),
+    [surah, surahNumber],
+  );
+  // Settings › Qur'an › Script: Indo-Pak text + face (tajweed / word-by-word stay Uthmani).
+  const { apply: applyScript, face: scriptFace } = useQuranScript(!showTajweed && !showWordByWord);
+  const ayahs = useMemo(() => applyScript(uthmaniAyahs), [applyScript, uthmaniAyahs]);
   const {
     readingProgress,
     topVisibleAyahRef,
@@ -624,7 +632,7 @@ export default function SurahReaderScreen() {
   const actionKey = actionAyah ? `${surahNumber}:${actionAyah.ayah}` : null;
 
   return (
-    <>
+    <ArabicFaceOverride face={scriptFace}>
       {SnapshotHost}
       <Seo
         path={seo.path}
@@ -908,7 +916,7 @@ export default function SurahReaderScreen() {
         onClose={cancelHifz}
       />
       <QuranNotesSheetHost />
-    </>
+    </ArabicFaceOverride>
   );
 }
 

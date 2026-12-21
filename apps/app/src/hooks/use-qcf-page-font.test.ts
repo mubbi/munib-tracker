@@ -87,4 +87,14 @@ describe("useQcfPageFont", () => {
     expect(loadQcfPageFont).toHaveBeenCalledTimes(2);
     expect(result.current).toMatchObject({ ready: true, failed: false });
   });
+
+  it("loads nothing while disabled (another print draws the page)", async () => {
+    const { result } = await renderHook(() => useQcfPageFont(6, true, false));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(loadQcfPageFont).not.toHaveBeenCalled();
+    expect(loadQcfBsmlFont).not.toHaveBeenCalled();
+    expect(result.current.ready).toBe(false);
+  });
 });

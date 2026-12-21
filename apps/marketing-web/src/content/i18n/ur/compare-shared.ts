@@ -26,7 +26,8 @@ const UR: Readonly<Record<string, string>> = {
   "60 adhkar with source hadith, guided sessions": "60 اذکار ماخذ حدیث کے ساتھ، رہنمائی والے سیشن",
   "33/99/100/unlimited/custom": "33/99/100/لامحدود/اپنی مرضی کا ہدف",
   [`${DUA_COUNT} duas from Hisnul Muslim`]: `حصن مسلم سے ${DUA_COUNT} دعائیں`,
-  "Surah, juz, 604-page mushaf": "سورت، پارہ، 604 صفحات کا مصحف",
+  "Surah, juz, Madani and Indo-Pak mushafs; three scripts":
+    "سورت، پارہ، مدنی اور انڈو پاک مصاحف؛ تین رسم الخط",
   "25 editions, side by side": "25 تراجم، ساتھ ساتھ",
   "On demand": "ضرورت کے وقت ڈاؤن لوڈ",
   "Text bundled; audio and extras downloadable":

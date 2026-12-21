@@ -1,13 +1,19 @@
+import { appQueryClient } from "@munib-tracker/api-client";
+
 import { DB_KEYS } from "@/db/keys";
 import { byteSizeOfKeyTree, removeKeyTree } from "@/db/store";
 import { clearAudioCache, getAudioCacheInfo } from "@/lib/audio-cache";
+import { isIndoPakAvailable } from "@/lib/indopak/config";
+import { forgetIndoPakPack } from "@/lib/indopak/pack";
+import { deleteStoredPack, storedPackBytes } from "@/lib/indopak/pack-store";
 import { clearQcfFontCache, getQcfFontCacheInfo } from "@/lib/qcf-font-cache";
 import { recitationModelBytesOnDisk } from "@/lib/quran-companion/model/model-store";
 import { deleteStoredMorphology, storedMorphologyBytes } from "@/lib/quran-morphology/raw-store";
 
 /**
  * Offline download / cache manager (NF-1.14). Lists the rebuildable caches
- * (fetched Qur'an editions, hadith collections, audio + location lookups) with
+ * (fetched Qur'an editions, the Qur'an script pack, hadith collections, audio +
+ * location lookups) with
  * their on-device size and lets the user clear them. User data (logs, bookmarks,
  * favorites) is never touched here — only caches that refetch on demand.
  *
@@ -41,6 +47,13 @@ export const CACHE_GROUPS: CacheGroup[] = [
     keys: [],
   },
   {
+    // The hosted Qur'an script pack (Indo-Pak / Imla'i text, Indo-Pak layouts and
+    // face) — files outside AsyncStorage; listed only in builds that host a pack.
+    id: "quranScripts",
+    labelKey: "offlineData.quranScripts",
+    keys: [],
+  },
+  {
     // NF-3.22: the Quranic Arabic Corpus file (outside AsyncStorage) + its on-device index.
     id: "quranRoots",
     labelKey: "offlineData.quranRoots",
@@ -59,6 +72,7 @@ export const CACHE_GROUPS: CacheGroup[] = [
 export async function getCacheSummary(): Promise<CacheGroupSize[]> {
   const summary: CacheGroupSize[] = [];
   for (const group of CACHE_GROUPS) {
+    if (group.id === "quranScripts" && !isIndoPakAvailable()) continue;
     let bytes = 0;
     for (const key of group.keys) {
       bytes += await byteSizeOfKeyTree(key);
@@ -74,6 +88,7 @@ export async function getCacheSummary(): Promise<CacheGroupSize[]> {
       bytes += fileBytes;
       count = fileBytes > 0 ? 1 : 0;
     }
+    if (group.id === "quranScripts") bytes += await storedPackBytes();
     if (group.id === "mushafFonts") {
       const mushafFonts = await getQcfFontCacheInfo();
       bytes += mushafFonts.bytes;
@@ -105,6 +120,16 @@ export async function clearCacheKeys(keys: string[]): Promise<void> {
     const { resetQuranRootsStore } = await import("@/stores/quran-roots-store");
     resetQuranRootsStore();
   }
+}
+
+/**
+ * Deletes the stored Qur'an script pack and forgets what this session loaded from
+ * it (loader memo + the `["indopak", …]` queries), so the next use downloads again.
+ */
+export async function clearDownloadedScriptPack(): Promise<void> {
+  await deleteStoredPack();
+  forgetIndoPakPack();
+  appQueryClient.removeQueries({ queryKey: ["indopak"] });
 }
 
 /** Deletes cached mushaf page fonts (native files or web cache). */

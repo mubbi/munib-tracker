@@ -94,13 +94,19 @@ describe("MushafLineRenderer annotations and font states", () => {
 
   it("enables annotations only when asked and when the caller doesn't own the glyphs", async () => {
     await renderLines({ showAnnotations: true });
-    expect(annotationsMock).toHaveBeenLastCalledWith(1, expect.any(Object), true);
+    expect(annotationsMock).toHaveBeenLastCalledWith(1, expect.any(Object), true, undefined);
 
     await renderLines({ showAnnotations: true, renderLineGlyphs: () => null });
-    expect(annotationsMock).toHaveBeenLastCalledWith(1, expect.any(Object), false);
+    expect(annotationsMock).toHaveBeenLastCalledWith(1, expect.any(Object), false, undefined);
 
     await renderLines();
-    expect(annotationsMock).toHaveBeenLastCalledWith(1, expect.any(Object), false);
+    expect(annotationsMock).toHaveBeenLastCalledWith(1, expect.any(Object), false, undefined);
+  });
+
+  it("maps notes through another print's word map when given one", async () => {
+    const wordMap = { lines: {}, wordExact: true };
+    await renderLines({ showAnnotations: true, wordMap });
+    expect(annotationsMock).toHaveBeenLastCalledWith(1, expect.any(Object), true, wordMap);
   });
 
   it("tints annotated lines, draws their word runs, and labels noted lines", async () => {

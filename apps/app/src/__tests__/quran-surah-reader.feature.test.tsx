@@ -9,7 +9,7 @@ import {
   resetExpoRouterMock,
   setMockSearchParams,
 } from "@/test-support/mocks/expo-router";
-import { renderWithTheme } from "@/test-support/render";
+import { renderWithQueryClient } from "@/test-support/render";
 
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
 jest.mock("@/components/ui/sheet", () => require("@/test-support/mocks/sheet").sheetMock);
@@ -85,7 +85,7 @@ afterEach(() => {
 
 describe("Surah reader (phone)", () => {
   it("keeps a compact action row and expands the rest inline under More", async () => {
-    await renderWithTheme(<SurahReaderScreen />);
+    await renderWithQueryClient(<SurahReaderScreen />);
     const more = await screen.findByLabelText("More actions for ayah 1");
     // Inline: Play · Save · Share · More — tafsir / note / highlight / practise live behind More.
     expect(screen.queryAllByText("Practice")).toHaveLength(0);
@@ -103,7 +103,7 @@ describe("Surah reader (phone)", () => {
   });
 
   it("keeps only one ayah's actions expanded at a time", async () => {
-    await renderWithTheme(<SurahReaderScreen />);
+    await renderWithQueryClient(<SurahReaderScreen />);
     await fireEvent.press(await screen.findByLabelText("More actions for ayah 1"));
     await fireEvent.press(screen.getByLabelText("More actions for ayah 2"));
     expect(screen.getAllByTestId("ayah-inline-actions")).toHaveLength(1);
@@ -114,7 +114,7 @@ describe("Surah reader (phone)", () => {
   });
 
   it("opens practise for the ayah from the inline row", async () => {
-    await renderWithTheme(<SurahReaderScreen />);
+    await renderWithQueryClient(<SurahReaderScreen />);
     await fireEvent.press(await screen.findByLabelText("More actions for ayah 1"));
     await fireEvent.press(screen.getByLabelText("Practice ayah 1"));
     expect(mockRouter.push).toHaveBeenCalledWith({
@@ -124,7 +124,7 @@ describe("Surah reader (phone)", () => {
   });
 
   it("ends the surah with next-surah navigation (G-02)", async () => {
-    await renderWithTheme(<SurahReaderScreen />);
+    await renderWithQueryClient(<SurahReaderScreen />);
     const footer = await screen.findByTestId("surah-nav-footer");
     // Al-Fatihah has no previous surah: the footer offers only "Next".
     const buttons = within(footer).getAllByRole("button");
@@ -140,7 +140,7 @@ describe("Surah reader (phone)", () => {
     await act(async () => {
       await quranNotesStore.getState().save({ surah: 1, ayah: 2, body: "Praise", tags: [] });
     });
-    await renderWithTheme(<SurahReaderScreen />);
+    await renderWithQueryClient(<SurahReaderScreen />);
     const marker = await screen.findByLabelText("My note on 1:2: Praise");
     await fireEvent.press(marker);
     expect(screen.getByTestId("note-peek-sheet")).toBeTruthy();
@@ -154,7 +154,7 @@ describe("Surah reader (wide list–detail)", () => {
   });
 
   it("keeps the same four inline actions in the same order, with More expanding inline", async () => {
-    await renderWithTheme(<SurahReaderScreen />);
+    await renderWithQueryClient(<SurahReaderScreen />);
     const row = await screen.findByTestId("ayah-row-1");
     const labels = within(within(row).getByTestId("ayah-row-actions"))
       .getAllByRole("button")
