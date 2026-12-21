@@ -22,6 +22,19 @@ export function resetToastMock(): void {
   for (const fn of Object.values(mockToast)) fn.mockClear();
 }
 
+/**
+ * Presses the action button (e.g. "Undo") of the latest `mockToast.show` toast and
+ * returns what its `onPress` returned. Throws if no toast was shown or it had no action.
+ * Wrap in `act` when the press updates React state.
+ */
+export function pressToastAction(): unknown {
+  const options = mockToast.show.mock.calls.at(-1)?.[1] as
+    | { action?: { onPress: () => unknown } }
+    | undefined;
+  if (!options?.action) throw new Error("pressToastAction: the latest toast has no action");
+  return options.action.onPress();
+}
+
 export const toastProviderMock = {
   __esModule: true,
   ToastProvider: ({ children }: { children: ReactNode }) => children,

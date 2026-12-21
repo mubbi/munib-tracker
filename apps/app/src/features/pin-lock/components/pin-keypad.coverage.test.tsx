@@ -7,10 +7,7 @@ import { usePlatformSwitch } from "@/test-support/platform";
 import { renderWithTheme } from "@/test-support/render";
 import { flattenStyle } from "@/test-support/style";
 
-jest.mock("@/lib/rtl", () => ({
-  ...jest.requireActual("@/lib/rtl"),
-  useIsRTL: jest.fn(() => false),
-}));
+jest.mock("@/lib/rtl", () => require("@/test-support/mocks/rtl").rtlMock);
 
 type SymbolProps = { name: { ios: string }; style?: unknown };
 

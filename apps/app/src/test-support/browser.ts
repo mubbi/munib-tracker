@@ -57,6 +57,17 @@ function override(target: object, key: string, value: unknown, restores: (() => 
   });
 }
 
+/**
+ * Replaces (or removes, with `undefined`) the whole `globalThis.navigator` —
+ * for code paths that guard on `typeof navigator === "undefined"` or read a
+ * navigator without the usual fields. Returns the restore function.
+ */
+export function replaceNavigator(value: unknown): () => void {
+  const restores: (() => void)[] = [];
+  override(globalThis, "navigator", value, restores);
+  return () => restores[0]?.();
+}
+
 /** Installs browser globals; returns a restore function. */
 export function installBrowser(options: BrowserOptions = {}): () => void {
   const restores: (() => void)[] = [];
@@ -95,6 +106,29 @@ export function useBrowser(options: BrowserOptions = {}): void {
     restore = installBrowser(options);
   });
   afterEach(() => restore());
+}
+
+/**
+ * `installBrowser` with `window.addEventListener` / `removeEventListener` captured:
+ * fire a registered listener with `listeners.get("online")?.()`. Unmount the
+ * subject (it removes its listeners) before calling `restore`.
+ */
+export function installWindowEvents(options: BrowserOptions = {}): {
+  listeners: Map<string, () => void>;
+  restore: () => void;
+} {
+  const listeners = new Map<string, () => void>();
+  const restore = installBrowser({
+    ...options,
+    window: {
+      ...options.window,
+      addEventListener: jest.fn((type: string, listener: () => void) =>
+        listeners.set(type, listener),
+      ),
+      removeEventListener: jest.fn((type: string) => listeners.delete(type)),
+    },
+  });
+  return { listeners, restore };
 }
 
 /** In-memory Web Storage (`localStorage` / `sessionStorage`) for `installBrowser({ window: { localStorage } })`. */

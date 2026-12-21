@@ -75,6 +75,24 @@ export async function renderWithQueryClient(
   return { ...view, client, rerender: (next: ReactElement) => view.rerender(wrap(next)) };
 }
 
+/**
+ * `renderHookWithTheme` inside a fresh `QueryClientProvider` (no retries, and no
+ * delay before a retry a query asks for itself). Returns the hook result and its
+ * client (pass it to `settleQueries` when a query actually runs).
+ */
+export async function renderHookWithQueryClient<Result, Props>(
+  hook: (props: Props) => Result,
+  options?: Omit<RenderHookOptions<Props>, "wrapper">,
+) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, retryDelay: 0 } },
+  });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryThemeProviders client={client}>{children}</QueryThemeProviders>
+  );
+  return { ...(await renderHook(hook, { wrapper, ...options })), client };
+}
+
 function QueryThemeProviders({ client, children }: { client: QueryClient; children: ReactNode }) {
   return (
     <MunibThemeProvider>

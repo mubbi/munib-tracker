@@ -14,10 +14,7 @@ import { renderWithTheme } from "@/test-support/render";
 import { flattenStyle } from "@/test-support/style";
 
 jest.mock("@/hooks/use-time-format", () => ({ useTimeFormat: jest.fn(() => "12") }));
-jest.mock("@/lib/rtl", () => ({
-  ...jest.requireActual("@/lib/rtl"),
-  useIsRTL: jest.fn(() => false),
-}));
+jest.mock("@/lib/rtl", () => require("@/test-support/mocks/rtl").rtlMock);
 jest.mock("@/lib/haptics", () => require("@/test-support/mocks/haptics").hapticsMock);
 
 const renderPicker = async (hour: number, minute: number, label?: string) => {

@@ -4,6 +4,7 @@ import { act } from "@testing-library/react-native";
 import { DB_KEYS } from "@/db/keys";
 import { removeKey } from "@/db/store";
 import { __resetZikrListsForTests } from "@/lib/zikr-lists";
+import type { Store } from "@/stores/create-store";
 import { customAdhkarStore } from "@/stores/custom-adhkar-store";
 import { flushPendingZikrWrites, trackerStore } from "@/stores/tracker-store";
 import { zikrListsStore } from "@/stores/zikr-lists-store";
@@ -63,6 +64,7 @@ export function restoreTrackerStore(): void {
  * `lib/zikr-lists` snapshot. Call from `beforeEach`.
  */
 export async function resetZikrListsStores(): Promise<void> {
+  restoreStoreActions();
   await act(async () => {
     await removeKey(DB_KEYS.zikrLists);
     await removeKey(DB_KEYS.customAdhkar);
@@ -76,4 +78,33 @@ export async function resetZikrListsStores(): Promise<void> {
     });
     __resetZikrListsForTests();
   });
+}
+
+type ActionKey<S> = {
+  [K in keyof S]: S[K] extends (...args: never[]) => unknown ? K : never;
+}[keyof S];
+
+const stubbedActions: Array<() => void> = [];
+
+/**
+ * Replaces one action of a `createStore` store with a `jest.fn(impl)` (a call-through
+ * spy without `impl`) and returns it. Use instead of `jest.spyOn(store.getState(), …)`:
+ * every `set()` copies the state, so such a spy outlives `restoreAllMocks` and leaks
+ * into later tests. Undone by `restoreStoreActions()` (also run by `resetZikrListsStores`).
+ */
+export function stubStoreAction<S extends object, K extends ActionKey<S>>(
+  store: Store<S>,
+  key: K,
+  impl?: S[K],
+): jest.Mock {
+  const original = store.getState()[key];
+  const mock = jest.fn((impl ?? original) as (...args: unknown[]) => unknown);
+  store.setState({ [key]: mock } as unknown as Partial<S>);
+  stubbedActions.push(() => store.setState({ [key]: original } as unknown as Partial<S>));
+  return mock;
+}
+
+/** Puts back every action replaced by `stubStoreAction` (latest first). */
+export function restoreStoreActions(): void {
+  for (let restore = stubbedActions.pop(); restore; restore = stubbedActions.pop()) restore();
 }

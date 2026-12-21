@@ -6,6 +6,7 @@ import i18n from "@/i18n";
 import { createInvite, type InviteCreated } from "@/lib/circles/api";
 import { useCircleAction } from "@/lib/circles/hooks";
 import { isNearbyAvailable } from "@/lib/nearby/native";
+import { replaceNavigator } from "@/test-support/browser";
 import { mockToast } from "@/test-support/mocks/toast-provider";
 import { setPlatform } from "@/test-support/platform";
 import { renderWithTheme } from "@/test-support/render";
@@ -64,16 +65,6 @@ async function renderPanel(props: Props = {}) {
       {...props}
     />,
   );
-}
-
-/** Replaces (or removes, with `undefined`) `globalThis.navigator` for one test. */
-function stubNavigator(value: unknown): () => void {
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "navigator");
-  Object.defineProperty(globalThis, "navigator", { configurable: true, value });
-  return () => {
-    if (previous) Object.defineProperty(globalThis, "navigator", previous);
-    else delete (globalThis as Record<string, unknown>).navigator;
-  };
 }
 
 async function createOne(invite = makeInvite()) {
@@ -170,7 +161,7 @@ describe("InvitePanel", () => {
 
   it("copies the message instead when the share sheet fails", async () => {
     const writeText = jest.fn(async () => {});
-    restoreNavigator = stubNavigator({ clipboard: { writeText } });
+    restoreNavigator = replaceNavigator({ clipboard: { writeText } });
     jest.spyOn(Share, "share").mockRejectedValue(new Error("unsupported"));
     await renderPanel();
     await createOne();
@@ -181,7 +172,7 @@ describe("InvitePanel", () => {
   });
 
   it("says sharing failed when neither share nor clipboard is available", async () => {
-    restoreNavigator = stubNavigator(undefined);
+    restoreNavigator = replaceNavigator(undefined);
     jest.spyOn(Share, "share").mockRejectedValue(new Error("unsupported"));
     await renderPanel();
     await createOne();
@@ -196,7 +187,7 @@ describe("InvitePanel", () => {
     const writeText = jest.fn(async () => {
       throw new Error("denied");
     });
-    restoreNavigator = stubNavigator({ clipboard: { writeText } });
+    restoreNavigator = replaceNavigator({ clipboard: { writeText } });
     jest.spyOn(Share, "share").mockRejectedValue(new Error("unsupported"));
     await renderPanel();
     await createOne();
@@ -209,7 +200,7 @@ describe("InvitePanel", () => {
 
   it("copies just the formatted code", async () => {
     const writeText = jest.fn(async () => {});
-    restoreNavigator = stubNavigator({ clipboard: { writeText } });
+    restoreNavigator = replaceNavigator({ clipboard: { writeText } });
     await renderPanel();
     await createOne();
     await fireEvent.press(screen.getByText(t("circles.invite.copyCode")));
@@ -221,7 +212,7 @@ describe("InvitePanel", () => {
     const writeText = jest.fn(async () => {
       throw new Error("denied");
     });
-    restoreNavigator = stubNavigator({ clipboard: { writeText } });
+    restoreNavigator = replaceNavigator({ clipboard: { writeText } });
     await renderPanel();
     await createOne();
     await fireEvent.press(screen.getByText(t("circles.invite.copyCode")));
@@ -231,7 +222,7 @@ describe("InvitePanel", () => {
   });
 
   it("hides the copy button when the navigator has no clipboard", async () => {
-    restoreNavigator = stubNavigator({ userAgent: "jest" });
+    restoreNavigator = replaceNavigator({ userAgent: "jest" });
     await renderPanel();
     await createOne();
     expect(screen.queryByText(t("circles.invite.copyCode"))).toBeNull();

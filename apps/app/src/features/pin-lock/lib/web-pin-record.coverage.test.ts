@@ -13,6 +13,7 @@ import {
   updateWebPinRecord,
   WEB_PIN_RECORD_KEY,
 } from "@/features/pin-lock/lib/web-pin-record";
+import { replaceNavigator } from "@/test-support/browser";
 import { mockDeviceKey, resetDeviceKeyMock } from "@/test-support/mocks/device-key";
 import { usePlatform } from "@/test-support/platform";
 
@@ -27,16 +28,6 @@ const g = globalThis as Record<string, unknown>;
 async function storeSealed(plaintext: string): Promise<void> {
   const envelope = await mockDeviceKey.encryptLocal(PIN_RECORD_CONTEXT, plaintext);
   await AsyncStorage.setItem(WEB_PIN_RECORD_KEY, JSON.stringify(envelope));
-}
-
-/** Overrides `globalThis.navigator` for one test; returns the restore. */
-function withNavigator(value: unknown): () => void {
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "navigator");
-  Object.defineProperty(globalThis, "navigator", { configurable: true, value });
-  return () => {
-    if (previous) Object.defineProperty(globalThis, "navigator", previous);
-    else delete g.navigator;
-  };
 }
 
 beforeEach(async () => {
@@ -151,7 +142,7 @@ describe("web PIN record — web edge cases", () => {
   });
 
   it("runs updates unguarded when navigator.locks has no request()", async () => {
-    const restore = withNavigator({ ...(globalThis.navigator ?? {}), locks: {} });
+    const restore = replaceNavigator({ ...(globalThis.navigator ?? {}), locks: {} });
     try {
       const written = await updateWebPinRecord((r) => ({ ...r, enabled: true }));
       expect(written.enabled).toBe(true);
@@ -163,7 +154,7 @@ describe("web PIN record — web edge cases", () => {
   });
 
   it("runs updates unguarded without a navigator", async () => {
-    const restore = withNavigator(undefined);
+    const restore = replaceNavigator(undefined);
     try {
       await expect(updateWebPinRecord((r) => ({ ...r, failedAttempts: 1 }))).resolves.toEqual(
         expect.objectContaining({ failedAttempts: 1 }),
