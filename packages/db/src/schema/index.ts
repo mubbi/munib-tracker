@@ -1,5 +1,6 @@
 export * from "./admin";
 export * from "./appFeedback";
+export * from "./appRemoteConfig";
 export * from "./appVersions";
 export * from "./authSessions";
 export * from "./circles";

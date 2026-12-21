@@ -19,6 +19,9 @@ export const contentReportsTable = pgTable(
     platform: text("platform"),
     adminNotes: text("adminNotes"),
     resolvedAt: timestamp("resolvedAt", { mode: "date" }),
+    /** Reporter-visible admin reply (API migration 1720000082000, D84). */
+    adminReply: text("adminReply"),
+    repliedAt: timestamp("repliedAt", { mode: "date" }),
     createdAt: timestampNow("createdAt"),
     updatedAt: timestampNow("updatedAt"),
   },
