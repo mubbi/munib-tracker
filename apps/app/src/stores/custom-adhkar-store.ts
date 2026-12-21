@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { createId } from "@/db/id";
 import { DB_KEYS } from "@/db/keys";
 import { KeyedCollection } from "@/db/store";
+import { clampTarget } from "@/lib/zikr-lists";
 
 import { createStore, useStore } from "./create-store";
 
@@ -29,6 +30,8 @@ export interface CustomAdhkar {
   transliteration?: string;
   translation?: string;
   reference?: string;
+  /** Daily repetitions when counted (a single recitation when absent). */
+  targetCount?: number;
   images?: CustomAdhkarImage[];
   createdAt: string;
   updatedAt: string;
@@ -41,6 +44,8 @@ export interface CustomAdhkarInput {
   transliteration?: string;
   translation?: string;
   reference?: string;
+  /** Daily repetitions; empty / 1 means a single recitation. */
+  targetCount?: number;
   images?: CustomAdhkarImage[];
 }
 
@@ -48,6 +53,13 @@ const collection = new KeyedCollection<CustomAdhkar>(DB_KEYS.customAdhkar);
 
 function sortItems(items: CustomAdhkar[]): CustomAdhkar[] {
   return [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+/** Stores a real repetition target only (absent ⇒ once). */
+function normalizeTarget(value: number | undefined): number | undefined {
+  if (value == null || !Number.isFinite(value)) return undefined;
+  const target = clampTarget(value);
+  return target > 1 ? target : undefined;
 }
 
 function normalizeImages(images: CustomAdhkarImage[] | undefined): CustomAdhkarImage[] | undefined {
@@ -91,6 +103,7 @@ export const customAdhkarStore = createStore<CustomAdhkarState>((set, get) => ({
       transliteration: input.transliteration?.trim() || undefined,
       translation: input.translation?.trim() || undefined,
       reference: input.reference?.trim() || undefined,
+      targetCount: normalizeTarget(input.targetCount),
       images: normalizeImages(input.images),
       createdAt: timestamp,
       updatedAt: timestamp,
@@ -111,6 +124,8 @@ export const customAdhkarStore = createStore<CustomAdhkarState>((set, get) => ({
       transliteration: input.transliteration?.trim() || undefined,
       translation: input.translation?.trim() || undefined,
       reference: input.reference?.trim() || undefined,
+      targetCount:
+        input.targetCount !== undefined ? normalizeTarget(input.targetCount) : existing.targetCount,
       images: input.images !== undefined ? normalizeImages(input.images) : existing.images,
       updatedAt: new Date().toISOString(),
     };

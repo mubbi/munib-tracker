@@ -34,6 +34,7 @@ import { toursStore } from "./tours-store";
 import { trackerStore } from "./tracker-store";
 import { umrahChecklistStore } from "./umrah-checklist-store";
 import { whiteDaysChecklistStore } from "./white-days-checklist-store";
+import { zikrListsStore } from "./zikr-lists-store";
 
 const STORES = [
   aqeedahProgressStore,
@@ -70,6 +71,7 @@ const STORES = [
   trackerStore,
   umrahChecklistStore,
   whiteDaysChecklistStore,
+  zikrListsStore,
 ] as unknown as Store<{ load: () => Promise<void> }>[];
 
 describe("reloadAllStores", () => {

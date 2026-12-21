@@ -54,7 +54,6 @@ import { trackReviewInteraction } from "@/features/reviews/lib/reviewEngagementB
 import { useAdhkarClock } from "@/hooks/use-adhkar-clock";
 import { useAdhkarDayCounts } from "@/hooks/use-adhkar-day-counts";
 import { useContentBottomInset } from "@/hooks/use-content-bottom-inset";
-import { useKeyedRead } from "@/hooks/use-keyed-read";
 import { useStableEvent } from "@/hooks/use-stable-event";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { useUndoToast } from "@/hooks/use-undo-toast";
@@ -65,6 +64,7 @@ import {
   adhkarScopeState,
   afterSalahScopeStates,
   completeAllEntries,
+  customListScope,
   firstPendingIndex,
   isSessionItemOptional,
   nextPendingIndex,
@@ -89,6 +89,12 @@ import { zikrCountKey } from "@/lib/zikr-count-key";
 import { zikrQuranHref } from "@/lib/zikr-quran";
 import { useToast } from "@/providers/toast-provider";
 import { useFavoriteZikrIds, usePreferencesActions } from "@/stores/preferences-store";
+import {
+  useCustomZikrList,
+  useEnsureZikrListsLoaded,
+  useZikrListsRead,
+  useZikrListsReady,
+} from "@/stores/zikr-lists-store";
 
 /** Hands-free stop reasons → their (transient) toast copy. */
 const VOICE_STOP_TOAST: Partial<Record<string, string>> = {
@@ -133,6 +139,8 @@ export default function AdhkarSessionScreen() {
     category: string | string[];
     prayer?: string | string[];
     start?: string | string[];
+    /** A custom adhkar list (`/zikr/session/anytime?list=<id>`). */
+    list?: string | string[];
   }>();
   const clock = useAdhkarClock();
   // Logged under the adhkar day (Fajr → Fajr): last night's Isha after midnight
@@ -172,10 +180,21 @@ export default function AdhkarSessionScreen() {
   const undoToast = useUndoToast();
 
   const categoryParam = firstParam(params.category) ?? "";
-  // An unknown category renders a not-found state below (B-55) — it must never
-  // silently become Morning adhkar and log against it.
-  const knownCategory = isZikrCategoryId(categoryParam);
-  const categoryId: ZikrCategoryId = knownCategory ? categoryParam : "morning";
+  // A custom list: counted once a day like Anytime adhkar, titled by its name.
+  const listId = firstParam(params.list) || undefined;
+  useEnsureZikrListsLoaded();
+  const listsReady = useZikrListsReady();
+  const customList = useCustomZikrList(listId);
+  // An unknown category (or a deleted list) renders a not-found state below
+  // (B-55) — it must never silently become Morning adhkar and log against it.
+  const knownCategory = listId
+    ? customList != null || !listsReady
+    : isZikrCategoryId(categoryParam);
+  const categoryId: ZikrCategoryId = listId
+    ? "anytime"
+    : isZikrCategoryId(categoryParam)
+      ? categoryParam
+      : "morning";
   const isAfterSalah = categoryId === "after_prayer";
   const prayerParam = firstParam(params.prayer);
   const linkedPrayer = prayerParam && isAfterSalahPrayer(prayerParam) ? prayerParam : null;
@@ -189,15 +208,16 @@ export default function AdhkarSessionScreen() {
   }, [linkedPrayer]);
 
   const scope = useMemo<AdhkarScope>(
-    () => (isAfterSalah ? { categoryId, prayer } : { categoryId }),
-    [categoryId, isAfterSalah, prayer],
+    () =>
+      listId ? customListScope(listId) : isAfterSalah ? { categoryId, prayer } : { categoryId },
+    [categoryId, isAfterSalah, listId, prayer],
   );
   const prayerId = scopePrayerKey(scope);
-  const scopeKey = `${categoryId}:${prayerId ?? ""}`;
+  const scopeKey = `${listId ?? categoryId}:${prayerId ?? ""}`;
   // Kids mode (D27): a child device sees only the curated adhkar of the set.
   const childDevice = useIsChildDevice();
-  // Re-read the sync corpus once it has loaded.
-  const read = useKeyedRead(corpusReady);
+  // Re-read the sync corpus once it has loaded, and the lists when edited.
+  const read = useZikrListsRead(corpusReady);
   const items = useMemo(() => {
     const all = read(() => sessionItems(scope));
     return childDevice ? kidsSessionItems(all) : all;
@@ -251,8 +271,8 @@ export default function AdhkarSessionScreen() {
     [clock.now, clock.times, counts, items, scope],
   );
   const chipStates = useMemo(
-    () => (isAfterSalah ? afterSalahScopeStates(counts, clock.now, clock.times) : null),
-    [clock.now, clock.times, counts, isAfterSalah],
+    () => (isAfterSalah ? read(() => afterSalahScopeStates(counts, clock.now, clock.times)) : null),
+    [clock.now, clock.times, counts, isAfterSalah, read],
   );
   const allDone = state.total > 0 && state.completed >= state.total;
 
@@ -379,7 +399,12 @@ export default function AdhkarSessionScreen() {
   // Play the zikr's recitation (recorded audio or its Qur'an ayahs). Moving to
   // another zikr stops it; hands-free listening pauses while it plays so the
   // microphone never counts the recitation (it resumes once audio stops).
-  const zikrAudio = useZikrAudio(item, `/zikr/session/${categoryId}`);
+  const zikrAudio = useZikrAudio(
+    item,
+    listId
+      ? `/zikr/session/${categoryId}?list=${encodeURIComponent(listId)}`
+      : `/zikr/session/${categoryId}`,
+  );
   // A stable event: always the latest committed count / target / onTap.
   const onVoiceCount = useStableEvent(() => {
     triggerHaptic(count + 1 >= target ? "success" : "light");
@@ -473,12 +498,18 @@ export default function AdhkarSessionScreen() {
     ? 0
     : Math.max(Spacing.three, dockHeight - contentBottomInset + Spacing.three);
 
-  const categoryName = t(`zikrCat.${categoryId}`);
+  const categoryName = customList
+    ? customList.title || t("zikrLists.listFallbackTitle")
+    : t(`zikrCat.${categoryId}`);
   const setName = isAfterSalah
     ? t("zikrSession.afterPrayerEyebrow", { prayer: t(`prayers.${prayer}`) })
     : categoryName;
   const backHref = (
-    isAfterSalah ? `/zikr/after_prayer?prayer=${prayer}` : `/zikr/${categoryId}`
+    listId
+      ? `/zikr/list/${listId}`
+      : isAfterSalah
+        ? `/zikr/after_prayer?prayer=${prayer}`
+        : `/zikr/${categoryId}`
   ) as Href;
 
   if (!knownCategory) {
@@ -739,13 +770,13 @@ export default function AdhkarSessionScreen() {
   );
 
   const header = {
-    eyebrow: isAfterSalah ? categoryName : t("zikrSession.sessionEyebrow"),
+    eyebrow: isAfterSalah || listId ? categoryName : t("zikrSession.sessionEyebrow"),
     title: setName,
   };
 
   const seo = (
     <Seo
-      path={`/zikr/session/${categoryId}`}
+      path={listId ? `/zikr/session/anytime?list=${listId}` : `/zikr/session/${categoryId}`}
       title={categoryName}
       description={t("zikrSession.seoDescription", { category: categoryName })}
       index={false}

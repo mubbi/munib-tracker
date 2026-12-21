@@ -66,6 +66,31 @@ afterEach(() => {
 });
 
 describe("buildReminders", () => {
+  it("arms one daily reminder per own adhkar list that has a time", () => {
+    const reminders = buildReminders(basePrefs, SET_LOCATION, FIXED_NOW, {
+      zikrListReminders: [
+        { id: "zl", title: "Commute", time: "07:15" },
+        { id: "untitled", title: "", time: "21:00" },
+      ],
+    });
+    const lists = reminders.filter((item) => item.id.startsWith("zikrList:"));
+
+    expect(lists).toEqual([
+      expect.objectContaining({
+        id: "zikrList:zl",
+        title: "Commute",
+        body: "Time for your adhkar list.",
+        channelId: "zikr",
+        repeat: "daily",
+        route: "/zikr/session/anytime?list=zl",
+      }),
+      expect.objectContaining({ id: "zikrList:untitled", title: "Adhkar list" }),
+    ]);
+    // Ranked with the built-in adhkar nudges (§11 tier 3), just after them.
+    const morning = reminders.find((item) => item.id === "morningZikr");
+    expect(lists[0]?.priority).toBeGreaterThan(morning?.priority ?? Number.POSITIVE_INFINITY);
+  });
+
   it("skips Salah/Adhan reminders while location is still the Makkah default", () => {
     const reminders = buildReminders(basePrefs, DEFAULT_LOCATION);
     const ids = reminders.map((item) => item.id.split(":")[0]);

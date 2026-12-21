@@ -16,7 +16,10 @@ import * as locationModule from "@/lib/location";
 import { computeLocationPrayerTimes, DEFAULT_LOCATION, type StoredLocation } from "@/lib/location";
 import { getRamadanInfo } from "@/lib/ramadan";
 import { prayerDayAnchor } from "@/lib/timezone-anchor";
+import { zikrByCategory } from "@/lib/zikr";
+import { __resetZikrListsForTests, setZikrListsSnapshot, zikrRef } from "@/lib/zikr-lists";
 import { buildHadithItem } from "@/test-support/fixtures/hadith";
+import { buildCustomZikrList } from "@/test-support/fixtures/zikr";
 
 const t = (_key: string, fallback: string, options?: Record<string, unknown>) =>
   fallback.replace(/\{\{(\w+)\}\}/g, (_, name) => String(options?.[name] ?? ""));
@@ -280,6 +283,48 @@ describe("adhkar day windows", () => {
     expect(keys).not.toContain("morning");
     expect(keys).not.toContain("evening");
     expect(keys).toContain("before_sleep");
+  });
+});
+
+describe("own adhkar lists on the widget", () => {
+  const day = new Date("2026-07-06T09:00:00.000Z");
+  const times = timesOn(MAKKAH, day);
+
+  function withLists(...lists: ReturnType<typeof buildCustomZikrList>[]) {
+    setZikrListsSnapshot({ customizations: {}, lists, adhkar: [] });
+  }
+  const recitable = () => [{ ref: zikrRef(zikrByCategory("morning")[0]?.id ?? ""), target: 1 }];
+  afterEach(() => __resetZikrListsForTests());
+
+  it("opens a list with a daily time from that time until the next Fajr", () => {
+    withLists(
+      buildCustomZikrList({
+        id: "zl",
+        title: "Commute",
+        items: recitable(),
+        reminderTime: "20:00",
+      }),
+      buildCustomZikrList({ id: "untimed", items: recitable() }),
+    );
+    const { adhkar } = build({ now: new Date(times.dhuhr.getTime() + MINUTE) });
+    const list = adhkar.sets.find((set) => set.key === "list:zl");
+
+    // 20:00 in Makkah (UTC+3).
+    expect(list?.startMs).toBe(Date.parse("2026-07-06T17:00:00.000Z"));
+    expect(list?.endMs).toBe(timesOn(MAKKAH, new Date("2026-07-07T09:00:00.000Z")).fajr.getTime());
+    expect(list).toMatchObject({ title: "Commute", completed: 0, total: 1 });
+    expect(list?.deepLink).toContain("/zikr/session/anytime?list=zl");
+    // No time: never "due", so not on the widget.
+    expect(adhkar.sets.some((set) => set.key === "list:untimed")).toBe(false);
+  });
+
+  it("puts a time before Fajr at the night end of the adhkar day", () => {
+    withLists(buildCustomZikrList({ id: "zl", items: recitable(), reminderTime: "02:30" }));
+    const { adhkar } = build({ now: new Date(times.dhuhr.getTime() + MINUTE) });
+
+    expect(adhkar.sets.find((set) => set.key === "list:zl")?.startMs).toBe(
+      Date.parse("2026-07-06T23:30:00.000Z"),
+    );
   });
 });
 

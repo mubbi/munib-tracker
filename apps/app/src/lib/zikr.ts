@@ -3,6 +3,17 @@ import type { ZikrCategoryId, ZikrItem } from "@munib-tracker/shared/types";
 import type { SymbolViewProps } from "expo-symbols";
 import { type ContentCorpus, loadZikrItems } from "@/lib/content-loaders";
 import { deriveSeasonalZikr } from "@/lib/seasonal-zikr";
+import {
+  applyCategoryCustomization,
+  type BuiltinLookup,
+  isCustomListScope,
+  parseScopedZikrId,
+  type ResolvedListEntry,
+  resolveCategoryEntries,
+  resolveCustomListItems,
+  resolveRefItem,
+  type ZikrListRef,
+} from "@/lib/zikr-lists";
 import { ZIKR_CATEGORY_ICONS } from "@/lib/zikr-ui";
 
 export { ZIKR_CATEGORY_ICONS } from "@/lib/zikr-ui";
@@ -46,10 +57,54 @@ export const ZIKR_CORPUS: ContentCorpus<ZikrItem> = {
   peek: () => zikrItemsCache,
 };
 
-export function zikrByCategory(categoryId: ZikrCategoryId): ZikrItem[] {
+/** The sourced items of a built-in list, before the user's hide / order / target changes. */
+export function builtinZikrByCategory(categoryId: ZikrCategoryId): ZikrItem[] {
   // Kick off async load when empty (web/native after navigation); Jest warms via setup.
   warmZikrItems();
   return getZikrItemsSync().filter((item) => item.categoryId === categoryId);
+}
+
+/** A corpus zikr by id (no list scoping). */
+const lookupBuiltin: BuiltinLookup = (zikrId) => getZikrItemsSync().find((i) => i.id === zikrId);
+
+/**
+ * A built-in list as the user arranged it: hidden items removed, extras added,
+ * their order and repetition targets applied (see `lib/zikr-lists.ts`). Every
+ * list consumer — screens, sessions, progress, widgets — reads through this.
+ */
+export function zikrByCategory(categoryId: ZikrCategoryId): ZikrItem[] {
+  return applyCategoryCustomization(categoryId, builtinZikrByCategory(categoryId), lookupBuiltin);
+}
+
+/** Every entry of a built-in list for the editor, hidden ones included. */
+export function zikrCategoryEntries(categoryId: ZikrCategoryId): ResolvedListEntry[] {
+  return resolveCategoryEntries(categoryId, builtinZikrByCategory(categoryId), lookupBuiltin);
+}
+
+/** A custom list's items, each with its own target (counted once per day). */
+export function customZikrListItems(listId: string): ZikrItem[] {
+  warmZikrItems();
+  return resolveCustomListItems(listId, lookupBuiltin);
+}
+
+/** What a ref would add to a list (its own text and target), or undefined if it is gone. */
+export function previewZikrRef(ref: ZikrListRef): ZikrItem | undefined {
+  warmZikrItems();
+  return resolveRefItem("preview", ref, "anytime", lookupBuiltin);
+}
+
+/** A list-scoped item (`<scope>~zikr:<id>` / `<scope>~custom:<id>`) with its list's target. */
+function getScopedZikr(id: string): ZikrItem | undefined {
+  const scoped = parseScopedZikrId(id);
+  if (!scoped) return undefined;
+  const inList = isCustomListScope(scoped.scope)
+    ? customZikrListItems(scoped.scope)
+    : zikrByCategory(scoped.scope as ZikrCategoryId);
+  const found = inList.find((item) => item.id === id);
+  if (found) return found;
+  // No longer in the list (a favorite, a history row): its content alone.
+  const categoryId = isCustomListScope(scoped.scope) ? "anytime" : (scoped.scope as ZikrCategoryId);
+  return resolveRefItem(scoped.scope, scoped.ref, categoryId, lookupBuiltin);
 }
 
 /** Returns a loaded zikr item, or undefined while the corpus is warming. */
@@ -58,7 +113,12 @@ export function getZikrById(id: string | undefined): ZikrItem | undefined {
   warmZikrItems();
   const items = getZikrItemsSync();
   // Seasonal counters (Dhul-Hijjah takbir/tahlil/tahmid) reuse a bundled item's text.
-  return items.find((item) => item.id === id) ?? deriveSeasonalZikr(id, items);
+  const builtin = items.find((item) => item.id === id);
+  if (builtin) {
+    // The user's target for it in its own list, when they changed it.
+    return zikrByCategory(builtin.categoryId).find((item) => item.id === id) ?? builtin;
+  }
+  return getScopedZikr(id) ?? deriveSeasonalZikr(id, items);
 }
 
 export function zikrCategories(): Array<{

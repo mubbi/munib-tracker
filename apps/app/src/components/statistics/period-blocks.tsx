@@ -290,11 +290,13 @@ function AdhkarBlock({ stats }: { stats: StatisticsData }) {
             ) : null}
             <StatLine
               label={
-                row.scope.prayer
-                  ? t("zikrSession.afterPrayerEyebrow", {
-                      prayer: t(`prayers.${row.scope.prayer}`),
-                    })
-                  : t(`zikrCat.${row.scope.categoryId}`)
+                row.scope.listId
+                  ? row.title || t("zikrLists.listFallbackTitle")
+                  : row.scope.prayer
+                    ? t("zikrSession.afterPrayerEyebrow", {
+                        prayer: t(`prayers.${row.scope.prayer}`),
+                      })
+                    : t(`zikrCat.${row.scope.categoryId}`)
               }
               value={t("statistics.adhkarDays", {
                 done: formatCount(row.doneDays),

@@ -94,6 +94,17 @@ describe("update", () => {
     expect(next).toMatchObject({ arabic: "a", images: undefined });
     expect(state().items[0]?.images).toBeUndefined();
   });
+
+  it("keeps the repetition target unless one is passed, and drops a target of one", async () => {
+    await seed(buildCustomAdhkar({ targetCount: 33 }));
+    expect((await state().update("adhkar-1", { title: "t" }))?.targetCount).toBe(33);
+    expect((await state().update("adhkar-1", { title: "t", targetCount: 99.7 }))?.targetCount).toBe(
+      99,
+    );
+    expect(
+      (await state().update("adhkar-1", { title: "t", targetCount: 1 }))?.targetCount,
+    ).toBeUndefined();
+  });
 });
 
 describe("remove", () => {

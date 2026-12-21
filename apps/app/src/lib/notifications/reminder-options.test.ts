@@ -9,6 +9,7 @@ const mockSources = {
   familyTies: jest.fn(),
   coach: jest.fn(),
   vault: jest.fn(),
+  zikrLists: jest.fn(),
 };
 const mockCapture = jest.fn();
 const mockTracker = {
@@ -44,6 +45,9 @@ jest.mock("@/lib/coach/reminder-options", () => ({
 jest.mock("@/lib/notifications/vault-reminder-options", () => ({
   vaultReminderOptions: () => mockSources.vault(),
 }));
+jest.mock("@/lib/notifications/zikr-list-reminder-options", () => ({
+  zikrListReminderOptions: () => mockSources.zikrLists(),
+}));
 jest.mock("@/lib/sentry", () => ({
   captureAppException: (...args: unknown[]) => mockCapture(...args),
 }));
@@ -69,12 +73,15 @@ describe("collectReminderOptions", () => {
     mockSources.quran.mockResolvedValue({ revisionReminderEnabled: true });
     mockSources.muhasabah.mockResolvedValue({ time: "bedtime", reviewedDates: [] });
     mockSources.vault.mockResolvedValue({ debtDueDates: ["2026-07-04"] });
+    const lists = [{ id: "zl", title: "Commute", time: "07:15" }];
+    mockSources.zikrLists.mockResolvedValue({ zikrListReminders: lists });
 
     await expect(collectReminderOptions()).resolves.toMatchObject({
       hasQazaDebt: true,
       revisionReminderEnabled: true,
       muhasabah: { time: "bedtime", reviewedDates: [] },
       debtDueDates: ["2026-07-04"],
+      zikrListReminders: lists,
     });
   });
 

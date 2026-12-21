@@ -1,5 +1,6 @@
 import type { ZikrItem } from "@munib-tracker/shared/types";
 
+import type { CustomZikrList, ZikrListCustomization } from "@/lib/zikr-lists";
 import type { CustomAdhkar } from "@/stores/custom-adhkar-store";
 import type { CustomTasbeeh } from "@/stores/custom-tasbeeh-store";
 
@@ -39,6 +40,32 @@ export function buildZikrItem(overrides: Partial<ZikrItem> = {}): ZikrItem {
     transliteration: "Bismillah",
     translation: "",
     targetCount: 3,
+    ...overrides,
+  };
+}
+
+/** Edits to a built-in adhkar list (zikr-lists store / `zikrByCategory`). Unchanged by default. */
+export function buildZikrListCustomization(
+  overrides: Partial<ZikrListCustomization> = {},
+): ZikrListCustomization {
+  return {
+    categoryId: "morning",
+    hidden: [],
+    targets: {},
+    extras: [],
+    updatedAt: "2026-07-01T00:00:00.000Z",
+    ...overrides,
+  };
+}
+
+/** A user-made adhkar list (zikr-lists store / blob sync). Empty by default. */
+export function buildCustomZikrList(overrides: Partial<CustomZikrList> = {}): CustomZikrList {
+  return {
+    id: "zlist_1",
+    title: "After Salah",
+    items: [],
+    createdAt: "2026-07-01T00:00:00.000Z",
+    updatedAt: "2026-07-01T00:00:00.000Z",
     ...overrides,
   };
 }

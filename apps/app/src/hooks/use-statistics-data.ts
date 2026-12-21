@@ -21,7 +21,12 @@ import type { QuranReadingProgress } from "@/db/repositories/quran-repository";
 import { useAdhkarClock } from "@/hooks/use-adhkar-clock";
 import { useContentCorpus } from "@/hooks/use-content-corpus";
 import { useToday } from "@/hooks/use-today";
-import { adhkarSetHistory, adhkarSetsForDay, zikrCountsByDate } from "@/lib/adhkar-history";
+import {
+  adhkarSetHistory,
+  adhkarSetsForDay,
+  trackedAdhkarScopes,
+  zikrCountsByDate,
+} from "@/lib/adhkar-history";
 import { masjidPrayerStats } from "@/lib/masjid/masjid-stats";
 import { getSurahMeta } from "@/lib/quran-meta";
 import {
@@ -46,6 +51,11 @@ import { ZIKR_CORPUS } from "@/lib/zikr";
 import { useEnsureFastingLoaded, useFastingDays } from "@/stores/fasting-store";
 import { useEnsurePracticeLoaded, usePracticeHistory } from "@/stores/quran-practice-store";
 import { useAchievementStats, useQazaSchedule, useTrackerActions } from "@/stores/tracker-store";
+import {
+  useAdhkarDayResults,
+  useEnsureZikrListsLoaded,
+  useZikrListsRead,
+} from "@/stores/zikr-lists-store";
 
 /** Everything the Statistics screen reads from storage on focus. */
 export type StatisticsRecords = {
@@ -156,6 +166,7 @@ export function useStatisticsData(period: StatsPeriod) {
   // The corpus maps stored zikr ids to their set — the adhkar aggregates take
   // `corpusReady` as an input, so a cold open recomputes once it lands.
   const corpus = useContentCorpus(ZIKR_CORPUS);
+  useEnsureZikrListsLoaded();
   const corpusReady = corpus.ready;
 
   // Rolls over at midnight (a bare `getLocalDateString()` would freeze at mount).
@@ -205,17 +216,33 @@ export function useStatisticsData(period: StatsPeriod) {
     () => zikr.filter((z) => z.completed && z.date >= range.from && z.date <= range.to).length,
     [zikr, range],
   );
+  // Past days read as they were (frozen results); today and days from before
+  // results were kept follow the user's current lists — re-read when they change.
+  const readLists = useZikrListsRead();
+  const frozenDays = useAdhkarDayResults();
   const adhkarHistory = useMemo(
-    () => (corpusReady ? adhkarSetHistory(zikr, range.from, range.to) : []),
-    [corpusReady, zikr, range],
+    () =>
+      corpusReady
+        ? readLists(() =>
+            adhkarSetHistory(zikr, range.from, range.to, frozenDays, adhkarDate).filter(
+              // An own list earns a row once it was recited in the period.
+              (row) => !row.scope.listId || row.doneDays > 0 || row.partialDays > 0,
+            ),
+          )
+        : [],
+    [corpusReady, readLists, zikr, range, frozenDays, adhkarDate],
   );
   const hasAdhkarHistory = adhkarHistory.some((row) => row.doneDays > 0 || row.partialDays > 0);
   // Today's sets on the adhkar day (Fajr → Fajr), the day sessions log under.
   const todaySets = useMemo(() => {
     if (!corpusReady) return null;
-    const sets = adhkarSetsForDay(zikrCountsByDate(zikr).get(adhkarDate) ?? {});
+    const counts = zikrCountsByDate(zikr).get(adhkarDate) ?? {};
+    // Every daily set, plus each own list that has something to recite.
+    const sets = readLists(() => adhkarSetsForDay(counts, trackedAdhkarScopes())).filter(
+      (set) => !set.scope.listId || set.total > 0,
+    );
     return { done: sets.filter((set) => set.done).length, total: sets.length };
-  }, [corpusReady, zikr, adhkarDate]);
+  }, [corpusReady, readLists, zikr, adhkarDate]);
 
   const counters = records?.counters ?? EMPTY_COUNTERS;
   const roza = records?.roza ?? NO_ROZA;

@@ -55,6 +55,9 @@ export const DB_KEYS = {
   hifz: `${PREFIX}/hifz`,
   // User-authored adhkar (personal dhikr collection) — NF-2.11.
   customAdhkar: `${PREFIX}/custom_adhkar`,
+  // Personal adhkar lists: built-in list changes (hide / order / targets / extras)
+  // and the user's own lists — cloud-synced blob, one record per list.
+  zikrLists: `${PREFIX}/zikr_lists`,
   // Post-salah khushu reflections (rating + note per prayer/day) — NF-2.12.
   khushuJournal: `${PREFIX}/khushu_journal`,
   // Hajj rite checklist completion state (per rite id) — NF-2.3.
@@ -291,6 +294,7 @@ const KEY_PERSISTENCE: Record<keyof typeof DB_KEYS, KeyPersistence> = {
   khatm: "userData",
   hifz: "userData",
   customAdhkar: "userData",
+  zikrLists: "userData",
   khushuJournal: "userData",
   hajjChecklist: "userData",
   umrahChecklist: "userData",
@@ -450,6 +454,7 @@ export const PROMPT_SYNC_KEYS: readonly string[] = [
   DB_KEYS.khatm,
   DB_KEYS.hifz,
   DB_KEYS.customAdhkar,
+  DB_KEYS.zikrLists,
   DB_KEYS.hajjChecklist,
   DB_KEYS.umrahChecklist,
   DB_KEYS.fridayChecklist,

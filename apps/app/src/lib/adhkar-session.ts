@@ -8,7 +8,7 @@ import type {
 import { addDays } from "@munib-tracker/shared/utils";
 import { afterSalahItemsForPrayer } from "@/lib/after-salah-adhkar-progress";
 import type { PrayerSlotId } from "@/lib/prayer-times";
-import { zikrByCategory } from "@/lib/zikr";
+import { customZikrListItems, zikrByCategory } from "@/lib/zikr";
 import { getZikrCountFromMap, isZikrOptional, zikrTarget } from "@/lib/zikr-count-key";
 
 /**
@@ -27,10 +27,21 @@ export type AdhkarScope = {
   categoryId: ZikrCategoryId;
   /** Required for `after_prayer` — counts are always logged per salah. */
   prayer?: AfterSalahPrayer;
+  /**
+   * A custom list (`categoryId` is then `anytime`: counted once per day, no
+   * time window).
+   */
+  listId?: string;
 };
+
+/** The scope of a custom list: one daily count per item, no time window. */
+export function customListScope(listId: string): AdhkarScope {
+  return { categoryId: "anytime", listId };
+}
 
 /** The ordered adhkar of a session scope. */
 export function sessionItems(scope: AdhkarScope): ZikrItem[] {
+  if (scope.listId) return customZikrListItems(scope.listId);
   if (scope.categoryId === "after_prayer") {
     return scope.prayer ? afterSalahItemsForPrayer(scope.prayer) : [];
   }

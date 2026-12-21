@@ -13,6 +13,7 @@ import { preferencesStore } from "@/stores/preferences-store";
 import { quranStore } from "@/stores/quran-store";
 import { trackerStore } from "@/stores/tracker-store";
 import { weatherStore } from "@/stores/weather-store";
+import { ensureZikrListsLoaded } from "@/stores/zikr-lists-store";
 
 /** setTimeout clamps above ~24.8d; midnight is always sooner, but keep a ceiling. */
 const MAX_TIMEOUT_MS = 2_147_483_647;
@@ -59,6 +60,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
     // Tracker backs the home goal card — load with location so first paint of
     // below-fold content has salah/zikr totals (quran/continue/weather can wait).
     void trackerStore.getState().load();
+    // The user's adhkar lists shape every zikr total the tracker and home show.
+    void ensureZikrListsLoaded();
 
     const idle = runWhenIdle(() => {
       if (!mounted) return;

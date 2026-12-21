@@ -15,12 +15,14 @@ import { SearchField } from "@/components/ui/search-field";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Stagger } from "@/components/ui/stagger";
 import { useCategoryHue } from "@/components/ui/use-category-hue";
+import { MyZikrListsSection } from "@/components/zikr/my-zikr-lists-section";
 import { ZikrCaughtUpCard, ZikrDueCard } from "@/components/zikr/zikr-due-card";
 import { ZikrRow } from "@/components/zikr/zikr-row";
 import { Breakpoints, type CategoryHueKey, Spacing } from "@/constants/theme";
 import { useAdhkarClock } from "@/hooks/use-adhkar-clock";
 import { useAdhkarDayCounts } from "@/hooks/use-adhkar-day-counts";
 import { useContentCorpus } from "@/hooks/use-content-corpus";
+import type { KeyedRead } from "@/hooks/use-keyed-read";
 import { useTimeFormat } from "@/hooks/use-time-format";
 import { type AdhkarScope, adhkarDueNow, type TimedAdhkarSet } from "@/lib/adhkar-session";
 import type { AppIcon } from "@/lib/names-of-allah-ui";
@@ -35,6 +37,7 @@ import { zikrCategoryTodayProgress, zikrListRowProgress } from "@/lib/zikr-list-
 import { pushZikrDetail } from "@/lib/zikr-quran";
 import { useLocation } from "@/stores/location-store";
 import { useFavoriteZikrIds } from "@/stores/preferences-store";
+import { useZikrListsRead } from "@/stores/zikr-lists-store";
 
 /** Below this width the two shortcut rows stack — a half-width NavRow leaves the label narrower than one word. */
 const SHORTCUT_TWO_COLUMN_MIN_WIDTH = 480;
@@ -94,20 +97,23 @@ export default function ZikrHomeScreen() {
     [query, searchIndex, searching],
   );
 
+  // Lists re-key on the corpus loading and on the user's list edits.
+  const readLists = useZikrListsRead(zikrReady);
   const indexById = useMemo(() => {
     const map = new Map<string, number>();
     if (!zikrReady) return map;
     for (const id of ZIKR_CATEGORY_IDS) {
-      zikrByCategory(id).forEach((item, position) => {
+      readLists(() => zikrByCategory(id)).forEach((item, position) => {
         map.set(item.id, position + 1);
       });
     }
     return map;
-  }, [zikrReady]);
+  }, [readLists, zikrReady]);
 
   const dueNow = useMemo(
-    () => (zikrReady ? adhkarDueNow(zikrCounts, clock.now, clock.times) : { due: [] }),
-    [clock.now, clock.times, zikrCounts, zikrReady],
+    () =>
+      zikrReady ? readLists(() => adhkarDueNow(zikrCounts, clock.now, clock.times)) : { due: [] },
+    [clock.now, clock.times, readLists, zikrCounts, zikrReady],
   );
 
   const onOpenDetail = useCallback((id: string) => pushZikrDetail(router, id), [router]);
@@ -199,10 +205,15 @@ export default function ZikrHomeScreen() {
       group={group}
       columns={tileColumns}
       ready={zikrReady}
+      read={readLists}
       counts={zikrCounts}
       onOpen={openCategory}
     />
   ));
+
+  const myLists = (
+    <MyZikrListsSection key="my-lists" ready={zikrReady} read={readLists} counts={zikrCounts} />
+  );
 
   return (
     <ScreenLayout
@@ -274,7 +285,7 @@ export default function ZikrHomeScreen() {
           )
         ) : null}
 
-        {!searching ? [dueSection, shortcuts, ...groups] : null}
+        {!searching ? [dueSection, shortcuts, ...groups, myLists] : null}
       </Stagger>
     </ScreenLayout>
   );
@@ -309,12 +320,14 @@ function CategoryGroup({
   group,
   columns,
   ready,
+  read,
   counts,
   onOpen,
 }: {
   group: (typeof ZIKR_GROUPS)[number];
   columns: number;
   ready: boolean;
+  read: KeyedRead;
   counts: Record<string, number>;
   onOpen: (id: ZikrCategoryId) => void;
 }) {
@@ -325,8 +338,8 @@ function CategoryGroup({
       <SectionHeader title={t(`zikr.group.${group.id}`)} icon={group.icon} />
       <ResponsiveGrid columns={columns} gap={Spacing.two}>
         {group.categories.map((id) => {
-          const size = ready ? zikrByCategory(id).length : undefined;
-          const progress = ready ? zikrCategoryTodayProgress(id, counts) : undefined;
+          const size = ready ? read(() => zikrByCategory(id).length) : undefined;
+          const progress = ready ? read(() => zikrCategoryTodayProgress(id, counts)) : undefined;
           return (
             <BrowseTile
               key={id}

@@ -21,6 +21,7 @@ import {
 } from "@/lib/reading-typography";
 import { resolveHadithTranslation } from "@/lib/translation-locale";
 import { sourcesForPrayer, zikrVirtue } from "@/lib/zikr-count-key";
+import { contentZikrId } from "@/lib/zikr-lists";
 import { usePreferences } from "@/stores/preferences-store";
 
 /** Lazily loaded source-hadith map (own chunk — only fetched when a reader opens it). */
@@ -62,7 +63,7 @@ export function ZikrHadithContext({
   const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
   const { fontPrefs, translationLocale } = usePreferences();
-  const context = useZikrHadithContext(item.id);
+  const context = useZikrHadithContext(contentZikrId(item.id));
   const [expanded, setExpanded] = useState(false);
   const sizes = resolveReadingFontSizes("hadith", fontPrefs);
 

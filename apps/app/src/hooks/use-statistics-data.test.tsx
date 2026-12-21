@@ -1,10 +1,13 @@
-import { getLocalDateString } from "@munib-tracker/shared/utils";
+import { addDays, getLocalDateString } from "@munib-tracker/shared/utils";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import { HadithRepository, PrayerRepository } from "@/db";
 import { useStatisticsData } from "@/hooks/use-statistics-data";
+import { adhkarSetKey } from "@/lib/adhkar-history";
 import type { StatsPeriod } from "@/lib/statistics";
+import { zikrListsStore } from "@/stores/zikr-lists-store";
 import { buildPrayerLog } from "@/test-support/fixtures/prayer";
+import { resetZikrListsStores } from "@/test-support/store";
 
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
 
@@ -16,6 +19,32 @@ async function setup(period: StatsPeriod = "week") {
 
 describe("useStatisticsData", () => {
   afterEach(() => jest.restoreAllMocks());
+
+  it("reads a past day's adhkar as it was frozen, own lists included", async () => {
+    await resetZikrListsStores();
+    // Two days back: before Fajr the live adhkar day is still yesterday.
+    const past = addDays(getLocalDateString(), -2);
+    let listId = "";
+    await act(async () => {
+      const { load, createList, recordDay } = zikrListsStore.getState();
+      await load();
+      listId = (await createList("Commute")).id;
+      // No counts are stored for that day: the frozen results alone carry it.
+      await recordDay(past, {
+        morning: { completed: 4, total: 4, started: true },
+        [`list:${listId}`]: { completed: 0, total: 2, started: true },
+      });
+    });
+    jest.spyOn(PrayerRepository, "getAll").mockResolvedValue([]);
+    const { result } = await setup();
+    await waitFor(() => expect(result.current.adhkar.history.length).toBeGreaterThan(0));
+
+    const row = (key: string) =>
+      result.current.adhkar.history.find((entry) => adhkarSetKey(entry.scope) === key);
+    expect(row("morning")).toMatchObject({ doneDays: 1, partialDays: 0 });
+    expect(row(`list:${listId}`)).toMatchObject({ title: "Commute", doneDays: 0, partialDays: 1 });
+    expect(result.current.adhkar.hasHistory).toBe(true);
+  });
 
   it("aggregates the stored logs for the period", async () => {
     const today = getLocalDateString();

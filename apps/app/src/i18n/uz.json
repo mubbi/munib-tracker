@@ -908,7 +908,8 @@
     "updateButton": "Hozir yangilash",
     "webReloadButton": "Qayta yuklash",
     "webSoftRefreshHint": "So'nggi versiya uchun qayta yuklang. Ma'lumotlaringiz shu qurilmada qoladi.",
-    "webHardRefreshHint": "Yuqoridagi Qayta yuklash tugmasini bosing. Xabar takrorlansa, sahifani majburan yangilang: Windows/Linux da Ctrl+Shift+R yoki macOS da Cmd+Shift+R."
+    "webHardRefreshHint": "Yuqoridagi Qayta yuklash tugmasini bosing. Xabar takrorlansa, sahifani majburan yangilang: Windows/Linux da Ctrl+Shift+R yoki macOS da Cmd+Shift+R.",
+    "notNow": "Hozir emas"
   },
   "reviews": {
     "starLabel": "{{count}} yulduz",
@@ -1322,7 +1323,8 @@
       "acceptanceHourBodyMid": "Shomgacha hali vaqt bor — bu daqiqalarni samimiy duo bilan to'ldiring.",
       "whiteDaysTitle": "Oq kunlar ro'zasi",
       "whiteDaysBody": "Har hijriy oyning 13-, 14- va 15-kunlari ertalabki eslatma",
-      "prayerTitleEstimated": "{{prayer}} vaqti (taxminiy)"
+      "prayerTitleEstimated": "{{prayer}} vaqti (taxminiy)",
+      "zikrListBody": "Azkor ro'yxatingiz vaqti keldi."
     },
     "items": {
       "prayer": {
@@ -1990,7 +1992,29 @@
       "openFullSurah": "To'liq surada ochish",
       "openFullSurahHint": "{{name}} surasini o'quvchida {{n}}-oyatdan ochadi"
     },
-    "continueShort": "Davom etish"
+    "continueShort": "Davom etish",
+    "script": {
+      "title": "Qur'on yozuvi",
+      "hint": "Oyat va sahifa ko'rinishlaridagi arab yozuvi. Imloiy zamonaviy arab imlosida yozilgan. Hind-Pokiston va imloiy yozuvi bir marta yuklanadi, so'ng internetsiz ishlaydi.",
+      "uthmani": "Usmoniy",
+      "indopak": "Hind-Pokiston",
+      "imlaei": "Imloiy"
+    },
+    "mushafLayout": {
+      "title": "Mushaf tartibi",
+      "hint": "Mushaf ko'rinishi sahifama-sahifa va satrma-satr ergashadigan bosma mushaf.",
+      "madani15": "Madina · 15 satr",
+      "indopak13": "Hind-Pokiston · Taj · 13 satr",
+      "indopak15": "Hind-Pokiston · 15 satr",
+      "indopak16": "Hind-Pokiston · 16 satr",
+      "madaniV1": "Madina · 1405 h. · 15 satr",
+      "madaniV4Tajweed": "Madina · Tajvid · 15 satr",
+      "indopak13Qudratullah": "Hind-Pokiston · Qudratulloh · 13 satr",
+      "indopak9": "Hind-Pokiston · Gaba · 9 satr"
+    },
+    "indopak": {
+      "failed": "Hind-Pokiston mushafi yuklanmadi. Ulanishni tekshirib, qayta urinib ko'ring."
+    }
   },
   "hadith": {
     "eyebrow": "Payg'ambarlik an'anasi",
@@ -3103,7 +3127,9 @@
       "quran_last_read": "Qur'on — oxirgi o'qilgan joy",
       "hadith_bookmarks": "Hadis xatcho'plari",
       "custom_tasbeeh": "Maxsus tasbeh"
-    }
+    },
+    "uploadPaused": "Yuklash hozircha to‘xtatilgan. O‘zgarishlaringiz ushbu qurilmada saqlanadi va keyinroq avtomatik yuklanadi.",
+    "uploadPausedDone": "Dolzarb — yuklash hozircha to‘xtatilgan"
   },
   "language": {
     "title": "Til",
@@ -4498,7 +4524,8 @@
     "note": "Yuklanmalarni o'chirish faqat oflayn o'qish uchun saqlangan nusxalarni o'chiradi — qaydlaringiz, xatcho'plaringiz va saqlangan elementlaringizga hech qachon ta'sir qilmaydi. Kontent keyingi onlayn ochilishda qayta yuklanadi.",
     "quranRoots": "Qur'on so'zlari o'zaklari",
     "measuring": "Yuklab olingan kontent o'lchanmoqda…",
-    "measureFailed": "Yuklab olingan kontentni o'lchab bo'lmadi. Qayta urinib ko'ring."
+    "measureFailed": "Yuklab olingan kontentni o'lchab bo'lmadi. Qayta urinib ko'ring.",
+    "quranScripts": "Qur'on yozuvlari va mushaf sahifa tartiblari"
   },
   "events": {
     "eyebrow": "Islom taqvimi",
@@ -4974,7 +5001,9 @@
       "arabic": "Arabcha matn (ixtiyoriy)",
       "transliteration": "Transliteratsiya (ixtiyoriy)",
       "translation": "Ma'nosi (ixtiyoriy)",
-      "reference": "Manba (ixtiyoriy)"
+      "reference": "Manba (ixtiyoriy)",
+      "targetCount": "O'qish soni (ixtiyoriy)",
+      "targetCountHint": "Bir marta o'qish uchun bo'sh qoldiring."
     },
     "images": {
       "label": "Rasmlar (ixtiyoriy)",
@@ -5678,7 +5707,11 @@
     "pickFailed": "Bu suratni qo'shib bo'lmadi. Boshqa rasmni sinab ko'ring.",
     "descriptionMinHint": "Kamida {{min}} ta belgi kiritilishi kerak",
     "cardA11y": "{{title}}, {{status}}. To'liq hisobotni ochadi.",
-    "resolvedOn": "{{date}} da hal qilindi"
+    "resolvedOn": "{{date}} da hal qilindi",
+    "replyBadge": "Jamoa javob berdi",
+    "replyTitle": "Jamoadan javob",
+    "repliedOn": "{{date}} da javob berildi",
+    "cardA11yReplied": "{{title}}, {{status}}, jamoa javob berdi. To‘liq hisobotni ochadi."
   },
   "externalCommands": {
     "titleIos": "Siri va ovozli yorliqlar",
@@ -7680,7 +7713,8 @@
       "readingDisplay": "tarjima, transliteratsiya, ma'no, lotin, tarjimani yashirish",
       "masjidFinder": "masjid, machit, asosiy masjid, iqomat, jamoat, juma, yaqin, yo'nalish, piyoda vaqti, hozir chiqish",
       "tvFinanceTools": "zakot, sadaqa, fidya, meros, faroiz, moliya, pul, kalkulyator",
-      "polar": "qutb, yarim tun quyoshi, qutb tuni, arktika, yuqori kenglik, taxmin, Norvegiya, Shvetsiya, Finlyandiya, Islandiya"
+      "polar": "qutb, yarim tun quyoshi, qutb tuni, arktika, yuqori kenglik, taxmin, Norvegiya, Shvetsiya, Finlyandiya, Islandiya",
+      "quranScript": "yozuv, Hind-Pokiston, Usmoniy, Nastaliq, Madina, 13 satr, 15 satr, 16 satr, mushaf"
     },
     "listenerModelsSub": "Yuklab olingan tilovat tinglovchi modellari",
     "liveActivitySub": "Qulf ekranida keyingi namozgacha teskari sanoq",
@@ -10097,7 +10131,9 @@
     "mapHint": "Masjidni ko'rish va yo'nalish olish uchun belgiga bosing.",
     "mapYou": "Joylashuvingiz",
     "mapA11y": "Yaqin atrofdagi masjidlar xaritasi",
-    "mapUnavailable": "Xarita yuklanmadi. Ro'yxat hali ham ishlaydi."
+    "mapUnavailable": "Xarita yuklanmadi. Ro'yxat hali ham ishlaydi.",
+    "pausedTitle": "Masjid qidiruvi to‘xtatilgan",
+    "pausedBody": "Masjid qidiruvi vaqtincha mavjud emas. Keyinroq qayta tekshiring."
   },
   "focusLock": {
     "title": "Namoz fokus qulfi",
@@ -12385,5 +12421,76 @@
       }
     },
     "basedOnEstimate": "Taxminiy namoz vaqtiga asoslangan."
+  },
+  "zikrLists": {
+    "myLists": "Ro'yxatlarim",
+    "newList": "Yangi ro'yxat",
+    "newListTitle": "Yangi zikrlar ro'yxati",
+    "create": "Ro'yxat yaratish",
+    "emptyHint": "Birga o'qiydigan zikrlaringizni to'plang, masalan namozdan keyingi o'z to'plamingiz, har biri o'z soni bilan.",
+    "nameLabel": "Ro'yxat nomi",
+    "namePlaceholder": "masalan: Namozdan keyingi zikrlarim",
+    "nameRequired": "Ro'yxatga nom bering.",
+    "addAdhkar": "Zikr qo'shish",
+    "resetList": "Asl holatga qaytarish",
+    "editList": "Ro'yxatni tahrirlash",
+    "doneEditing": "Tayyor",
+    "editHint": "Strelkalar bilan tartiblang, har bir zikr necha marta o'qilishini belgilang va o'qimaydiganlaringizni yashiring. Manbali matn o'zgarmaydi.",
+    "emptyListTitle": "Bu ro'yxatda hali zikr yo'q",
+    "emptyListDesc": "Kutubxonadan, Mening zikrlarim bo'limidan zikr qo'shing yoki yangisini yozing.",
+    "hiddenTag": "Yashirin",
+    "tagAdded": "Qo'shilgan",
+    "tagMine": "Mening zikrim",
+    "targetLabel": "{{title}} necha marta o'qilsin",
+    "moveUpLabel": "{{title}}ni yuqoriga",
+    "moveDownLabel": "{{title}}ni pastga",
+    "hideLabel": "{{title}}ni yashirish",
+    "showLabel": "{{title}}ni ko'rsatish",
+    "removeLabel": "{{title}}ni olib tashlash",
+    "duplicateLabel": "{{title}}dan o'z nusxamni yaratish",
+    "duplicatedToast": "Mening zikrlarim bo'limiga nusxalandi: {{title}}",
+    "removedToast": "{{title}} olib tashlandi",
+    "resetConfirmTitle": "Bu ro'yxat asl holatga qaytarilsinmi?",
+    "resetConfirmMessage": "{{set}} asl zikrlari, tartibi va sonlariga qaytadi. O'z zikrlaringiz Mening zikrlarim bo'limida qoladi.",
+    "tabLibrary": "Kutubxona",
+    "tabMine": "Mening zikrlarim",
+    "tabNew": "Yangi",
+    "mineEmptyDesc": "Yangi bo'limida zikr yozing.",
+    "saveAndAdd": "Saqlash va qo'shish",
+    "addedToast": "{{title}} qo'shildi",
+    "add": "Qo'shish",
+    "added": "Qo'shilgan",
+    "addHint": "{{title}}ni bu ro'yxatga qo'shadi",
+    "alreadyAddedHint": "{{title}} allaqachon bu ro'yxatda",
+    "listFallbackTitle": "Zikrlar ro'yxati",
+    "notFoundTitle": "Ro'yxat topilmadi",
+    "notFoundDesc": "Bu ro'yxat o'chirilgan yoki hali bu qurilma bilan sinxronlanmagan.",
+    "rename": "Nomini o'zgartirish",
+    "renameTitle": "Ro'yxat nomini o'zgartirish",
+    "deleteList": "Ro'yxatni o'chirish",
+    "deleteConfirmTitle": "Bu ro'yxat o'chirilsinmi?",
+    "deleteConfirmMessage": "{{title}} o'chiriladi. O'z zikrlaringiz Mening zikrlarim bo'limida qoladi.",
+    "deletedToast": "{{title}} o'chirildi",
+    "placement": {
+      "title": "Qayerda ko‘rsatish",
+      "hint": "Bu zikr tegishli bo‘lgan barcha ro‘yxatlarni tanlang. U bir marta saqlanadi, shuning uchun o‘zgarish hammasida ko‘rinadi.",
+      "afterSalahTitle": "Qaysi namozdan keyin",
+      "afterSalahHint": "Hech narsa tanlanmasa: har bir farz namozdan keyin.",
+      "myLists": "Ro‘yxatlarim"
+    },
+    "reminder": {
+      "title": "Kundalik eslatma",
+      "hint": "Har kuni shu vaqtda eslatma. Ro'yxat o'sha vaqtdan bomdodgacha Azkor vidjetida ham ko'rinadi.",
+      "timeLabel": "Eslatma vaqti"
+    }
+  },
+  "remoteConfig": {
+    "banner": {
+      "title": {
+        "info": "Bildirishnoma",
+        "warning": "Diqqat",
+        "critical": "Xizmat ogohlantirishi"
+      }
+    }
   }
 }

@@ -45,6 +45,7 @@ import { useEnsureKhatmLoaded, useKhatm } from "@/stores/khatm-store";
 import { useLocation, useLocationStatus } from "@/stores/location-store";
 import { usePreferences } from "@/stores/preferences-store";
 import { useDailySummary, useTodayPrayers } from "@/stores/tracker-store";
+import { ensureZikrListsLoaded, useZikrListsVersion } from "@/stores/zikr-lists-store";
 
 /** Longer than a typical theme toggle paint so native I/O never contends with UI. */
 const WIDGET_SYNC_DEBOUNCE_MS = 750;
@@ -100,6 +101,7 @@ export function useWidgetSnapshotSync(enabled = true): void {
   // Listing it in the `useCallback` deps below was not enough — React Compiler
   // (Metro only, not Jest) memoizes `sync` by what the callback reads and dropped it.
   const hijriKey = hijriAdjustmentSignature(hijriAdjustment);
+  const listsVersion = useZikrListsVersion();
 
   const sync = useCallback(
     () =>
@@ -108,8 +110,12 @@ export function useWidgetSnapshotSync(enabled = true): void {
       runLatestSnapshotSync(async (isCurrent) => {
         if (!enabled || Platform.OS === "web") return;
         await ensureDailyHadithPool();
-        // The watch tasbeeh shows the after-Salah phrases from the adhkar dataset.
-        await ensureZikrCorpus().catch(() => []);
+        // The watch tasbeeh shows the after-Salah phrases from the adhkar dataset;
+        // set totals follow the user's lists (hidden items, targets, additions).
+        await Promise.all([
+          ensureZikrCorpus().catch(() => []),
+          ensureZikrListsLoaded().catch(() => undefined),
+        ]);
         if (!isCurrent()) return;
         const locationDenied = locationStatus === "denied";
         const snapshot = buildWidgetSnapshot({
@@ -228,9 +234,10 @@ export function useWidgetSnapshotSync(enabled = true): void {
     };
   }, [sync]);
 
-  // `hijriKey` is a real trigger here, not a stale-closure dep: effect deps are kept
-  // as written by the compiler, so a Hijri adjustment re-runs the debounced sync.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: hijriKey (D14) changes hijri.ts output read by the builder.
+  // `hijriKey` and `listsVersion` are real triggers here, not stale-closure deps:
+  // effect deps are kept as written by the compiler, so a Hijri adjustment or an
+  // adhkar-list edit (hidden items, targets) re-runs the debounced sync.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: hijriKey (D14) and listsVersion change module state read by the builder.
   useEffect(() => {
     if (!enabled || Platform.OS === "web") return;
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -246,5 +253,5 @@ export function useWidgetSnapshotSync(enabled = true): void {
       if (boundaryRefreshRef.current) clearTimeout(boundaryRefreshRef.current);
       idleCancel?.();
     };
-  }, [enabled, sync, hijriKey]);
+  }, [enabled, sync, hijriKey, listsVersion]);
 }

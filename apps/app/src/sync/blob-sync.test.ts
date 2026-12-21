@@ -694,6 +694,45 @@ describe("applyRemoteBlob (per-item merge, MOB-Q-3)", () => {
     expect((await storedMeta(FASTING))?.del).toEqual({});
   });
 
+  it("merges adhkar lists record by record: edits on two devices both survive", async () => {
+    const list = (id: string, title: string) => ({ kind: "list", id, title, items: [] });
+    const morning = (hidden: string[]) => ({
+      kind: "category",
+      id: "category:morning",
+      categoryId: "morning",
+      hidden,
+      targets: {},
+      extras: [],
+    });
+    // This device: made list "Night" while the other one hid a Morning zikr.
+    await writeJSON(DB_KEYS.zikrLists, { "category:morning": morning([]) });
+    await buildBlobRecords(T1);
+    await writeJSON(DB_KEYS.zikrLists, {
+      "category:morning": morning([]),
+      zlist_night: list("zlist_night", "Night"),
+    });
+    await buildBlobRecords(T2);
+
+    await applyRemoteBlob(
+      "zikr_lists",
+      {
+        value: { "category:morning": morning(["m1"]) },
+        itemMeta: meta({ "category:morning": T3 }),
+      },
+      T3,
+    );
+
+    expect(await readJSON(DB_KEYS.zikrLists, null)).toEqual({
+      "category:morning": morning(["m1"]),
+      zlist_night: list("zlist_night", "Night"),
+    });
+    // And the list goes up with this device's next push.
+    const pushed = (await buildBlobRecords(T3)).find((r) => r.entity === "zikr_lists");
+    expect(
+      Object.keys((pushed?.data as { value: object } | undefined)?.value ?? {}).sort(),
+    ).toEqual(["category:morning", "zlist_night"]);
+  });
+
   it("a remote clear of everything empties the local value", async () => {
     await writeJSON(DB_KEYS.salahGuideProgress, ["wudu", "qiyam"]);
     await buildBlobRecords(T1);

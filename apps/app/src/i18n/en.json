@@ -908,7 +908,8 @@
     "updateButton": "Update now",
     "webReloadButton": "Reload",
     "webSoftRefreshHint": "Reload to get the latest version. Your data stays on this device.",
-    "webHardRefreshHint": "Tap Reload above. If this message keeps appearing, force-refresh the page: Ctrl+Shift+R on Windows/Linux, or Cmd+Shift+R on macOS."
+    "webHardRefreshHint": "Tap Reload above. If this message keeps appearing, force-refresh the page: Ctrl+Shift+R on Windows/Linux, or Cmd+Shift+R on macOS.",
+    "notNow": "Not now"
   },
   "reviews": {
     "starLabel": "{{count}} star",
@@ -1372,7 +1373,8 @@
       "acceptanceHourTitle": "The hour of acceptance",
       "acceptanceHourBodyAsr": "Asr has begun — seek the accepted hour with dua, istighfar, and salawat until Maghrib.",
       "acceptanceHourBodyMid": "Still time before Maghrib — fill these minutes with sincere dua.",
-      "prayerTitleEstimated": "{{prayer}} time (estimated)"
+      "prayerTitleEstimated": "{{prayer}} time (estimated)",
+      "zikrListBody": "Time for your adhkar list."
     },
     "items": {
       "prayer": {
@@ -2017,7 +2019,29 @@
       "openFullSurah": "Open in full surah",
       "openFullSurahHint": "Opens {{name}} at ayah {{n}} in the reader"
     },
-    "continueShort": "Continue"
+    "continueShort": "Continue",
+    "script": {
+      "title": "Qur'an script",
+      "hint": "The Arabic script of the ayah and page views. Imla'i uses modern Arabic spelling. Indo-Pak and Imla'i download once, then work offline.",
+      "uthmani": "Uthmani",
+      "indopak": "Indo-Pak",
+      "imlaei": "Imla'i"
+    },
+    "mushafLayout": {
+      "title": "Mushaf layout",
+      "hint": "The printed mushaf the Mushaf view follows, page for page and line for line.",
+      "madani15": "Madani · 15 lines",
+      "indopak13": "Indo-Pak · Taj · 13 lines",
+      "indopak15": "Indo-Pak · 15 lines",
+      "indopak16": "Indo-Pak · 16 lines",
+      "madaniV1": "Madani · 1405 AH · 15 lines",
+      "madaniV4Tajweed": "Madani · Tajweed · 15 lines",
+      "indopak13Qudratullah": "Indo-Pak · Qudratullah · 13 lines",
+      "indopak9": "Indo-Pak · Gaba · 9 lines"
+    },
+    "indopak": {
+      "failed": "Couldn't download the Indo-Pak mushaf. Check your connection and try again."
+    }
   },
   "hadith": {
     "eyebrow": "Prophetic tradition",
@@ -3134,7 +3158,9 @@
       "quran_last_read": "Qur'an last read",
       "hadith_bookmarks": "Hadith bookmarks",
       "custom_tasbeeh": "Custom tasbeeh"
-    }
+    },
+    "uploadPaused": "Uploads are paused for now. Your changes are safe on this device and will upload automatically later.",
+    "uploadPausedDone": "Up to date — uploads are paused for now"
   },
   "language": {
     "title": "Language",
@@ -4605,7 +4631,8 @@
     "note": "Removing downloads only deletes copies saved for offline reading — your logs, bookmarks, and saved items are never affected. Content downloads again when you next open it online.",
     "quranRoots": "Qur'an word roots",
     "measuring": "Measuring downloaded content…",
-    "measureFailed": "Couldn't measure downloaded content. Try again."
+    "measureFailed": "Couldn't measure downloaded content. Try again.",
+    "quranScripts": "Qur'an scripts & mushaf layouts"
   },
   "events": {
     "eyebrow": "Islamic calendar",
@@ -5115,7 +5142,9 @@
       "arabic": "Arabic text (optional)",
       "transliteration": "Transliteration (optional)",
       "translation": "Meaning (optional)",
-      "reference": "Reference (optional)"
+      "reference": "Reference (optional)",
+      "targetCount": "Times to recite (optional)",
+      "targetCountHint": "Leave empty to recite once."
     },
     "images": {
       "label": "Pictures (optional)",
@@ -5834,7 +5863,11 @@
       "spam": "Spam"
     },
     "cardA11y": "{{title}}, {{status}}. Opens the full report.",
-    "resolvedOn": "Resolved on {{date}}"
+    "resolvedOn": "Resolved on {{date}}",
+    "replyBadge": "Team replied",
+    "replyTitle": "Reply from the team",
+    "repliedOn": "Replied on {{date}}",
+    "cardA11yReplied": "{{title}}, {{status}}, the team replied. Opens the full report."
   },
   "externalCommands": {
     "titleIos": "Siri & voice shortcuts",
@@ -7732,7 +7765,8 @@
       "readingDisplay": "translation, transliteration, meaning, roman, hide translation",
       "masjidFinder": "masjid, mosque, home masjid, iqamah, jamaat, congregation, jumuah, nearby, directions, walk time, leave now",
       "tvFinanceTools": "zakat, sadaqah, fidyah, mirath, inheritance, finance, money, calculator",
-      "polar": "polar, midnight sun, polar night, arctic, high latitude, estimate, Norway, Sweden, Finland, Iceland"
+      "polar": "polar, midnight sun, polar night, arctic, high latitude, estimate, Norway, Sweden, Finland, Iceland",
+      "quranScript": "script, Indo-Pak, Uthmani, Nastaleeq, Madani, 13 lines, 15 lines, 16 lines, mushaf"
     },
     "listenerModelsSub": "Downloaded recitation listener models",
     "liveActivitySub": "Next-Salah countdown on the lock screen",
@@ -10150,7 +10184,9 @@
     "mapHint": "Tap a pin to see the masjid and get directions.",
     "mapYou": "Your location",
     "mapA11y": "Map of nearby masjids",
-    "mapUnavailable": "The map couldn't load. The list still works."
+    "mapUnavailable": "The map couldn't load. The list still works.",
+    "pausedTitle": "Masjid finder is paused",
+    "pausedBody": "Finding masjids is temporarily unavailable. Please check back later."
   },
   "focusLock": {
     "title": "Salah focus lock",
@@ -12438,5 +12474,76 @@
       }
     },
     "basedOnEstimate": "Based on an estimated Salah time."
+  },
+  "zikrLists": {
+    "myLists": "My lists",
+    "newList": "New list",
+    "newListTitle": "New adhkar list",
+    "create": "Create list",
+    "emptyHint": "Gather the adhkar you recite together, such as your own after-Salah set, each with its own count.",
+    "nameLabel": "List name",
+    "namePlaceholder": "e.g. My after-Salah adhkar",
+    "nameRequired": "Give your list a name.",
+    "addAdhkar": "Add adhkar",
+    "resetList": "Reset to default",
+    "editList": "Edit list",
+    "doneEditing": "Done",
+    "editHint": "Reorder with the arrows, set how many times to recite each zikr, and hide what you don't recite. The sourced text stays as it is.",
+    "emptyListTitle": "No adhkar in this list yet",
+    "emptyListDesc": "Add adhkar from the library, from My adhkar, or write a new one.",
+    "hiddenTag": "Hidden",
+    "tagAdded": "Added",
+    "tagMine": "My zikr",
+    "targetLabel": "Times to recite {{title}}",
+    "moveUpLabel": "Move {{title}} up",
+    "moveDownLabel": "Move {{title}} down",
+    "hideLabel": "Hide {{title}}",
+    "showLabel": "Show {{title}}",
+    "removeLabel": "Remove {{title}}",
+    "duplicateLabel": "Duplicate {{title}} as my own",
+    "duplicatedToast": "Copied to My adhkar: {{title}}",
+    "removedToast": "Removed {{title}}",
+    "resetConfirmTitle": "Reset this list?",
+    "resetConfirmMessage": "{{set}} goes back to its default adhkar, order and counts. Your own adhkar stay in My adhkar.",
+    "tabLibrary": "Library",
+    "tabMine": "My adhkar",
+    "tabNew": "New",
+    "mineEmptyDesc": "Write one in the New tab.",
+    "saveAndAdd": "Save and add",
+    "addedToast": "Added {{title}}",
+    "add": "Add",
+    "added": "Added",
+    "addHint": "Adds {{title}} to this list",
+    "alreadyAddedHint": "{{title}} is already in this list",
+    "listFallbackTitle": "Adhkar list",
+    "notFoundTitle": "List not found",
+    "notFoundDesc": "This list was deleted or hasn't synced to this device yet.",
+    "rename": "Rename",
+    "renameTitle": "Rename list",
+    "deleteList": "Delete list",
+    "deleteConfirmTitle": "Delete this list?",
+    "deleteConfirmMessage": "{{title}} will be deleted. Your own adhkar stay in My adhkar.",
+    "deletedToast": "Deleted {{title}}",
+    "placement": {
+      "title": "Show in",
+      "hint": "Pick every list this zikr belongs to. It is saved once, so an edit shows in all of them.",
+      "afterSalahTitle": "After which Salah",
+      "afterSalahHint": "None picked: after every fard Salah.",
+      "myLists": "My lists"
+    },
+    "reminder": {
+      "title": "Daily reminder",
+      "hint": "A nudge at this time each day. The list also shows on the Adhkar widget from then until Fajr.",
+      "timeLabel": "Reminder time"
+    }
+  },
+  "remoteConfig": {
+    "banner": {
+      "title": {
+        "info": "Notice",
+        "warning": "Heads up",
+        "critical": "Service alert"
+      }
+    }
   }
 }

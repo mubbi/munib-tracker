@@ -95,6 +95,7 @@ import {
   useTrackerReady,
   useZikrCounts,
 } from "@/stores/tracker-store";
+import { useZikrListsRead } from "@/stores/zikr-lists-store";
 
 function encouragementKey(progress: number): string {
   if (progress >= 1) return "tracker.allDone";
@@ -200,9 +201,13 @@ export default function TrackerScreen() {
   const devotionLevelProgress = devotion.noor - devotion.noorForCurrentLevel;
   const devotionLevelSpan = devotion.noorForNextLevel - devotion.noorForCurrentLevel;
 
-  // The adhkar catalog is static once loaded — build the ring's item list once,
-  // not on every Salah mark.
-  const otherAdhkarItems = useMemo(() => (zikrReady ? buildGlanceAdhkarItems() : []), [zikrReady]);
+  // The adhkar lists change only when loaded or edited — build the ring's item
+  // list then, not on every Salah mark.
+  const readLists = useZikrListsRead(zikrReady);
+  const otherAdhkarItems = useMemo(
+    () => (zikrReady ? readLists(buildGlanceAdhkarItems) : []),
+    [readLists, zikrReady],
+  );
 
   // At-a-glance completion rings for every other daily group tracked on this
   // screen, so the top of the tracker summarizes the whole day at once.
@@ -234,8 +239,8 @@ export default function TrackerScreen() {
       (prayerId) => (status[prayerId] ?? "pending") === "completed",
     ).length;
     const witrDone = (status[WITR_PRAYER] ?? "pending") === "completed" ? 1 : 0;
-    const afterSalahTotals = totalAfterSalahProgress(zikrCounts);
-    const witrAfterSalah = afterSalahProgressForPrayer(WITR_PRAYER, zikrCounts);
+    const afterSalahTotals = readLists(() => totalAfterSalahProgress(zikrCounts));
+    const witrAfterSalah = readLists(() => afterSalahProgressForPrayer(WITR_PRAYER, zikrCounts));
     const otherAdhkarCompleted = otherAdhkarItems.filter((item) =>
       isZikrItemDone(zikrCounts[item.id] ?? 0, item.targetCount),
     ).length;

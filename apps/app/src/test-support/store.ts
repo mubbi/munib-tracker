@@ -1,7 +1,12 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act } from "@testing-library/react-native";
 
+import { DB_KEYS } from "@/db/keys";
+import { removeKey } from "@/db/store";
+import { __resetZikrListsForTests } from "@/lib/zikr-lists";
+import { customAdhkarStore } from "@/stores/custom-adhkar-store";
 import { flushPendingZikrWrites, trackerStore } from "@/stores/tracker-store";
+import { zikrListsStore } from "@/stores/zikr-lists-store";
 
 /** Rehydrates the store from AsyncStorage without wiping it — models an app relaunch. */
 export async function loadTrackerStore(): Promise<void> {
@@ -50,4 +55,25 @@ export async function seedTrackerStore(
 /** Puts back the pristine tracker state and real actions. Use in `afterEach`. */
 export function restoreTrackerStore(): void {
   trackerStore.setState(pristineTrackerState, true);
+}
+
+/**
+ * Empties the adhkar lists (built-in list edits + custom lists) and the personal
+ * adhkar they resolve against — on disk, in the stores and in the
+ * `lib/zikr-lists` snapshot. Call from `beforeEach`.
+ */
+export async function resetZikrListsStores(): Promise<void> {
+  await act(async () => {
+    await removeKey(DB_KEYS.zikrLists);
+    await removeKey(DB_KEYS.customAdhkar);
+    customAdhkarStore.setState({ items: [], isReady: false });
+    zikrListsStore.setState({
+      customizations: {},
+      lists: [],
+      days: {},
+      isReady: false,
+      version: 0,
+    });
+    __resetZikrListsForTests();
+  });
 }

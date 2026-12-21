@@ -34,6 +34,7 @@ import { applyRemoteDuaFavorites, readDuaFavoritesBlob } from "@/stores/dua-favo
 import { readDuroodFavoritesBlob } from "@/stores/durood-favorites-store";
 import { readNameFavoritesBlob } from "@/stores/name-favorites-store";
 import { quranStore } from "@/stores/quran-store";
+import { resetRemoteConfig, setRemoteSwitches } from "@/test-support/remote-config";
 
 import {
   __setBlobSyncModuleForTests,
@@ -1733,5 +1734,60 @@ describe("runSync — sync's own writes vs local edits (MOB-Q-20)", () => {
     await runSync(user);
 
     expect(hasUnsyncedTrackingChanges()).toBe(true);
+  });
+});
+
+// D85: ops can pause cloud sync uploads; pulls continue and nothing local is lost.
+describe("runSync — uploads paused by remote config", () => {
+  beforeEach(async () => {
+    resetRemoteConfig();
+    await PrayerRepository.upsertLog({
+      id: "p",
+      prayerId: "asr",
+      date: "2026-07-03",
+      status: "completed",
+      updatedAt: "2026-07-03T10:00:00.000Z",
+      source: "manual",
+    });
+    await PrayerRepository.remove("asr", "2026-07-03"); // records a tombstone
+  });
+
+  afterEach(() => resetRemoteConfig());
+
+  it("pulls without pushing and keeps the watermark, tombstones and dirty preferences", async () => {
+    await writeJSON(DB_KEYS.syncMetadata, {
+      accountId: user.userId,
+      privacyCleanup: 1,
+      pullVersion: SYNC_PULL_VERSION,
+      lastPushedAt: "2026-07-01T00:00:00.000Z",
+      lastSyncedAt: "2026-07-02T00:00:00.000Z",
+    });
+    markPreferencesDirty();
+    setRemoteSwitches({ cloud_sync_upload: false });
+
+    const result = await runSync(user);
+
+    expect(result).toEqual(expect.objectContaining({ status: "ok", pushed: 0 }));
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockPull).toHaveBeenCalledTimes(1);
+    const meta = await readJSON<{ lastPushedAt?: string }>(DB_KEYS.syncMetadata, {});
+    expect(meta.lastPushedAt).toBe("2026-07-01T00:00:00.000Z");
+    expect(await TombstoneRepository.getAll()).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: "asr::2026-07-03" })]),
+    );
+    expect(hasPendingPreferenceChanges()).toBe(true);
+  });
+
+  it("uploads the queued changes once uploads resume", async () => {
+    setRemoteSwitches({ cloud_sync_upload: false });
+    await runSync(user);
+    expect(mockPush).not.toHaveBeenCalled();
+
+    resetRemoteConfig();
+    await runSync(user);
+
+    const pushed = mockPush.mock.calls[0]?.[1] as SyncRecordDto[];
+    expect(pushed.some((r) => r.deletedAt && r.id === "asr::2026-07-03")).toBe(true);
+    expect(await TombstoneRepository.getAll()).toHaveLength(0);
   });
 });

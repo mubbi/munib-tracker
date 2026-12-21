@@ -908,7 +908,8 @@
     "updateButton": "Kemas kini sekarang",
     "webReloadButton": "Muat semula",
     "webSoftRefreshHint": "Muat semula untuk versi terkini. Data anda kekal pada peranti ini.",
-    "webHardRefreshHint": "Ketik Muat semula di atas. Jika mesej ini terus muncul, segar semula paksa halaman: Ctrl+Shift+R pada Windows/Linux, atau Cmd+Shift+R pada macOS."
+    "webHardRefreshHint": "Ketik Muat semula di atas. Jika mesej ini terus muncul, segar semula paksa halaman: Ctrl+Shift+R pada Windows/Linux, atau Cmd+Shift+R pada macOS.",
+    "notNow": "Bukan sekarang"
   },
   "reviews": {
     "starLabel": "{{count}} bintang",
@@ -1322,7 +1323,8 @@
       "acceptanceHourBodyMid": "Masih ada masa sebelum Maghrib — isilah minit-minit ini dengan doa yang ikhlas.",
       "whiteDaysTitle": "Puasa Hari-hari Putih",
       "whiteDaysBody": "Hari ini salah satu Hari-hari Putih (Ayyamul Bidh) — berpuasa pada 13, 14 atau 15 haribulan ialah amalan sunnah yang dicintai.",
-      "prayerTitleEstimated": "Waktu {{prayer}} (anggaran)"
+      "prayerTitleEstimated": "Waktu {{prayer}} (anggaran)",
+      "zikrListBody": "Sudah tiba masa untuk senarai adhkar anda."
     },
     "items": {
       "prayer": {
@@ -1990,7 +1992,29 @@
       "openFullSurah": "Buka surah penuh",
       "openFullSurahHint": "Membuka {{name}} pada ayat {{n}} dalam pembaca"
     },
-    "continueShort": "Teruskan"
+    "continueShort": "Teruskan",
+    "script": {
+      "title": "Tulisan al-Quran",
+      "hint": "Tulisan Arab paparan ayat dan halaman. Imla'i menggunakan ejaan Arab moden. Indo-Pak dan Imla'i dimuat turun sekali, kemudian berfungsi luar talian.",
+      "uthmani": "Uthmani",
+      "indopak": "Indo-Pak",
+      "imlaei": "Imla'i"
+    },
+    "mushafLayout": {
+      "title": "Susun atur mushaf",
+      "hint": "Mushaf bercetak yang diikuti paparan Mushaf, halaman demi halaman dan baris demi baris.",
+      "madani15": "Madinah · 15 baris",
+      "indopak13": "Indo-Pak · Taj · 13 baris",
+      "indopak15": "Indo-Pak · 15 baris",
+      "indopak16": "Indo-Pak · 16 baris",
+      "madaniV1": "Madinah · 1405 H · 15 baris",
+      "madaniV4Tajweed": "Madinah · Tajwid · 15 baris",
+      "indopak13Qudratullah": "Indo-Pak · Qudratullah · 13 baris",
+      "indopak9": "Indo-Pak · Gaba · 9 baris"
+    },
+    "indopak": {
+      "failed": "Mushaf Indo-Pak gagal dimuat turun. Semak sambungan dan cuba lagi."
+    }
   },
   "hadith": {
     "eyebrow": "Sunnah Nabawi",
@@ -3103,7 +3127,9 @@
       "quran_last_read": "Bacaan terakhir al-Quran",
       "hadith_bookmarks": "Penanda hadis",
       "custom_tasbeeh": "Tasbih tersuai"
-    }
+    },
+    "uploadPaused": "Muat naik dijeda buat masa ini. Perubahan anda selamat pada peranti ini dan akan dimuat naik secara automatik kemudian.",
+    "uploadPausedDone": "Terkini — muat naik dijeda buat masa ini"
   },
   "language": {
     "title": "Bahasa",
@@ -4498,7 +4524,8 @@
     "note": "Membuang muat turun hanya memadam salinan yang disimpan untuk bacaan luar talian — log, penanda dan item disimpan anda tidak akan terjejas. Kandungan akan dimuat turun semula apabila anda membukanya dalam talian nanti.",
     "quranRoots": "Akar kata al-Quran",
     "measuring": "Mengukur kandungan yang dimuat turun…",
-    "measureFailed": "Tidak dapat mengukur kandungan yang dimuat turun. Cuba lagi."
+    "measureFailed": "Tidak dapat mengukur kandungan yang dimuat turun. Cuba lagi.",
+    "quranScripts": "Tulisan al-Quran & susun atur mushaf"
   },
   "events": {
     "eyebrow": "Kalendar Islam",
@@ -4974,7 +5001,9 @@
       "arabic": "Teks Arab (pilihan)",
       "transliteration": "Transliterasi (pilihan)",
       "translation": "Makna (pilihan)",
-      "reference": "Rujukan (pilihan)"
+      "reference": "Rujukan (pilihan)",
+      "targetCount": "Berapa kali dibaca (pilihan)",
+      "targetCountHint": "Biarkan kosong untuk membaca sekali."
     },
     "images": {
       "label": "Gambar (pilihan)",
@@ -5678,7 +5707,11 @@
     "pickFailed": "Tidak dapat menambah foto itu. Cuba imej lain.",
     "descriptionMinHint": "Minimum {{min}} aksara diperlukan",
     "cardA11y": "{{title}}, {{status}}. Membuka laporan penuh.",
-    "resolvedOn": "Diselesaikan pada {{date}}"
+    "resolvedOn": "Diselesaikan pada {{date}}",
+    "replyBadge": "Pasukan telah membalas",
+    "replyTitle": "Balasan daripada pasukan",
+    "repliedOn": "Dibalas pada {{date}}",
+    "cardA11yReplied": "{{title}}, {{status}}, pasukan telah membalas. Membuka laporan penuh."
   },
   "externalCommands": {
     "titleIos": "Siri & pintasan suara",
@@ -7680,7 +7713,8 @@
       "readingDisplay": "terjemahan, transliterasi, maksud, rumi, sembunyi terjemahan",
       "masjidFinder": "masjid, surau, masjid utama, iqamah, jemaah, berjemaah, jumaat, berhampiran, arah, masa berjalan, bertolak sekarang",
       "tvFinanceTools": "zakat, sedekah, sadaqah, fidyah, mirath, pusaka, kewangan, wang, kalkulator",
-      "polar": "kutub, matahari tengah malam, malam kutub, artik, latitud tinggi, anggaran, Norway, Sweden, Finland, Iceland"
+      "polar": "kutub, matahari tengah malam, malam kutub, artik, latitud tinggi, anggaran, Norway, Sweden, Finland, Iceland",
+      "quranScript": "tulisan, Indo-Pak, Uthmani, Nastaliq, Madinah, 13 baris, 15 baris, 16 baris, mushaf"
     },
     "listenerModelsSub": "Model pendengar bacaan yang dimuat turun",
     "liveActivitySub": "Kira detik solat seterusnya pada skrin kunci",
@@ -10097,7 +10131,9 @@
     "mapHint": "Ketik penanda untuk melihat masjid dan mendapatkan arah.",
     "mapYou": "Lokasi anda",
     "mapA11y": "Peta masjid berhampiran",
-    "mapUnavailable": "Peta tidak dapat dimuatkan. Senarai masih berfungsi."
+    "mapUnavailable": "Peta tidak dapat dimuatkan. Senarai masih berfungsi.",
+    "pausedTitle": "Pencari masjid dijeda",
+    "pausedBody": "Pencarian masjid tidak tersedia buat sementara. Sila semak semula nanti."
   },
   "focusLock": {
     "title": "Kunci fokus solat",
@@ -12385,5 +12421,76 @@
       }
     },
     "basedOnEstimate": "Berdasarkan waktu solat anggaran."
+  },
+  "zikrLists": {
+    "myLists": "Senarai saya",
+    "newList": "Senarai baharu",
+    "newListTitle": "Senarai zikir baharu",
+    "create": "Cipta senarai",
+    "emptyHint": "Kumpulkan zikir yang anda baca bersama, seperti set selepas Salah anda sendiri, setiap satu dengan kiraannya.",
+    "nameLabel": "Nama senarai",
+    "namePlaceholder": "cth. Zikir saya selepas Salah",
+    "nameRequired": "Beri nama senarai anda.",
+    "addAdhkar": "Tambah zikir",
+    "resetList": "Set semula ke lalai",
+    "editList": "Edit senarai",
+    "doneEditing": "Selesai",
+    "editHint": "Susun dengan anak panah, tetapkan berapa kali setiap zikir dibaca, dan sembunyikan yang anda tidak baca. Teks bersumber kekal seperti asal.",
+    "emptyListTitle": "Belum ada zikir dalam senarai ini",
+    "emptyListDesc": "Tambah zikir dari pustaka, dari Zikir saya, atau tulis yang baharu.",
+    "hiddenTag": "Tersembunyi",
+    "tagAdded": "Ditambah",
+    "tagMine": "Zikir saya",
+    "targetLabel": "Berapa kali membaca {{title}}",
+    "moveUpLabel": "Alih {{title}} ke atas",
+    "moveDownLabel": "Alih {{title}} ke bawah",
+    "hideLabel": "Sembunyikan {{title}}",
+    "showLabel": "Tunjukkan {{title}}",
+    "removeLabel": "Buang {{title}}",
+    "duplicateLabel": "Pendua {{title}} sebagai milik saya",
+    "duplicatedToast": "Disalin ke Zikir saya: {{title}}",
+    "removedToast": "{{title}} dibuang",
+    "resetConfirmTitle": "Set semula senarai ini?",
+    "resetConfirmMessage": "{{set}} kembali kepada zikir, susunan dan kiraan lalainya. Zikir anda sendiri kekal dalam Zikir saya.",
+    "tabLibrary": "Pustaka",
+    "tabMine": "Zikir saya",
+    "tabNew": "Baharu",
+    "mineEmptyDesc": "Tulis satu dalam tab Baharu.",
+    "saveAndAdd": "Simpan dan tambah",
+    "addedToast": "{{title}} ditambah",
+    "add": "Tambah",
+    "added": "Ditambah",
+    "addHint": "Menambah {{title}} ke senarai ini",
+    "alreadyAddedHint": "{{title}} sudah ada dalam senarai ini",
+    "listFallbackTitle": "Senarai zikir",
+    "notFoundTitle": "Senarai tidak ditemui",
+    "notFoundDesc": "Senarai ini telah dipadam atau belum disegerakkan ke peranti ini.",
+    "rename": "Namakan semula",
+    "renameTitle": "Namakan semula senarai",
+    "deleteList": "Padam senarai",
+    "deleteConfirmTitle": "Padam senarai ini?",
+    "deleteConfirmMessage": "{{title}} akan dipadam. Zikir anda sendiri kekal dalam Zikir saya.",
+    "deletedToast": "{{title}} dipadam",
+    "placement": {
+      "title": "Tunjukkan dalam",
+      "hint": "Pilih setiap senarai yang mengandungi zikir ini. Ia disimpan sekali, jadi perubahan dipaparkan dalam semuanya.",
+      "afterSalahTitle": "Selepas solat apa",
+      "afterSalahHint": "Tiada yang dipilih: selepas setiap solat fardu.",
+      "myLists": "Senarai saya"
+    },
+    "reminder": {
+      "title": "Peringatan harian",
+      "hint": "Peringatan pada waktu ini setiap hari. Senarai ini juga dipaparkan pada widget Adhkar dari waktu itu hingga Subuh.",
+      "timeLabel": "Waktu peringatan"
+    }
+  },
+  "remoteConfig": {
+    "banner": {
+      "title": {
+        "info": "Makluman",
+        "warning": "Perhatian",
+        "critical": "Amaran perkhidmatan"
+      }
+    }
   }
 }

@@ -10,6 +10,7 @@ import {
 import { dhulHijjahReminderOptions } from "@/lib/notifications/dhul-hijjah-reminder-options";
 import { sunnahHabitsReminderOptions } from "@/lib/notifications/sunnah-habits-reminder-options";
 import { vaultReminderOptions } from "@/lib/notifications/vault-reminder-options";
+import { zikrListReminderOptions } from "@/lib/notifications/zikr-list-reminder-options";
 import { quranRevisionReminderOptions } from "@/lib/quran-companion/reminder-options";
 import { rawatibNudgeOptions } from "@/lib/rawatib-nudge";
 import { captureAppException } from "@/lib/sentry";
@@ -50,6 +51,7 @@ export async function collectReminderOptions(): Promise<BuildRemindersOptions> {
     coach,
     vaultRecords,
     autoQaza,
+    zikrLists,
   ] = await Promise.all([
     orEmpty("quranRevision", () => quranRevisionReminderOptions()),
     orEmpty("voluntaryFasting", voluntaryFastingReminderOptions),
@@ -68,6 +70,8 @@ export async function collectReminderOptions(): Promise<BuildRemindersOptions> {
     orEmpty("vault", vaultReminderOptions),
     // Auto-qaza: Salah already settled, so their "added to Qaza" notice isn't armed.
     orEmpty("autoQaza", () => autoQazaReminderOptions()),
+    // Own adhkar lists with a daily time.
+    orEmpty("zikrLists", zikrListReminderOptions),
   ]);
   return {
     hasQazaDebt: hasOutstandingQazaDebt(qazaCounters, roza),
@@ -82,5 +86,6 @@ export async function collectReminderOptions(): Promise<BuildRemindersOptions> {
     ...coach,
     ...vaultRecords,
     ...autoQaza,
+    ...zikrLists,
   };
 }
