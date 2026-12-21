@@ -234,6 +234,14 @@ describe.concurrent("classifyFastDay — Sha'ban", () => {
     expect(c.madhhabNoteId).toBe("fasting.afterMidShaban");
   });
 
+  it("all views: no Shafi'i label on a day every school excepts (habitual fast)", () => {
+    const monday = findInMonth(8, 1, (key) => toHijri(key).day >= 16 && toHijri(key).day <= 26);
+    const c = classifyFastDay(monday, ctx({ school: null }));
+    expect(c.ruling).toBe("recommended");
+    expect(c.reasons).not.toContain("voluntaryFasting.reason.afterMidShabanNote");
+    expect(c.madhhabNoteId).toBeUndefined();
+  });
+
   it("Shafi'i exceptions: habit, qaza, or joined to the first half", () => {
     const monday = findInMonth(8, 1, (key) => toHijri(key).day >= 16 && toHijri(key).day <= 26);
     expect(classifyFastDay(monday, ctx({ school: "shafii" })).ruling).toBe("recommended");
@@ -360,6 +368,10 @@ describe.concurrent("progress counters", () => {
     );
     const eid = classifyFastDay(dateOf(10, 1), ctx());
     expect(matchesEnabledKinds(eid, DEFAULT_VOLUNTARY_FASTING_PREFS)).toBe(false);
+    // No saved prefs → the defaults.
+    expect(matchesEnabledKinds(arafah, undefined)).toBe(
+      matchesEnabledKinds(arafah, DEFAULT_VOLUNTARY_FASTING_PREFS),
+    );
   });
 });
 
@@ -396,5 +408,18 @@ describe.concurrent("sync merge", () => {
     ).toEqual({ "2026-07-03": entry("fasted", { asQaza: true }) });
     expect(asVoluntaryFastingMap(null)).toEqual({});
     expect(asVoluntaryFastingMap([1])).toEqual({});
+  });
+
+  it("keeps the qaza-counted flag and a note capped at 500 characters", () => {
+    const map = asVoluntaryFastingMap({
+      "2026-07-05": { ...entry("fasted"), qazaCounted: true, note: "n".repeat(600) },
+      "2026-07-06": { ...entry("fasted"), qazaCounted: "yes", note: 42 },
+    });
+    expect(map["2026-07-05"]).toEqual({
+      ...entry("fasted"),
+      qazaCounted: true,
+      note: "n".repeat(500),
+    });
+    expect(map["2026-07-06"]).toEqual(entry("fasted"));
   });
 });

@@ -168,6 +168,28 @@ function residuaryHeadsBase(members: readonly Slot[]): number {
 }
 
 /**
+ * A group's amount and its whole-cent per-head split: when the group total
+ * doesn't divide evenly, some heads get one cent more so the heads still add up
+ * to the group total.
+ */
+function groupAmounts(
+  groupCents: bigint,
+  count: number,
+): Required<
+  Pick<MirathHeirShare, "amount" | "perHeadAmount" | "perHeadAmountMax" | "perHeadAmountMaxCount">
+> {
+  const heads = BigInt(count);
+  const lowCents = groupCents / heads;
+  const oddCents = groupCents % heads;
+  return {
+    amount: amountOf(groupCents),
+    perHeadAmount: amountOf(lowCents),
+    perHeadAmountMax: amountOf(lowCents + (oddCents ? BigInt(1) : BigInt(0))),
+    perHeadAmountMaxCount: Number(oddCents),
+  };
+}
+
+/**
  * Base after radd (al-Sirajiyyah, Bab al-Radd). Without a spouse it is the sum
  * of the radd heirs' shares in their own base (mother ⅙ + daughter ½ → 4).
  * With a spouse, the spouse's base is multiplied by the radd heirs' base over
@@ -572,13 +594,12 @@ function calculateMirathUnchecked(input: MirathInput): MirathResult {
     for (const group of groups) {
       const lead = group[0] as HeirType;
       if (!active(lead)) continue;
-      const leadSlot = slots.get(lead);
-      if (!leadSlot) continue;
-      if (!leadSlot.asabah) {
+      if (!slots.get(lead)?.asabah) {
+        // A sister beside daughters was already made a residuary above; any
+        // other sister keeps her fard and the residue passes on.
+        if (lead === "full_sister" || lead === "paternal_sister") continue;
         // Brothers / sons and distant males are residuaries by themselves.
-        if (lead === "full_sister" || lead === "paternal_sister") {
-          if (!leadSlot.reasons.some((r) => r.code === "residuary_with_daughters")) continue;
-        } else setAsabah(lead, "residuary_self");
+        setAsabah(lead, "residuary_self");
       }
       break;
     }
@@ -809,10 +830,6 @@ function calculateMirathUnchecked(input: MirathInput): MirathResult {
           ? "fard"
           : "asabah";
     const groupCents = amounts?.[i];
-    // Whole cents per head: when the group total doesn't divide evenly, some
-    // heads get one cent more so the heads still add up to the group total.
-    const lowCents = groupCents != null ? groupCents / BigInt(s.count) : undefined;
-    const oddCents = groupCents != null ? groupCents % BigInt(s.count) : undefined;
     return {
       heir: s.heir,
       count: s.count,
@@ -823,13 +840,7 @@ function calculateMirathUnchecked(input: MirathInput): MirathResult {
       sharesOfBase: (s.share.n * tashih) / s.share.d,
       perHeadSharesOfBase: (perHead.n * tashih) / perHead.d,
       percent: toPercent(s.share),
-      ...(groupCents != null &&
-        lowCents != null && {
-          amount: amountOf(groupCents),
-          perHeadAmount: amountOf(lowCents),
-          perHeadAmountMax: amountOf(lowCents + (oddCents ? BigInt(1) : BigInt(0))),
-          perHeadAmountMaxCount: Number(oddCents ?? 0),
-        }),
+      ...(groupCents != null && groupAmounts(groupCents, s.count)),
       reasons: s.reasons,
     };
   });

@@ -12,7 +12,8 @@ export default defineConfig({
       provider: "v8",
       reporter: COVERAGE_REPORTERS,
       reportsDirectory: "./coverage",
-      exclude: ["**/test-support/**"],
+      // Shared test helpers/fixtures are not product code (same rule as apps/app Jest).
+      exclude: ["**/test-support/**", "**/__tests__/**"],
     },
   },
 });

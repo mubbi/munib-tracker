@@ -109,6 +109,11 @@ describe.concurrent("signal dates", () => {
     expect(isSignalDateWritable("2026-11-09", NOW)).toBe(true);
     expect(isSignalDateWritable("2026-11-08", NOW)).toBe(false);
   });
+
+  it("rejects a malformed signal date before any arithmetic", () => {
+    expect(isSignalDateWritable("2026-11-2", NOW)).toBe(false);
+    expect(isSignalDateWritable("not a date", NOW)).toBe(false);
+  });
 });
 
 describe.concurrent("group khatm rules", () => {
@@ -246,6 +251,14 @@ describe.concurrent("planKhatmDeal (round-robin re-deal)", () => {
     const after = applyKhatmDeal(parts, moves);
     expect(after.filter((p) => p.dealt === true).map((p) => p.partNo)).toEqual([3, 4, 5, 6]);
     expect(planKhatmDeal(after, ["a", "b"])).toEqual([]);
+  });
+
+  it("re-deals an assigned part that lost its assignee (legacy row) as if it were open", () => {
+    const parts: KhatmDealPart[] = [
+      { partNo: 1, status: "assigned", assigneeMemberId: "a" },
+      { partNo: 2, status: "assigned" },
+    ];
+    expect(planKhatmDeal(parts, ["a", "b"])).toEqual([{ partNo: 2, from: null, to: "b" }]);
   });
 });
 

@@ -286,13 +286,15 @@ export function mergeQuranNotesCapped(
     total += noteEntryBytes(id, note);
     count += 1;
   }
+  /** Local live notes a newer remote tombstone deletes. */
   const deletions: AyahNote[] = [];
   const additions: AyahNote[] = [];
   for (const [id, remoteNote] of Object.entries(r)) {
     const mine = out[id];
     if (mine) {
       if (pickNewerNote(mine, remoteNote) !== remoteNote) continue;
-      (remoteNote.deletedAt ? deletions : additions).push(remoteNote);
+      if (remoteNote.deletedAt) deletions.push(mine);
+      else additions.push(remoteNote);
     } else if (!remoteNote.deletedAt && !l[id]) {
       additions.push(remoteNote);
     } else if (!remoteNote.deletedAt && l[id]?.deletedAt) {
@@ -304,12 +306,10 @@ export function mergeQuranNotesCapped(
   // Deletions only free space: apply them all. The tombstone itself is not
   // kept (all tombstones are already gone at this stage), and re-merging the
   // parked remote later re-applies it.
-  for (const note of deletions) {
-    const mine = out[note.id];
-    if (!mine) continue;
-    total -= noteEntryBytes(note.id, mine);
+  for (const mine of deletions) {
+    total -= noteEntryBytes(mine.id, mine);
     count -= 1;
-    delete out[note.id];
+    delete out[mine.id];
   }
   let pending = 0;
   for (const note of additions.sort(byStampThenId).reverse()) {
@@ -363,10 +363,9 @@ export function buildQuranNotesIndex(map: QuranNotesMap): QuranNotesIndex {
       byTag[tag] = list;
     }
   }
-  const tags = Object.keys(byTag).sort((a, b) => {
-    const diff = (byTag[b]?.length ?? 0) - (byTag[a]?.length ?? 0);
-    return diff !== 0 ? diff : a < b ? -1 : a > b ? 1 : 0;
-  });
+  const tags = Object.entries(byTag)
+    .sort(([a, la], [b, lb]) => lb.length - la.length || (a < b ? -1 : a > b ? 1 : 0))
+    .map(([tag]) => tag);
   return { live, byAyah, byTag, tags };
 }
 

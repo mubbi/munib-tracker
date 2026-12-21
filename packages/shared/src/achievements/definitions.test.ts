@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeAchievementStats } from "../test-support/factories";
 import {
   buildActiveDebtGoals,
@@ -227,6 +227,56 @@ describe.concurrent("getMilestoneById", () => {
   });
 });
 
+describe.concurrent("getMilestoneById (ranks and tracks)", () => {
+  it("resolves an earned devotion rank as unlocked whatever the current Noor", () => {
+    const rank = getMilestoneById("devotion:3", base);
+    expect(rank).toMatchObject({
+      id: "devotion:3",
+      trackId: "devotion",
+      unlocked: true,
+      progress: 1,
+      threshold: totalNoorForDevotionLevel(3),
+      titleKey: "achievements.devotionRank.titles.2",
+      descriptionParams: { level: 3, noor: totalNoorForDevotionLevel(3) },
+    });
+    expect(getMilestoneById("devotion:12")).toMatchObject({
+      titleKey: "achievements.devotionRank.titleFallback",
+      titleParams: { level: 12 },
+    });
+  });
+
+  it("shows progress toward the first rank on the starting rank", () => {
+    const start = getMilestoneById("devotion:0", { ...base, prayersCompleted: 5 });
+    expect(start).toMatchObject({
+      titleKey: "achievements.devotionRank.startingOut",
+      descriptionKey: "achievements.devotionRank.beginJourney",
+      progress: 0.5,
+    });
+    expect(start?.descriptionParams).toBeUndefined();
+  });
+
+  it("resolves a track level as unlocked, and nothing for an unknown id", () => {
+    expect(getMilestoneById("salah:2", base)).toMatchObject({
+      id: "salah:2",
+      trackId: "salah",
+      level: 2,
+      unlocked: true,
+      value: 0,
+    });
+    expect(getMilestoneById("hajj:1", base)).toBeUndefined();
+  });
+});
+
+describe.concurrent("best streak fallback", () => {
+  it("uses the current streak when stats carry no best streak", () => {
+    const { bestStreak: _omitted, ...withoutBest } = makeAchievementStats({ streak: 9 });
+    const fromCurrent = evaluateProgression(withoutBest as AchievementStats);
+    const withBest = evaluateProgression(makeAchievementStats({ streak: 9, bestStreak: 9 }));
+    expect(fromCurrent.devotion.noor).toBe(withBest.devotion.noor);
+    expect(fromCurrent.activeGoals.find((g) => g.trackId === "streak")?.value).toBe(9);
+  });
+});
+
 describe.concurrent("resolveUnlockedMilestones", () => {
   it("dedupes ids that resolve to the same milestone", () => {
     const stats: AchievementStats = {
@@ -241,5 +291,45 @@ describe.concurrent("resolveUnlockedMilestones", () => {
       "qaza:debt:35042:cleared",
       "qaza:debt:10:cleared",
     ]);
+  });
+});
+
+describe("custom track configs", () => {
+  afterEach(() => {
+    vi.doUnmock("./tracks");
+    vi.resetModules();
+  });
+
+  it("reads the current streak, tolerates a zero threshold, and skips unconfigured tracks", async () => {
+    vi.resetModules();
+    vi.doMock("./tracks", async (importOriginal) => ({
+      ...(await importOriginal<object>()),
+      PROGRESSION_TRACKS: [
+        {
+          id: "streak",
+          labelKey: "achievements.tracks.streak",
+          metric: "streak",
+          thresholds: [0, 3],
+          incrementAfter: 5,
+          titlesCount: 2,
+        },
+      ],
+    }));
+    const defs = await import("./definitions");
+    const stats = makeAchievementStats({ streak: 4, bestStreak: 10 });
+
+    // Level 1 needs 0 days: earned at once, with no progress ratio to divide by.
+    expect(defs.getMilestoneById("streak:1", stats)).toMatchObject({
+      threshold: 0,
+      value: 4,
+      unlocked: true,
+      progress: 0,
+    });
+    // The "streak" metric follows the current streak (4), not the best (10).
+    const goal = defs.evaluateProgression(stats).activeGoals.find((g) => g.trackId === "streak");
+    expect(goal).toMatchObject({ id: "streak:3", value: 4, threshold: 8, unlocked: false });
+    expect(goal?.progress).toBe(0.5);
+    // A well-formed id for a track that isn't configured resolves to nothing.
+    expect(defs.getMilestoneById("salah:1", stats)).toBeUndefined();
   });
 });

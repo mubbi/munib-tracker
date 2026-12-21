@@ -80,6 +80,17 @@ describe.concurrent("geohash", () => {
   it("drops neighbours past the poles", () => {
     expect(geohashWithNeighbours(encodeGeohash(89.99, 0)).length).toBeLessThan(9);
   });
+
+  it("collapses neighbours that encode to the same cell (the whole-world cell)", () => {
+    expect(geohashWithNeighbours("")).toEqual([""]);
+  });
+
+  it("falls back to the centre cell when the block crosses the antimeridian", () => {
+    const centre = encodeGeohash(0, 179.99);
+    const cells = geohashWithNeighbours(centre);
+    expect(cells).toHaveLength(9);
+    expect(boundsOfCells(cells)).toEqual(decodeGeohashBounds(centre));
+  });
 });
 
 describe.concurrent("parseServiceTimes", () => {
@@ -94,6 +105,10 @@ describe.concurrent("parseServiceTimes", () => {
       "14:30",
     ]);
     expect(parseServiceTimes("Fr 9:00-10:00")?.jumuah).toEqual([]);
+  });
+
+  it("keeps a bare time list (every day) as a service time, never as Jumu'ah", () => {
+    expect(parseServiceTimes("13:00")).toEqual({ jumuah: [], other: ["13:00"] });
   });
 
   it("keeps non-Friday rules verbatim and never as iqamah", () => {
@@ -118,6 +133,8 @@ describe.concurrent("parseServiceTimes", () => {
     expect(parseServiceTimes("")).toBeNull();
     expect(parseServiceTimes(undefined)).toBeNull();
     expect(parseServiceTimes("Fr 13:00; sunset")).toEqual({ jumuah: ["13:00"], other: [] });
+    // A day selector with no times is not a rule.
+    expect(parseServiceTimes("Fr")).toBeNull();
   });
 });
 
@@ -132,6 +149,26 @@ describe.concurrent("isOpenAt", () => {
   it("returns null for unsupported syntax", () => {
     expect(isOpenAt("sunrise-sunset", 1, 600)).toBeNull();
     expect(isOpenAt(undefined, 1, 600)).toBeNull();
+    // A day selector without times, or an unknown day token.
+    expect(isOpenAt("Mo", 1, 600)).toBeNull();
+    expect(isOpenAt("Xx 10:00-12:00", 1, 600)).toBeNull();
+  });
+
+  it("returns null for a weekday outside 0…6", () => {
+    expect(isOpenAt("Mo-Su 05:00-22:00", 7, 600)).toBeNull();
+  });
+
+  it("skips empty rules and lets a later rule for the same day win", () => {
+    const hours = "Mo-Su 05:00-12:00;; Sa 10:00-11:00";
+    expect(isOpenAt(hours, 6, 10 * 60 + 30)).toBe(true);
+    expect(isOpenAt(hours, 6, 11 * 60 + 30)).toBe(false);
+    expect(isOpenAt(hours, 5, 11 * 60 + 30)).toBe(true);
+  });
+
+  it("handles a range that runs past midnight", () => {
+    expect(isOpenAt("Mo-Su 22:00-02:00", 3, 23 * 60)).toBe(true);
+    expect(isOpenAt("Mo-Su 22:00-02:00", 3, 60)).toBe(true);
+    expect(isOpenAt("Mo-Su 22:00-02:00", 3, 12 * 60)).toBe(false);
   });
 });
 
@@ -289,6 +326,12 @@ describe.concurrent("Overpass parsing", () => {
     expect(parseOverpassDetail({ elements: [FIXTURE.elements[3]] })).toBeNull();
     expect(parseOverpassDetail(null)).toBeNull();
   });
+
+  it("skips an element with no tags (it can't be identified as a masjid)", () => {
+    const bare = { type: "node", id: 7, lat: 51.5, lon: -0.1 };
+    expect(parseOverpassSummaries({ elements: [bare] })).toEqual([]);
+    expect(parseOverpassDetail({ elements: [{ ...bare, tags: "mosque" }] })).toBeNull();
+  });
 });
 
 describe.concurrent("geohash input guards", () => {
@@ -388,6 +431,13 @@ describe.concurrent("iqamah precedence", () => {
     expect(iqamahTimeFor(timetable, "2026-11-03", "isha")).toBe("19:45");
     expect(jumuahIqamahTimes(timetable)).toEqual(["12:30"]);
     expect(jumuahIqamahTimes(null)).toEqual([]);
+    // Malformed or missing Jumu'ah times are skipped; duplicates collapse.
+    expect(
+      jumuahIqamahTimes({
+        source: { id: "private" },
+        jumuah: [{ iqamahAt: "13:30" }, { khutbahAt: "1:30pm" }, {}, { khutbahAt: "13:30" }],
+      }),
+    ).toEqual(["13:30"]);
     // A public feed with only monthly rows, or only Jumu'ah, still counts.
     const monthlyFeed = {
       monthly: { "2026-11-03": { fajr: "05:30" } },

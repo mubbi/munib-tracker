@@ -34,8 +34,7 @@ export function nextUmrahStep(step: UmrahStep): UmrahStep | null {
 }
 
 export function previousUmrahStep(step: UmrahStep): UmrahStep | null {
-  const index = umrahStepIndex(step);
-  return index > 0 ? (UMRAH_STEPS[index - 1] ?? null) : null;
+  return UMRAH_STEPS[umrahStepIndex(step) - 1] ?? null;
 }
 
 export function createUmrahSession(id: string, now: string): UmrahSession {
