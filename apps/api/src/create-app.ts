@@ -107,6 +107,8 @@ export async function createApp(
     LIVE_ACTIVITY_CRON_SECRET: configService.get("LIVE_ACTIVITY_CRON_SECRET", { infer: true }),
     SURFACE_PUSH_CRON_SECRET: configService.get("SURFACE_PUSH_CRON_SECRET", { infer: true }),
     AUTH_TV_LEGACY_PAIRING: configService.get("AUTH_TV_LEGACY_PAIRING", { infer: true }),
+    TRUST_PROXY_HOPS: configService.get("TRUST_PROXY_HOPS", { infer: true }),
+    VERCEL: process.env.VERCEL,
   })) {
     bootLogger.warn(`[SECURITY] ${warning}`);
   }

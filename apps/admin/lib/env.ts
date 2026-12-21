@@ -113,19 +113,27 @@ export function requireAdminEnv(): Required<
   };
 }
 
-export function isAuthConfigured(): boolean {
+/**
+ * Why sign-in is unavailable: names of missing variables, plus `ADMIN_SESSION_SECRET (weak)`
+ * when production refuses a placeholder / low-entropy secret. Names only, never values.
+ */
+export function authConfigIssues(): string[] {
   const env = getAdminEnv();
-  if (
+  const issues: string[] = [];
+  if (!env.DATABASE_URL) issues.push("DATABASE_URL");
+  if (!env.ADMIN_SESSION_SECRET) {
+    issues.push("ADMIN_SESSION_SECRET");
+  } else if (
     process.env.NODE_ENV === "production" &&
-    env.ADMIN_SESSION_SECRET &&
     isWeakSessionSecret(env.ADMIN_SESSION_SECRET)
   ) {
-    return false;
+    issues.push("ADMIN_SESSION_SECRET (weak)");
   }
-  return Boolean(
-    env.DATABASE_URL &&
-      env.ADMIN_SESSION_SECRET &&
-      env.GOOGLE_CLIENT_ID &&
-      env.GOOGLE_CLIENT_SECRET,
-  );
+  if (!env.GOOGLE_CLIENT_ID) issues.push("GOOGLE_CLIENT_ID");
+  if (!env.GOOGLE_CLIENT_SECRET) issues.push("GOOGLE_CLIENT_SECRET");
+  return issues;
+}
+
+export function isAuthConfigured(): boolean {
+  return authConfigIssues().length === 0;
 }

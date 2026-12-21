@@ -1,6 +1,7 @@
 import "server-only";
 import type { AdminAuditRole } from "@munib-tracker/db/schema";
 import { adminAuditLogTable } from "@munib-tracker/db/schema";
+import { eq } from "drizzle-orm";
 import { type AdminExecutor, getDb } from "./db";
 
 export type AuditInput = {
@@ -57,4 +58,13 @@ export function auditEntry(
     metadata,
     ipAddress: ctx.ipAddress,
   };
+}
+
+/** Replace the metadata of an audit row written earlier in the same operation (e.g. a pending marker). */
+export async function updateAuditLogMetadata(
+  id: number,
+  metadata: Record<string, unknown>,
+  db: AdminExecutor = getDb(),
+): Promise<void> {
+  await db.update(adminAuditLogTable).set({ metadata }).where(eq(adminAuditLogTable.id, id));
 }

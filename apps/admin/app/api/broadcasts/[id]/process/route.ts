@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { auditEntry, writeAuditLog } from "@/lib/audit";
 import { rejectCrossOrigin } from "@/lib/auth/csrf";
-import { getRequestMeta, requirePageSession } from "@/lib/auth/guards";
-import { assertModuleAccess } from "@/lib/auth/module-guard";
+import { getRequestMeta } from "@/lib/auth/guards";
+import { getSession } from "@/lib/auth/session";
 import { createRunBudget, PROCESS_ROUTE_MAX_DURATION_S } from "@/lib/notifications/broadcastBudget";
 import {
   describeBroadcastError,
@@ -23,8 +23,13 @@ export async function POST(request: Request, context: RouteContext): Promise<Nex
   const forbidden = rejectCrossOrigin(request);
   if (forbidden) return forbidden;
 
-  const session = await requirePageSession();
-  assertModuleAccess(session.role, "/notifications");
+  // JSON 401/403, never `redirect()`: a redirect becomes a 307 the wizard's fetch
+  // would follow to an HTML page and mistake for a successful batch.
+  const session = await getSession();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  // Every broadcast-sending role also has the Notifications module.
   if (!canSendBroadcasts(session.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }

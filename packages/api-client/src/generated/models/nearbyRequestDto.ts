@@ -19,4 +19,6 @@ export interface NearbyRequestDto {
   requester: NearbyRequestDtoRequester;
   status: NearbyRequestDtoStatus;
   createdAt: string;
+  /** 4 digits the joiner's waiting screen also shows: accept only the request whose digits match the phone in front of you */
+  verifyCode?: string;
 }

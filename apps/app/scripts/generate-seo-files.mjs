@@ -1,6 +1,5 @@
 /**
- * Post-export SEO artifacts: writes `dist/robots.txt`, the `dist/sitemap.xml`
- * sitemap index and one child sitemap per locale (`dist/sitemaps/{locale}.xml`),
+ * Post-export SEO artifacts: writes `dist/robots.txt` and `dist/sitemap.xml`
  * by scanning the statically-exported HTML.
  *
  * Source of truth is the export itself — a page is listed iff it was
@@ -8,11 +7,16 @@
  * itself (sitemaps must list canonical URLs only). This keeps robots/sitemap in
  * sync with per-page metadata with zero duplicated route lists.
  *
- * Why an index of small, plain sitemaps (Google sitemap rules):
+ * Why one small, plain sitemap (Google sitemap rules):
  *  - one sitemap file is capped at 50,000 URLs / 50 MB uncompressed. Listing all
- *    24 hreflang alternates inside every <url> made the single file ~52 MB for
- *    ~19k URLs — at (or over) the cap, so Search Console could reject the lot.
- *    hreflang already ships in each page's <head>; one method is enough.
+ *    24 hreflang alternates inside every <url> made the old file ~52 MB for
+ *    ~19k URLs. hreflang already ships in each page's <head>; one method is
+ *    enough, and without it every URL is ~75 bytes (~2 MB for ~25k URLs).
+ *  - a sitemap *index* of per-locale children is avoided while we fit in one
+ *    file: Search Console read the index but left every child at "Couldn't
+ *    fetch" (never read) although they served 200 + valid XML. A flat
+ *    `/sitemap.xml` is fetched and processed directly. Only past
+ *    MAX_URLS_PER_SITEMAP do we fall back to an index of `sitemaps/{n}.xml`.
  *  - `<changefreq>` / `<priority>` are ignored by Google, and a `<lastmod>`
  *    stamped with the build date on every URL is not "verifiably accurate", so
  *    Google learns to ignore it — both are omitted.
@@ -111,6 +115,46 @@ const sortRoutes = (a, b) => {
   return depth(a) - depth(b) || a.localeCompare(b);
 };
 
+/**
+ * All publishable routes in sitemap order: English first, then the other
+ * locales alphabetically; within a locale, shallow routes first.
+ */
+export function orderRoutes(byLocale) {
+  const locales = [...byLocale.keys()].sort((a, b) =>
+    a === DEFAULT_LOCALE ? -1 : b === DEFAULT_LOCALE ? 1 : a.localeCompare(b),
+  );
+  return locales.flatMap((locale) => [...new Set(byLocale.get(locale))].sort(sortRoutes));
+}
+
+/**
+ * Plan the sitemap files for `routes`: a single `<urlset>` at `sitemap.xml`
+ * when they fit, else `sitemaps/{n}.xml` chunks behind a `sitemap.xml` index.
+ * Returns `{ root, children: [{ name, xml }] }`.
+ */
+export function planSitemaps(routes, maxPerFile = MAX_URLS_PER_SITEMAP) {
+  if (routes.length <= maxPerFile) return { root: buildUrlset(routes), children: [] };
+  const children = [];
+  for (let i = 0; i < routes.length; i += maxPerFile) {
+    children.push({
+      name: `${SITEMAP_DIR}/${children.length + 1}.xml`,
+      xml: buildUrlset(routes.slice(i, i + maxPerFile)),
+    });
+  }
+  return { root: buildSitemapIndex(children.map((c) => c.name)), children };
+}
+
+/** Write the planned sitemaps to dist/; returns the child file names (empty when flat). */
+function writeSitemaps(routes) {
+  const { root, children } = planSitemaps(routes);
+  // Always clear old per-locale children so a flat build never leaves stale files.
+  const outDir = path.join(distDir, SITEMAP_DIR);
+  fs.rmSync(outDir, { recursive: true, force: true });
+  if (children.length) fs.mkdirSync(outDir, { recursive: true });
+  for (const child of children) fs.writeFileSync(path.join(distDir, child.name), child.xml, "utf8");
+  fs.writeFileSync(path.join(distDir, "sitemap.xml"), root, "utf8");
+  return children.map((c) => c.name);
+}
+
 export function buildRobots() {
   // Open to all crawlers; AI answer-engine bots named explicitly to signal intent.
   // Never disallow `/_expo/` — Google must fetch the JS bundles to render pages.
@@ -156,35 +200,14 @@ function main() {
     byLocale.get(locale).push(route);
   }
 
-  const outDir = path.join(distDir, SITEMAP_DIR);
-  fs.rmSync(outDir, { recursive: true, force: true });
-  fs.mkdirSync(outDir, { recursive: true });
-
-  const locales = [...byLocale.keys()].sort((a, b) =>
-    a === DEFAULT_LOCALE ? -1 : b === DEFAULT_LOCALE ? 1 : a.localeCompare(b),
-  );
-  const childFiles = [];
-  let total = 0;
-  for (const locale of locales) {
-    const routes = [...new Set(byLocale.get(locale))].sort(sortRoutes);
-    total += routes.length;
-    for (let i = 0; i < routes.length; i += MAX_URLS_PER_SITEMAP) {
-      const part = i / MAX_URLS_PER_SITEMAP;
-      const name = `${SITEMAP_DIR}/${locale}${part ? `-${part + 1}` : ""}.xml`;
-      fs.writeFileSync(
-        path.join(distDir, name),
-        buildUrlset(routes.slice(i, i + MAX_URLS_PER_SITEMAP)),
-        "utf8",
-      );
-      childFiles.push(name);
-    }
-  }
-
-  fs.writeFileSync(path.join(distDir, "sitemap.xml"), buildSitemapIndex(childFiles), "utf8");
+  const routes = orderRoutes(byLocale);
+  const files = writeSitemaps(routes);
   fs.writeFileSync(path.join(distDir, "robots.txt"), buildRobots(), "utf8");
 
   console.log(
-    `[seo] Wrote sitemap.xml index → ${childFiles.length} sitemaps (${total} urls) and robots.txt → dist/`,
+    files.length
+      ? `[seo] Wrote sitemap.xml index → ${files.length} sitemaps (${routes.length} urls) and robots.txt → dist/`
+      : `[seo] Wrote sitemap.xml (${routes.length} urls) and robots.txt → dist/`,
   );
 }
 

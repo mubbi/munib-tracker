@@ -5,14 +5,31 @@ import type {
 } from "@munib-tracker/shared/types";
 
 import { createId } from "../id";
+import {
+  type ItemTimes,
+  pruneTombstones,
+  readItemTimes,
+  withoutItem,
+  withTombstone,
+} from "../item-tombstones";
 import { DB_KEYS } from "../keys";
-import { KeyedCollection, readJSON, removeKey, writeJSON } from "../store";
+import {
+  KeyedCollection,
+  readJSON,
+  readJSONStrict,
+  removeKey,
+  withKeyLock,
+  writeJSON,
+} from "../store";
+import { mergeBookmarks } from "./bookmark-merge";
 
 export interface QuranBookmark {
   id: string;
   surah: number;
   ayah: number;
   createdAt: string;
+  /** Set when an undo put the bookmark back (see `bookmark-merge.ts`). */
+  addedAt?: string;
 }
 
 export interface QuranLastRead {
@@ -68,6 +85,31 @@ function bookmarkKey(surah: number, ayah: number): string {
   return `${surah}:${ayah}`;
 }
 
+/**
+ * Every bookmark write (and every write of its removal markers) runs under the
+ * collection's key lock, so a toggle and a pulled merge can't lose each other's
+ * change and a removal is never seen without its tombstone. `task` returning
+ * `undefined` writes nothing and resolves to `fallback`.
+ */
+function withBookmarks<T>(
+  task: (
+    map: Record<string, QuranBookmark>,
+    removed: ItemTimes,
+  ) => { result: T; map: Record<string, QuranBookmark>; removed: ItemTimes } | undefined,
+  fallback: T,
+): Promise<T> {
+  return withKeyLock(DB_KEYS.quranBookmarks, async () => {
+    const map = await readJSONStrict<Record<string, QuranBookmark>>(DB_KEYS.quranBookmarks, {});
+    const removed = readItemTimes(await readJSONStrict<unknown>(DB_KEYS.quranBookmarksRemoved, {}));
+    const outcome = task(map, removed);
+    if (!outcome) return fallback;
+    await writeJSON(DB_KEYS.quranBookmarksRemoved, outcome.removed);
+    await writeJSON(DB_KEYS.quranBookmarks, outcome.map);
+    await writeJSON(DB_KEYS.quranBookmarksUpdatedAt, new Date().toISOString());
+    return outcome.result;
+  });
+}
+
 export const QuranRepository = {
   // ── Bookmarks ──────────────────────────────────────────
   async getBookmarks(): Promise<QuranBookmark[]> {
@@ -80,41 +122,50 @@ export const QuranRepository = {
 
   async toggleBookmark(surah: number, ayah: number): Promise<boolean> {
     const key = bookmarkKey(surah, ayah);
-    const existing = await bookmarks.get(key);
-    if (existing) {
-      await bookmarks.remove(key);
-      await this.touchBookmarks();
-      return false;
-    }
-    await bookmarks.upsert(key, {
-      id: createId("qbm"),
-      surah,
-      ayah,
-      createdAt: new Date().toISOString(),
-    });
-    await this.touchBookmarks();
-    return true;
+    return withBookmarks((map, removed) => {
+      const now = new Date().toISOString();
+      if (map[key]) {
+        const { [key]: _dropped, ...rest } = map;
+        return { result: false, map: rest, removed: withTombstone(removed, key, now) };
+      }
+      return {
+        result: true,
+        map: { ...map, [key]: { id: createId("qbm"), surah, ayah, createdAt: now } },
+        removed: withoutItem(removed, key),
+      };
+    }, false);
   },
 
   async removeBookmark(surah: number, ayah: number): Promise<void> {
-    await bookmarks.remove(bookmarkKey(surah, ayah));
-    await this.touchBookmarks();
+    const key = bookmarkKey(surah, ayah);
+    await withBookmarks((map, removed) => {
+      const { [key]: _dropped, ...rest } = map;
+      return {
+        result: undefined,
+        map: rest,
+        removed: withTombstone(removed, key, new Date().toISOString()),
+      };
+    }, undefined);
   },
 
   /**
-   * Undo of a removal: re-insert the exact prior record (same id, createdAt).
-   * Stamps the blob watermark so the restore wins last-write-wins sync over the
-   * earlier removal. A no-op when the ayah was re-bookmarked in the meantime.
+   * Undo of a removal: re-insert the exact prior record (same id, createdAt,
+   * so it keeps its place) with `addedAt` now, which outranks its own removal
+   * marker on every device. A no-op when the ayah was re-bookmarked meanwhile.
    */
   async restoreBookmark(bookmark: QuranBookmark): Promise<boolean> {
     const key = bookmarkKey(bookmark.surah, bookmark.ayah);
-    if (await bookmarks.get(key)) return false;
-    await bookmarks.upsert(key, { ...bookmark });
-    await this.touchBookmarks();
-    return true;
+    return withBookmarks((map, removed) => {
+      if (map[key]) return undefined;
+      return {
+        result: true,
+        map: { ...map, [key]: { ...bookmark, addedAt: new Date().toISOString() } },
+        removed: withoutItem(removed, key),
+      };
+    }, false);
   },
 
-  // ── Bookmark sync (blob last-write-wins) ───────────────
+  // ── Bookmark sync (per-item merge, blob watermark) ─────
   /** Stamps the blob-level watermark used for last-write-wins over the set. */
   async touchBookmarks(): Promise<void> {
     await writeJSON(DB_KEYS.quranBookmarksUpdatedAt, new Date().toISOString());
@@ -124,23 +175,48 @@ export const QuranRepository = {
     return readJSON<string | undefined>(DB_KEYS.quranBookmarksUpdatedAt, undefined);
   },
 
-  /** Per-item LWW union merge from remote; deletes still need tombstones later. */
-  async applyRemoteBookmarks(incoming: QuranBookmark[], updatedAt?: string): Promise<void> {
-    const localMap = await bookmarks.getMap();
-    const localUpdatedAt = await this.getBookmarksUpdatedAt();
-    const merged: Record<string, QuranBookmark> = { ...localMap };
-    for (const bm of incoming) {
-      const key = bookmarkKey(bm.surah, bm.ayah);
-      const existing = merged[key];
-      if (!existing || bm.createdAt > existing.createdAt) {
-        merged[key] = bm;
+  /** Removal markers still in force (pushed as the record's `removed`). */
+  async getBookmarksRemoved(): Promise<ItemTimes> {
+    return pruneTombstones(
+      readItemTimes(await readJSON<unknown>(DB_KEYS.quranBookmarksRemoved, {})),
+    );
+  },
+
+  /**
+   * Per-item union merge from remote, minus bookmarks removed (on either
+   * device) after they were added. Under the collection's key lock, so a
+   * bookmark toggled meanwhile isn't lost.
+   */
+  async applyRemoteBookmarks(
+    incoming: QuranBookmark[],
+    updatedAt?: string,
+    remoteRemoved?: unknown,
+  ): Promise<void> {
+    await withKeyLock(DB_KEYS.quranBookmarks, async () => {
+      const localMap = await readJSONStrict<Record<string, QuranBookmark>>(
+        DB_KEYS.quranBookmarks,
+        {},
+      );
+      const localRemoved = readItemTimes(
+        await readJSONStrict<unknown>(DB_KEYS.quranBookmarksRemoved, {}),
+      );
+      const localUpdatedAt = await this.getBookmarksUpdatedAt();
+      const { merged, removed, differsFromRemote } = mergeBookmarks(
+        localMap,
+        incoming,
+        (bm) => bookmarkKey(bm.surah, bm.ayah),
+        { local: localRemoved, remote: readItemTimes(remoteRemoved) },
+      );
+      await writeJSON(DB_KEYS.quranBookmarksRemoved, removed);
+      await writeJSON(DB_KEYS.quranBookmarks, merged);
+      if (differsFromRemote) {
+        // Not what the server holds: stamp now so the next push sends it.
+        await this.touchBookmarks();
+      } else if (updatedAt) {
+        const watermark = localUpdatedAt && localUpdatedAt > updatedAt ? localUpdatedAt : updatedAt;
+        await writeJSON(DB_KEYS.quranBookmarksUpdatedAt, watermark);
       }
-    }
-    await writeJSON(DB_KEYS.quranBookmarks, merged);
-    if (updatedAt) {
-      const watermark = localUpdatedAt && localUpdatedAt > updatedAt ? localUpdatedAt : updatedAt;
-      await writeJSON(DB_KEYS.quranBookmarksUpdatedAt, watermark);
-    }
+    });
   },
 
   // ── Last read ──────────────────────────────────────────
@@ -198,6 +274,7 @@ export const QuranRepository = {
     await Promise.all([
       bookmarks.clear(),
       removeKey(DB_KEYS.quranBookmarksUpdatedAt),
+      removeKey(DB_KEYS.quranBookmarksRemoved),
       removeKey(DB_KEYS.quranLastRead),
       removeKey(DB_KEYS.quranReadingProgress),
       removeKey(DB_KEYS.quranPrefs),

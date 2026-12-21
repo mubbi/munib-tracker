@@ -33,7 +33,10 @@ describe("QuranRepository bookmarks", () => {
     const removedAt = await QuranRepository.getBookmarksUpdatedAt();
     await new Promise((r) => setTimeout(r, 5));
     await expect(QuranRepository.restoreBookmark(original)).resolves.toBe(true);
-    await expect(QuranRepository.getBookmarks()).resolves.toEqual([original]);
+    // Same record; `addedAt` outranks its own removal marker on other devices.
+    await expect(QuranRepository.getBookmarks()).resolves.toEqual([
+      { ...original, addedAt: expect.any(String) },
+    ]);
     const restoredAt = await QuranRepository.getBookmarksUpdatedAt();
     expect((restoredAt ?? "") > (removedAt ?? "")).toBe(true);
   });

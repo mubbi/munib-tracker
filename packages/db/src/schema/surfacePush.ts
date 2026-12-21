@@ -36,6 +36,8 @@ export const surfacePushRegistrationsTable = pgTable(
     uniqueIndex("surface_push_registrations_target_unique").on(table.targetHash),
     index("surface_push_registrations_user_idx").on(table.userId),
     index("surface_push_registrations_session_idx").on(table.sessionId),
+    index("surface_push_registrations_status_expires_idx").on(table.status, table.expiresAt),
+    index("surface_push_registrations_status_updated_idx").on(table.status, table.updatedAt),
   ],
 );
 
@@ -71,5 +73,6 @@ export const surfacePushJobsTable = pgTable(
     index("surface_push_jobs_due_idx").on(table.status, table.executeAt),
     index("surface_push_jobs_registration_idx").on(table.registrationId),
     uniqueIndex("surface_push_jobs_dedupe_unique").on(table.registrationId, table.dedupeKey),
+    index("surface_push_jobs_status_updated_idx").on(table.status, table.updatedAt),
   ],
 );

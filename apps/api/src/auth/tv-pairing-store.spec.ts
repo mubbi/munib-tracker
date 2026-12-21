@@ -9,6 +9,8 @@ import {
   hashTvPollSecret,
   loadTvPairing,
   normalizeTvPairingCode,
+  releaseTvPairingClaim,
+  reserveTvPairingClaim,
   resetTvPairingMemory,
   saveTvPairing,
   TV_PAIRING_TTL_MS,
@@ -153,6 +155,64 @@ describe("tv-pairing-store", () => {
       setup({ ...buildFakeRedis(), getDel } as never);
       await saveTvPairing("DOWN2345", PENDING);
       await expect(takeTvPairing("DOWN2345")).resolves.toEqual(PENDING);
+    });
+  });
+
+  describe("claim reservation", () => {
+    it("lets exactly one caller reserve a code in memory", async () => {
+      setup();
+      const results = await Promise.all([
+        reserveTvPairingClaim("CLAM2345", 60_000),
+        reserveTvPairingClaim("clam-2345", 60_000),
+      ]);
+      expect(results.sort()).toEqual([false, true]);
+    });
+
+    it("frees a reservation once released or expired", async () => {
+      setup();
+      const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+      await expect(reserveTvPairingClaim("FREE2345", 5_000)).resolves.toBe(true);
+      await releaseTvPairingClaim("FREE2345");
+      await expect(reserveTvPairingClaim("FREE2345", 5_000)).resolves.toBe(true);
+      now.mockReturnValue(1_006_000);
+      await expect(reserveTvPairingClaim("FREE2345", 5_000)).resolves.toBe(true);
+    });
+
+    it("refuses a blank code", async () => {
+      setup();
+      await expect(reserveTvPairingClaim(" - ", 5_000)).resolves.toBe(false);
+    });
+
+    it("lets Redis SET NX pick the single winner across instances", async () => {
+      const redis = buildFakeRedis({
+        set: vi.fn().mockResolvedValueOnce("OK").mockResolvedValueOnce(null),
+      });
+      setup(redis);
+      await expect(reserveTvPairingClaim("NXNX2345", 400)).resolves.toBe(true);
+      await expect(reserveTvPairingClaim("NXNX2345", 60_000)).resolves.toBe(false);
+      expect(redis.set).toHaveBeenNthCalledWith(
+        1,
+        expect.stringMatching(/:tv-pair-claim:NXNX2345$/),
+        "1",
+        { NX: true, PX: 1000 },
+      );
+      expect(redis.set).toHaveBeenNthCalledWith(2, expect.any(String), "1", {
+        NX: true,
+        PX: 60_000,
+      });
+    });
+
+    it("deletes the Redis reservation on release", async () => {
+      const redis = buildFakeRedis();
+      setup(redis);
+      await releaseTvPairingClaim("RELS2345");
+      expect(redis.del).toHaveBeenCalledWith(expect.stringMatching(/:tv-pair-claim:RELS2345$/));
+    });
+
+    it("falls back to the in-memory reservation when Redis fails", async () => {
+      setup(buildFakeRedis({ set: vi.fn().mockRejectedValue(new Error("down")) }));
+      await expect(reserveTvPairingClaim("DOWN2345", 60_000)).resolves.toBe(true);
+      await expect(reserveTvPairingClaim("DOWN2345", 60_000)).resolves.toBe(false);
     });
   });
 

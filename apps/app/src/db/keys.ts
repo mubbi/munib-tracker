@@ -106,6 +106,14 @@ export const DB_KEYS = {
   quranBookmarksUpdatedAt: `${PREFIX}/quran_bookmarks_updated_at`,
   hadithBookmarksUpdatedAt: `${PREFIX}/hadith_bookmarks_updated_at`,
   customTasbeehUpdatedAt: `${PREFIX}/custom_tasbeeh_updated_at`,
+  // Per-item removal markers (+ add times for favorites) of the union-merged
+  // lists, `{ added?, removed? }` / `Record<key, iso>`, so an item removed on one
+  // device stops reappearing from another's union (`db/item-tombstones.ts`).
+  duaFavoritesItems: `${PREFIX}/dua_favorites_items`,
+  duroodFavoritesItems: `${PREFIX}/durood_favorites_items`,
+  nameFavoritesItems: `${PREFIX}/name_favorites_items`,
+  quranBookmarksRemoved: `${PREFIX}/quran_bookmarks_removed`,
+  hadithBookmarksRemoved: `${PREFIX}/hadith_bookmarks_removed`,
   // Queued content reports awaiting upload when back online.
   contentReportQueue: `${PREFIX}/content_report_queue`,
   // Ratings & reviews gating state (D76, device-local).
@@ -314,6 +322,11 @@ const KEY_PERSISTENCE: Record<keyof typeof DB_KEYS, KeyPersistence> = {
   quranBookmarksUpdatedAt: "watermark",
   hadithBookmarksUpdatedAt: "watermark",
   customTasbeehUpdatedAt: "watermark",
+  duaFavoritesItems: "userData",
+  duroodFavoritesItems: "userData",
+  nameFavoritesItems: "userData",
+  quranBookmarksRemoved: "userData",
+  hadithBookmarksRemoved: "userData",
   contentReportQueue: "deviceLocal",
   reviewGating: "deviceLocal",
   reviewPendingTrigger: "deviceLocal",
@@ -384,6 +397,19 @@ export const BACKUP_KEYS: string[] = keysMatching(["userData", "watermark"]);
  */
 export const RESET_KEYS: string[] = keysMatching(["userData", "watermark", "cache", "deviceLocal"]);
 
+const PROTECTED_KEY_SET = new Set(keysMatching(["userData", "watermark"]));
+
+/**
+ * True for a `userData` / `watermark` key (or one of its `${key}/…` shards):
+ * the user's own data, which a failed read must never cause to be dropped or
+ * overwritten (`db/store` throws from its strict read instead).
+ */
+export function isUserDataKey(key: string): boolean {
+  if (PROTECTED_KEY_SET.has(key)) return true;
+  const slash = key.lastIndexOf("/");
+  return slash > 0 && PROTECTED_KEY_SET.has(key.slice(0, slash));
+}
+
 /** Composite key for one prayer on one day. */
 /**
  * Keys whose local writes should reach the cloud soon (debounced push + flush on
@@ -401,15 +427,20 @@ export const PROMPT_SYNC_KEYS: readonly string[] = [
   DB_KEYS.qazaOps,
   DB_KEYS.duaFavorites,
   DB_KEYS.duaFavoritesUpdatedAt,
+  DB_KEYS.duaFavoritesItems,
   DB_KEYS.duroodFavorites,
   DB_KEYS.duroodFavoritesUpdatedAt,
+  DB_KEYS.duroodFavoritesItems,
   DB_KEYS.nameFavorites,
   DB_KEYS.nameFavoritesUpdatedAt,
+  DB_KEYS.nameFavoritesItems,
   DB_KEYS.quranBookmarks,
   DB_KEYS.quranBookmarksUpdatedAt,
+  DB_KEYS.quranBookmarksRemoved,
   DB_KEYS.quranLastRead,
   DB_KEYS.hadithBookmarks,
   DB_KEYS.hadithBookmarksUpdatedAt,
+  DB_KEYS.hadithBookmarksRemoved,
   DB_KEYS.customTasbeeh,
   DB_KEYS.customTasbeehUpdatedAt,
   // Deletions waiting to be pushed.
@@ -487,6 +518,36 @@ export function isPromptSyncKey(key: string): boolean {
   const slash = key.lastIndexOf("/");
   // Shards: `${base}/${encodeURIComponent(id)}` — the id never contains "/".
   return slash > 0 && PROMPT_SYNC_KEY_SET.has(key.slice(0, slash));
+}
+
+/**
+ * History collections stored one AsyncStorage row per calendar month
+ * (`${key}/YYYY-MM`) instead of one ever-growing `Record<id, entry>` blob, so a
+ * read or a tap loads only the month it needs and no row nears Android's
+ * CursorWindow limit. `db/month-shards.ts` owns the layout and the one-time
+ * split of the old blob; reset / backup / device-seal follow the shards.
+ */
+export const MONTH_SHARDED_KEYS: readonly string[] = [DB_KEYS.prayerLogs, DB_KEYS.zikrProgress];
+
+const MONTH_SHARDED_SET = new Set(MONTH_SHARDED_KEYS);
+
+/** Shard id of an entry dated `date` (`YYYY-MM`), or `undated` for a malformed date. */
+export function monthShardId(date: string | undefined): string {
+  return typeof date === "string" && /^\d{4}-\d{2}(-|$)/.test(date) ? date.slice(0, 7) : "undated";
+}
+
+/** The month row of `baseKey` holding entries dated `date`. */
+export function monthShardKey(baseKey: string, date: string | undefined): string {
+  return `${baseKey}/${monthShardId(date)}`;
+}
+
+/** The {@link MONTH_SHARDED_KEYS} base of a month row, or undefined for any other key. */
+export function monthShardBase(key: string): string | undefined {
+  const slash = key.lastIndexOf("/");
+  if (slash <= 0) return undefined;
+  const base = key.slice(0, slash);
+  if (!MONTH_SHARDED_SET.has(base)) return undefined;
+  return /^(\d{4}-\d{2}|undated)$/.test(key.slice(slash + 1)) ? base : undefined;
 }
 
 export function prayerLogKey(prayerId: string, date: string): string {

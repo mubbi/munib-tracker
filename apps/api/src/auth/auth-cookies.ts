@@ -9,8 +9,23 @@ export const CLIENT_PLATFORM_HEADER = "x-client-platform";
 
 const AUTH_COOKIE_PATH = "/api/v1/auth";
 const API_COOKIE_PATH = "/api/v1";
-/** Matches typical JWT access token lifetime. */
-const ACCESS_TOKEN_MAX_AGE_MS = 15 * 60 * 1000;
+/** Access cookie lifetime when the token's own lifetime is unknown (the default `JWT_ACCESS_TTL`). */
+const DEFAULT_ACCESS_TOKEN_MAX_AGE_MS = 15 * 60 * 1000;
+/** `TokenService` never signs an access token for longer than this (24h). */
+const MAX_ACCESS_TOKEN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The access cookie lives exactly as long as the JWT inside it: a longer cookie
+ * would carry an expired token (every call 401s first), a shorter one discards a
+ * valid token early. Falls back to the default for a missing / unusable value.
+ */
+function accessCookieMaxAgeMs(expiresInSeconds: number | undefined): number {
+  if (typeof expiresInSeconds !== "number" || !Number.isFinite(expiresInSeconds)) {
+    return DEFAULT_ACCESS_TOKEN_MAX_AGE_MS;
+  }
+  const ms = Math.floor(expiresInSeconds) * 1000;
+  return ms >= 1000 ? Math.min(ms, MAX_ACCESS_TOKEN_MAX_AGE_MS) : DEFAULT_ACCESS_TOKEN_MAX_AGE_MS;
+}
 const DEFAULT_REFRESH_TTL_DAYS = 30;
 
 /** Refresh cookie lifetime follows `JWT_REFRESH_TTL_DAYS` (1-365, default 30). */
@@ -89,13 +104,18 @@ export function setRefreshTokenCookie(res: Response, refreshToken: string): void
   });
 }
 
-export function setAccessTokenCookie(res: Response, accessToken: string): void {
+/** `expiresInSeconds`: the token's lifetime (`accessTokenExpiresIn` of the session). */
+export function setAccessTokenCookie(
+  res: Response,
+  accessToken: string,
+  expiresInSeconds?: number,
+): void {
   res.cookie(ACCESS_TOKEN_COOKIE, sealAuthCookieValue(accessToken), {
     httpOnly: true,
     secure: true,
     sameSite: "lax",
     path: API_COOKIE_PATH,
-    maxAge: ACCESS_TOKEN_MAX_AGE_MS,
+    maxAge: accessCookieMaxAgeMs(expiresInSeconds),
   });
 }
 

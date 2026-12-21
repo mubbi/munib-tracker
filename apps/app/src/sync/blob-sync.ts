@@ -11,7 +11,14 @@ import { coarsenCoordinate, coarsenLocation } from "@munib-tracker/shared/valida
 
 import { DB_KEYS } from "@/db/keys";
 import { QazaRepository } from "@/db/repositories/qaza-repository";
-import { localWriteCount, readJSON, setWriteRebase, withKeyLock, writeJSON } from "@/db/store";
+import {
+  localWriteCount,
+  readJSON,
+  readJSONStrict,
+  setWriteRebase,
+  withKeyLock,
+  writeJSON,
+} from "@/db/store";
 import { mergeDhulHijjah } from "@/lib/dhul-hijjah";
 import { DEFAULT_LOCATION, type StoredLocation } from "@/lib/location";
 import { DEFAULT_CALCULATION_METHOD, DEFAULT_MADHAB } from "@/lib/prayer-times";
@@ -609,8 +616,10 @@ export async function buildBlobRecords(nowIso: string): Promise<SyncRecordDto[]>
  * merge then runs again on top of its value.
  *
  * A merge that can't take all of the remote (`HeldMerge`), or that throws,
- * keeps local, parks the remote and pauses the entity's pushes. It never
- * throws out of here, so one bad record can't stop the rest of the pull.
+ * keeps local, parks the remote and pauses the entity's pushes, so one bad
+ * record can't stop the rest of the pull. Only a failed storage read of the
+ * local value throws (`StorageReadError`): the sync then fails and retries
+ * rather than overwrite data it could not read.
  */
 export async function applyRemoteBlob(
   entity: string,
@@ -647,7 +656,17 @@ export async function applyRemoteBlob(
     const outcome = await withKeyLock(e.storageKey, async () => {
       for (let attempt = 0; ; attempt += 1) {
         const writesBefore = localWriteCount(e.storageKey);
-        const localValue = await readJSON<unknown>(e.storageKey, null);
+        // Strict: a value storage failed to return is never merged as "empty"
+        // and overwritten (the sync fails and retries instead).
+        const localValue = await readJSONStrict<unknown>(e.storageKey, null);
+        // Plain LWW: content that differs from what was last pushed / applied is
+        // a local edit no push has carried yet (one made while this sync was
+        // on the network). The next push stamps it "now", so it is the newer
+        // write: keep it instead of letting the pull overwrite it.
+        if (!unionMerge && tracked) {
+          const localPush = e.toPushValue ? e.toPushValue(localValue) : localValue;
+          if (fingerprint(localPush) !== tracked.hash) return { kind: "noop" as const };
+        }
         let value: unknown = e.fromRemote ? e.fromRemote(localValue, remoteValue) : remoteValue;
         let held: HeldMerge | null = null;
         let items: ItemState | null = null;
@@ -784,7 +803,7 @@ async function isPushPaused(e: BlobEntity): Promise<boolean> {
   if (!hold) return false;
 
   const result = await withKeyLock(e.storageKey, async () => {
-    const local = await readJSON<unknown>(e.storageKey, null);
+    const local = await readJSONStrict<unknown>(e.storageKey, null);
     const merged = await runMerge(e, local, hold.value);
     const value = isHeldMerge(merged) ? merged.value : merged;
     const changed = fingerprint(value) !== fingerprint(local);

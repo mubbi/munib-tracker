@@ -169,6 +169,33 @@ describe("UserMediaService", () => {
       expect(item?.filename).toBe(storage.saveUserMedia.mock.calls[0]?.[1]);
     });
 
+    it("stores nothing when a later file has an unsupported type", async () => {
+      const { repo, storage, service } = setup();
+      const error = await service
+        .upload("tok", [buildUpload(), buildUpload({ buffer: Buffer.from("GIF89a-nope") })])
+        .catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect(storage.saveUserMedia).not.toHaveBeenCalled();
+      expect(repo.save).not.toHaveBeenCalled();
+    });
+
+    it("rolls back earlier files of the request when a later one fails to store", async () => {
+      const { repo, storage, service } = setup();
+      storage.saveUserMedia
+        .mockResolvedValueOnce({ storagePath: "/disk/user-1/first.png" })
+        .mockRejectedValueOnce(new Error("cdn down"));
+
+      await expect(service.upload("tok", [buildUpload(), buildUpload()])).rejects.toThrow(
+        "cdn down",
+      );
+
+      expect(storage.remove).toHaveBeenCalledWith("/disk/user-1/first.png", "authenticated");
+      const [criteria] = repo.delete.mock.calls[0] ?? [];
+      expect(criteria).toMatchObject({ id: expect.anything() });
+      expect(repo.save).toHaveBeenCalledOnce();
+    });
+
     it("removes the stored blob when the DB write fails", async () => {
       const { repo, storage, service } = setup();
       repo.save.mockRejectedValueOnce(new Error("db write failed"));

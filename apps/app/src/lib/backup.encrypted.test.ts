@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { DB_KEYS } from "@/db/keys";
+import { readMonthShardedMap } from "@/db/month-shards";
 import { readJSON, writeJSON } from "@/db/store";
 import {
   applyBackup,
@@ -52,7 +53,7 @@ describe("encrypted backup export / import (MOB-SEC-10)", () => {
     expect(result.file.exportedAt).toBe("2026-11-30T08:00:00.000Z");
     await applyBackup(result.file);
 
-    expect(await readJSON(DB_KEYS.prayerLogs, null)).toEqual(LOGS);
+    expect(await readMonthShardedMap(DB_KEYS.prayerLogs)).toEqual(LOGS);
     expect(await readJSON(DB_KEYS.khushuJournal, null)).toEqual(JOURNAL);
   });
 
@@ -69,7 +70,7 @@ describe("encrypted backup export / import (MOB-SEC-10)", () => {
       error: "wrong_passphrase",
     });
     expect(setItem).not.toHaveBeenCalled();
-    expect(await readJSON(DB_KEYS.prayerLogs, null)).toEqual({ current: true });
+    expect(await readMonthShardedMap(DB_KEYS.prayerLogs)).toEqual({ current: true });
   });
 
   it("tampered ciphertext is reported as damaged and writes nothing", async () => {

@@ -7,7 +7,6 @@ import "server-only";
 import {
   ADMIN_ROLES,
   type AdminRole,
-  adminAuditLogTable,
   adminSessionsTable,
   adminUsersTable,
   appVersionsTable,
@@ -15,12 +14,16 @@ import {
   inAppNotificationsTable,
   pushTokensTable,
 } from "@munib-tracker/db/schema";
-import { and, eq, gte, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { changeAdminAccess, drizzleAdminAccessTransaction } from "@/lib/admin-access";
-import { isAppVersionPlatform, isValidAppVersion } from "@/lib/app-versions";
-import { type AuditInput, auditEntry, writeAuditLog } from "@/lib/audit";
+import {
+  isAppVersionOrderValid,
+  isAppVersionPlatform,
+  isValidAppVersion,
+} from "@/lib/app-versions";
+import { type AuditInput, auditEntry, updateAuditLogMetadata, writeAuditLog } from "@/lib/audit";
 import {
   type ActionContext,
   AdminActionValidationError,
@@ -30,9 +33,20 @@ import {
 } from "@/lib/auth/action-guards";
 import { type AdminTx, getDb } from "@/lib/db";
 import { prunePushTokens, recordExpoTickets } from "@/lib/notifications/broadcastPushLoader";
-import { type PushTargetRow, sendBroadcastPush } from "@/lib/notifications/pushDelivery";
+import {
+  type PushDeliveryStats,
+  type PushTargetRow,
+  sendBroadcastPush,
+} from "@/lib/notifications/pushDelivery";
 import { requireUserExists } from "@/lib/queries/users";
 import { isUuid } from "@/lib/query-conditions";
+import { invalidateApiAppVersionCache } from "@/lib/redis/redisCronLock";
+import {
+  claimTestPushSlot,
+  drizzleTestPushThrottleDeps,
+  TEST_PUSH_AUDIT_ACTION,
+  type TestPushThrottleDeps,
+} from "@/lib/test-push-throttle";
 import { normalizeEmail } from "@/lib/utils";
 
 /** Run `change` and its audit row in one transaction. */
@@ -181,6 +195,12 @@ export async function upsertAppVersion(
       "invalid_version",
     );
   }
+  if (!isAppVersionOrderValid(latestVersion, minSoftVersion, minHardVersion)) {
+    throw new AdminActionValidationError(
+      "Versions must satisfy minimum hard ≤ minimum soft ≤ latest",
+      "invalid_version_order",
+    );
+  }
   const message = input.message?.trim().slice(0, 500) || null;
   const storeUrl = input.storeUrl?.trim() || null;
   if (storeUrl && !/^https:\/\//i.test(storeUrl)) {
@@ -210,6 +230,7 @@ export async function upsertAppVersion(
           },
         }),
   );
+  await invalidateApiAppVersionCache(platform);
   revalidatePath("/versions");
 }
 
@@ -223,6 +244,7 @@ export async function deleteAppVersion(ctx: ActionContext, platform: string) {
     () => auditEntry(ctx, "delete_app_version", "app_version", p),
     (tx) => tx.delete(appVersionsTable).where(eq(appVersionsTable.platform, p)),
   );
+  await invalidateApiAppVersionCache(p);
   revalidatePath("/versions");
 }
 
@@ -242,29 +264,14 @@ export async function markAllNotificationsRead(ctx: ActionContext, userId: strin
   revalidatePath(`/users/${userId}`);
 }
 
-export async function sendTestPushToUser(ctx: ActionContext, userId: string) {
+export async function sendTestPushToUser(
+  ctx: ActionContext,
+  userId: string,
+  throttleDeps?: TestPushThrottleDeps,
+) {
   assertSupportActions(ctx);
   await requireUserExists(userId);
   const db = getDb();
-
-  const since = new Date(Date.now() - 60_000);
-  const [recent] = await db
-    .select({ id: adminAuditLogTable.id })
-    .from(adminAuditLogTable)
-    .where(
-      and(
-        eq(adminAuditLogTable.action, "send_test_push"),
-        eq(adminAuditLogTable.targetId, userId),
-        gte(adminAuditLogTable.createdAt, since),
-      ),
-    )
-    .limit(1);
-  if (recent) {
-    throw new AdminActionValidationError(
-      "A test push was sent to this user in the last minute — please wait.",
-      "test_push_throttled",
-    );
-  }
 
   const tokens: PushTargetRow[] = await db
     .select({
@@ -279,25 +286,50 @@ export async function sendTestPushToUser(ctx: ActionContext, userId: string) {
     throw new AdminActionValidationError("User has no push tokens registered", "no_push_tokens");
   }
 
-  const { invalidTokens, expoTickets, ...stats } = await sendBroadcastPush(tokens, {
-    title: "Test notification",
-    body: "Delivery test from Munib Tracker support — no action needed.",
-    collapseId: `admin_test_${userId}`,
-  });
-  // Dead tokens found by a support test are pruned like broadcast fan-out; raw
-  // token strings never leave the server action.
-  await prunePushTokens(invalidTokens);
-  await recordExpoTickets(expoTickets);
-  // The push already left the server, so this audit can't share a transaction with it.
-  await writeAuditLog(
-    auditEntry(ctx, "send_test_push", "user", userId, {
+  // Claimed atomically BEFORE the send: two quick submits can't both push.
+  const slot = await claimTestPushSlot(
+    throttleDeps ?? drizzleTestPushThrottleDeps(db),
+    userId,
+    auditEntry(ctx, TEST_PUSH_AUDIT_ACTION, "user", userId, {
+      tokens: tokens.length,
+      status: "pending",
+    }),
+  );
+
+  let outcome: Record<string, unknown>;
+  let stats: Omit<PushDeliveryStats, "invalidTokens" | "expoTickets">;
+  try {
+    const { invalidTokens, expoTickets, ...rest } = await sendBroadcastPush(tokens, {
+      title: "Test notification",
+      body: "Delivery test from Munib Tracker support — no action needed.",
+      collapseId: `admin_test_${userId}`,
+    });
+    stats = rest;
+    // Dead tokens found by a support test are pruned like broadcast fan-out; raw
+    // token strings never leave the server action.
+    await prunePushTokens(invalidTokens);
+    await recordExpoTickets(expoTickets);
+    outcome = {
       tokens: tokens.length,
       expoSent: stats.expoSent,
       webSent: stats.webSent,
       failed: stats.failed,
       pruned: invalidTokens.length,
-    }),
-  );
+    };
+  } catch (error) {
+    // The slot stays claimed (the push may have left); record that the send errored.
+    if (slot.auditId != null) {
+      await updateAuditLogMetadata(slot.auditId, { tokens: tokens.length, status: "error" });
+    }
+    throw error;
+  }
+
+  // The push already left the server, so this audit can't share a transaction with it.
+  if (slot.auditId != null) {
+    await updateAuditLogMetadata(slot.auditId, outcome);
+  } else {
+    await writeAuditLog(auditEntry(ctx, TEST_PUSH_AUDIT_ACTION, "user", userId, outcome));
+  }
   revalidatePath(`/users/${userId}`);
   return stats;
 }

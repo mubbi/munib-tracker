@@ -355,6 +355,15 @@ export class ResetAppDataDto {
   confirmation!: typeof APP_DATA_RESET_CONFIRMATION;
 }
 
+export class ResetAppDataResponseDto {
+  @ApiProperty({
+    description:
+      "Server time of the reset (ISO 8601) — the `updatedAt` of the data_reset sync marker. The resetting device stores it as already handled.",
+    example: "2026-12-21T10:00:00.000Z",
+  })
+  resetAt!: string;
+}
+
 export class TvPairingCreateBodyDto {
   @ApiPropertyOptional({
     description:

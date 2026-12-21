@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   effectiveTimeZone,
   isKnownTimeZone,
+  isScheduleInPast,
+  SCHEDULE_PAST_GRACE_MINUTES,
   USER_LOCAL_DELIVERY_WINDOW_MINUTES,
   userLocalBroadcastSpan,
   type ZonePhase,
@@ -123,5 +125,70 @@ describe("userLocalBroadcastSpan", () => {
     const { opensAt, closesAt } = userLocalBroadcastSpan(wall(2026, 3, 10, 8, 0));
     expect(opensAt.toISOString()).toBe("2026-03-09T18:00:00.000Z");
     expect(closesAt.toISOString()).toBe("2026-03-10T21:00:00.000Z");
+  });
+});
+
+describe("isScheduleInPast", () => {
+  const now = new Date("2026-12-21T12:00:00Z");
+
+  it("rejects a fixed UTC time in the past beyond the grace period", () => {
+    expect(
+      isScheduleInPast(
+        {
+          scheduleMode: "fixed_utc",
+          scheduledAt: new Date("2026-12-20T12:00:00Z"),
+          scheduledWallClock: null,
+        },
+        now,
+      ),
+    ).toBe(true);
+  });
+
+  it("allows a fixed UTC time within the grace period or in the future", () => {
+    const fixedAt = (iso: string) => ({
+      scheduleMode: "fixed_utc",
+      scheduledAt: new Date(iso),
+      scheduledWallClock: null,
+    });
+    expect(
+      isScheduleInPast(
+        fixedAt(new Date(now.getTime() - (SCHEDULE_PAST_GRACE_MINUTES - 1) * 60_000).toISOString()),
+        now,
+      ),
+    ).toBe(false);
+    expect(isScheduleInPast(fixedAt("2026-12-22T09:00:00Z"), now)).toBe(false);
+  });
+
+  it("allows a user-local time still ahead in some zones, rejects one past in every zone", () => {
+    // 09:00 today has passed in UTC but not yet in UTC−3…−12.
+    expect(
+      isScheduleInPast(
+        {
+          scheduleMode: "user_local",
+          scheduledAt: null,
+          scheduledWallClock: { year: 2026, month: 12, day: 21, hour: 9, minute: 0 },
+        },
+        now,
+      ),
+    ).toBe(false);
+    expect(
+      isScheduleInPast(
+        {
+          scheduleMode: "user_local",
+          scheduledAt: null,
+          scheduledWallClock: { year: 2026, month: 12, day: 19, hour: 9, minute: 0 },
+        },
+        now,
+      ),
+    ).toBe(true);
+  });
+
+  it("never flags immediate sends", () => {
+    expect(
+      isScheduleInPast(
+        { scheduleMode: "immediate", scheduledAt: null, scheduledWallClock: null },
+        now,
+      ),
+    ).toBe(false);
   });
 });

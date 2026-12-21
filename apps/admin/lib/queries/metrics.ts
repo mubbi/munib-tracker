@@ -9,10 +9,10 @@ import {
   pushTokensTable,
   usersTable,
 } from "@munib-tracker/db/schema";
-import { and, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { type AdminExecutor, getDb } from "../db";
 import type { ClientPlatform } from "../filter-options";
-import { dateRangeOn, whereAll } from "../query-conditions";
+import { AUTH_SESSION_LAST_ACTIVE_SQL, dateRangeOn, whereAll } from "../query-conditions";
 
 export type MetricsDateRange = {
   from?: Date;
@@ -122,9 +122,9 @@ export async function getDashboardMetrics(range: DashboardMetricsFilters = {}) {
       .groupBy(usersTable.provider),
     db
       .select({
-        dau: sql<number>`count(distinct ${authSessionsTable.userId}) filter (where ${authSessionsTable.createdAt} >= ${daysAgo(1)})`,
-        wau: sql<number>`count(distinct ${authSessionsTable.userId}) filter (where ${authSessionsTable.createdAt} >= ${since7d})`,
-        mau: sql<number>`count(distinct ${authSessionsTable.userId}) filter (where ${authSessionsTable.createdAt} >= ${since30d})`,
+        dau: sql<number>`count(distinct ${authSessionsTable.userId}) filter (where ${AUTH_SESSION_LAST_ACTIVE_SQL} >= ${daysAgo(1)})`,
+        wau: sql<number>`count(distinct ${authSessionsTable.userId}) filter (where ${AUTH_SESSION_LAST_ACTIVE_SQL} >= ${since7d})`,
+        mau: sql<number>`count(distinct ${authSessionsTable.userId}) filter (where ${AUTH_SESSION_LAST_ACTIVE_SQL} >= ${since30d})`,
       })
       .from(authSessionsTable),
   ]);
@@ -142,7 +142,13 @@ export async function getDashboardMetrics(range: DashboardMetricsFilters = {}) {
     const [activeRow] = await db
       .select({ count: sql<number>`count(distinct ${authSessionsTable.userId})` })
       .from(authSessionsTable)
-      .where(dateRangeOn(authSessionsTable.createdAt, range.from, range.to));
+      // Signed in OR refreshed inside the range (only the latest refresh is stored).
+      .where(
+        or(
+          dateRangeOn(authSessionsTable.createdAt, range.from, range.to),
+          dateRangeOn(authSessionsTable.rotatedAt, range.from, range.to),
+        ),
+      );
     periodActiveUsers = Number(activeRow?.count ?? 0);
   }
 

@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
+import { MAX_DELIVERY_ATTEMPTS, retryDelayMs } from "@munib-tracker/surface-push-delivery";
 import { DataSource } from "typeorm";
 import { describe, expect, it, vi } from "vitest";
 import { createAuthTestingModule } from "../../test/support/testing-module";
 import { AuthService } from "../auth/auth.service";
+import { resetMemoryRateLimits } from "../common/durable-rate-limit";
 import { SurfacePushJobEntity, SurfacePushRegistrationEntity } from "../database/entities";
 import { buildSurfaceJobRow, buildSurfaceRegistrationRow } from "../test-support/fixtures/push";
 import { asRepository, buildMockRepository } from "../test-support/repositories";
@@ -11,6 +13,8 @@ import { TypeOrmSurfaceJobStore } from "./typeorm-surface-job-store";
 const MINUTE = 60_000;
 
 async function setup() {
+  // Every test signs a guest in; keep the per-file count under the guest limiter.
+  resetMemoryRateLimits();
   const module = await createAuthTestingModule([TypeOrmSurfaceJobStore]);
   const dataSource = module.get(DataSource);
   const jobs = dataSource.getRepository(SurfacePushJobEntity);
@@ -38,7 +42,10 @@ describe("TypeOrmSurfaceJobStore", () => {
       const job = await seedJob((await seedRegistration()).id);
 
       await expect(store.claimJob(job.id)).resolves.toBe(true);
-      expect((await jobs.findOneByOrFail({ id: job.id })).status).toBe("processing");
+      expect(await jobs.findOneByOrFail({ id: job.id })).toMatchObject({
+        status: "processing",
+        attempts: 1,
+      });
     });
 
     it("does not claim the same job twice", async () => {
@@ -145,16 +152,75 @@ describe("TypeOrmSurfaceJobStore", () => {
       expect((await jobs.findOneByOrFail({ id: record.id })).qstashMessageId).toBe("msg-new");
     });
 
-    it("persists registration status updates", async () => {
+    it("records only lastPushAt for a delivered push, never the target or its expiry", async () => {
       const { store, registrations, record } = await seedRecord();
       const lastPushAt = new Date("2030-01-01T00:00:00Z");
 
-      await store.saveRegistration({ ...record.registration, status: "invalid", lastPushAt });
+      await expect(
+        store.saveRegistration({
+          ...record.registration,
+          target: "other",
+          expiresAt: new Date("2020-01-01T00:00:00Z"),
+          lastPushAt,
+        }),
+      ).resolves.toBe(true);
 
       expect(await registrations.findOneByOrFail({ id: record.registrationId })).toMatchObject({
-        status: "invalid",
+        status: "active",
+        target: record.registration.target,
+        expiresAt: record.registration.expiresAt,
         lastPushAt,
       });
+    });
+
+    it("persists a status change on the registration the job was read with", async () => {
+      const { store, registrations, record } = await seedRecord();
+
+      await expect(
+        store.saveRegistration({ ...record.registration, status: "invalid" }),
+      ).resolves.toBe(true);
+
+      expect((await registrations.findOneByOrFail({ id: record.registrationId })).status).toBe(
+        "invalid",
+      );
+    });
+
+    it("leaves a registration renewed during the push alone", async () => {
+      const { store, registrations, record } = await seedRecord();
+      const expiresAt = new Date(Date.now() + 49 * 60 * MINUTE);
+      await registrations.update({ id: record.registrationId }, { expiresAt });
+
+      await expect(
+        store.saveRegistration({ ...record.registration, status: "expired" }),
+      ).resolves.toBe(false);
+
+      const row = await registrations.findOneByOrFail({ id: record.registrationId });
+      expect(row.status).toBe("active");
+      expect(row.expiresAt?.getTime()).toBe(expiresAt.getTime());
+    });
+
+    it("never overwrites an ended registration's status", async () => {
+      const { store, registrations, record } = await seedRecord();
+      await registrations.update({ id: record.registrationId }, { status: "ended" });
+
+      await expect(
+        store.saveRegistration({ ...record.registration, status: "invalid" }),
+      ).resolves.toBe(false);
+
+      expect((await registrations.findOneByOrFail({ id: record.registrationId })).status).toBe(
+        "ended",
+      );
+    });
+
+    it("does not re-insert a registration deleted during the push", async () => {
+      const { store, registrations, record } = await seedRecord();
+      await registrations.delete({ id: record.registrationId });
+
+      await expect(
+        store.saveRegistration({ ...record.registration, lastPushAt: new Date() }),
+      ).resolves.toBe(false);
+
+      expect(await registrations.findOneBy({ id: record.registrationId })).toBeNull();
     });
   });
 
@@ -200,6 +266,40 @@ describe("TypeOrmSurfaceJobStore", () => {
       const job = await seedJob((await seedRegistration()).id, { status: "processing" });
       await store.recoverExpiredLeases(MINUTE);
       expect((await jobs.findOneByOrFail({ id: job.id })).status).toBe("processing");
+    });
+
+    it("backs the recovered job off instead of resending it at once", async () => {
+      const { store, jobs, seedRegistration, seedJob } = await setup();
+      const job = await seedJob((await seedRegistration()).id, {
+        status: "processing",
+        attempts: 2,
+      });
+      const now = new Date(Date.now() + 10 * MINUTE);
+
+      await store.recoverExpiredLeases(MINUTE, now);
+
+      const row = await jobs.findOneByOrFail({ id: job.id });
+      expect(row).toMatchObject({
+        status: "pending",
+        attempts: 2,
+        lastError: "Recovered expired processing lease",
+      });
+      expect(row.nextAttemptAt?.getTime()).toBe(now.getTime() + retryDelayMs(2));
+    });
+
+    it("fails a recovered job that already used every attempt", async () => {
+      const { store, jobs, seedRegistration, seedJob } = await setup();
+      const job = await seedJob((await seedRegistration()).id, {
+        status: "processing",
+        attempts: MAX_DELIVERY_ATTEMPTS,
+      });
+
+      await store.recoverExpiredLeases(MINUTE, new Date(Date.now() + 10 * MINUTE));
+
+      expect(await jobs.findOneByOrFail({ id: job.id })).toMatchObject({
+        status: "failed",
+        nextAttemptAt: null,
+      });
     });
   });
 

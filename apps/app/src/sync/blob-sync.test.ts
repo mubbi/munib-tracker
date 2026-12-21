@@ -224,6 +224,39 @@ describe("applyRemoteBlob (last-write-wins)", () => {
     expect(applied).toBe(true);
     expect(await readJSON(DB_KEYS.khatm, null)).toEqual({ remote: "plan" });
   });
+
+  it("keeps a local edit made after the push (while the sync ran) and pushes it next", async () => {
+    await writeJSON(DB_KEYS.khatm, { local: "plan" });
+    await buildBlobRecords(T2);
+    // Edited while this sync was on the network: no push has carried it yet.
+    await writeJSON(DB_KEYS.khatm, { edited: "plan" });
+
+    const applied = await applyRemoteBlob(KHATM, { value: { remote: "plan" } }, T3);
+
+    expect(applied).toBe(false);
+    expect(await readJSON(DB_KEYS.khatm, null)).toEqual({ edited: "plan" });
+    const next = khatmRecord(await buildBlobRecords("2026-07-04T00:00:00.000Z"));
+    expect(next?.data).toEqual({ value: { edited: "plan" } });
+    expect(next?.updatedAt).toBe("2026-07-04T00:00:00.000Z");
+  });
+
+  it("does not overwrite a value storage failed to read", async () => {
+    await writeJSON(DB_KEYS.khatm, { local: "plan" });
+    await buildBlobRecords(T2);
+    const getItem = AsyncStorage.getItem as jest.Mock;
+    const original = getItem.getMockImplementation();
+    getItem.mockImplementation((key: string) =>
+      key === DB_KEYS.khatm ? Promise.reject(new Error("database is locked")) : original?.(key),
+    );
+    try {
+      await expect(applyRemoteBlob(KHATM, { value: { remote: "plan" } }, T3)).rejects.toThrow(
+        "Could not read",
+      );
+    } finally {
+      getItem.mockImplementation(original);
+    }
+    expect(await readJSON(DB_KEYS.khatm, null)).toEqual({ local: "plan" });
+  });
 });
 
 describe("applyRemoteBlob (union-merge)", () => {

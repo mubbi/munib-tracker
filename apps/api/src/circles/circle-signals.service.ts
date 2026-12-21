@@ -16,13 +16,14 @@ import {
   HttpStatus,
   Injectable,
 } from "@nestjs/common";
-import { Between, DataSource, In, IsNull, MoreThan, Not, QueryFailedError } from "typeorm";
+import { Between, DataSource, In, IsNull, MoreThan, Not } from "typeorm";
 import {
   ChildProfileEntity,
   CircleDailySignalEntity,
   type CircleMemberEntity,
   CircleNudgeEntity,
 } from "../database/entities";
+import { isUniqueViolation } from "../database/unique-violation";
 import {
   CircleAccessService,
   type MembershipContext,
@@ -163,7 +164,7 @@ export class CircleSignalsService {
     try {
       await repo.insert(nudge);
     } catch (error) {
-      if (error instanceof QueryFailedError) {
+      if (isUniqueViolation(error)) {
         throw new HttpException(
           dto.kind === "dua"
             ? "You've already sent a dua to this member today"
@@ -210,7 +211,16 @@ export class CircleSignalsService {
   ): Promise<SignalDto> {
     const { target } = await this.authorizeWrite(actor, circleId, kind, date, memberId);
     const repo = this.dataSource.getRepository(CircleDailySignalEntity);
-    await repo.save(repo.create({ circleId, memberId: target.memberId, date, kind, value }));
+    const row = repo.create({ circleId, memberId: target.memberId, date, kind, value });
+    try {
+      await repo.save(row);
+    } catch (error) {
+      // Two first writes of the same signal (child flushing its offline queue
+      // while a parent marks the day): the loser's INSERT hits the primary key.
+      // Retrying re-reads the row and turns into an UPDATE.
+      if (!isUniqueViolation(error)) throw error;
+      await repo.save(row);
+    }
     const saved = await repo.findOneOrFail({
       where: { circleId, memberId: target.memberId, date, kind },
     });

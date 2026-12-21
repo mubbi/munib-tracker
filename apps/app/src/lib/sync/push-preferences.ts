@@ -4,7 +4,7 @@ import type { UserPreferences } from "@munib-tracker/shared/types";
 import { syncPush } from "@/api/endpoints";
 import { SessionStore } from "@/auth/session-store";
 import { DB_KEYS } from "@/db/keys";
-import { readJSON, writeJSON } from "@/db/store";
+import { updateJSON } from "@/db/store";
 import { localDataBelongsTo } from "@/lib/auth/local-data-owner";
 import { clearPreferencesDirty } from "@/lib/sync/preferences-cloud-sync";
 import { syncedPreferencesData } from "@/sync/records";
@@ -41,11 +41,11 @@ export async function pushPreferencesNow(prefs: UserPreferences): Promise<boolea
   // in `runSync`; bumping it to "now" after a prefs-only write would skip any
   // tracking records whose `updatedAt` is older than this moment (prayer logs,
   // location, etc.) until they are edited again.
-  const meta = await readJSON<SyncMetadata>(DB_KEYS.syncMetadata, {});
-  await writeJSON<SyncMetadata>(DB_KEYS.syncMetadata, {
-    ...meta,
-    lastOutcomeAt: new Date().toISOString(),
-  });
+  // Under the key lock: a sync finishing meanwhile writes its new cursors, and a
+  // plain read-then-write here could put the old ones (and an older handled
+  // reset, which would then wipe the device again) back.
+  const lastOutcomeAt = new Date().toISOString();
+  await updateJSON<SyncMetadata>(DB_KEYS.syncMetadata, {}, (meta) => ({ ...meta, lastOutcomeAt }));
 
   return true;
 }

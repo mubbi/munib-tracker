@@ -1,6 +1,8 @@
 import {
+  FIRE_AT_DATA_KEY,
   parseScheduledTriggerAtMs,
   scheduledFireAtIso,
+  scheduledRequestFireAtMs,
 } from "@/lib/notifications/parse-scheduled-trigger";
 
 describe("parseScheduledTriggerAtMs", () => {
@@ -116,5 +118,46 @@ describe("parseScheduledTriggerAtMs — malformed values", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+describe("scheduledRequestFireAtMs", () => {
+  const now = new Date("2026-07-06T12:00:00").getTime();
+
+  it("prefers the fire time stamped in data over a TIME_INTERVAL trigger's original seconds", () => {
+    // iOS / Android report a pending interval trigger with the seconds it was armed
+    // with, not what is left — the stamp is the only exact source.
+    const stamped = now + 2 * 60_000;
+    expect(
+      scheduledRequestFireAtMs(
+        {
+          trigger: { type: "timeInterval", seconds: 600 },
+          content: { data: { [FIRE_AT_DATA_KEY]: stamped } },
+        },
+        now,
+      ),
+    ).toBe(stamped);
+  });
+
+  it("falls back to the trigger for requests without a stamp (older builds, DAILY)", () => {
+    expect(
+      scheduledRequestFireAtMs(
+        { trigger: { type: "timeInterval", seconds: 600 }, content: { data: {} } },
+        now,
+      ),
+    ).toBe(now + 600_000);
+    expect(scheduledRequestFireAtMs({ trigger: null, content: null }, now)).toBeNull();
+  });
+
+  it("ignores a stamp that is not a finite number", () => {
+    expect(
+      scheduledRequestFireAtMs(
+        {
+          trigger: { type: "timeInterval", seconds: 60 },
+          content: { data: { [FIRE_AT_DATA_KEY]: "soon" } },
+        },
+        now,
+      ),
+    ).toBe(now + 60_000);
   });
 });

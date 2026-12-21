@@ -30,7 +30,8 @@ import {
   type UserActor,
 } from "../test-support/circles";
 import { purgeExpiredCircleData, purgeUserCircleData } from "./circle-lifecycle";
-import { sha256Hex } from "./circle-tokens";
+import { NEARBY_CHILD_REQUESTS_PER_IP_PER_SESSION } from "./circle-nearby.service";
+import { nearbyRequestCode, sha256Hex } from "./circle-tokens";
 
 const IP = "192.0.2.10";
 const CONSENT = { parentalConsent: true as const, consentPolicyVersion: "2026-11" };
@@ -426,6 +427,58 @@ describe("CircleNearbyService (NF-3.25)", () => {
       await expect(
         bed.nearby.createSession(parent, family.id, { childId: child.id }),
       ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it("caps child-link requests per client IP per session; other networks still ask", async () => {
+      const { parent, family, child } = await familyWithChild();
+      const session = await bed.nearby.createSession(parent, family.id, { childId: child.id });
+      const { matchCode } = await bed.nearby.preview(session.sessionId, IP);
+      const askFrom = (ip: string) =>
+        bed.nearby.createRequest(undefined, session.sessionId, { matchCode }, ip);
+      for (let i = 0; i < NEARBY_CHILD_REQUESTS_PER_IP_PER_SESSION; i += 1) {
+        await askFrom("203.0.113.7");
+      }
+      await expect(askFrom("203.0.113.7")).rejects.toMatchObject({ status: 429 });
+      await expect(askFrom("203.0.113.8")).resolves.toMatchObject({ status: "pending" });
+      // A fresh session (the host reopened the screen) starts a fresh allowance.
+      const next = await bed.nearby.createSession(parent, family.id, { childId: child.id });
+      const { matchCode: nextCode } = await bed.nearby.preview(next.sessionId, IP);
+      await expect(
+        bed.nearby.createRequest(undefined, next.sessionId, { matchCode: nextCode }, "203.0.113.7"),
+      ).resolves.toMatchObject({ status: "pending" });
+    });
+  });
+
+  describe("per-request verification code", () => {
+    it("shows the joiner and the host the same 4 digits per request, derived not stored", async () => {
+      const host = await bed.user();
+      const circle = await bed.circles.create(host, { type: "khatm_group", name: "K" });
+      const session = await bed.nearby.createSession(host, circle.id, {});
+      const first = await ask(session.sessionId, await bed.user("guest"), "Amina");
+      const second = await ask(session.sessionId, await bed.user("guest"), "Amina");
+
+      expect(first.verifyCode).toMatch(/^[0-9]{4}$/);
+      expect(first.verifyCode).toBe(nearbyRequestCode(first.requestId));
+      expect(second.verifyCode).toBe(nearbyRequestCode(second.requestId));
+
+      const list = await bed.nearby.listRequests(host, circle.id, session.sessionId);
+      const byId = new Map(list.items.map((item) => [item.id, item.verifyCode]));
+      expect(byId.get(first.requestId)).toBe(first.verifyCode);
+      expect(byId.get(second.requestId)).toBe(second.verifyCode);
+
+      const decided = await bed.nearby.decide(
+        host,
+        circle.id,
+        session.sessionId,
+        first.requestId,
+        "decline",
+      );
+      expect(decided.verifyCode).toBe(first.verifyCode);
+
+      const stored = await bed.dataSource
+        .getRepository(CircleNearbyRequestEntity)
+        .findOneByOrFail({ id: first.requestId });
+      expect(JSON.stringify(stored)).not.toContain(`"${first.verifyCode}"`);
     });
   });
 

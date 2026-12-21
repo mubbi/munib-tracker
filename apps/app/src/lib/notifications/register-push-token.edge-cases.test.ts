@@ -15,6 +15,7 @@ import {
   getExpoPushToken,
   registerExpoPushTokenWithApi,
   registerWebPushSubscriptionWithApi,
+  SERVICE_WORKER_READY_TIMEOUT_MS,
   unregisterPushTokenWithApi,
   unsubscribeWebPushSubscription,
 } from "./register-push-token";
@@ -191,6 +192,57 @@ describe("web push edge cases", () => {
     const hadServiceWorker = "serviceWorker" in navigator;
     await expect(unsubscribeWebPushSubscription()).resolves.toBeUndefined();
     expect(hadServiceWorker).toBe(false);
+  });
+
+  describe("no service worker ever registered (`ready` never settles)", () => {
+    const neverReady = () => new Promise<never>(() => {});
+
+    it("unsubscribe (sign-out) returns at once instead of hanging", async () => {
+      restoreBrowser = installBrowser({
+        serviceWorker: {
+          get ready() {
+            return neverReady();
+          },
+          getRegistration: jest.fn(async () => undefined),
+        },
+        pushManager: true,
+      });
+      await expect(unsubscribeWebPushSubscription()).resolves.toBeUndefined();
+    });
+
+    it("registration gives up instead of hanging", async () => {
+      restoreBrowser = installBrowser({
+        serviceWorker: {
+          get ready() {
+            return neverReady();
+          },
+          getRegistration: jest.fn(async () => undefined),
+        },
+        notification: { permission: "granted" },
+        pushManager: true,
+      });
+      await expect(registerWebPushSubscriptionWithApi("access")).resolves.toBeNull();
+      expect(mockUpsertPushToken).not.toHaveBeenCalled();
+    });
+
+    it("a registered worker that never activates times out", async () => {
+      jest.useFakeTimers();
+      try {
+        restoreBrowser = installBrowser({
+          serviceWorker: {
+            get ready() {
+              return neverReady();
+            },
+            getRegistration: jest.fn(async () => ({})),
+          },
+        });
+        const pending = unsubscribeWebPushSubscription();
+        await jest.advanceTimersByTimeAsync(SERVICE_WORKER_READY_TIMEOUT_MS);
+        await expect(pending).resolves.toBeUndefined();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
   });
 });
 

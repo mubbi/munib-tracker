@@ -55,13 +55,17 @@ async function invalidateActivity(
   activity: LiveActivityTokenRecord,
   reason: string,
   cancelScheduledMessages: DeliverLiveActivityJobInput["cancelScheduledMessages"],
-): Promise<void> {
+): Promise<LiveActivityDeliveryOutcome> {
   job.status = "failed";
   job.nextAttemptAt = null;
   activity.status = "invalid";
-  await Promise.all([store.saveJob(job), store.saveToken(activity)]);
+  const [, invalidated] = await Promise.all([store.saveJob(job), store.saveToken(activity)]);
+  // The activity was re-registered (new token, new jobs) while this job was in
+  // flight: the dead token is no longer stored, and its new jobs must run.
+  if (!invalidated) return "failed";
   const messageIds = await store.cancelPendingForActivity(activity.id, reason);
   await cancelScheduledMessages?.(messageIds);
+  return "invalidated";
 }
 
 /**
@@ -142,17 +146,16 @@ export async function deliverLiveActivityJob(
       // Not transient: a corrupt row, or the encryption key / JWT_SECRET was
       // rotated. Retrying can never succeed, so stop and invalidate the token.
       job.lastError = "Stored ActivityKit token could not be decrypted";
-      await invalidateActivity(
+      return await invalidateActivity(
         store,
         job,
         activity,
         "ActivityKit token could not be decrypted",
         cancelScheduledMessages,
       );
-      return "invalidated";
     }
 
-    job.attempts += 1;
+    // `claimJob` already counted this attempt (`attempts + 1`).
     const result = await apns.sendUpdate({
       token,
       environment: activity.apnsEnvironment,
@@ -173,14 +176,13 @@ export async function deliverLiveActivityJob(
 
     job.lastError = `${result.status} ${result.reason}`;
     if (result.invalidateToken) {
-      await invalidateActivity(
+      return await invalidateActivity(
         store,
         job,
         activity,
         "APNs invalidated the activity token",
         cancelScheduledMessages,
       );
-      return "invalidated";
     }
 
     if (!result.retryable) {

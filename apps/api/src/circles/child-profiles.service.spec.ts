@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { CIRCLE_LIMITS } from "@munib-tracker/shared/circles";
 import {
   BadRequestException,
   ConflictException,
@@ -10,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   ChildProfileEntity,
   CircleDailySignalEntity,
+  CircleEntity,
   CircleMemberEntity,
 } from "../database/entities";
 import {
@@ -23,6 +26,7 @@ import {
   type UserActor,
 } from "../test-support/circles";
 import type { CircleActor } from "./circle-auth";
+import { MAX_MEMBERS } from "./circles.service";
 
 const CONSENT = { parentalConsent: true, consentPolicyVersion: "2026-11" } as const;
 const ALL_PRAYED = { fajr: true, dhuhr: true, asr: true, maghrib: false, isha: true };
@@ -286,6 +290,55 @@ describe("ChildProfilesService (D7)", () => {
       ConflictException,
     );
     // The child profile is untouched.
+    expect(
+      await bed.dataSource.getRepository(ChildProfileEntity).findOneBy({ id: child.id }),
+    ).not.toBeNull();
+  });
+
+  it("won't add a child to a family already at the member cap", async () => {
+    // Fill the family to MAX_MEMBERS.family (24 active, children included).
+    const active = await bed.dataSource
+      .getRepository(CircleMemberEntity)
+      .count({ where: { circleId: familyId } });
+    const filler = Array.from({ length: MAX_MEMBERS.family - active }, () => ({
+      circleId: familyId,
+      memberId: randomUUID(),
+      memberKind: "user" as const,
+      role: "member" as const,
+      displayName: null,
+      shareScope: {},
+    }));
+    await bed.dataSource.getRepository(CircleMemberEntity).insert(filler);
+    await expect(addChild(8, "One too many")).rejects.toThrow("This circle is full");
+    expect(await bed.dataSource.getRepository(ChildProfileEntity).count()).toBe(0);
+  });
+
+  it("won't graduate into an account already at the circle limit (the child stays)", async () => {
+    const child = await addChild(11, "Older");
+    await bed.children.update(parent, familyId, child.id, { graduationUnlocked: true });
+    const { token } = await linkDevice(child.id);
+    const busy = await bed.user();
+    const memberships = Array.from({ length: CIRCLE_LIMITS.maxActiveCirclesPerUser }, () => ({
+      id: randomUUID(),
+      type: "khatm_group" as const,
+      name: "Other",
+      ownerId: busy.userId,
+      settings: {},
+    }));
+    await bed.dataSource.getRepository(CircleEntity).insert(memberships);
+    await bed.dataSource.getRepository(CircleMemberEntity).insert(
+      memberships.map((circle) => ({
+        circleId: circle.id,
+        memberId: busy.userId,
+        memberKind: "user" as const,
+        role: "owner" as const,
+        displayName: null,
+        shareScope: {},
+      })),
+    );
+    await expect(bed.children.graduate(busy, { childToken: token })).rejects.toThrow(
+      "Too many circles",
+    );
     expect(
       await bed.dataSource.getRepository(ChildProfileEntity).findOneBy({ id: child.id }),
     ).not.toBeNull();

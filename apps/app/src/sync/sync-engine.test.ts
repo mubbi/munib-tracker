@@ -39,6 +39,7 @@ import {
   __setBlobSyncModuleForTests,
   __setSyncSleepForTests,
   chunkPushRecords,
+  markResetHandled,
   readSyncMetadata,
   runSync,
   SYNC_PULL_PAGE_SIZE,
@@ -478,7 +479,11 @@ describe("runSync", () => {
     await runSync(user);
 
     expect((await readDuaFavoritesBlob()).order).toEqual(["local", "old"]);
-    expect((await readDuaFavoritesBlob()).updatedAt).toBe("2026-07-04T12:00:00.000Z");
+    // "local" is missing from the server copy: the union is stamped now so the
+    // next push carries it (it pushed "local" at 12:00, but the server kept "old").
+    expect(((await readDuaFavoritesBlob()).updatedAt ?? "") > "2026-07-04T12:00:00.000Z").toBe(
+      true,
+    );
   });
 
   it("pushes newly-synced blob entities (fasting, learning progress, qaza schedule)", async () => {
@@ -717,6 +722,76 @@ describe("runSync applying pulled records", () => {
 
 describe("runSync session and store refresh", () => {
   afterEach(() => jest.restoreAllMocks());
+
+  it("pulls later pages with the token a refresh persisted during an earlier page", async () => {
+    jest
+      .spyOn(SessionStore, "get")
+      .mockResolvedValueOnce(user)
+      .mockResolvedValue({ ...user, accessToken: "rotated" });
+    mockPull
+      .mockResolvedValueOnce(pullResult({ nextCursor: "c1" }))
+      .mockResolvedValueOnce(pullResult());
+
+    await runSync(user);
+
+    expect(mockPull.mock.calls.map((call) => call[0])).toEqual(["access", "rotated"]);
+  });
+
+  it("keeps the cursors a reset handled during the sync cleared", async () => {
+    await writeJSON(DB_KEYS.syncMetadata, {
+      accountId: user.userId,
+      privacyCleanup: 1,
+      lastSyncedAt: "2026-07-01T00:00:00.000Z",
+      pullVersion: SYNC_PULL_VERSION,
+    });
+    mockPull.mockImplementation(async () => {
+      // "Reset app data" finished while this sync was on the network.
+      await markResetHandled(user.userId, "2026-07-03T12:00:00.000Z");
+      return pullResult({ serverTime: "2026-07-04T00:00:00.000Z" });
+    });
+
+    await runSync(user);
+
+    const meta = await readSyncMetadata();
+    expect(meta).toMatchObject({
+      accountId: user.userId,
+      lastResetAt: "2026-07-03T12:00:00.000Z",
+      lastPulled: 0,
+    });
+    expect(meta.lastSyncedAt).toBeUndefined();
+    expect(meta.pullVersion).toBeUndefined();
+  });
+
+  it("keeps a handled reset another writer stored while the sync ran", async () => {
+    await writeJSON(DB_KEYS.syncMetadata, {
+      accountId: user.userId,
+      privacyCleanup: 1,
+      lastSyncedAt: "2026-07-01T00:00:00.000Z",
+      pullVersion: SYNC_PULL_VERSION,
+      lastResetAt: "2026-06-01T00:00:00.000Z",
+    });
+    mockPull.mockResolvedValue(
+      pullResult({
+        changes: [
+          {
+            entity: "data_reset",
+            id: "data_reset",
+            data: {},
+            updatedAt: "2026-06-01T00:00:00.000Z",
+          } as unknown as SyncRecordDto,
+        ],
+        serverTime: "2026-07-04T00:00:00.000Z",
+      }),
+    );
+
+    await runSync(user);
+
+    expect(mockWipeLocalDeviceData).not.toHaveBeenCalled();
+    await expect(readSyncMetadata()).resolves.toMatchObject({
+      lastSyncedAt: "2026-07-04T00:00:00.000Z",
+      lastResetAt: "2026-06-01T00:00:00.000Z",
+    });
+  });
 
   it("pulls with the token persisted by a refresh during push", async () => {
     jest.spyOn(SessionStore, "get").mockResolvedValueOnce({ ...user, accessToken: "rotated" });

@@ -51,6 +51,19 @@ describe("session secret enforcement", () => {
     expect(isAuthConfigured()).toBe(true);
   });
 
+  it("names the failing variables instead of a generic list", async () => {
+    stubAuthEnv(PLACEHOLDER);
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "");
+    const { authConfigIssues } = await freshEnv();
+    expect(authConfigIssues()).toEqual(["ADMIN_SESSION_SECRET (weak)", "GOOGLE_CLIENT_SECRET"]);
+  });
+
+  it("reports no issues when everything is set", async () => {
+    stubAuthEnv(STRONG);
+    const { authConfigIssues } = await freshEnv();
+    expect(authConfigIssues()).toEqual([]);
+  });
+
   it("tolerates the placeholder in local development", async () => {
     stubAuthEnv(PLACEHOLDER, "development");
     const { requireAdminEnv } = await freshEnv();

@@ -10,7 +10,7 @@ import type { AdminBroadcastPlatform } from "@munib-tracker/shared/admin-broadca
 import { canonicalBroadcastFilters } from "@munib-tracker/shared/admin-broadcasts";
 import { and, eq, exists, notExists, type SQL, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { escapeLike } from "@/lib/query-conditions";
+import { AUTH_SESSION_LAST_ACTIVE_SQL, escapeLike } from "@/lib/query-conditions";
 
 /** Linked (non-guest) product users only. */
 const LINKED_USER_SQL = eq(usersTable.accountType, "user");
@@ -51,7 +51,7 @@ function buildFilterConditions(filters: AdminBroadcastFilters): SQL[] {
           .where(
             and(
               eq(authSessionsTable.userId, usersTable.id),
-              sql`${authSessionsTable.createdAt} >= now() - (${days}::int * interval '1 day')`,
+              sql`${AUTH_SESSION_LAST_ACTIVE_SQL} >= now() - (${days}::int * interval '1 day')`,
             ),
           ),
       ),
@@ -68,7 +68,7 @@ function buildFilterConditions(filters: AdminBroadcastFilters): SQL[] {
           .where(
             and(
               eq(authSessionsTable.userId, usersTable.id),
-              sql`${authSessionsTable.createdAt} >= now() - (${days}::int * interval '1 day')`,
+              sql`${AUTH_SESSION_LAST_ACTIVE_SQL} >= now() - (${days}::int * interval '1 day')`,
             ),
           ),
       ),

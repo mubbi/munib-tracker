@@ -112,6 +112,31 @@ export function canRegisterWebPushToken(): boolean {
   return true;
 }
 
+/** How long to wait for a registered-but-not-yet-active service worker. */
+export const SERVICE_WORKER_READY_TIMEOUT_MS = 3_000;
+
+/**
+ * The active service-worker registration, or `null`. `navigator.serviceWorker.ready`
+ * never settles when no worker was ever registered (registration failed: offline
+ * first load, a script error, a browser policy) — awaiting it bare hung sign-out
+ * forever (`invalidateAuthSession` awaits {@link unsubscribeWebPushSubscription}).
+ */
+async function readyServiceWorkerRegistration(): Promise<ServiceWorkerRegistration | null> {
+  const container = navigator.serviceWorker;
+  if (typeof container.getRegistration === "function" && !(await container.getRegistration())) {
+    return null;
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), SERVICE_WORKER_READY_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([container.ready, timedOut]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -150,8 +175,8 @@ export async function registerWebPushSubscriptionWithApi(
     const permission = typeof Notification !== "undefined" ? Notification.permission : "default";
     if (permission !== "granted") return null;
 
-    const registration = await navigator.serviceWorker.ready;
-    if (!registration.pushManager) return null;
+    const registration = await readyServiceWorkerRegistration();
+    if (!registration?.pushManager) return null;
 
     const vapidKey = await fetchVapidPublicKey(accessToken);
     if (!vapidKey) return null;
@@ -200,8 +225,8 @@ export async function registerWebPushSubscriptionWithApi(
 export async function unsubscribeWebPushSubscription(): Promise<void> {
   if (!isWeb || typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
   try {
-    const registration = await navigator.serviceWorker.ready;
-    const subscription = await registration.pushManager?.getSubscription();
+    const registration = await readyServiceWorkerRegistration();
+    const subscription = await registration?.pushManager?.getSubscription();
     await subscription?.unsubscribe();
   } catch {
     /* best-effort */

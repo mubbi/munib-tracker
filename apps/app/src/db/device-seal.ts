@@ -8,7 +8,7 @@ import {
   getDeviceKeyState,
 } from "@/lib/storage/device-key";
 
-import { DB_KEYS } from "./keys";
+import { DB_KEYS, monthShardBase } from "./keys";
 
 export { DeviceKeyUnavailableError } from "@/lib/storage/device-key";
 
@@ -74,8 +74,20 @@ const SEALED_KEYS: ReadonlyMap<string, SealSpec> = new Map<string, SealSpec>([
 /** The keys sealed at rest, for docs and tests. */
 export const DEVICE_SEALED_KEYS: readonly string[] = [...SEALED_KEYS.keys()];
 
+/**
+ * The seal spec of `key`: its own, or for a month row of a month-sharded
+ * history (`db/keys.ts` `MONTH_SHARDED_KEYS`, e.g. the prayer logs) its base
+ * key's. Each row is sealed on its own, with its own key as the AAD.
+ */
+function specFor(key: string): SealSpec | undefined {
+  const own = SEALED_KEYS.get(key);
+  if (own) return own;
+  const base = monthShardBase(key);
+  return base ? SEALED_KEYS.get(base) : undefined;
+}
+
 export function isDeviceSealedKey(key: string): boolean {
-  return SEALED_KEYS.has(key);
+  return specFor(key) !== undefined;
 }
 
 const config = {
@@ -199,8 +211,19 @@ export function runSealedIo<T>(storageKey: string, task: () => Promise<T>): Prom
  * the key can't be read right now (never "empty": a writer could then replace
  * the real data).
  */
-export async function openStoredValue(storageKey: string, parsed: unknown): Promise<unknown> {
-  const spec = SEALED_KEYS.get(storageKey);
+export async function openStoredValue(
+  storageKey: string,
+  parsed: unknown,
+  options?: {
+    /**
+     * Throw {@link DeviceKeyUnavailableError} for a field value too, instead
+     * of returning it without its private part: for a caller that moves the
+     * value to another key (a write there can't carry the old blob over).
+     */
+    requirePrivateFields?: boolean;
+  },
+): Promise<unknown> {
+  const spec = specFor(storageKey);
   if (!spec || !hasSeal(parsed)) return parsed;
   const { [DEVICE_SEAL_PROPERTY]: envelope, ...plain } = parsed;
   if (spec.kind === "whole") return openPayload(storageKey, envelope);
@@ -210,7 +233,7 @@ export async function openStoredValue(storageKey: string, parsed: unknown): Prom
   } catch (error) {
     // Field keys keep working without their private part (the excused reason
     // is missing until the key is readable); a write then carries the blob over.
-    if (error instanceof DeviceKeyUnavailableError) return plain;
+    if (error instanceof DeviceKeyUnavailableError && !options?.requirePrivateFields) return plain;
     throw error;
   }
   if (opened !== SEALED_VALUE_UNREADABLE) merge(spec, plain, opened);
@@ -224,7 +247,7 @@ export async function openStoredValue(storageKey: string, parsed: unknown): Prom
  * can't be read or created right now. Run inside {@link runSealedIo}.
  */
 export async function sealForStorage(storageKey: string, value: unknown): Promise<string> {
-  const spec = SEALED_KEYS.get(storageKey);
+  const spec = specFor(storageKey);
   if (!spec || !config.enabled) return JSON.stringify(value);
   const { plain, secret } = split(spec, value);
   if (secret !== undefined) {
@@ -333,6 +356,18 @@ async function sealKeyAtRest(storageKey: string, spec: SealSpec): Promise<SealAt
   return "sealed";
 }
 
+/** Every sealed key with its spec, plus the month rows of the sealed month-sharded keys. */
+async function sealedKeysOnDisk(): Promise<[string, SealSpec][]> {
+  const entries: [string, SealSpec][] = [...SEALED_KEYS];
+  const stored = await AsyncStorage.getAllKeys();
+  for (const key of stored) {
+    const base = monthShardBase(key);
+    const spec = base ? SEALED_KEYS.get(base) : undefined;
+    if (spec) entries.push([key, spec]);
+  }
+  return entries;
+}
+
 /**
  * Start-up pass (after `runMigrations`): seals every plaintext private value
  * and deletes blobs this device can't open. Never throws. Returns the keys
@@ -345,7 +380,7 @@ export async function sealPrivateStoresAtRest(): Promise<{
   const outcomes: Record<string, SealAtRestOutcome> = {};
   const discarded: string[] = [];
   if (!config.enabled) return { outcomes, discarded };
-  for (const [storageKey, spec] of SEALED_KEYS) {
+  for (const [storageKey, spec] of await sealedKeysOnDisk()) {
     let outcome: SealAtRestOutcome;
     try {
       outcome = await runSealedIo(storageKey, () => sealKeyAtRest(storageKey, spec));

@@ -245,6 +245,7 @@ export function useNearbyJoin({ purpose }: { purpose: NearbyPurpose }): NearbyJo
         type: "waiting",
         requestId: result.value.requestId,
         requestToken: result.value.requestToken,
+        verifyCode: result.value.verifyCode,
       });
     },
     [auth.token, previews],

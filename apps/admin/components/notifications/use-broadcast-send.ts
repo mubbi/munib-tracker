@@ -6,15 +6,14 @@ import {
   type BroadcastProgress,
   canConfirmSend,
   driveBroadcastBatches,
-  type ProcessRouteResponse,
+  readProcessResponse,
 } from "@/lib/notifications/broadcastSendLoop";
 
 const GENERIC_ERROR = "Could not start broadcast. Check Broadcast history before retrying.";
 
 async function postProcess(broadcastId: number) {
   const res = await fetch(`/api/broadcasts/${broadcastId}/process`, { method: "POST" });
-  const body = (await res.json().catch(() => ({}))) as ProcessRouteResponse;
-  return { ok: res.ok, body };
+  return readProcessResponse(res);
 }
 
 export type BroadcastSendInput = Omit<CreateBroadcastInput, "requestId">;

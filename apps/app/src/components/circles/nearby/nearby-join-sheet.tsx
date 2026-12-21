@@ -201,6 +201,19 @@ export function NearbyJoinSheet({
         return (
           <View style={styles.stack}>
             <Spinner label={t("nearby.join.waiting")} hint={t("nearby.join.waitingHint")} />
+            {state.verifyCode ? (
+              // The host accepts only the request showing these digits (older
+              // servers send none, and the step is simply skipped).
+              <>
+                <ThemedText type="smallBold" accessibilityRole="header">
+                  {t("nearby.verify.title")}
+                </ThemedText>
+                <MatchCode code={state.verifyCode} a11yKey="nearby.verify.a11y" />
+                <ThemedText type="small" themeColor="mutedForeground">
+                  {t("nearby.verify.body")}
+                </ThemedText>
+              </>
+            ) : null}
             <Button label={t("nearby.join.cancel")} variant="secondary" onPress={restart} />
           </View>
         );

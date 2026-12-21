@@ -128,9 +128,8 @@ export async function deliverSurfaceJob(
 
   const sender = senders[job.channel];
   if (!sender) {
-    // Counts as an attempt: an unconfigured channel (e.g. VAPID unset) must
-    // not keep a job retrying forever.
-    job.attempts += 1;
+    // The claim counted this attempt, so an unconfigured channel (e.g. VAPID
+    // unset) cannot keep a job retrying forever.
     if (backOffOrFail(job, now, `No sender configured for ${job.channel}`)) {
       await store.saveJob(job);
       return "failed";
@@ -147,7 +146,7 @@ export async function deliverSurfaceJob(
       return "cancelled";
     }
 
-    job.attempts += 1;
+    // `claimJob` already counted this attempt (`attempts + 1`).
     const result = await sender.send(registration.target, job.payloadJson, {
       ttlSeconds:
         capToStaleAt && job.staleAt
@@ -172,7 +171,13 @@ export async function deliverSurfaceJob(
       job.lastError = result.reason;
       job.status = "failed";
       registration.status = "invalid";
-      await Promise.all([store.saveJob(job), store.saveRegistration(registration)]);
+      const [, invalidated] = await Promise.all([
+        store.saveJob(job),
+        store.saveRegistration(registration),
+      ]);
+      // Re-registered while this push was in flight: that newer registration
+      // (and its jobs) wins; the next send re-checks the target.
+      if (!invalidated) return "failed";
       const messageIds = await store.cancelPendingForRegistration(
         registration.id,
         "Target invalidated by push provider",

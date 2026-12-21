@@ -489,6 +489,35 @@ describe("GroupKhatmService (NF-3.18)", () => {
       );
     });
 
+    it("keeps one active khatm per group: no second start, no next round beside an active one", async () => {
+      const first = await start();
+      // Finish the first round directly (the part walk is covered above).
+      await bed.dataSource
+        .getRepository(KhatmPartEntity)
+        .update({ khatmId: first.id }, { status: "done", assigneeMemberId: creator.userId });
+      await bed.dataSource
+        .getRepository(GroupKhatmEntity)
+        .update({ id: first.id }, { status: "completed", completedAt: new Date() });
+      const second = await start({ title: "Second" });
+      await expect(start({ title: "Third" })).rejects.toThrow(
+        "This group already has an active khatm",
+      );
+
+      // The check runs inside the round-reset transaction: refusing it leaves
+      // the completed khatm and its done parts untouched.
+      await expect(bed.khatms.startNextRound(creator, circleId, first.id)).rejects.toThrow(
+        "This group already has an active khatm",
+      );
+      const firstNow = await bed.khatms.detail(creator, circleId, first.id);
+      expect(firstNow).toMatchObject({ status: "completed", round: 1, doneCount: 30 });
+
+      await bed.khatms.remove(creator, circleId, second.id);
+      await expect(bed.khatms.startNextRound(creator, circleId, first.id)).resolves.toMatchObject({
+        status: "active",
+        round: 2,
+      });
+    });
+
     it("keeps a join working when the auto-deal hook fails (logged by class only)", async () => {
       await start({ assignmentMode: "round_robin" });
       const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);

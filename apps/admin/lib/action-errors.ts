@@ -22,6 +22,7 @@ export const ACTION_ERROR_MESSAGES = {
   last_super_admin: "Cannot demote or disable the last active super_admin.",
   invalid_platform: "Platform must be ios, android, or web.",
   invalid_version: "Versions must be in x.y.z format (e.g. 1.2.0).",
+  invalid_version_order: "Versions must satisfy minimum hard ≤ minimum soft ≤ latest.",
   invalid_store_url: "Store URL must start with https://.",
   invalid_status: "Choose a valid status.",
   missing_fields: "Slug, title, and body are required.",

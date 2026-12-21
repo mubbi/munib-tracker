@@ -11888,6 +11888,13 @@
       "back": "Geri",
       "close": "Kapat",
       "fallback": "Bulamıyor musunuz? Bunun yerine kodu kullanın veya QR'ı tarayın."
+    },
+    "verify": {
+      "title": "İsteğinizin kodu",
+      "body": "Ev sahibi bu rakamları isteğinizin yanında görür. \"Kabul et\"e dokunmadan önce eşleştiğini kontrol edin.",
+      "label": "Kod {{code}}",
+      "a11y": "İstek kodu {{code}}",
+      "hostHint": "Yalnızca kodu önünüzdeki telefonun ekranıyla eşleşen isteği kabul edin."
     }
   },
   "scriptureMeaning": {

@@ -10,7 +10,10 @@ export const APP_VERSION_RESPONSE_HEADERS = {
   latestVersion: "x-app-latest-version",
   minSoftVersion: "x-app-min-soft-version",
   minHardVersion: "x-app-min-hard-version",
+  /** Raw message; the API omits it when the text is not a valid header value. */
   message: "x-app-update-message",
+  /** `encodeURIComponent(message)` - carries any Unicode text; preferred when present. */
+  messageEncoded: "x-app-update-message-encoded",
   storeUrl: "x-app-store-url",
 } as const;
 

@@ -162,3 +162,34 @@ export function userLocalBroadcastSpan(
     closesAt: new Date((target - UTC_OFFSET_RANGE_MINUTES.min + windowMinutes) * MINUTE_MS),
   };
 }
+
+/** A fixed-UTC time this far in the past still counts as "now" (minute-precision pickers). */
+export const SCHEDULE_PAST_GRACE_MINUTES = 5;
+
+/**
+ * True when a scheduled broadcast could no longer go out as scheduled:
+ * - `fixed_utc` earlier than now (minus {@link SCHEDULE_PAST_GRACE_MINUTES}) — the
+ *   next cron would send it straight away, not at the time the sender picked;
+ * - `user_local` whose last zone's delivery window has already closed — it would
+ *   complete with zero deliveries.
+ * A `user_local` time that has passed only in some zones is allowed (those zones
+ * are skipped and the completion note says so).
+ */
+export function isScheduleInPast(
+  schedule: {
+    scheduleMode: string;
+    scheduledAt: Date | null;
+    scheduledWallClock: ScheduledWallClock | null;
+  },
+  now: Date,
+): boolean {
+  if (schedule.scheduleMode === "fixed_utc") {
+    if (!schedule.scheduledAt) return false;
+    return schedule.scheduledAt.getTime() < now.getTime() - SCHEDULE_PAST_GRACE_MINUTES * MINUTE_MS;
+  }
+  if (schedule.scheduleMode === "user_local") {
+    if (!schedule.scheduledWallClock) return false;
+    return userLocalBroadcastSpan(schedule.scheduledWallClock).closesAt.getTime() <= now.getTime();
+  }
+  return false;
+}

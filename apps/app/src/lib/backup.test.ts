@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { BACKUP_KEYS, DB_KEYS, RESET_KEYS } from "@/db/keys";
+import { readMonthShardedMap } from "@/db/month-shards";
 import { readJSON, writeJSON } from "@/db/store";
 import {
   applyBackup,
@@ -34,7 +35,7 @@ describe("backup export/import", () => {
     expect(result.ok).toBe(true);
     if (result.ok) await applyBackup(result.file);
 
-    expect(await readJSON(DB_KEYS.prayerLogs, null)).toEqual({ a: 1 });
+    expect(await readMonthShardedMap(DB_KEYS.prayerLogs)).toEqual({ a: 1 });
     expect(await readJSON(DB_KEYS.customTasbeeh, null)).toEqual({ t1: { title: "x" } });
     expect(await readJSON(DB_KEYS.hifz, null)).toEqual({ "2:255": "memorized" });
     expect(await readJSON(DB_KEYS.learnDuaProgress, null)).toEqual(["dua-1"]);
@@ -59,7 +60,7 @@ describe("backup export/import", () => {
 
     await applyBackup(result.file);
 
-    expect(await readJSON(DB_KEYS.prayerLogs, null)).toEqual({ keep: true });
+    expect(await readMonthShardedMap(DB_KEYS.prayerLogs)).toEqual({ keep: true });
     expect(await readJSON(DB_KEYS.hifz, null)).toBeNull();
     expect(await readJSON(DB_KEYS.khushuJournal, null)).toBeNull();
   });
@@ -140,5 +141,53 @@ describe("key coverage", () => {
     ]) {
       expect(BACKUP_KEYS).toContain(key);
     }
+  });
+});
+
+describe("month-sharded histories in backups", () => {
+  const LOGS = {
+    "fajr::2026-01-31": { id: "a", prayerId: "fajr", date: "2026-01-31", status: "completed" },
+    "fajr::2026-02-01": { id: "b", prayerId: "fajr", date: "2026-02-01", status: "completed" },
+  };
+
+  it("restores a backup made before the split (one whole record) into month rows", async () => {
+    // A row a later month already had locally must not survive the restore.
+    await writeJSON(`${DB_KEYS.prayerLogs}/2025-12`, { stale: { date: "2025-12-01" } });
+    const oldFormat = JSON.stringify({
+      app: "munib-tracker",
+      version: 1,
+      exportedAt: "2025-06-01T00:00:00.000Z",
+      data: { [DB_KEYS.prayerLogs]: LOGS },
+    });
+    const result = parseBackup(oldFormat);
+    if (!result.ok) throw new Error("expected a valid backup");
+
+    await applyBackup(result.file);
+
+    expect(await AsyncStorage.getItem(DB_KEYS.prayerLogs)).toBeNull();
+    expect(await readJSON(`${DB_KEYS.prayerLogs}/2026-01`, null)).toEqual({
+      "fajr::2026-01-31": LOGS["fajr::2026-01-31"],
+    });
+    expect(await readJSON(`${DB_KEYS.prayerLogs}/2026-02`, null)).toEqual({
+      "fajr::2026-02-01": LOGS["fajr::2026-02-01"],
+    });
+    expect(await readJSON(`${DB_KEYS.prayerLogs}/2025-12`, null)).toBeNull();
+    expect(await readMonthShardedMap(DB_KEYS.prayerLogs)).toEqual(LOGS);
+  });
+
+  it("exports the month rows as one whole record, the format every build reads", async () => {
+    await writeJSON(`${DB_KEYS.prayerLogs}/2026-01`, {
+      "fajr::2026-01-31": LOGS["fajr::2026-01-31"],
+    });
+    await writeJSON(`${DB_KEYS.prayerLogs}/2026-02`, {
+      "fajr::2026-02-01": LOGS["fajr::2026-02-01"],
+    });
+
+    const parsed = JSON.parse(await exportBackup("2026-07-06T00:00:00.000Z"));
+
+    expect(parsed.data[DB_KEYS.prayerLogs]).toEqual(LOGS);
+    expect(Object.keys(parsed.data).some((key) => key.startsWith(`${DB_KEYS.prayerLogs}/`))).toBe(
+      false,
+    );
   });
 });

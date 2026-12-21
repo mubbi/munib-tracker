@@ -88,20 +88,32 @@ type GoogleUserInfoResponse = {
   error_description?: string;
 };
 
-/** Profile fields (name, picture) come from OpenID userinfo — tokeninfo does not include them. */
+/** Upper bound for each Google round trip (tokeninfo, userinfo), body included. */
+export const GOOGLE_REQUEST_TIMEOUT_MS = 8000;
+
+/**
+ * Profile fields (name, picture) come from OpenID userinfo — tokeninfo does not
+ * include them. Best effort: a failed, slow or unparseable reply only costs the
+ * optional profile fields, never the sign-in.
+ */
 async function fetchGoogleUserInfo(
   accessToken: string,
 ): Promise<Pick<GoogleTokenInfo, "name" | "picture" | "email">> {
-  const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-    headers: {
-      Accept: "application/json",
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-  if (!res.ok) return {};
-
-  const data = (await res.json()) as GoogleUserInfoResponse;
-  if (data.error) return {};
+  let data: GoogleUserInfoResponse;
+  try {
+    const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      signal: AbortSignal.timeout(GOOGLE_REQUEST_TIMEOUT_MS),
+    });
+    if (!res.ok) return {};
+    data = (await res.json()) as GoogleUserInfoResponse;
+  } catch {
+    return {};
+  }
+  if (!data || data.error) return {};
 
   return {
     email: verifiedGoogleEmail(data.email, data.email_verified),
@@ -132,6 +144,7 @@ export async function verifyGoogleAccessToken(
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body: new URLSearchParams({ access_token: trimmed }),
+    signal: AbortSignal.timeout(GOOGLE_REQUEST_TIMEOUT_MS),
   });
   if (!res.ok) return null;
 

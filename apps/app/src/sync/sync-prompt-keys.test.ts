@@ -67,6 +67,12 @@ describe("PROMPT_SYNC_KEYS coverage", () => {
       DB_KEYS.quranBookmarksUpdatedAt,
       DB_KEYS.hadithBookmarksUpdatedAt,
       DB_KEYS.customTasbeehUpdatedAt,
+      // Per-item add / removal times travel as fields of their list's record.
+      DB_KEYS.duaFavoritesItems,
+      DB_KEYS.duroodFavoritesItems,
+      DB_KEYS.nameFavoritesItems,
+      DB_KEYS.quranBookmarksRemoved,
+      DB_KEYS.hadithBookmarksRemoved,
       DB_KEYS.khushuJournal,
       // D78: the fasting-day claims mirror into vault_fastingdebt.
       DB_KEYS.fastingDayClaims,

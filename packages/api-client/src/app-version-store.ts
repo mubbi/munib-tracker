@@ -62,7 +62,7 @@ export function parseVersionMetaFromResponse(response: Response): AppVersionMeta
   const minHardVersion =
     getResponseHeader(response, APP_VERSION_RESPONSE_HEADERS.minHardVersion)?.trim() ||
     latestVersion;
-  const message = getResponseHeader(response, APP_VERSION_RESPONSE_HEADERS.message);
+  const message = readUpdateMessage(response);
   const storeUrl = getResponseHeader(response, APP_VERSION_RESPONSE_HEADERS.storeUrl);
   return {
     updateRequired: updateRequired as UpdateRequired,
@@ -72,6 +72,23 @@ export function parseVersionMetaFromResponse(response: Response): AppVersionMeta
     message: message || null,
     storeUrl: storeUrl || null,
   };
+}
+
+/**
+ * The update message: the percent-encoded header (any Unicode text) when the
+ * API sent one, else the raw header (older API deployments, plain-ASCII text).
+ */
+function readUpdateMessage(response: Response): string | null {
+  const encoded = getResponseHeader(response, APP_VERSION_RESPONSE_HEADERS.messageEncoded);
+  if (encoded) {
+    try {
+      const decoded = decodeURIComponent(encoded).trim();
+      if (decoded) return decoded;
+    } catch {
+      // Malformed encoding: fall back to the raw header.
+    }
+  }
+  return getResponseHeader(response, APP_VERSION_RESPONSE_HEADERS.message);
 }
 
 export function notifyVersionMetaFromResponse(response: Response): void {

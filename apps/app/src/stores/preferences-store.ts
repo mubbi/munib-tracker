@@ -65,6 +65,30 @@ async function readPrefsWithMigrations(): Promise<UserPreferences> {
   return readingDisplay ? { ...prefs, readingDisplay } : PreferencesRepository.get();
 }
 
+/**
+ * Local preference writes in flight, and a counter bumped as each starts and
+ * ends. `refreshFromDb` (run after cloud sync) reads storage without the
+ * write lock; a read that overlapped a local write may predate it, and setting
+ * it would put the old values back in memory. The nested setters then build
+ * from that memory, so the next toggle would also write the old values back.
+ */
+let writesInFlight = 0;
+let writeEpoch = 0;
+
+async function trackedWrite<T>(task: () => Promise<T>): Promise<T> {
+  writesInFlight += 1;
+  writeEpoch += 1;
+  try {
+    return await task();
+  } finally {
+    writesInFlight -= 1;
+    writeEpoch += 1;
+  }
+}
+
+/** Attempts `refreshFromDb` makes before leaving memory to the writers. */
+const REFRESH_ATTEMPTS = 3;
+
 function scheduleCloudSync(prefs: UserPreferences): void {
   markPreferencesDirty();
   schedulePreferencesCloudSync(prefs);
@@ -123,128 +147,150 @@ export const preferencesStore = createStore<PreferencesState>((set, get) => ({
   },
 
   async refreshFromDb() {
-    const prefs = await readPrefsWithMigrations();
-    set({ prefs: withDevice(prefs) });
-  },
-
-  async update(input) {
-    // B4: device-only values (haptics, cache toggles, volume…) never enter the synced blob.
-    const { device, rest: patch } = splitDeviceUserPatch(input);
-    if (Object.keys(device).length > 0) {
-      await devicePreferencesStore.getState().update(device);
-      if (Object.keys(patch).length === 0) return;
-    }
-    const previous = get().prefs;
-    set({ prefs: mergePrefs(previous, patch) });
-    try {
-      const prefs = await PreferencesRepository.update(patch);
-      set({ prefs: withDevice(prefs) });
-      scheduleCloudSync(prefs);
-    } catch {
-      set({ prefs: previous });
+    for (let attempt = 0; attempt < REFRESH_ATTEMPTS; attempt += 1) {
+      const epoch = writeEpoch;
+      const prefs = await readPrefsWithMigrations();
+      // Only a read no local write overlapped is current; otherwise read again
+      // (each writer also sets memory from storage when it lands).
+      if (writesInFlight === 0 && epoch === writeEpoch) {
+        set({ prefs: withDevice(prefs) });
+        return;
+      }
     }
   },
 
-  async setLocale(locale) {
-    cancelScheduledPreferencesCloudSync();
-    const previous = get().prefs;
-    set({ prefs: mergePrefs(previous, { locale }) });
-    try {
-      const prefs = await PreferencesRepository.update({ locale });
-      set({ prefs: withDevice(prefs) });
-      markPreferencesDirty();
+  update(input) {
+    return trackedWrite(async () => {
+      // B4: device-only values (haptics, cache toggles, volume…) never enter the synced blob.
+      const { device, rest: patch } = splitDeviceUserPatch(input);
+      if (Object.keys(device).length > 0) {
+        await devicePreferencesStore.getState().update(device);
+        if (Object.keys(patch).length === 0) return;
+      }
+      const previous = get().prefs;
+      set({ prefs: mergePrefs(previous, patch) });
+      try {
+        const prefs = await PreferencesRepository.update(patch);
+        set({ prefs: withDevice(prefs) });
+        scheduleCloudSync(prefs);
+      } catch {
+        set({ prefs: previous });
+      }
+    });
+  },
 
-      const willReload = willRequireNativeReloadForLocale(locale);
+  setLocale(locale) {
+    return trackedWrite(async () => {
+      cancelScheduledPreferencesCloudSync();
+      const previous = get().prefs;
+      set({ prefs: mergePrefs(previous, { locale }) });
+      try {
+        const prefs = await PreferencesRepository.update({ locale });
+        set({ prefs: withDevice(prefs) });
+        markPreferencesDirty();
 
-      // A native reload discards debounced sync timers — push locale immediately
-      // so the server snapshot matches after restart.
-      if (willReload) {
-        try {
-          const pushed = await pushPreferencesNow(prefs);
-          if (pushed) clearPreferencesDirty();
-        } catch {
-          // Offline — next foreground sync will retry.
+        const willReload = willRequireNativeReloadForLocale(locale);
+
+        // A native reload discards debounced sync timers — push locale immediately
+        // so the server snapshot matches after restart.
+        if (willReload) {
+          try {
+            const pushed = await pushPreferencesNow(prefs);
+            if (pushed) clearPreferencesDirty();
+          } catch {
+            // Offline — next foreground sync will retry.
+          }
         }
+
+        const reloaded = await changeAppLocale(locale);
+        if (!reloaded && !willReload) {
+          schedulePreferencesCloudSync(prefs);
+        }
+      } catch {
+        set({ prefs: previous });
       }
+    });
+  },
 
-      const reloaded = await changeAppLocale(locale);
-      if (!reloaded && !willReload) {
-        schedulePreferencesCloudSync(prefs);
+  setNotificationPrefs(input) {
+    return trackedWrite(async () => {
+      // B4: `preciseAdhan` mirrors an Android permission on this device only.
+      const { preciseAdhan, ...patch } = input;
+      if (preciseAdhan !== undefined) {
+        await devicePreferencesStore.getState().update({ preciseAdhan });
+        if (Object.keys(patch).length === 0) return;
       }
-    } catch {
-      set({ prefs: previous });
-    }
+      const previous = get().prefs;
+      const optimistic = mergePrefs(previous, {
+        notificationPrefs: { ...previous.notificationPrefs, ...patch },
+      });
+      set({ prefs: optimistic });
+      try {
+        const current = get().prefs;
+        const prefs = await PreferencesRepository.update({
+          notificationPrefs: { ...current.notificationPrefs, ...patch },
+        });
+        set({ prefs: withDevice(prefs) });
+        scheduleCloudSync(prefs);
+      } catch {
+        set({ prefs: previous });
+      }
+    });
   },
 
-  async setNotificationPrefs(input) {
-    // B4: `preciseAdhan` mirrors an Android permission on this device only.
-    const { preciseAdhan, ...patch } = input;
-    if (preciseAdhan !== undefined) {
-      await devicePreferencesStore.getState().update({ preciseAdhan });
-      if (Object.keys(patch).length === 0) return;
-    }
-    const previous = get().prefs;
-    const optimistic = mergePrefs(previous, {
-      notificationPrefs: { ...previous.notificationPrefs, ...patch },
-    });
-    set({ prefs: optimistic });
-    try {
-      const current = get().prefs;
-      const prefs = await PreferencesRepository.update({
-        notificationPrefs: { ...current.notificationPrefs, ...patch },
+  setWeatherPrefs(patch) {
+    return trackedWrite(async () => {
+      const previous = get().prefs;
+      const optimistic = mergePrefs(previous, {
+        weatherPrefs: { ...previous.weatherPrefs, ...patch },
       });
+      set({ prefs: optimistic });
+      try {
+        const current = get().prefs;
+        const prefs = await PreferencesRepository.update({
+          weatherPrefs: { ...current.weatherPrefs, ...patch },
+        });
+        set({ prefs: withDevice(prefs) });
+        scheduleCloudSync(prefs);
+      } catch {
+        set({ prefs: previous });
+      }
+    });
+  },
+
+  setPrayerAlert(prayerId, enabled) {
+    return trackedWrite(async () => {
+      const previous = get().prefs;
+      const optimistic = mergePrefs(previous, {
+        prayerAlerts: { ...previous.prayerAlerts, [prayerId]: enabled },
+      });
+      set({ prefs: optimistic });
+      try {
+        const prefs = await PreferencesRepository.update({
+          prayerAlerts: { ...get().prefs.prayerAlerts, [prayerId]: enabled },
+        });
+        set({ prefs: withDevice(prefs) });
+        scheduleCloudSync(prefs);
+      } catch {
+        set({ prefs: previous });
+      }
+    });
+  },
+
+  toggleFavorite(zikrId) {
+    return trackedWrite(async () => {
+      const prefs = await PreferencesRepository.toggleFavorite(zikrId);
       set({ prefs: withDevice(prefs) });
       scheduleCloudSync(prefs);
-    } catch {
-      set({ prefs: previous });
-    }
+    });
   },
 
-  async setWeatherPrefs(patch) {
-    const previous = get().prefs;
-    const optimistic = mergePrefs(previous, {
-      weatherPrefs: { ...previous.weatherPrefs, ...patch },
-    });
-    set({ prefs: optimistic });
-    try {
-      const current = get().prefs;
-      const prefs = await PreferencesRepository.update({
-        weatherPrefs: { ...current.weatherPrefs, ...patch },
-      });
+  setFavoriteOrder(order) {
+    return trackedWrite(async () => {
+      const prefs = await PreferencesRepository.setFavoriteOrder(order);
       set({ prefs: withDevice(prefs) });
       scheduleCloudSync(prefs);
-    } catch {
-      set({ prefs: previous });
-    }
-  },
-
-  async setPrayerAlert(prayerId, enabled) {
-    const previous = get().prefs;
-    const optimistic = mergePrefs(previous, {
-      prayerAlerts: { ...previous.prayerAlerts, [prayerId]: enabled },
     });
-    set({ prefs: optimistic });
-    try {
-      const prefs = await PreferencesRepository.update({
-        prayerAlerts: { ...get().prefs.prayerAlerts, [prayerId]: enabled },
-      });
-      set({ prefs: withDevice(prefs) });
-      scheduleCloudSync(prefs);
-    } catch {
-      set({ prefs: previous });
-    }
-  },
-
-  async toggleFavorite(zikrId) {
-    const prefs = await PreferencesRepository.toggleFavorite(zikrId);
-    set({ prefs: withDevice(prefs) });
-    scheduleCloudSync(prefs);
-  },
-
-  async setFavoriteOrder(order) {
-    const prefs = await PreferencesRepository.setFavoriteOrder(order);
-    set({ prefs: withDevice(prefs) });
-    scheduleCloudSync(prefs);
   },
 }));
 

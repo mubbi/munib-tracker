@@ -1,13 +1,14 @@
-import type {
-  ExpoTicketRecord,
-  SurfaceJobRecord,
-  SurfaceJobStore,
-  SurfaceReceiptStore,
-  SurfaceRegistrationRecord,
+import {
+  type ExpoTicketRecord,
+  expiredLeaseUpdate,
+  type SurfaceJobRecord,
+  type SurfaceJobStore,
+  type SurfaceReceiptStore,
+  type SurfaceRegistrationRecord,
 } from "@munib-tracker/surface-push-delivery";
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { In, LessThan, LessThanOrEqual, Repository } from "typeorm";
+import { In, IsNull, LessThan, LessThanOrEqual, Repository } from "typeorm";
 import { SurfacePushJobEntity, SurfacePushRegistrationEntity } from "../database/entities";
 
 @Injectable()
@@ -19,11 +20,16 @@ export class TypeOrmSurfaceJobStore implements SurfaceJobStore, SurfaceReceiptSt
     private readonly registrationRepository: Repository<SurfacePushRegistrationEntity>,
   ) {}
 
+  /** One statement: the claim and its attempt count can never be split by a crash. */
   async claimJob(jobId: string): Promise<boolean> {
     const result = await this.jobRepository
       .createQueryBuilder()
       .update(SurfacePushJobEntity)
-      .set({ status: "processing", updatedAt: () => "CURRENT_TIMESTAMP" })
+      .set({
+        status: "processing",
+        attempts: () => '"attempts" + 1',
+        updatedAt: () => "CURRENT_TIMESTAMP",
+      })
       .where("id = :jobId AND status = :status", { jobId, status: "pending" })
       .execute();
     return (result.affected ?? 0) > 0;
@@ -53,15 +59,29 @@ export class TypeOrmSurfaceJobStore implements SurfaceJobStore, SurfaceReceiptSt
     );
   }
 
-  async saveRegistration(registration: SurfaceRegistrationRecord): Promise<void> {
-    await this.registrationRepository.save({
-      id: registration.id,
-      channel: registration.channel,
-      target: registration.target,
-      status: registration.status,
-      expiresAt: registration.expiresAt,
-      lastPushAt: registration.lastPushAt,
-    });
+  /**
+   * Targeted, guarded updates (never `save()`, which would insert a row deleted
+   * meanwhile): a re-registration during the provider call (new expiry,
+   * re-activated) wins, and a status change never re-activates a row. See
+   * {@link SurfaceJobStore.saveRegistration}.
+   */
+  async saveRegistration(registration: SurfaceRegistrationRecord): Promise<boolean> {
+    const { id, expiresAt } = registration;
+    const result =
+      registration.status === "active"
+        ? await this.registrationRepository.update(
+            { id },
+            { lastPushAt: registration.lastPushAt ?? null },
+          )
+        : await this.registrationRepository.update(
+            {
+              id,
+              status: "active",
+              expiresAt: expiresAt == null ? IsNull() : LessThanOrEqual(expiresAt),
+            },
+            { status: registration.status },
+          );
+    return Boolean(result.affected);
   }
 
   async cancelPendingForRegistration(registrationId: number, reason: string): Promise<string[]> {
@@ -85,17 +105,27 @@ export class TypeOrmSurfaceJobStore implements SurfaceJobStore, SurfaceReceiptSt
     return messageIds;
   }
 
+  /**
+   * The crashed attempt was counted at claim, so recovery backs off, or fails
+   * the job at the attempt cap ({@link expiredLeaseUpdate}), instead of
+   * resending at once forever. Each row is re-checked as it is updated so a
+   * job reclaimed in between keeps its new lease.
+   */
   async recoverExpiredLeases(leaseMs: number, now: Date = new Date()): Promise<void> {
-    const cutoff = new Date(now.getTime() - leaseMs);
-    await this.jobRepository
-      .createQueryBuilder()
-      .update(SurfacePushJobEntity)
-      .set({ status: "pending" })
-      .where("status = :status AND updatedAt <= :cutoff", {
-        status: "processing",
-        cutoff,
-      })
-      .execute();
+    const expired = {
+      status: "processing" as const,
+      updatedAt: LessThanOrEqual(new Date(now.getTime() - leaseMs)),
+    };
+    const rows = await this.jobRepository.find({
+      where: expired,
+      select: { id: true, attempts: true },
+    });
+    for (const row of rows) {
+      await this.jobRepository.update(
+        { id: row.id, ...expired },
+        expiredLeaseUpdate(row.attempts, now),
+      );
+    }
   }
 
   /**

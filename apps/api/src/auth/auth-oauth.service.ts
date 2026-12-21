@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  HttpException,
   Injectable,
   Logger,
   UnauthorizedException,
@@ -11,6 +12,7 @@ import { clientIp } from "../common/client-ip";
 import { safeEqual } from "../common/cron-secret";
 import type { EnvironmentVariables } from "../config/env.schema";
 import {
+  type AppleOAuthSessionPayload,
   clearAppleOAuthSessionCookie,
   readAppleOAuthSessionCookie,
   setAppleOAuthSessionCookie,
@@ -71,7 +73,7 @@ export class AuthOAuthService {
   ): Promise<AuthSessionResponseDto | WebAuthSessionResponseDto> {
     if (cookieSession || isWebAuthClient(req)) {
       setRefreshTokenCookie(res, session.refreshToken);
-      setAccessTokenCookie(res, session.accessToken);
+      setAccessTokenCookie(res, session.accessToken, session.accessTokenExpiresIn);
       return { user };
     }
     return session;
@@ -121,15 +123,14 @@ export class AuthOAuthService {
   ): Promise<AuthSessionResponseDto | WebAuthSessionResponseDto> {
     await this.assertOAuthRateLimit(req);
     assertRedirectUriAllowed(this.configService, dto.redirectUri);
-    const session = await this.authService.completeOAuth(
-      AuthProvider.Google,
-      {
-        code: dto.code,
-        redirectUri: dto.redirectUri,
-        codeVerifier: dto.codeVerifier,
-      },
-      clientIp(req),
-    );
+    // Exchange directly (as the Apple routes do): `AuthService.completeOAuth`
+    // would count this request against the same OAuth limiter a second time.
+    const profile = await this.oauthProvider.exchange(AuthProvider.Google, {
+      code: dto.code,
+      redirectUri: dto.redirectUri,
+      codeVerifier: dto.codeVerifier,
+    });
+    const session = await this.authService.completeOAuthFromProfile(AuthProvider.Google, profile);
     const user = await this.authService.getCurrentUser(session.accessToken);
     return this.issueSessionResponse(req, res, session, user);
   }
@@ -192,17 +193,48 @@ export class AuthOAuthService {
     });
   }
 
+  /**
+   * Apple `form_post` callback. This is a top-level browser navigation, so once
+   * the sealed session cookie names an allowlisted return URL every failure
+   * redirects back there with `apple_oauth=error` (the web app then shows its
+   * signed-out state) instead of leaving the user on a raw JSON error page on
+   * the API origin. Without a usable cookie there is no safe place to redirect.
+   */
   async completeAppleOauthCallback(req: Request, res: Response): Promise<void> {
     await this.assertOAuthRateLimit(req);
-    const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
-    if (!code) {
-      throw new BadRequestException("Missing authorization code");
-    }
     const sessionCookie = readAppleOAuthSessionCookie(req);
     if (!sessionCookie) {
       throw new BadRequestException("Apple sign-in session expired. Try again.");
     }
     clearAppleOAuthSessionCookie(res);
+    // Re-check: the allowlist may have changed since the cookie was set, and the
+    // return URL is where the browser is redirected below.
+    assertOAuthReturnUrlAllowed(this.configService, sessionCookie.returnUrl);
+    const returnUrl = new URL(sessionCookie.returnUrl);
+
+    try {
+      await this.finishAppleOauthCallback(req, res, sessionCookie);
+      returnUrl.searchParams.set("apple_oauth", "success");
+    } catch (error) {
+      // Class and status only - never the provider text or the request body.
+      const status = error instanceof HttpException ? error.getStatus() : 500;
+      this.logger.warn(
+        `Apple form_post callback failed: ${error instanceof Error ? error.name : "unknown error"} (${status})`,
+      );
+      returnUrl.searchParams.set("apple_oauth", "error");
+    }
+    res.redirect(302, returnUrl.toString());
+  }
+
+  private async finishAppleOauthCallback(
+    req: Request,
+    res: Response,
+    sessionCookie: AppleOAuthSessionPayload,
+  ): Promise<void> {
+    const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
+    if (!code) {
+      throw new BadRequestException("Missing authorization code");
+    }
     // OAuth `state`: when the session was started with one, Apple's form_post
     // must echo exactly that value. Sessions from web bundles that predate the
     // field carry none and rely on the sealed PKCE verifier alone.
@@ -212,10 +244,7 @@ export class AuthOAuthService {
         throw new BadRequestException("Apple sign-in could not be verified. Try again.");
       }
     }
-    // Re-check both URLs: the allowlist may have changed since the cookie was
-    // set, and the return URL is where the browser is redirected below.
     assertRedirectUriAllowed(this.configService, sessionCookie.redirectUri);
-    assertOAuthReturnUrlAllowed(this.configService, sessionCookie.returnUrl);
 
     const profile = await this.oauthProvider.exchange(AuthProvider.Apple, {
       code,
@@ -242,11 +271,7 @@ export class AuthOAuthService {
 
     const session = await this.authService.completeOAuthFromProfile(AuthProvider.Apple, profile);
     setRefreshTokenCookie(res, session.refreshToken);
-    setAccessTokenCookie(res, session.accessToken);
-
-    const returnUrl = new URL(sessionCookie.returnUrl);
-    returnUrl.searchParams.set("apple_oauth", "success");
-    res.redirect(302, returnUrl.toString());
+    setAccessTokenCookie(res, session.accessToken, session.accessTokenExpiresIn);
   }
 
   /** `true` for the web client (`x-munib-tracker-client: web`), which gets cookie sessions. */

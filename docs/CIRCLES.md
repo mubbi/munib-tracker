@@ -250,7 +250,7 @@ member.
 | Child-link redeem     | 20 per IP per 15 min                                                                            | `durable-rate-limit`                                             |
 | Nearby sessions       | 30 per host per rolling 24 h; one live session per host per circle                              | DB count → 429                                                   |
 | Nearby preview        | 120 per client IP per 15 min (a crowded masjid shares one IP)                                   | `durable-rate-limit`                                             |
-| Nearby requests       | 60 per client IP per 15 min; ≤ 20 pending per session                                           | `durable-rate-limit` + DB count → 429                            |
+| Nearby requests       | 60 per client IP per 15 min; ≤ 20 pending per session; child-link: ≤ 2 per IP per session       | `durable-rate-limit` + DB count → 429                            |
 | Nearby status polls   | 450 per request per 15 min (3 s polling for 10 min, with headroom)                              | `durable-rate-limit`                                             |
 | Members               | partner 2–5, khatm group 200, family 24 (≤ 12 children)                                         | service                                                          |
 | Circles               | 30 active memberships per user                                                                  | service                                                          |
@@ -410,14 +410,19 @@ on phones too ("Code & QR" | "Nearby" tabs).
    look-alike name shows different digits, so the joiner taps **They match** only when the host's
    screen agrees. `POST /nearby-sessions/:sessionId/requests` `{ matchCode, displayName? }`
    echoes the digits (409 `NEARBY_MATCH_MISMATCH` otherwise) and returns
-   `{ requestId, requestToken }` — a one-time `mtn_…` poll secret stored as SHA-256 only. Member
+   `{ requestId, requestToken, verifyCode }` — a one-time `mtn_…` poll secret stored as SHA-256
+   only, plus a per-request 4-digit code (`nearbyRequestCode`, an HMAC of the request id, never
+   stored) that the joiner's waiting screen shows. Member
    sessions need the account bearer (guests only for khatm; family / partner need a linked
    account → 401; already a member → 409 `NEARBY_ALREADY_MEMBER`). A child device asks without an
    account. Asking again replaces the joiner's earlier pending request.
 5. **Host approval (D42).** The host panel polls `GET …/nearby-sessions/:sessionId/requests` every
    3 s ("Asking to join", with the name each joiner chose; a child device shows as "Your child's
    phone") and taps **Accept** / **Decline** (`POST …/requests/:requestId/accept|decline`).
-   Nothing auto-joins.
+   Nothing auto-joins. Each row also shows the request's `verifyCode`: the session match code
+   only proves the joiner saw the beacon, so the host accepts only the request whose code matches
+   the joiner's screen (a stranger in BLE range sends a look-alike request with different digits).
+   Older servers send no code and the app shows none.
    - **Accept (member)** runs the same membership creation as an invite join —
      `CirclesService.admitMember` (linked-account rule, member / circle caps, khatm round-robin
      deal) with the request claimed by a conditional `UPDATE … WHERE status = 'pending'` in the

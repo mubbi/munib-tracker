@@ -184,6 +184,7 @@ export * from './reportOssContentDownloadFailureDtoErrorCode';
 export * from './reportOssContentDownloadFailureDtoPlatform';
 export * from './resetAppDataDto';
 export * from './resetAppDataDtoConfirmation';
+export * from './resetAppDataResponseDto';
 export * from './restDaySignalDto';
 export * from './signalDto';
 export * from './signalDtoKind';

@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { MAX_DELIVERY_ATTEMPTS, RETRY_BASE_DELAY_MS, retryDelayMs } from "./constants.js";
+import {
+  expiredLeaseUpdate,
+  MAX_DELIVERY_ATTEMPTS,
+  RETRY_BASE_DELAY_MS,
+  retryDelayMs,
+} from "./constants.js";
 import {
   cleanupExpiredLiveActivities,
   type DeliverLiveActivityJobInput,
@@ -22,6 +27,7 @@ function makeStore(seed?: {
 }): LiveActivityJobStore & {
   jobs: Map<string, LiveActivityJobRecord>;
   tokens: Map<number, LiveActivityTokenRecord>;
+  leasedAt: Map<string, number>;
 } {
   const token: LiveActivityTokenRecord = {
     id: 1,
@@ -50,14 +56,19 @@ function makeStore(seed?: {
 
   const jobs = new Map<string, LiveActivityJobRecord>([[job.id, structuredClone(job)]]);
   const tokens = new Map<number, LiveActivityTokenRecord>([[token.id, structuredClone(token)]]);
+  /** When each `processing` job was claimed (its lease start). */
+  const leasedAt = new Map<string, number>();
 
   return {
     jobs,
     tokens,
+    leasedAt,
     async claimJob(jobId) {
       const row = jobs.get(jobId);
       if (row?.status !== "pending") return false;
       row.status = "processing";
+      row.attempts += 1;
+      leasedAt.set(jobId, Date.now());
       return true;
     },
     async getJobWithToken(jobId) {
@@ -71,7 +82,15 @@ function makeStore(seed?: {
       jobs.set(next.id, structuredClone(next));
     },
     async saveToken(next) {
-      tokens.set(next.id, structuredClone(next));
+      const row = tokens.get(next.id);
+      if (!row || row.tokenCiphertext !== next.tokenCiphertext) return false;
+      if (next.status === "active") {
+        row.lastPushAt = next.lastPushAt ?? null;
+        return true;
+      }
+      if (row.status !== "active") return false;
+      row.status = next.status;
+      return true;
     },
     async cancelPendingForActivity(activityTokenId, reason) {
       const messageIds: string[] = [];
@@ -84,7 +103,13 @@ function makeStore(seed?: {
       }
       return messageIds;
     },
-    async recoverExpiredLeases() {},
+    async recoverExpiredLeases(leaseMs, now = new Date()) {
+      for (const row of jobs.values()) {
+        const at = leasedAt.get(row.id);
+        if (row.status !== "processing" || at == null || at > now.getTime() - leaseMs) continue;
+        Object.assign(row, expiredLeaseUpdate(row.attempts, now));
+      }
+    },
     async listDuePendingJobIds(limit, now = new Date()) {
       return [...jobs.values()]
         .filter(
@@ -531,5 +556,117 @@ describe("cleanupExpiredLiveActivities", () => {
     await expect(cleanupExpiredLiveActivities({ store, now })).resolves.toBe(4);
     const cutoff = vi.mocked(store.deleteOldExpiredTokens).mock.calls[0]?.[0];
     expect(cutoff?.getTime()).toBeLessThan(now.getTime());
+  });
+});
+
+describe("deliverLiveActivityJob racing a re-registration", () => {
+  /** What `LiveActivitiesService.upsert` does while the APNs call is in flight. */
+  function reRegisterDuringSend(
+    ctx: ReturnType<typeof setup>,
+    result: ApnsLiveActivityResult,
+    changes: Partial<LiveActivityTokenRecord> = {},
+  ) {
+    const rotated = encryptActivityKitToken("b".repeat(64), KEY);
+    const expiresAt = minutesFromNow(8 * 60);
+    ctx.sendUpdate.mockImplementationOnce(async () => {
+      const row = ctx.store.tokens.get(1);
+      if (row) Object.assign(row, { tokenCiphertext: rotated, expiresAt, ...changes });
+      ctx.addJob({ id: "job-new", executeAt: minutesFromNow(30), status: "pending" });
+      return result;
+    });
+    return { rotated, expiresAt };
+  }
+
+  it("keeps the new token and expiry when the old send succeeds", async () => {
+    const ctx = setup();
+    const { rotated, expiresAt } = reRegisterDuringSend(ctx, { ok: true, apnsId: "a" });
+
+    await expect(ctx.deliver()).resolves.toBe("delivered");
+
+    expect(ctx.token()).toMatchObject({ status: "active", tokenCiphertext: rotated, expiresAt });
+  });
+
+  it("does not invalidate the new token or cancel its jobs when the old token is dead", async () => {
+    const ctx = setup();
+    const { rotated } = reRegisterDuringSend(
+      ctx,
+      failure(410, "Unregistered", { invalidateToken: true }),
+    );
+
+    await expect(ctx.deliver()).resolves.toBe("failed");
+
+    expect(ctx.token()).toMatchObject({ status: "active", tokenCiphertext: rotated });
+    expect(ctx.store.jobs.get("job-new")?.status).toBe("pending");
+    expect(ctx.cancelScheduledMessages).not.toHaveBeenCalled();
+  });
+
+  it("never re-activates an activity that ended while the push was in flight", async () => {
+    const ctx = setup();
+    ctx.sendUpdate.mockImplementationOnce(async () => {
+      const row = ctx.store.tokens.get(1);
+      if (row) row.status = "ended";
+      return { ok: true, apnsId: "a" };
+    });
+
+    await expect(ctx.deliver()).resolves.toBe("delivered");
+
+    expect(ctx.token()?.status).toBe("ended");
+  });
+});
+
+describe("processing lease recovery (attempts counted at claim)", () => {
+  it("counts the attempt when the job is claimed, before APNs is called", async () => {
+    const { store } = setup();
+    await store.claimJob("job-1");
+    expect(store.jobs.get("job-1")).toMatchObject({ status: "processing", attempts: 1 });
+  });
+
+  it("re-queues a dead worker's job with backoff instead of resending at once", async () => {
+    const { store, dispatch, sendUpdate, job } = setup();
+    await store.claimJob("job-1"); // the worker dies here, mid-send
+    const now = new Date(Date.now() + 10 * 60_000);
+
+    await dispatch({ now });
+
+    expect(sendUpdate).not.toHaveBeenCalled();
+    expect(job()).toMatchObject({
+      status: "pending",
+      attempts: 1,
+      nextAttemptAt: new Date(now.getTime() + retryDelayMs(1)),
+    });
+  });
+
+  it("fails a dead worker's job for good once the attempt cap is reached", async () => {
+    const { store, dispatch, sendUpdate, job } = setup({
+      job: { attempts: MAX_DELIVERY_ATTEMPTS - 1 },
+    });
+    await store.claimJob("job-1");
+
+    await dispatch({ now: new Date(Date.now() + 10 * 60_000) });
+
+    expect(sendUpdate).not.toHaveBeenCalled();
+    expect(job()).toMatchObject({
+      status: "failed",
+      attempts: MAX_DELIVERY_ATTEMPTS,
+      nextAttemptAt: null,
+    });
+  });
+});
+
+describe("expiredLeaseUpdate", () => {
+  it.each([0, 1, 3])("backs off after %i attempts", (attempts) => {
+    const now = new Date("2030-01-01T00:00:00Z");
+    expect(expiredLeaseUpdate(attempts, now)).toEqual({
+      status: "pending",
+      nextAttemptAt: new Date(now.getTime() + retryDelayMs(attempts)),
+      lastError: "Recovered expired processing lease",
+    });
+  });
+
+  it("gives up at the attempt cap", () => {
+    expect(expiredLeaseUpdate(MAX_DELIVERY_ATTEMPTS, new Date())).toMatchObject({
+      status: "failed",
+      nextAttemptAt: null,
+    });
   });
 });

@@ -73,6 +73,35 @@ export function parseScheduledTriggerAtMs(
   return null;
 }
 
+/**
+ * `content.data` key holding a one-off notification's absolute fire time (epoch
+ * ms), written when it is scheduled. The OS can't report it back: a pending
+ * TIME_INTERVAL trigger (snoozes, and every iOS DATE trigger — Expo arms those as
+ * `UNTimeIntervalNotificationTrigger`) comes back with its *original* `seconds`,
+ * so `now + seconds` drifts later with every read.
+ */
+export const FIRE_AT_DATA_KEY = "fireAtMs";
+
+/** A pending request as `getAllScheduledNotificationsAsync` returns it (only what we read). */
+export type ScheduledRequestLike = {
+  trigger: unknown;
+  content?: { data?: Record<string, unknown> | null } | null;
+};
+
+/**
+ * Absolute fire time of a pending request: the `fireAtMs` stamped in its data
+ * first, then the trigger (DAILY reminders, and anything scheduled by an older
+ * build before the stamp existed).
+ */
+export function scheduledRequestFireAtMs(
+  request: ScheduledRequestLike,
+  nowMs = Date.now(),
+): number | null {
+  const stamped = request.content?.data?.[FIRE_AT_DATA_KEY];
+  if (typeof stamped === "number" && Number.isFinite(stamped)) return stamped;
+  return parseScheduledTriggerAtMs(request.trigger as RawScheduledTrigger, nowMs);
+}
+
 /** ISO string for UI rows — never throws on out-of-range values. */
 export function scheduledFireAtIso(ms: number): string | null {
   if (!Number.isFinite(ms) || ms < -8.64e15 || ms > 8.64e15) return null;

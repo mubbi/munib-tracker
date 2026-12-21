@@ -1,4 +1,4 @@
-import { UnauthorizedException } from "@nestjs/common";
+import { Logger, UnauthorizedException } from "@nestjs/common";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RateLimitExceededException } from "../common/durable-rate-limit";
 import type { EnvironmentVariables } from "../config/env.schema";
@@ -62,6 +62,18 @@ function setup(env: Partial<EnvironmentVariables> = {}) {
   return { service, authService, oauthProvider, res: buildResponse() };
 }
 
+/** The callback answered by redirecting back to the session's return URL with an error flag. */
+function expectErrorRedirect(res: ReturnType<typeof buildResponse>) {
+  expect(res.redirect).toHaveBeenCalledTimes(1);
+  const [status, location] = res.redirect.mock.calls[0] as [number, string];
+  expect(status).toBe(302);
+  const url = new URL(location);
+  expect(url.origin + url.pathname).toBe("https://app.example/login");
+  expect(url.searchParams.get("apple_oauth")).toBe("error");
+  // No session was issued.
+  expect(res.cookie).not.toHaveBeenCalled();
+}
+
 function appleCallbackRequest(body: Record<string, unknown>, cookie = APPLE_SESSION_COOKIE) {
   return buildRequest({ body, cookies: { [APPLE_OAUTH_SESSION_COOKIE]: cookie } });
 }
@@ -110,6 +122,14 @@ describe("AuthOAuthService", () => {
         [ACCESS_TOKEN_COOKIE, SESSION.accessToken],
       ]);
     });
+
+    it("keeps the access cookie exactly as long as the token inside it", async () => {
+      const { service, res } = setup();
+      const req = buildRequest({ headers: { "x-munib-tracker-client": "web" } });
+      await service.issueSessionResponse(req, res, { ...SESSION, accessTokenExpiresIn: 300 }, USER);
+      const access = res.cookie.mock.calls.find(([name]) => name === ACCESS_TOKEN_COOKIE);
+      expect(access?.[2]).toMatchObject({ maxAge: 300_000 });
+    });
   });
 
   describe("OAuth rate limit Retry-After", () => {
@@ -137,21 +157,21 @@ describe("AuthOAuthService", () => {
 
     it.each<[string, RequestOverrides, string]>([
       [
-        "nearest proxy hop (a spoofed first hop is ignored)",
-        { headers: { "x-forwarded-for": " 9.9.9.9 , 10.0.0.1" } },
-        "10.0.0.1",
+        "socket address (X-Forwarded-For ignored without a trusted proxy)",
+        {
+          headers: { "x-forwarded-for": " 9.9.9.9 , 10.0.0.1" },
+          socket: { remoteAddress: "10.0.0.9" },
+        },
+        "10.0.0.9",
       ],
-      ["single edge hop", { headers: { "x-forwarded-for": ",10.0.0.1" } }, "10.0.0.1"],
-      ["array header", { headers: { "x-forwarded-for": ["8.8.8.8, 10.0.0.2"] } }, "10.0.0.2"],
-      ["blank-only array header", { headers: { "x-forwarded-for": [" , "] } }, "unknown"],
-      ["socket ip", { headers: { "x-forwarded-for": "   " }, ip: " 7.7.7.7 " }, "7.7.7.7"],
+      ["IPv4-mapped socket address", { socket: { remoteAddress: "::ffff:10.0.0.2" } }, "10.0.0.2"],
+      ["request ip", { headers: { "x-forwarded-for": "8.8.8.8" }, ip: " 7.7.7.7 " }, "7.7.7.7"],
       ["blank socket ip", { headers: { "x-forwarded-for": [] as string[] }, ip: "  " }, "unknown"],
       ["no ip at all", {}, "unknown"],
-    ])("keys the limit and exchange by the %s", async (_label, overrides, ip) => {
-      const { service, authService, res } = setup();
+    ])("keys the limit by the %s", async (_label, overrides, ip) => {
+      const { service, res } = setup();
       await service.completeGoogleOauth(buildRequest(overrides), res, CODE_DTO);
       expect(isAuthOAuthRateLimited).toHaveBeenCalledWith(`ip:${ip}`);
-      expect(authService.completeOAuth).toHaveBeenCalledWith(AuthProvider.Google, CODE_DTO, ip);
     });
   });
 
@@ -214,8 +234,23 @@ describe("AuthOAuthService", () => {
   });
 
   describe("completeGoogleOauth", () => {
+    it("exchanges the code and counts one OAuth attempt per request", async () => {
+      const { service, authService, oauthProvider, res } = setup();
+      await expect(service.completeGoogleOauth(buildRequest(), res, CODE_DTO)).resolves.toBe(
+        SESSION,
+      );
+      expect(oauthProvider.exchange).toHaveBeenCalledWith(AuthProvider.Google, CODE_DTO);
+      expect(authService.completeOAuthFromProfile).toHaveBeenCalledWith(
+        AuthProvider.Google,
+        APPLE_PROFILE,
+      );
+      // `AuthService.completeOAuth` would run the OAuth limiter a second time.
+      expect(authService.completeOAuth).not.toHaveBeenCalled();
+      expect(isAuthOAuthRateLimited).toHaveBeenCalledTimes(1);
+    });
+
     it("rejects redirect URIs outside the allowlist", async () => {
-      const { service, authService, res } = setup({
+      const { service, authService, oauthProvider, res } = setup({
         OAUTH_REDIRECT_URI_ALLOWLIST: "https://app.example/cb",
       });
       await expect(
@@ -225,6 +260,7 @@ describe("AuthOAuthService", () => {
         }),
       ).rejects.toThrow("Invalid redirect URI");
       expect(authService.completeOAuth).not.toHaveBeenCalled();
+      expect(oauthProvider.exchange).not.toHaveBeenCalled();
     });
   });
 
@@ -359,10 +395,13 @@ describe("AuthOAuthService", () => {
       ["a non-string code", { code: 42 }],
       ["no body", undefined],
     ])("requires an authorization code (%s)", async (_label, body) => {
-      const { service, res } = setup();
-      await expect(service.completeAppleOauthCallback(buildRequest({ body }), res)).rejects.toThrow(
-        "Missing authorization code",
+      const { service, oauthProvider, res } = setup();
+      await service.completeAppleOauthCallback(
+        appleCallbackRequest(body as Record<string, unknown>),
+        res,
       );
+      expect(oauthProvider.exchange).not.toHaveBeenCalled();
+      expectErrorRedirect(res);
     });
 
     it("is rate limited", async () => {
@@ -427,11 +466,9 @@ describe("AuthOAuthService", () => {
         ["a non-string state", { code: "c", state: ["expected-state"] }],
       ])("rejects a callback with %s when the session carries one", async (_label, body) => {
         const { service, oauthProvider, res } = setup();
-        await expect(
-          service.completeAppleOauthCallback(appleCallbackRequest(body, STATEFUL_COOKIE), res),
-        ).rejects.toMatchObject({ status: 400 });
+        await service.completeAppleOauthCallback(appleCallbackRequest(body, STATEFUL_COOKIE), res);
         expect(oauthProvider.exchange).not.toHaveBeenCalled();
-        expect(res.redirect).not.toHaveBeenCalled();
+        expectErrorRedirect(res);
         // The one-shot session cookie is spent either way.
         expect(res.clearCookie).toHaveBeenCalledWith(
           APPLE_OAUTH_SESSION_COOKIE,
@@ -578,31 +615,28 @@ describe("AuthOAuthService", () => {
       ["a blank state", "   "],
       ["a prefix of the state", "expected"],
       ["a longer state", "expected-state-x"],
-    ])("rejects %s with fixed text", async (_label, state) => {
+    ])("rejects %s without echoing it", async (_label, state) => {
       const { service, oauthProvider, res } = setup();
-      const error = await service
-        .completeAppleOauthCallback(
-          appleCallbackRequest({ code: "c", state }, STATEFUL_COOKIE),
-          res,
-        )
-        .catch((e: Error) => e);
-      expect(error).toMatchObject({
-        status: 400,
-        message: "Apple sign-in could not be verified. Try again.",
-      });
-      expect((error as Error).message).not.toContain("expected-state");
+      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+      await service.completeAppleOauthCallback(
+        appleCallbackRequest({ code: "c", state }, STATEFUL_COOKIE),
+        res,
+      );
       expect(oauthProvider.exchange).not.toHaveBeenCalled();
+      expectErrorRedirect(res);
+      const [, location] = res.redirect.mock.calls[0] as [number, string];
+      expect(location).not.toContain("expected-state");
+      expect(warn.mock.calls.join("\n")).not.toContain("expected-state");
+      warn.mockRestore();
     });
 
     it("re-validates the stored redirect URI against the current allowlist", async () => {
       const { service, oauthProvider, res } = setup({
         OAUTH_REDIRECT_URI_ALLOWLIST: "https://app.example/login",
       });
-      await expect(
-        service.completeAppleOauthCallback(appleCallbackRequest({ code: "c" }), res),
-      ).rejects.toThrow("Invalid redirect URI");
+      await service.completeAppleOauthCallback(appleCallbackRequest({ code: "c" }), res);
       expect(oauthProvider.exchange).not.toHaveBeenCalled();
-      expect(res.redirect).not.toHaveBeenCalled();
+      expectErrorRedirect(res);
     });
 
     it("spends the session cookie and sets no auth cookies when the exchange fails", async () => {
@@ -611,14 +645,11 @@ describe("AuthOAuthService", () => {
         new UnauthorizedException("Apple sign-in failed"),
       );
 
-      await expect(
-        service.completeAppleOauthCallback(appleCallbackRequest({ code: "c" }), res),
-      ).rejects.toMatchObject({ status: 401, message: "Apple sign-in failed" });
+      await service.completeAppleOauthCallback(appleCallbackRequest({ code: "c" }), res);
 
       expect(res.clearCookie).toHaveBeenCalledWith(APPLE_OAUTH_SESSION_COOKIE, expect.any(Object));
-      expect(res.cookie).not.toHaveBeenCalled();
-      expect(res.redirect).not.toHaveBeenCalled();
       expect(authService.completeOAuthFromProfile).not.toHaveBeenCalled();
+      expectErrorRedirect(res);
     });
 
     it("never forwards a state or nonce from the form body to the provider", async () => {

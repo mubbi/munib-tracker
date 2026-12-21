@@ -28,7 +28,7 @@ import {
 } from "@/sync/qaza-ops";
 
 import { DB_KEYS } from "../keys";
-import { readJSON, updateJSON, withKeyLock, writeJSON } from "../store";
+import { readJSON, readJSONStrict, updateJSON, withKeyLock, writeJSON } from "../store";
 
 type CounterMap = Record<QazaPrayer, QazaCounter>;
 
@@ -84,8 +84,9 @@ function normalizeCounter(
   };
 }
 
-async function readCounters(): Promise<CounterMap> {
-  const stored = await readJSON<Partial<CounterMap>>(DB_KEYS.qazaCounters, {});
+async function readCounters(options?: { strict?: boolean }): Promise<CounterMap> {
+  const read = options?.strict ? readJSONStrict : readJSON;
+  const stored = await read<Partial<CounterMap>>(DB_KEYS.qazaCounters, {});
   const map = emptyCounters();
   for (const prayerId of QAZA_PRAYERS) {
     map[prayerId] = normalizeCounter(prayerId, stored[prayerId]);
@@ -167,9 +168,11 @@ async function adoptExternalChanges(log: QazaOpLog, local: QazaOpsLocal): Promis
         : {}),
     });
   };
-  const counters = await readCounters();
+  // Strict: a failed read must not look like the counters were set to zero
+  // (that would be adopted as a `set` and synced to every device).
+  const counters = await readCounters({ strict: true });
   for (const prayerId of QAZA_PRAYERS) adopt(prayerId, counters[prayerId]);
-  adopt(ROZA_KEY, await readJSON<QazaRozaCounter>(DB_KEYS.qazaRoza, DEFAULT_ROZA));
+  adopt(ROZA_KEY, await readJSONStrict<QazaRozaCounter>(DB_KEYS.qazaRoza, DEFAULT_ROZA));
   return drafts;
 }
 
@@ -281,7 +284,8 @@ async function commitOps(build: (log: QazaOpLog) => QazaOpDraft[]): Promise<{
 }> {
   return withKeyLock(DB_KEYS.qazaOps, async () => {
     const local = await readOpsLocal();
-    const read = toQazaOpLog(await readJSON<unknown>(DB_KEYS.qazaOps, null));
+    // Strict: a log storage failed to return must not be rewritten as empty.
+    const read = toQazaOpLog(await readJSONStrict<unknown>(DB_KEYS.qazaOps, null));
     const scrubbed = await scrubDatedFastingOps(read, local.deviceId);
     let log = scrubbed;
     const adopted = await adoptExternalChanges(log, local);

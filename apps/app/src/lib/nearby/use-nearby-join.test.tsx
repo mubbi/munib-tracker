@@ -53,6 +53,7 @@ const CREATED = {
   requestToken: "mtn_secret_secret_secret",
   status: "pending" as const,
   expiresAt: "2026-11-24T10:10:00Z",
+  verifyCode: "3815",
 };
 
 beforeEach(() => {
@@ -158,7 +159,11 @@ describe("useNearbyJoin", () => {
       matchCode: "0472",
       displayName: "Yusuf",
     });
-    expect(hook.result.current.state).toMatchObject({ kind: "waiting", requestId: "r-1" });
+    expect(hook.result.current.state).toMatchObject({
+      kind: "waiting",
+      requestId: "r-1",
+      verifyCode: "3815",
+    });
     expect(mockNearbyNative.stopNearbyScanning).toHaveBeenCalled();
     expect(hook.result.current.selected?.circleName).toBe("Ramadan khatm");
 

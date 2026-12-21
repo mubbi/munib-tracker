@@ -23,13 +23,16 @@ function setup(resolve: CircleActorService["resolve"] = vi.fn().mockResolvedValu
 }
 
 describe("CircleNearbyJoinController", () => {
-  it("keys the preview limit on the nearest proxy hop, not a spoofed first X-Forwarded-For", async () => {
+  it("keys the preview limit on the socket address, not a forged X-Forwarded-For", async () => {
     const { controller, nearby } = setup();
     await controller.preview(
-      buildRequest({ headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.7" } }),
+      buildRequest({
+        headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.7" },
+        socket: { remoteAddress: "192.0.2.9" },
+      }),
       SESSION,
     );
-    expect(nearby.preview).toHaveBeenCalledWith(SESSION, "10.0.0.7");
+    expect(nearby.preview).toHaveBeenCalledWith(SESSION, "192.0.2.9");
   });
 
   it("passes the account behind a bearer to the request", async () => {
