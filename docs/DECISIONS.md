@@ -165,7 +165,8 @@ These came from the plan's §2 and §10 and still apply to every new feature.
 
 ## Notification budget
 
-`MAX_PENDING_REMINDERS = 60` over `SCHEDULE_DAYS_AHEAD = 2`
+`MAX_PENDING_REMINDERS = 60` over `SCHEDULE_DAYS_AHEAD = 2`, with fard + Adhan alone reaching
+`FARD_SCHEDULE_DAYS_AHEAD = 7` (see "Fard horizon" below)
 (`apps/app/src/lib/notifications/build-reminders.ts`). When over budget the lowest tier is dropped
 first (`lib/notifications/reminder-budget.ts`, which also holds the in-tier ranks):
 
@@ -176,6 +177,15 @@ first (`lib/notifications/reminder-budget.ts`, which also holds the in-tier rank
 | 3        | Fast intent, Dhul-Hijjah / Arafah / Ashura seasonal, zikr nudges, daily content, Jumu'ah |
 | 4        | Debts due, wasiyyah review                                                               |
 | 5        | Family-ties digest, muhasabah, habits, coach, rawatib nudge                              |
+
+**Fard horizon.** The full window covers yesterday's prayer day (an Isha / Witr past midnight)
+through `SCHEDULE_DAYS_AHEAD`. Beyond it, the five fard Salah reminders alone (with their Adhan
+sound / channel, per-prayer toggles and offsets) are armed out to `FARD_SCHEDULE_DAYS_AHEAD = 7`
+prayer days, each day's times computed for that day, so a phone left unopened still calls every
+Salah for a week. These later days only fill slots the full window leaves free after its own trim
+(nearest day first, `fillSpareBudget`): they never displace a nearer reminder of any tier, and
+every foreground pass rolls the window on. Ids stay day-keyed (`prayer:<fard>:<YYYY-MM-DD>`), so
+a reschedule is idempotent.
 
 Focus-lock timing lives in the native schedulers (DeviceActivity / AlarmManager) and doesn't count
 against this budget.

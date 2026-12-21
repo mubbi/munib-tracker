@@ -34,6 +34,7 @@ import {
 import { normalizeHex } from "@/lib/color";
 import { syncDocumentThemeColor } from "@/lib/pwa/theme-color";
 import { setResolvedThemeScheme } from "@/lib/resolved-theme-scheme";
+import { captureAppException } from "@/lib/sentry";
 import { CUSTOM_ACCENT_KEY } from "@/lib/theme-storage-keys";
 import { computeThemeTokens, type ThemeTokens } from "@/lib/theme-tokens";
 import { preferencesStore } from "@/stores/preferences-store";
@@ -225,7 +226,12 @@ export function MunibThemeProvider({ children }: { children: ReactNode }) {
       if (!outcome.ok) throw outcome.error;
     }
 
-    void loadPreferences();
+    // Fire-and-forget: report a failed hydration (storage read, prefs load, splash
+    // hide) instead of leaving an unhandled rejection — the timeout above still
+    // reveals the app with the defaults.
+    loadPreferences().catch((error: unknown) => {
+      captureAppException(error, { tags: { area: "theme", phase: "hydrate" } });
+    });
 
     return () => {
       mounted = false;

@@ -29,6 +29,7 @@ import { toAppLocale } from "@/lib/locale-bcp47";
 import { syncOngoingNotification } from "@/lib/ongoing-notification";
 import { isTV } from "@/lib/platform/is-tv";
 import { runWhenIdle } from "@/lib/run-when-idle";
+import { captureAppException } from "@/lib/sentry";
 import { syncTvHomeSurfaces } from "@/lib/tv-home/sync";
 import { ensureZikrCorpus, getZikrById } from "@/lib/zikr";
 import { useTheme } from "@/providers/theme-provider";
@@ -47,6 +48,15 @@ import { useDailySummary, useTodayPrayers } from "@/stores/tracker-store";
 
 /** Longer than a typical theme toggle paint so native I/O never contends with UI. */
 const WIDGET_SYNC_DEBOUNCE_MS = 750;
+
+/**
+ * Syncs are fire-and-forget (debounce / boundary timers); a failing native write
+ * or content chunk is reported instead of surfacing as an unhandled rejection.
+ * The next trigger retries.
+ */
+function reportSyncFailure(error: unknown): void {
+  captureAppException(error, { tags: { area: "widgets", phase: "snapshot-sync" } });
+}
 
 /** Refresh home-screen widget snapshot when prayer data, locale, or theme changes. */
 export function useWidgetSnapshotSync(enabled = true): void {
@@ -175,7 +185,7 @@ export function useWidgetSnapshotSync(enabled = true): void {
           const nextBoundary = Math.min(...boundaries);
           if (Number.isFinite(nextBoundary)) {
             boundaryRefreshRef.current = setTimeout(
-              () => void syncRef.current?.(),
+              () => void syncRef.current?.().catch(reportSyncFailure),
               Math.max(1_000, nextBoundary - nowMs + 1_000),
             );
           }
@@ -227,7 +237,7 @@ export function useWidgetSnapshotSync(enabled = true): void {
     let idleCancel: (() => void) | null = null;
     debounceRef.current = setTimeout(() => {
       const handle = runWhenIdle(() => {
-        void sync();
+        sync().catch(reportSyncFailure);
       });
       idleCancel = handle.cancel;
     }, WIDGET_SYNC_DEBOUNCE_MS);

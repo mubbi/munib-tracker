@@ -56,12 +56,17 @@ export async function getPermissionStatus(): Promise<"granted" | "denied" | "und
 
 export const requestPermission = requestNotificationPermission;
 
-/** Bumped by {@link cancelAll}, so a rebuild still loading its inputs can't re-arm after it. */
-let cancelEpoch = 0;
+/**
+ * Bumped by every rebuild and by {@link cancelAll}. Web passes aren't serialized,
+ * so a pass still loading its inputs checks this after the `await`: a newer pass
+ * (fresher prefs — e.g. the master switch just turned off) or a local data wipe
+ * started meanwhile, and the older pass must not arm its stale reminders over it.
+ */
+let generation = 0;
 
 /** Drops every in-tab timer, snoozes included (local data wipe). */
 export async function cancelAll(): Promise<void> {
-  cancelEpoch += 1;
+  generation += 1;
   cancelWebReminderTimers();
 }
 
@@ -69,6 +74,8 @@ export async function rescheduleAll(
   prefs: UserPreferences,
   location: StoredLocation = DEFAULT_LOCATION,
 ): Promise<void> {
+  generation += 1;
+  const pass = generation;
   // Reminders off: drop every timer, snoozes included — a snooze must not fire
   // after the master switch is turned off (MOB-Q-18).
   if (!prefs.notificationPrefs.masterEnabled) {
@@ -77,10 +84,9 @@ export async function rescheduleAll(
   }
 
   try {
-    const epoch = cancelEpoch;
     const options = await collectReminderOptions();
-    // Reset app data wiped everything while the options loaded: built from wiped data.
-    if (epoch !== cancelEpoch) return;
+    // Superseded while the options loaded (a newer pass, or Reset app data).
+    if (pass !== generation) return;
     const reminders = buildReminders(prefs, location, new Date(), options);
     // snooze:* timers survive the rebuild (scheduleWebReminderTimers preserves them),
     // except a Salah snooze once an excused period started or that Salah is marked.

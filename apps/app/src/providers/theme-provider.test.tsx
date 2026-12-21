@@ -7,6 +7,7 @@ import { Appearance, AppState, useColorScheme } from "react-native";
 
 import { peekStoredColorMode } from "@/lib/boot/cold-start";
 import { getResolvedAccent } from "@/lib/boot/resolved-accent";
+import { captureAppException } from "@/lib/sentry";
 import { MunibThemeProvider, useTheme } from "@/providers/theme-provider";
 import { captureAnimationFrames } from "@/test-support/animation-frames";
 import { captureAppStateListener } from "@/test-support/app-state";
@@ -42,6 +43,7 @@ jest.mock("@/stores/preferences-store", () => ({
     },
   },
 }));
+jest.mock("@/lib/sentry", () => ({ captureAppException: jest.fn() }));
 jest.mock("@/lib/boot/cold-start", () => ({
   ...jest.requireActual("@/lib/boot/cold-start"),
   peekStoredColorMode: jest.fn(() => null),
@@ -97,6 +99,23 @@ describe("useTheme", () => {
 });
 
 describe("hydration", () => {
+  it("reports a failed preferences load instead of rejecting, and still reveals the app", async () => {
+    const failure = new Error("storage unavailable");
+    mockPrefsStore.load.mockImplementation(async () => {
+      throw failure;
+    });
+
+    const { result } = await setup();
+
+    expect(result.current.isReady).toBe(true);
+    expect(SplashScreen.hideAsync).toHaveBeenCalled();
+    await waitFor(() =>
+      expect(captureAppException).toHaveBeenCalledWith(failure, {
+        tags: { area: "theme", phase: "hydrate" },
+      }),
+    );
+  });
+
   it("defaults a fresh install to the system mode with forest and hides the splash", async () => {
     const { result } = await setup();
 

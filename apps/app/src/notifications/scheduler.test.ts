@@ -312,6 +312,68 @@ describe("rescheduleAll", () => {
     expect(restored?.trigger).toMatchObject({ channelId: "adhan-default", seconds: 300 });
   });
 
+  it("restores a stamped snooze with the time it has left, not its full interval", async () => {
+    // The OS reports the snooze's original 600s; re-arming that on every
+    // foreground pushed the snooze back each time and it never fired.
+    const fireAtMs = Date.now() + 120_000;
+    mockGetAll.mockResolvedValue([
+      {
+        identifier: "snooze:fajr",
+        content: { title: "Fajr", body: "Pray", data: { fireAtMs } },
+        trigger: { type: "timeInterval", seconds: 600 },
+      },
+    ] as never);
+
+    await rescheduleAll(makePrefs(), SET_LOCATION);
+
+    const restored = mockSchedule.mock.calls
+      .map(([arg]) => arg as Notifications.NotificationRequestInput)
+      .find((arg) => arg.identifier === "snooze:fajr");
+    const seconds = (restored?.trigger as { seconds?: number } | undefined)?.seconds;
+    expect(seconds).toBeGreaterThanOrEqual(119);
+    expect(seconds).toBeLessThanOrEqual(120);
+    expect(restored?.content.data).toMatchObject({ fireAtMs });
+  });
+
+  it("re-arms a still-pending snooze just past its time, but drops a long-stale one", async () => {
+    const now = Date.now();
+    mockGetAll.mockResolvedValue([
+      {
+        identifier: "snooze:late",
+        content: { title: "Asr", body: "Pray", data: { fireAtMs: now - 5_000 } },
+        trigger: { type: "timeInterval", seconds: 600 },
+      },
+      {
+        identifier: "snooze:stale",
+        content: { title: "Dhuhr", body: "Pray", data: { fireAtMs: now - 10 * 60_000 } },
+        trigger: { type: "timeInterval", seconds: 600 },
+      },
+    ] as never);
+
+    await rescheduleAll(makePrefs(), SET_LOCATION);
+
+    const ids = mockSchedule.mock.calls.map(([arg]) => (arg as { identifier?: string }).identifier);
+    expect(ids).toContain("snooze:late");
+    expect(ids).not.toContain("snooze:stale");
+    const late = mockSchedule.mock.calls
+      .map(([arg]) => arg as Notifications.NotificationRequestInput)
+      .find((arg) => arg.identifier === "snooze:late");
+    expect((late?.trigger as { seconds?: number } | undefined)?.seconds).toBe(1);
+  });
+
+  it("stamps one-off reminders with their fire time, and leaves DAILY ones unstamped", async () => {
+    await rescheduleAll(makePrefs({ morningZikr: true }), SET_LOCATION);
+
+    const requests = mockSchedule.mock.calls.map(
+      ([arg]) => arg as Notifications.NotificationRequestInput & { trigger: { type?: string } },
+    );
+    const oneOff = requests.find((arg) => arg.identifier?.startsWith("prayer:"));
+    expect(oneOff?.content.data).toHaveProperty("fireAtMs", expect.any(Number));
+    const daily = requests.find((arg) => arg.trigger.type === TRIGGER.DAILY);
+    expect(daily).toBeDefined();
+    expect(daily?.content.data).not.toHaveProperty("fireAtMs");
+  });
+
   it("keeps scheduling reminders when restoring a snooze throws", async () => {
     mockGetAll.mockResolvedValue([
       {
@@ -699,6 +761,40 @@ describe("snoozeNotification", () => {
     const arg = mockSchedule.mock.calls[0]?.[0] as { trigger: { channelId: string } };
     expect(arg.trigger.channelId).toBe("prayer");
   });
+
+  it("stamps the snooze's absolute fire time, replacing the source reminder's", async () => {
+    const before = Date.now();
+    await snoozeNotification(response({ data: { channelId: "prayer", fireAtMs: 1 } }));
+
+    const arg = mockSchedule.mock.calls[0]?.[0] as Notifications.NotificationRequestInput;
+    const fireAtMs = (arg.content.data as { fireAtMs: number }).fireAtMs;
+    expect(fireAtMs).toBeGreaterThanOrEqual(before + 600_000);
+    expect(fireAtMs).toBeLessThanOrEqual(Date.now() + 600_000);
+  });
+
+  it("waits for a reschedule pass in flight, so that pass's cancel can't drop it", async () => {
+    let releaseRead: (value: never) => void = () => {};
+    const pendingRead = new Promise<never>((resolve) => {
+      releaseRead = resolve;
+    });
+    mockGetAll.mockImplementationOnce(() => pendingRead);
+    const pass = rescheduleAll(makePrefs(), SET_LOCATION);
+    const snooze = snoozeNotification(response());
+    // Let the pass reach its (blocked) pending-state read before releasing it.
+    for (let i = 0; i < 20 && mockGetAll.mock.calls.length === 0; i += 1) {
+      await Promise.resolve();
+    }
+    releaseRead([] as never);
+    await Promise.all([pass, snooze]);
+
+    const snoozeIndex = mockSchedule.mock.calls.findIndex(([arg]) =>
+      (arg as { identifier?: string }).identifier?.startsWith("snooze:"),
+    );
+    expect(snoozeIndex).toBeGreaterThanOrEqual(0);
+    expect(mockSchedule.mock.invocationCallOrder[snoozeIndex]).toBeGreaterThan(
+      mockCancelAll.mock.invocationCallOrder[0] ?? Number.POSITIVE_INFINITY,
+    );
+  });
 });
 
 describe("configureNotifications", () => {
@@ -875,6 +971,23 @@ describe("listScheduled", () => {
     expect(rows.map((r) => r.id)).toEqual(["early", "late", "untitled"]);
     expect(rows[0]).toMatchObject({ title: "Dhuhr", route: "/r/early", time: expect.any(String) });
     expect(rows[2]?.title).toEqual(expect.any(String));
+  });
+
+  it("shows a stamped fire time instead of the iOS interval trigger's original seconds", async () => {
+    // Expo arms iOS DATE triggers as time-interval triggers that read back with the
+    // seconds they were scheduled with — `now + seconds` drifts later every read.
+    const fireAtMs = Date.now() + 30 * 60_000;
+    mockGetAll.mockResolvedValue([
+      {
+        identifier: "prayer:asr:2026-07-03",
+        trigger: { type: "timeInterval", seconds: 5 * 60 * 60 },
+        content: { title: "Asr", body: "b", data: { fireAtMs } },
+      },
+    ] as never);
+
+    const rows = await listScheduled(makePrefs(), SET_LOCATION);
+
+    expect(rows[0]?.fireAt).toBe(new Date(fireAtMs).toISOString());
   });
 
   it("falls back to built reminders when nothing parseable is pending", async () => {

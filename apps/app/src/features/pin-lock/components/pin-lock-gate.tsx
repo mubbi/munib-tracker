@@ -8,6 +8,7 @@ import { PinLockScreen } from "@/features/pin-lock/components/pin-lock-screen";
 import { PinPrivacyCover } from "@/features/pin-lock/components/pin-privacy-cover";
 import { PinRecordProblem } from "@/features/pin-lock/components/pin-record-problem";
 import { SetPinModal } from "@/features/pin-lock/components/set-pin-modal";
+import { useLockoutRemainingMs } from "@/features/pin-lock/hooks/use-lockout-remaining";
 import { useWebLockFocus } from "@/features/pin-lock/lib/web-lock-focus";
 import { usePinLock } from "@/features/pin-lock/providers/pin-lock-provider";
 
@@ -25,13 +26,16 @@ function PinLockGateOverlay() {
     unlockErrorParams,
     clearUnlockError,
     isLockedOut,
-    lockoutRemainingMs,
+    lockoutUntil,
     pinRecordProblem,
     retryPinRecord,
     resetUnreadableAppLock,
   } = usePinLock();
   const overlayRef = useRef<ViewInstance>(null);
   const visible = isReady && isLocked && hasStoredPin;
+  // The 1 s countdown is this overlay's own state (not the shared context), and
+  // only ticks while the lock screen is up.
+  const lockoutRemainingMs = useLockoutRemainingMs(visible ? lockoutUntil : null);
   // Web: nothing behind the lock is focusable or clickable, and focus starts on
   // the keypad so the PIN can be typed straight away.
   useWebLockFocus(overlayRef, visible);

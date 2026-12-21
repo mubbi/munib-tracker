@@ -11,6 +11,9 @@
  * | 4        | Debts due, wasiyyah review                                           |
  * | 5        | Family-ties digest, muhasabah, habits, coach, rawatib nudge          |
  *
+ * The fard reminders past the full window (`FARD_SCHEDULE_DAYS_AHEAD`) are not
+ * ranked here: `buildReminders` adds them after this trim, into free slots only.
+ *
  * A reminder's numeric `priority` encodes both: `tier × 100 + rank`, where the
  * rank (0–99) orders kinds inside a tier (lower keeps its slot). Use
  * {@link budgetPriority} for new kinds — e.g. `budgetPriority(5)` for a

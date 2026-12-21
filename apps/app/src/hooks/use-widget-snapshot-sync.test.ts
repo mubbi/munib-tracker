@@ -12,6 +12,7 @@ import {
 } from "@/lib/external-commands/native-bridge";
 import { syncLiveActivity } from "@/lib/live-activity";
 import { syncOngoingNotification } from "@/lib/ongoing-notification";
+import { captureAppException } from "@/lib/sentry";
 import { deferred } from "@/test-support/async";
 import { buildWidgetSnapshot as buildSnapshotFixture } from "@/test-support/fixtures/widgets";
 import { buildCustomTasbeeh } from "@/test-support/fixtures/zikr";
@@ -39,6 +40,7 @@ jest.mock("@/hooks/use-adhkar-day-counts", () => ({
   useAdhkarDayCounts: () => ({ counts: mockAdhkarCounts }),
 }));
 const mockAdhkarCounts = { "zikr-1": 3 };
+jest.mock("@/lib/sentry", () => ({ captureAppException: jest.fn() }));
 jest.mock("@/lib/live-activity", () => ({ syncLiveActivity: jest.fn(async () => undefined) }));
 const mockSyncTvHome = jest.fn(async () => null);
 jest.mock("@/lib/tv-home/sync", () => ({
@@ -231,6 +233,20 @@ describe("useWidgetSnapshotSync", () => {
       session: null,
     });
     await unmount();
+  });
+
+  it("reports a failing native write instead of leaving an unhandled rejection", async () => {
+    const failure = new Error("app group unavailable");
+    jest.mocked(writeWidgetSnapshot).mockRejectedValueOnce(failure);
+    await setup();
+    await flushSync();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(captureAppException).toHaveBeenCalledWith(failure, {
+      tags: { area: "widgets", phase: "snapshot-sync" },
+    });
+    expect(nativePushWearSnapshot).not.toHaveBeenCalled();
   });
 
   it("hides the location when permission is denied and passes today's tasbeeh", async () => {

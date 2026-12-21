@@ -182,7 +182,12 @@ export interface PinLockContextValue {
   setBiometricUnlockEnabled: (enabled: boolean) => void;
   biometricUnlockLabelKey: BiometricUnlockLabelKey;
   isLockedOut: boolean;
-  lockoutRemainingMs: number;
+  /**
+   * When the current lockout ends (epoch ms), or `null`. The per-second countdown
+   * lives in `useLockoutRemainingMs(lockoutUntil)` (lock screen only), so a
+   * lockout doesn't re-render every consumer of this context once a second.
+   */
+  lockoutUntil: number | null;
   clearUnlockError: () => void;
   lockTimeoutMs: number;
   setLockTimeoutMs: (ms: number) => void;
@@ -239,7 +244,6 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
     "pinLock.unlockWithBiometrics",
   );
   const [lockoutUntil, setLockoutUntil] = useState<number | null>(null);
-  const [lockoutRemainingMs, setLockoutRemainingMs] = useState(0);
   const [webSessionOnly, setWebSessionOnly] = useState(false);
   const [pinRecordProblem, setPinRecordProblem] = useState<"unreadable" | "unavailable" | null>(
     null,
@@ -278,7 +282,6 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
     setUnlockError(null);
     setUnlockErrorParams(null);
     setLockoutUntil(null);
-    setLockoutRemainingMs(0);
     setIsPinEnabled(false);
     setHasStoredPin(false);
     setIsLocked(false);
@@ -303,10 +306,8 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
     const now = Date.now();
     if (record.lockoutUntil != null && now < record.lockoutUntil) {
       setLockoutUntil(record.lockoutUntil);
-      setLockoutRemainingMs(record.lockoutUntil - now);
     } else {
       setLockoutUntil(null);
-      setLockoutRemainingMs(0);
     }
     if (!record.enabled || record.hash == null) setIsLocked(false);
     else if (lockIfOn) setIsLocked(true);
@@ -362,7 +363,6 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
         await setFailedAttempts(0);
         await persistLockoutUntil(null);
         setLockoutUntil(null);
-        setLockoutRemainingMs(0);
         setIsLocked(false);
         return true;
       }
@@ -372,7 +372,6 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
         await setFailedAttempts(0);
         await persistLockoutUntil(null);
         setLockoutUntil(null);
-        setLockoutRemainingMs(0);
         setIsLocked(false);
         // Web: unlocking one tab unlocks the others.
         if (web()) postPinLockMessage({ type: "unlocked" });
@@ -383,7 +382,6 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
       if (lockout) {
         await persistLockoutUntil(lockout.until);
         setLockoutUntil(lockout.until);
-        setLockoutRemainingMs(lockout.durationMs);
         setUnlockErrorParams(null);
         setUnlockError("pinLock.lockedOut");
       } else {
@@ -423,7 +421,6 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
         await setFailedAttempts(0);
         await persistLockoutUntil(null);
         setLockoutUntil(null);
-        setLockoutRemainingMs(0);
         backgroundedAtRef.current = null;
         setIsLocked(false);
         return true;
@@ -555,10 +552,8 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
         const now = Date.now();
         if (lockoutUntilTs != null && now < lockoutUntilTs) {
           setLockoutUntil(lockoutUntilTs);
-          setLockoutRemainingMs(lockoutUntilTs - now);
         } else if (lockoutUntilTs != null) {
           setLockoutUntil(null);
-          setLockoutRemainingMs(0);
           persistLockoutUntil(null).catch(() => {});
         }
         if (enabled && pinIsStored) {
@@ -578,7 +573,6 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
         setUnlockError(null);
         setUnlockErrorParams(null);
         setLockoutUntil(null);
-        setLockoutRemainingMs(0);
         setIsLocked(false);
       } else if (message.type === "locked") {
         void readWebPinRecordState().then((read) => {
@@ -592,20 +586,20 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
     });
   }, [applyRead]);
 
+  // One timer at the lockout's end (lockouts are capped at 15 min), not a
+  // per-second tick: the countdown is the lock screen's own state.
   useEffect(() => {
     if (lockoutUntil == null) return;
-    const interval = setInterval(() => {
-      const now = Date.now();
-      const remaining = Math.max(0, lockoutUntil - now);
-      setLockoutRemainingMs(remaining);
-      if (remaining === 0) {
+    const timer = setTimeout(
+      () => {
         setLockoutUntil(null);
         setUnlockError(null);
         setUnlockErrorParams(null);
         persistLockoutUntil(null).catch(() => {});
-      }
-    }, 1000);
-    return () => clearInterval(interval);
+      },
+      Math.max(0, lockoutUntil - Date.now()),
+    );
+    return () => clearTimeout(timer);
   }, [lockoutUntil]);
 
   // Relock after the app was backgrounded for longer than the relock delay. On
@@ -664,8 +658,8 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
       biometricUnlockEnabled,
       setBiometricUnlockEnabled,
       biometricUnlockLabelKey,
-      isLockedOut: lockoutRemainingMs > 0,
-      lockoutRemainingMs,
+      isLockedOut: lockoutUntil != null,
+      lockoutUntil,
       clearUnlockError,
       lockTimeoutMs,
       setLockTimeoutMs,
@@ -701,7 +695,7 @@ export function PinLockProvider({ children }: { children: ReactNode }) {
       biometricUnlockEnabled,
       setBiometricUnlockEnabled,
       biometricUnlockLabelKey,
-      lockoutRemainingMs,
+      lockoutUntil,
       clearUnlockError,
       lockTimeoutMs,
       setLockTimeoutMs,

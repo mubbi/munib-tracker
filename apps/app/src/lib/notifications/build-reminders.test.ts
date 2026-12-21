@@ -2,13 +2,16 @@ import { DEFAULT_NOTIFICATION_PREFERENCES } from "@munib-tracker/shared/constant
 import type { UserPreferences } from "@munib-tracker/shared/types";
 
 import { ADHAN_STYLES } from "@/lib/adhan-audio";
-import { DEFAULT_LOCATION, type StoredLocation } from "@/lib/location";
+import { computeLocationPrayerTimes, DEFAULT_LOCATION, type StoredLocation } from "@/lib/location";
 import { ADHAN_NOTIFICATION_SOUNDS } from "@/lib/notifications/adhan-sounds";
 import {
   buildReminders,
+  FARD_SCHEDULE_DAYS_AHEAD,
+  fillSpareBudget,
   hasOutstandingQazaDebt,
   isQazaReminderId,
   MAX_PENDING_REMINDERS,
+  SCHEDULE_DAYS_AHEAD,
   summarizeReminders,
   trimRemindersToBudget,
 } from "@/lib/notifications/build-reminders";
@@ -83,6 +86,33 @@ describe("buildReminders", () => {
       .filter((id) => id.startsWith("prayer:"));
     expect(prayerIds).toContain("prayer:dhuhr:2026-08-21");
     expect(prayerIds.some((id) => id.includes("2026-07-"))).toBe(false);
+  });
+
+  it("keeps last night's Isha when it falls after midnight (high-latitude summer)", () => {
+    // Oslo in late June: the sun never reaches the Isha angle, so Isha lands near the
+    // middle of the night — after local midnight. A pass run at 00:15 used to build
+    // only today + tomorrow and so cancelled that night's Isha without re-arming it.
+    const oslo: StoredLocation = {
+      ...SET_LOCATION,
+      latitude: 59.9139,
+      longitude: 10.7522,
+      timeZone: "Europe/Oslo",
+      highLatitudeRule: "MiddleOfTheNight",
+    };
+    const justAfterMidnight = new Date("2026-06-20T22:15:00.000Z"); // 00:15 in Oslo (CEST)
+    const reminders = buildReminders(basePrefs, oslo, justAfterMidnight);
+
+    const lastNightIsha = reminders.find((item) => item.id === "prayer:isha:2026-06-20");
+    expect(lastNightIsha).toBeDefined();
+    expect(lastNightIsha?.fireAt.getTime()).toBeGreaterThan(justAfterMidnight.getTime());
+    expect(lastNightIsha?.prayerDateKey).toBe("2026-06-20");
+    // Day-keyed ids: yesterday's prayer day adds no duplicate of today's.
+    const ids = reminders.map((item) => item.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    // Nothing already past from yesterday's prayer day is armed.
+    expect(
+      reminders.every((item) => item.fireAt.getTime() > justAfterMidnight.getTime() - 60_000),
+    ).toBe(true);
   });
 
   it("includes prayer, azan, and before-prayer slots for enabled toggles", () => {
@@ -494,6 +524,180 @@ describe("buildReminders", () => {
   });
 });
 
+describe("extended fard horizon (7 days of fard + Adhan)", () => {
+  const FARD = ["fajr", "dhuhr", "asr", "maghrib", "isha"] as const;
+  /** Fard + Witr / sunnah + after-Adhan nudges: well inside the budget for 2 days. */
+  const leanPrefs: UserPreferences = {
+    ...basePrefs,
+    notificationPrefs: {
+      ...basePrefs.notificationPrefs,
+      beforePrayer: false,
+      afterPrayer: false,
+      morningZikr: false,
+      eveningZikr: false,
+      beforeSleep: false,
+    },
+  };
+  /** `YYYY-MM-DD` keys of the calendar days `0 … count - 1` after `start` (local). */
+  const dayKeys = (start: string, count: number) =>
+    Array.from({ length: count }, (_, i) => {
+      const [y, m, d] = start.split("-").map(Number) as [number, number, number];
+      const day = new Date(y, m - 1, d + i);
+      return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+    });
+  const keyOf = (id: string) => id.split(":")[2] ?? "";
+
+  // Makkah wall clock at FIXED_NOW (09:00Z) is 12:00 on 2026-07-03.
+  const MAKKAH: StoredLocation = { ...SET_LOCATION, timeZone: "Asia/Riyadh" };
+  const days = dayKeys("2026-07-03", FARD_SCHEDULE_DAYS_AHEAD);
+  const lateDays = days.slice(SCHEDULE_DAYS_AHEAD);
+
+  it("arms every fard on each of the next 7 prayer days", () => {
+    const ids = new Set(buildReminders(leanPrefs, MAKKAH, FIXED_NOW).map((r) => r.id));
+    // Today's Fajr and Dhuhr have passed by noon; every later one is armed.
+    for (const day of days) {
+      for (const slot of FARD) {
+        const id = `prayer:${slot}:${day}`;
+        if (day === days[0] && (slot === "fajr" || slot === "dhuhr")) continue;
+        expect(ids).toContain(id);
+      }
+    }
+    expect([...ids].some((id) => id.endsWith(`:${dayKeys(days[0] ?? "", 8)[7]}`))).toBe(false);
+  });
+
+  it("keeps Witr, sunnah alerts and zikr nudges to the 2-day window", () => {
+    const reminders = buildReminders(leanPrefs, MAKKAH, FIXED_NOW);
+    const late = reminders.filter((r) => lateDays.includes(keyOf(r.id)));
+    expect(late.length).toBeGreaterThan(0);
+    for (const r of late) {
+      expect(r.id).toMatch(/^prayer:(fajr|dhuhr|asr|maghrib|isha):/);
+      expect(r.prayerId).toBe(r.id.split(":")[1]);
+      expect(r.prayerDateKey).toBe(keyOf(r.id));
+    }
+    // The 2-day window still carries them.
+    expect(reminders.some((r) => r.id === `prayer:witr:${days[1]}`)).toBe(true);
+    expect(reminders.some((r) => r.id === `afterAzan:maghrib:${days[1]}`)).toBe(true);
+  });
+
+  it("computes each later day's times for that day, with its offset and Adhan style", () => {
+    const prefs: UserPreferences = {
+      ...leanPrefs,
+      adhanStyleId: ADHAN_STYLES[1]?.id ?? ADHAN_STYLES[0]?.id,
+      prayerReminderOffsets: { asr: 15 },
+      notificationPrefs: { ...leanPrefs.notificationPrefs, playAdhanOnPrayer: true },
+    };
+    const reminders = buildReminders(prefs, MAKKAH, FIXED_NOW);
+    const day = lateDays.at(-1) ?? "";
+    const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+    const times = computeLocationPrayerTimes(MAKKAH, new Date(y, m - 1, d));
+
+    const fajr = reminders.find((r) => r.id === `prayer:fajr:${day}`);
+    expect(fajr?.fireAt.getTime()).toBe(times.fajr.getTime());
+    const asr = reminders.find((r) => r.id === `prayer:asr:${day}`);
+    expect(asr?.fireAt.getTime()).toBe(times.asr.getTime() + 15 * 60_000);
+    expect(fajr).toMatchObject({ channelId: "prayerAdhan", sound: expect.any(String) });
+    expect(fajr?.androidChannelId).toMatch(/^adhan-/);
+  });
+
+  it("honours a per-prayer toggle on every later day", () => {
+    const reminders = buildReminders(
+      { ...leanPrefs, prayerAlerts: { asr: false } },
+      MAKKAH,
+      FIXED_NOW,
+    );
+    expect(reminders.some((r) => r.id.startsWith("prayer:asr:"))).toBe(false);
+    expect(reminders.some((r) => r.id === `prayer:maghrib:${lateDays.at(-1)}`)).toBe(true);
+  });
+
+  it("is idempotent: the same instant builds the same day-keyed ids", () => {
+    const ids = (r: ReturnType<typeof buildReminders>) => r.map((x) => x.id).sort();
+    expect(ids(buildReminders(leanPrefs, MAKKAH, FIXED_NOW))).toEqual(
+      ids(buildReminders(leanPrefs, MAKKAH, FIXED_NOW)),
+    );
+    const all = buildReminders(leanPrefs, MAKKAH, FIXED_NOW).map((r) => r.id);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it("never exceeds the budget, and the later days only take slots left free", () => {
+    // Every toggle on: the 2-day window alone takes most of the budget.
+    const reminders = buildReminders(basePrefs, MAKKAH, FIXED_NOW);
+    expect(reminders.length).toBeLessThanOrEqual(MAX_PENDING_REMINDERS);
+    const late = reminders.filter((r) => lateDays.includes(keyOf(r.id)));
+    const near = reminders.filter((r) => !lateDays.includes(keyOf(r.id)));
+    // Nothing in the window was trimmed for them: tier-3 nudges for tomorrow survive.
+    expect(near.some((r) => r.id === `afterPrayer:isha:${days[1]}`)).toBe(true);
+    expect(near.some((r) => r.id === "morningZikr")).toBe(true);
+    // The later days fill exactly the free slots, nearest day first.
+    const candidates = FARD.length * lateDays.length;
+    expect(late.length).toBe(Math.min(candidates, MAX_PENDING_REMINDERS - near.length));
+    const lateKeys = late.map((r) => keyOf(r.id));
+    expect(lateKeys).toEqual([...lateKeys].sort());
+  });
+
+  it("tracks DST: each day's Dhuhr stays at solar noon across the clock change", () => {
+    // Europe/London springs forward on 2026-03-29 (GMT → BST).
+    const LONDON: StoredLocation = {
+      ...SET_LOCATION,
+      latitude: 51.5072,
+      longitude: -0.1276,
+      timeZone: "Europe/London",
+    };
+    const now = new Date("2026-03-26T06:00:00.000Z");
+    const week = dayKeys("2026-03-26", FARD_SCHEDULE_DAYS_AHEAD);
+    const reminders = buildReminders(leanPrefs, LONDON, now);
+    const dhuhr = week.map((day) => reminders.find((r) => r.id === `prayer:dhuhr:${day}`));
+    expect(dhuhr.every(Boolean)).toBe(true);
+
+    const londonHour = (at: Date) =>
+      Number(
+        new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Europe/London",
+          hour: "2-digit",
+          hourCycle: "h23",
+        }).format(at),
+      );
+    const hours = dhuhr.map((r) => londonHour(r?.fireAt ?? new Date(Number.NaN)));
+    // 12:xx GMT before the change, 13:xx BST from the 29th.
+    expect(hours).toEqual(week.map((day) => (day >= "2026-03-29" ? 13 : 12)));
+    // In absolute time, consecutive Dhuhrs stay ~24h apart (no hour jump).
+    for (let i = 1; i < dhuhr.length; i += 1) {
+      const gap = (dhuhr[i]?.fireAt.getTime() ?? 0) - (dhuhr[i - 1]?.fireAt.getTime() ?? 0);
+      expect(Math.abs(gap - 24 * 60 * 60_000)).toBeLessThan(2 * 60_000);
+    }
+  });
+});
+
+describe("fillSpareBudget", () => {
+  const at = (h: number) => new Date(`2026-07-03T${String(h).padStart(2, "0")}:00:00.000Z`);
+
+  it("adds the soonest extras into the free slots only", () => {
+    const kept = [buildReminder({ id: "a" }), buildReminder({ id: "b" })];
+    const extra = [
+      buildReminder({ id: "late", fireAt: at(9) }),
+      buildReminder({ id: "soon", fireAt: at(1) }),
+      buildReminder({ id: "mid", fireAt: at(5) }),
+    ];
+    expect(fillSpareBudget(kept, extra, 4).map((r) => r.id)).toEqual(["a", "b", "soon", "mid"]);
+  });
+
+  it("keeps tier 1 first when the window is over budget, leaving no room for extras", () => {
+    const window = [
+      buildReminder({ id: "nudge", priority: 375, fireAt: at(1) }),
+      buildReminder({ id: "fard-a", priority: 110, fireAt: at(5) }),
+      buildReminder({ id: "fard-b", priority: 110, fireAt: at(9) }),
+    ];
+    const kept = trimRemindersToBudget(window, 2);
+    expect(kept.map((r) => r.id)).toEqual(["fard-a", "fard-b"]);
+    const extra = [buildReminder({ id: "day-5-fard", priority: 110, fireAt: at(2) })];
+    expect(fillSpareBudget(kept, extra, 2).map((r) => r.id)).toEqual(["fard-a", "fard-b"]);
+  });
+
+  it("adds nothing once the budget is used up", () => {
+    const kept = [buildReminder({ id: "a" }), buildReminder({ id: "b" })];
+    expect(fillSpareBudget(kept, [buildReminder({ id: "x" })], 2)).toBe(kept);
+  });
+});
+
 describe("hasOutstandingQazaDebt", () => {
   it("is false when Salah and fasting remaining are both zero", () => {
     expect(hasOutstandingQazaDebt([{ remaining: 0 }, { remaining: 0 }], { remaining: 0 })).toBe(
@@ -577,9 +781,14 @@ describe("Qur'an revision reminder (§10)", () => {
       revisionReminderEnabled: true,
       revisionDueByDay: due,
     });
-    if (reminders.length >= MAX_PENDING_REMINDERS) {
-      expect(reminders.some((r) => r.id.startsWith("quran-revision:"))).toBe(false);
-    }
+    const hasRevision = reminders.some((r) => r.id.startsWith("quran-revision:"));
+    // Fard days past the full window only take spare slots, so they never cost the
+    // revision nudge its place: with any of them armed, the revision nudge is too.
+    const hasExtendedFard = reminders.some(
+      (r) => r.id.startsWith("prayer:") && (r.prayerDateKey ?? "") > tomorrow,
+    );
+    if (hasExtendedFard) expect(hasRevision).toBe(true);
+    if (!hasRevision) expect(reminders.length).toBe(MAX_PENDING_REMINDERS);
     expect(reminders.length).toBeLessThanOrEqual(MAX_PENDING_REMINDERS);
   });
 });

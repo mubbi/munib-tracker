@@ -193,7 +193,7 @@ describe("PinLockProvider", () => {
     it("restores an active lockout", async () => {
       const { ctx } = await setup({ [PIN_LOCKOUT_UNTIL_KEY]: String(Date.now() + 60_000) });
       expect(ctx().isLockedOut).toBe(true);
-      expect(ctx().lockoutRemainingMs).toBeGreaterThan(0);
+      expect(ctx().lockoutUntil).toBeGreaterThan(Date.now());
     });
 
     it("clears an expired lockout from storage", async () => {
@@ -232,19 +232,43 @@ describe("PinLockProvider", () => {
   });
 
   describe("lockout countdown", () => {
+    it("does not re-render context consumers every second during a lockout", async () => {
+      jest.useFakeTimers({ now: 1_000_000 });
+      mockSecureStore.set(PIN_LOCKOUT_UNTIL_KEY, String(1_000_000 + 60_000));
+      let renders = 0;
+      const { result } = await renderHook(
+        () => {
+          renders += 1;
+          return usePinLock();
+        },
+        { wrapper },
+      );
+      await act(async () => {
+        // Let the stored state load (without running the lockout-end timer).
+        await jest.advanceTimersByTimeAsync(100);
+      });
+      expect(result.current).toMatchObject({ isLockedOut: true, lockoutUntil: 1_060_000 });
+      const before = renders;
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(10_000);
+      });
+      expect(renders).toBe(before);
+    });
+
     it("clears the lockout once it expires", async () => {
       jest.useFakeTimers({ now: 1_000_000 });
       mockSecureStore.set(PIN_LOCKOUT_UNTIL_KEY, String(1_000_000 + 2_500));
       const { result } = await renderHook(() => usePinLock(), { wrapper });
       await act(async () => {
-        await jest.runOnlyPendingTimersAsync();
+        // Let the stored state load (without running the lockout-end timer).
+        await jest.advanceTimersByTimeAsync(100);
       });
       expect(result.current.isLockedOut).toBe(true);
 
       await act(async () => {
         await jest.advanceTimersByTimeAsync(3_000);
       });
-      expect(result.current).toMatchObject({ isLockedOut: false, lockoutRemainingMs: 0 });
+      expect(result.current).toMatchObject({ isLockedOut: false, lockoutUntil: null });
       expect(mockSecureStore.has(PIN_LOCKOUT_UNTIL_KEY)).toBe(false);
     });
   });

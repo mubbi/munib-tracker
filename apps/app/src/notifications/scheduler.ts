@@ -17,9 +17,9 @@ import {
   summarizeReminders,
 } from "@/lib/notifications/build-reminders";
 import {
-  parseScheduledTriggerAtMs,
-  type RawScheduledTrigger,
+  FIRE_AT_DATA_KEY,
   scheduledFireAtIso,
+  scheduledRequestFireAtMs,
 } from "@/lib/notifications/parse-scheduled-trigger";
 import {
   readNotificationPermissionUiState,
@@ -134,18 +134,23 @@ export const MIN_DATE_TRIGGER_LEAD_MS = 2_000;
 type SnoozeSource = { title: string | null; body: string | null; data?: Record<string, unknown> };
 
 /**
- * A snoozed reminder: the original text and data, re-armed in `seconds`. Snooze
- * is only offered on prayer-time-now reminders, so it keeps Mark + Snooze. No
- * explicit sound — the OS default (iOS) or the channel's sound (Android); the
- * delivered content only reports a custom sound as the literal `"custom"`, which
- * is not a file name and must never be scheduled back.
+ * A snoozed reminder: the original text and data, re-armed to fire at
+ * `fireAtMs`. Snooze is only offered on prayer-time-now reminders, so it keeps
+ * Mark + Snooze. No explicit sound — the OS default (iOS) or the channel's sound
+ * (Android); the delivered content only reports a custom sound as the literal
+ * `"custom"`, which is not a file name and must never be scheduled back. The
+ * fire time is stamped in `data` ({@link FIRE_AT_DATA_KEY}): the OS reports a
+ * pending TIME_INTERVAL trigger with its original `seconds`, so a reschedule
+ * pass could otherwise only re-arm the full snooze again, from now.
  */
 function snoozeRequest(
   identifier: string,
   source: SnoozeSource,
-  seconds: number,
+  fireAtMs: number,
+  nowMs = Date.now(),
 ): Notifications.NotificationRequestInput {
-  const data = source.data ?? {};
+  const seconds = Math.max(1, Math.round((fireAtMs - nowMs) / 1000));
+  const data: Record<string, unknown> = { ...source.data, [FIRE_AT_DATA_KEY]: fireAtMs };
   return {
     identifier,
     content: {
@@ -172,10 +177,12 @@ function collectPendingSnoozes(
   const out: Notifications.NotificationRequestInput[] = [];
   for (const item of scheduled) {
     if (!item.identifier.startsWith(SNOOZE_ID_PREFIX)) continue;
-    const fireAtMs = parseScheduledTriggerAtMs(item.trigger as RawScheduledTrigger);
-    if (fireAtMs == null || fireAtMs <= now) continue;
-    const seconds = Math.max(1, Math.round((fireAtMs - now) / 1000));
-    out.push(snoozeRequest(item.identifier, item.content, seconds));
+    const fireAtMs = scheduledRequestFireAtMs(item, now);
+    if (fireAtMs == null) continue;
+    // Still pending a moment past its time (delivery latency): it hasn't fired yet,
+    // so re-arm it to fire right away instead of dropping it.
+    if (fireAtMs < now - JUST_MISSED_WINDOW_MS) continue;
+    out.push(snoozeRequest(item.identifier, item.content, Math.max(fireAtMs, now), now));
   }
   return out;
 }
@@ -423,6 +430,9 @@ async function scheduleReminder(
       channelId: reminder.channelId,
       ...(reminder.androidChannelId ? { androidChannelId: reminder.androidChannelId } : {}),
       reminderId: reminder.id,
+      // One-offs only: a DAILY reminder's first fire goes stale after a day, and
+      // its calendar trigger already reads back exactly.
+      ...(reminder.repeat === "date" ? { [FIRE_AT_DATA_KEY]: reminder.fireAt.getTime() } : {}),
       route: reminder.route,
       ...(reminder.prayerId ? { prayerId: reminder.prayerId } : {}),
       ...(reminder.prayerDateKey ? { prayerDate: reminder.prayerDateKey } : {}),
@@ -504,9 +514,19 @@ export async function snoozeNotification(
   const data = content.data ?? {};
   const baseId =
     (data.reminderId as string | undefined) ?? (data.prayerId as string | undefined) ?? "prayer";
-  await Notifications.scheduleNotificationAsync(
-    snoozeRequest(`${SNOOZE_ID_PREFIX}${baseId}`, content, SNOOZE_MINUTES * 60),
-  );
+  // Queued behind any reschedule pass in flight: a pass that read the pending set
+  // before this snooze existed would otherwise cancel it with everything else.
+  return enqueueReschedule(async () => {
+    const nowMs = Date.now();
+    await Notifications.scheduleNotificationAsync(
+      snoozeRequest(
+        `${SNOOZE_ID_PREFIX}${baseId}`,
+        content,
+        nowMs + SNOOZE_MINUTES * 60_000,
+        nowMs,
+      ),
+    );
+  });
 }
 
 /**
@@ -529,7 +549,7 @@ function rowsFromPending(
   const now = Date.now();
   const parsed: (ScheduledReminderRow & { atMs: number })[] = [];
   for (const item of scheduled) {
-    const atMs = parseScheduledTriggerAtMs(item.trigger as RawScheduledTrigger, now);
+    const atMs = scheduledRequestFireAtMs(item, now);
     if (atMs == null) continue;
     const fireAt = scheduledFireAtIso(atMs);
     if (!fireAt) continue;
