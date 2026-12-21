@@ -105,6 +105,29 @@ describe("SurfacePushController", () => {
     expect(service.deliver).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["a null body", null],
+    ["a non-object body", "job-1"],
+    ["a numeric jobId", { jobId: 42 }],
+    ["a blank jobId", { jobId: "   " }],
+    ["an oversized jobId", { jobId: "j".repeat(129) }],
+  ])("rejects a signed request with %s", async (_label, body) => {
+    const { controller, service } = setup();
+
+    await expect(controller.deliver("sig", buildQStashRequest(body), body)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(service.deliver).not.toHaveBeenCalled();
+  });
+
+  it("accepts a jobId at the 128-character limit", async () => {
+    const { controller, service } = setup();
+    const jobId = "j".repeat(128);
+
+    await controller.deliver("sig", buildQStashRequest({ jobId }), { jobId });
+    expect(service.deliver).toHaveBeenCalledWith(jobId);
+  });
+
   it("checks circle push receipts (JOB-6) from the same cron, even after a failed dispatch", async () => {
     const { service, qstash } = setup();
     service.dispatchDue.mockRejectedValueOnce(new Error("push provider down"));

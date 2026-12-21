@@ -40,10 +40,24 @@ export const GUEST_FOOTPRINT_COLUMNS = [
  * plus data that is not evidence of a person but would be lost with the
  * account — OSS download-failure reports (a crawler render can file one) are
  * ops history and cascade-delete with their user.
+ *
+ * Plus the remaining circle references (guests may use khatm groups). They have
+ * no foreign keys and can outlive a membership row (a khatm's creator, a done
+ * part's reader, a member's signals / nudges / ownership offers), and the
+ * cleanup deletes users directly — without `purgeUserCircleData`, which nulls
+ * or removes them on account deletion — so a guest that still owns any is kept
+ * rather than left dangling in someone's circle.
  */
 export const GUEST_RETAINED_DATA_COLUMNS = [
   ...GUEST_FOOTPRINT_COLUMNS,
   { table: "oss_content_download_failures", column: "userId" },
+  { table: "daily_signals", column: "memberId" },
+  { table: "group_khatms", column: "createdBy" },
+  { table: "khatm_parts", column: "assigneeMemberId" },
+  { table: "circle_nudges", column: "fromMember" },
+  { table: "circle_nudges", column: "toMember" },
+  { table: "circle_ownership_transfers", column: "fromMemberId" },
+  { table: "circle_ownership_transfers", column: "toMemberId" },
 ] as const;
 
 /** Default age (days since sign-up) before an unverified guest is deleted. */

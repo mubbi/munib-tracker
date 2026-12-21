@@ -5,13 +5,17 @@ import { describe, expect, it } from "vitest";
 import { createAuthTestingModule } from "../../test/support/testing-module";
 import { AuthSessionEntity } from "../database/entities";
 import { AuthService } from "./auth.service";
+import { resetAuthRateLimits } from "./auth-rate-limit";
 import {
   ClientAppInfoMiddleware,
   currentClientAppInfo,
+  NO_CLIENT_APP_INFO,
   parseClientAppInfo,
   runWithClientAppInfo,
   sessionClientStamp,
 } from "./client-app-info";
+import { AuthProvider } from "./dto/auth.dto";
+import { resetTvPairingMemory } from "./tv-pairing-store";
 
 const headers = (version?: string, platform?: string) =>
   ({
@@ -38,6 +42,15 @@ describe("parseClientAppInfo", () => {
     expect(parseClientAppInfo(headers("1.0.0", "symbian")).appPlatform).toBeNull();
     expect(parseClientAppInfo(headers())).toEqual({ appVersion: null, appPlatform: null });
   });
+
+  it("reads the first value of a repeated header", () => {
+    expect(
+      parseClientAppInfo({
+        "x-app-version": ["1.6.0", "9.9.9"],
+        "x-app-platform": ["android", "ios"],
+      } as unknown as Request["headers"]),
+    ).toEqual({ appVersion: "1.6.0", appPlatform: "android" });
+  });
 });
 
 describe("sessionClientStamp", () => {
@@ -55,6 +68,13 @@ describe("sessionClientStamp", () => {
       stamp = sessionClientStamp(now);
     });
     expect(stamp).toEqual({ lastSeenAt: now, appVersion: "1.5.0", appPlatform: "web" });
+  });
+
+  it("stamps only lastSeenAt when told the session is for another device", () => {
+    const stamp = runWithClientAppInfo({ appVersion: "1.5.0", appPlatform: "ios" }, () =>
+      sessionClientStamp(now, NO_CLIENT_APP_INFO),
+    );
+    expect(stamp).toEqual({ lastSeenAt: now });
   });
 });
 
@@ -92,5 +112,26 @@ describe("session version stamps (D82)", () => {
     const row = await sessions.findOneOrFail({ where: { userId: guest.userId } });
     expect(row).toMatchObject({ appVersion: "1.4.0", appPlatform: "android" });
     expect(row.lastSeenAt).toBeInstanceOf(Date);
+  });
+
+  it("never records the phone's build on the session it mints for a paired TV", async () => {
+    resetAuthRateLimits();
+    resetTvPairingMemory();
+    const { auth, sessions } = await setup();
+    const phoneBuild = { appVersion: "1.5.0", appPlatform: "ios" } as const;
+    const phone = await runWithClientAppInfo(phoneBuild, () =>
+      auth.completeOAuth(AuthProvider.Google, { code: "tv-stamp" }),
+    );
+    const pairing = await auth.createTvPairing("1.1.1.1", { pollSecret: true });
+    await runWithClientAppInfo(phoneBuild, () =>
+      auth.claimTvPairing(phone.accessToken, pairing.code),
+    );
+
+    const rows = await sessions.find({ where: { userId: phone.userId } });
+    expect(rows).toHaveLength(2);
+    const tv = rows.find((row) => row.appVersion == null);
+    expect(tv).toMatchObject({ appVersion: null, appPlatform: null });
+    expect(tv?.lastSeenAt).toBeInstanceOf(Date);
+    expect(rows.filter((row) => row.appVersion === "1.5.0")).toHaveLength(1);
   });
 });

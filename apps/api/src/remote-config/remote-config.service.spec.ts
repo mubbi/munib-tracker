@@ -48,4 +48,15 @@ describe("RemoteConfigService", () => {
     expect(repo.find).toHaveBeenCalledTimes(2);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("connection refused"));
   });
+
+  it("logs a non-Error failure as text and still serves the defaults", async () => {
+    const { service } = serviceWith(() => Promise.reject("socket hang up"));
+    const warn = vi
+      .spyOn((service as unknown as { logger: { warn: (m: string) => void } }).logger, "warn")
+      .mockImplementation(() => undefined);
+    await expect(service.get()).resolves.toEqual(defaultRemoteConfig());
+    expect(warn).toHaveBeenCalledWith(
+      "Remote config read failed; serving defaults: socket hang up",
+    );
+  });
 });

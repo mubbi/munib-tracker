@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { GUEST_RETAINED_DATA_COLUMNS } from "@munib-tracker/shared/guest-retention";
-import { DataSource, type DataSourceOptions } from "typeorm";
+import { Logger } from "@nestjs/common";
+import { DataSource, type DataSourceOptions, DeleteQueryBuilder } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CronRunRecorder } from "../cron-runs/cron-run-recorder.service";
 import {
@@ -8,6 +9,7 @@ import {
   AuthSessionEntity,
   CircleEntity,
   CircleMemberEntity,
+  GroupKhatmEntity,
   OssContentDownloadFailureEntity,
   PushTokenEntity,
   UserEntity,
@@ -16,6 +18,7 @@ import { createInMemorySqliteOptions } from "../database/in-memory-sqlite.option
 import { buildConfigService } from "../test-support/push";
 import {
   GUEST_PURGE_BATCH_SIZE,
+  GUEST_PURGE_MAX_BATCHES,
   GUEST_RETENTION_INTERVAL_MS,
   GuestRetentionService,
   purgeCandidatesQuery,
@@ -151,10 +154,22 @@ describe("purgeUnverifiedGuests", () => {
       platform: "web",
     });
 
+    // Left the khatm group (no membership row) but still its creator: no FK, so
+    // deleting the user directly would leave a dangling `createdBy`.
+    const khatmCreator = await seedUser();
+    await dataSource.getRepository(GroupKhatmEntity).insert({
+      id: randomUUID(),
+      circleId,
+      title: "Ramadan khatm",
+      unit: "juz",
+      partCount: 30,
+      createdBy: khatmCreator,
+    });
+
     const bot = await seedUser();
     await expect(purge()).resolves.toBe(1);
     expect(await userExists(bot)).toBe(false);
-    for (const id of [withPush, withFeedback, inCircle, withOssReport]) {
+    for (const id of [withPush, withFeedback, inCircle, withOssReport, khatmCreator]) {
       expect(await userExists(id)).toBe(true);
     }
   });
@@ -179,6 +194,11 @@ describe("purgeUnverifiedGuests", () => {
     }
   });
 
+  it("reads a driver that reports no affected count as nothing deleted", async () => {
+    vi.spyOn(DeleteQueryBuilder.prototype, "execute").mockResolvedValue({ raw: [] });
+    await expect(purge()).resolves.toBe(0);
+  });
+
   it("deletes oldest first, one bounded batch per call", async () => {
     const oldest = await seedUser({ createdDaysAgo: 90 });
     const middle = await seedUser({ createdDaysAgo: 70 });
@@ -201,10 +221,48 @@ describe("GuestRetentionService", () => {
     expect(GUEST_PURGE_BATCH_SIZE).toBeGreaterThan(3);
   });
 
-  it("is off when GUEST_PURGE_AFTER_DAYS is 0", async () => {
+  it("stops after GUEST_PURGE_MAX_BATCHES full batches in one sweep", async () => {
+    const execute = vi
+      .spyOn(DeleteQueryBuilder.prototype, "execute")
+      .mockResolvedValue({ raw: [], affected: GUEST_PURGE_BATCH_SIZE });
+    await expect(service().run(NOW)).resolves.toBe(
+      GUEST_PURGE_BATCH_SIZE * GUEST_PURGE_MAX_BATCHES,
+    );
+    expect(execute).toHaveBeenCalledTimes(GUEST_PURGE_MAX_BATCHES);
+  });
+
+  it.each(["0", "-5", "soon"])("is off when GUEST_PURGE_AFTER_DAYS is %s", async (days) => {
     const id = await seedUser();
-    await expect(service("0").run(NOW)).resolves.toBe(0);
+    await expect(service(days).run(NOW)).resolves.toBe(0);
     expect(await userExists(id)).toBe(true);
+  });
+
+  it("logs how many guests a cron tick deleted", async () => {
+    const log = vi.spyOn(Logger.prototype, "log");
+    const id = await seedUser();
+    await service().maybeRun(NOW);
+    expect(await userExists(id)).toBe(false);
+    expect(log).toHaveBeenCalledWith("deleted 1 unverified guest account(s)");
+  });
+
+  it("stays quiet when a cron tick finds nothing to delete", async () => {
+    const log = vi.spyOn(Logger.prototype, "log");
+    await service().maybeRun(NOW);
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("logs only the error class of a failed tick (never the message)", async () => {
+    const warn = vi.spyOn(Logger.prototype, "warn");
+    const svc = service();
+    vi.spyOn(svc, "run")
+      .mockRejectedValueOnce(new TypeError("secret detail"))
+      .mockRejectedValueOnce("plain string");
+    await svc.maybeRun(NOW);
+    await svc.maybeRun(new Date(NOW.getTime() + GUEST_RETENTION_INTERVAL_MS));
+    expect(warn.mock.calls.map(([message]) => message)).toEqual([
+      "guest retention sweep failed: TypeError",
+      "guest retention sweep failed: error",
+    ]);
   });
 
   it("throttles the cron tick to once an hour per process", async () => {

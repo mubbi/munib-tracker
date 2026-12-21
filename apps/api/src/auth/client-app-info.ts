@@ -17,7 +17,11 @@ export interface ClientAppInfo {
   appPlatform: AppVersionPlatform | null;
 }
 
-const NO_CLIENT_INFO: ClientAppInfo = { appVersion: null, appPlatform: null };
+/** No client build: used outside a request and for sessions minted for another device. */
+export const NO_CLIENT_APP_INFO: Readonly<ClientAppInfo> = Object.freeze({
+  appVersion: null,
+  appPlatform: null,
+});
 
 /** Semver-ish: 1–4 numeric parts, optional pre-release / build suffix, ≤ 32 chars. */
 const APP_VERSION_PATTERN = /^\d{1,6}(\.\d{1,6}){0,3}([-+][0-9A-Za-z.-]{1,20})?$/;
@@ -40,7 +44,7 @@ const storage = new AsyncLocalStorage<ClientAppInfo>();
 
 /** The current request's client build, or nulls outside a request. */
 export function currentClientAppInfo(): ClientAppInfo {
-  return storage.getStore() ?? NO_CLIENT_INFO;
+  return storage.getStore() ?? NO_CLIENT_APP_INFO;
 }
 
 export function runWithClientAppInfo<T>(info: ClientAppInfo, fn: () => T): T {
@@ -51,13 +55,20 @@ export function runWithClientAppInfo<T>(info: ClientAppInfo, fn: () => T): T {
  * Columns to write on session issue / rotation: `lastSeenAt` always; version and
  * platform only when the client sent valid values, so a header-less request
  * (Apple web callback, curl) never erases what an app request recorded.
+ *
+ * `info` defaults to the current request's build. Pass {@link NO_CLIENT_APP_INFO}
+ * when the session is for a different device than the caller (a phone claiming
+ * a TV pairing), so the phone's build is never recorded for the TV.
  */
-export function sessionClientStamp(now: Date): {
+export function sessionClientStamp(
+  now: Date,
+  info: ClientAppInfo = currentClientAppInfo(),
+): {
   lastSeenAt: Date;
   appVersion?: string;
   appPlatform?: AppVersionPlatform;
 } {
-  const { appVersion, appPlatform } = currentClientAppInfo();
+  const { appVersion, appPlatform } = info;
   return {
     lastSeenAt: now,
     ...(appVersion ? { appVersion } : {}),

@@ -129,6 +129,8 @@ describe("API (e2e)", () => {
   it("GET /api/v1/remote-config serves the defaults publicly with a short cache", async () => {
     const response = await http().get("/api/v1/remote-config").expect(200);
     expect(response.headers["cache-control"]).toBe("public, max-age=60");
+    expect(response.headers.vary).toMatch(/x-app-version/i);
+    expect(response.headers.vary).toMatch(/x-app-platform/i);
     expect(response.body.banner).toBeNull();
     expect(response.body.switches.masjid_finder).toBe(true);
   });
