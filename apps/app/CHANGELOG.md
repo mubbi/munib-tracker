@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.9.0](https://github.com/mubbi/munib-tracker/compare/app-v1.8.4...app-v1.9.0) (2026-12-21)
+
+
+### Features
+
+* **app:** show nearby join verification codes ([52808b3](https://github.com/mubbi/munib-tracker/commit/52808b328754f694b297f4a90c6ad50cc9ae5fb7))
+
+
+### Bug Fixes
+
+* **app:** keep reminders, snoozes and update prompt reliable ([982352b](https://github.com/mubbi/munib-tracker/commit/982352b1192e97a3c878676660fefc0c5cfb7856))
+* **app:** prevent sync data loss and shard history storage ([71d7021](https://github.com/mubbi/munib-tracker/commit/71d70219d2dd2ff6c09ac07d4cae8d5b9fbc6da0))
+* **app:** serve a single flat sitemap.xml ([d21b142](https://github.com/mubbi/munib-tracker/commit/d21b142aedb922ab33e2168415863f2a6694c20a))
+
 ## [1.8.4](https://github.com/mubbi/munib-tracker/compare/app-v1.8.3...app-v1.8.4) (2026-12-20)
 
 
