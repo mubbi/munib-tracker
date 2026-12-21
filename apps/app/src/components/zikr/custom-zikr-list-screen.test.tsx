@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 
 import CustomZikrListScreen from "@/app/zikr/list/[id]";
@@ -11,11 +12,16 @@ import {
   resetExpoRouterMock,
   setMockSearchParams,
 } from "@/test-support/mocks/expo-router";
+import { mockToast, resetToastMock } from "@/test-support/mocks/toast-provider";
 import { renderWithProviders } from "@/test-support/render";
 import { resetTrackerStore, resetZikrListsStores } from "@/test-support/store";
 
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
 jest.mock("@/components/ui/sheet", () => require("@/test-support/mocks/sheet").sheetMock);
+jest.mock(
+  "@/providers/toast-provider",
+  () => require("@/test-support/mocks/toast-provider").toastProviderMock,
+);
 jest.mock(
   "@/lib/notifications/reschedule",
   () => require("@/test-support/mocks/reminder-reschedule").reminderRescheduleMock,
@@ -31,6 +37,7 @@ afterAll(() => __setZikrItemsForTests(loadZikrItemsSyncForTests()));
 beforeEach(async () => {
   __setZikrItemsForTests(ITEMS);
   resetExpoRouterMock();
+  resetToastMock();
   await resetTrackerStore();
   await resetZikrListsStores();
 });
@@ -118,5 +125,18 @@ describe("custom adhkar list screen", () => {
       { ref: "zikr:m-1", target: 3 },
     ]);
     expect(screen.getByHintText("Evening one is already in this list")).toBeTruthy();
+  });
+
+  it("says so when an added zikr could not be saved, and keeps the stored list", async () => {
+    await renderList([{ ref: "zikr:e-1", target: 1 }], { edit: "1" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Add adhkar" }));
+    jest.spyOn(AsyncStorage, "setItem").mockRejectedValueOnce(new Error("disk full"));
+
+    await act(async () => {
+      await fireEvent.press(await screen.findByHintText("Adds Morning one to this list"));
+    });
+
+    expect(mockToast.error).toHaveBeenCalledWith("Couldn't save. Please try again.");
+    expect(storedItems()).toEqual([{ ref: "zikr:e-1", target: 1 }]);
   });
 });

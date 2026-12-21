@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 
 import { MyZikrListsSection } from "@/components/zikr/my-zikr-lists-section";
+import i18n from "@/i18n";
 import { loadZikrItemsSyncForTests } from "@/lib/search-corpora-test-loader";
 import { __setZikrItemsForTests } from "@/lib/zikr";
 import { useZikrListsRead, zikrListsStore } from "@/stores/zikr-lists-store";
@@ -18,9 +19,25 @@ jest.mock(
   () => require("@/test-support/mocks/toast-provider").toastProviderMock,
 );
 
-function Section({ counts = {} }: { counts?: Record<string, number> }) {
+function Section({
+  counts = {},
+  ready = true,
+}: {
+  counts?: Record<string, number>;
+  ready?: boolean;
+}) {
   const read = useZikrListsRead();
-  return <MyZikrListsSection ready read={read} counts={counts} />;
+  return <MyZikrListsSection ready={ready} read={read} counts={counts} />;
+}
+
+const t = i18n.t.bind(i18n);
+
+async function seedList(title: string, target = 2): Promise<string> {
+  let id = "";
+  await act(async () => {
+    id = (await zikrListsStore.getState().createList(title, [{ ref: "zikr:m-1", target }])).id;
+  });
+  return id;
 }
 
 afterAll(() => __setZikrItemsForTests(loadZikrItemsSyncForTests()));
@@ -88,5 +105,42 @@ describe("My lists (Zikr hub)", () => {
 
     expect(screen.getByText("Mine")).toBeTruthy();
     expect(screen.getByText("Done")).toBeTruthy();
+  });
+
+  it("shows partial progress and opens the list", async () => {
+    const id = await seedList("Mine", 3);
+    await renderWithTheme(<Section counts={{ [`${id}~zikr:m-1`]: 1 }} />);
+
+    const row = screen.getByRole("button", { name: /^Mine, / });
+    expect(row).toHaveAccessibleName(
+      [
+        "Mine",
+        t("zikr.adhkarCount", { count: 1 }),
+        t("zikrSession.progressShort", { completed: 0, total: 1 }),
+      ].join(", "),
+    );
+    await fireEvent.press(row);
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/zikr/list/[id]", params: { id } });
+  });
+
+  it("shows no progress until the zikr corpus is ready, and names an untitled list", async () => {
+    await seedList("");
+    await renderWithTheme(<Section ready={false} />);
+
+    expect(screen.getByText(t("zikrLists.listFallbackTitle"))).toBeTruthy();
+    expect(screen.queryByText(t("zikr.done"))).toBeNull();
+    expect(screen.queryByText(/\/1/)).toBeNull();
+  });
+
+  it("starts a new list from the header once lists exist, and can cancel it", async () => {
+    await seedList("Mine");
+    await renderWithTheme(<Section />);
+    expect(screen.queryByText(t("zikrLists.emptyHint"))).toBeNull();
+
+    await fireEvent.press(screen.getByRole("button", { name: t("zikrLists.newList") }));
+    expect(screen.getByLabelText(t("zikrLists.nameLabel"))).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: t("common.cancel") }));
+    expect(screen.queryByLabelText(t("zikrLists.nameLabel"))).toBeNull();
+    expect(zikrListsStore.getState().lists).toHaveLength(1);
   });
 });

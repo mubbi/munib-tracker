@@ -1,24 +1,37 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import { DB_KEYS } from "@/db/keys";
 import { readJSON, writeJSON } from "@/db/store";
 import {
   __resetZikrListsForTests,
   addListItems,
+  adhkarSlots,
+  EMPTY_PLACEMENT,
   getZikrListsSnapshot,
   toggleHiddenItem,
 } from "@/lib/zikr-lists";
+import { defined } from "@/test-support/assert";
 import {
   buildCustomAdhkar,
   buildCustomZikrList,
   buildZikrListCustomization,
 } from "@/test-support/fixtures/zikr";
-import { resetZikrListsStores } from "@/test-support/store";
+import { resetZikrListsStores, restoreStoreActions, stubStoreAction } from "@/test-support/store";
 
 import { customAdhkarStore } from "./custom-adhkar-store";
 import {
   ADHKAR_DAY_RETENTION_DAYS,
   ensureZikrListsLoaded,
+  useAdhkarDayResults,
+  useCategoryCustomization,
+  useCustomZikrList,
+  useCustomZikrLists,
+  useEnsureZikrListsLoaded,
+  useZikrListsActions,
+  useZikrListsRead,
+  useZikrListsReady,
+  useZikrListsVersion,
   zikrListsStore,
 } from "./zikr-lists-store";
 
@@ -40,6 +53,7 @@ beforeEach(async () => {
   mockReschedule.mockClear();
 });
 
+afterEach(() => jest.restoreAllMocks());
 afterAll(() => __resetZikrListsForTests());
 
 describe("load", () => {
@@ -116,6 +130,7 @@ describe("load", () => {
 
 describe("built-in list edits", () => {
   it("creates the customization on first edit, persists and publishes it", async () => {
+    await state().load();
     const before = state().version;
     await state().editCategory("evening", (draft) => toggleHiddenItem(draft, "e1"));
 
@@ -128,6 +143,7 @@ describe("built-in list edits", () => {
   });
 
   it("keeps both of two quick edits (the second sees the first at once)", async () => {
+    await state().load();
     const first = state().editCategory("morning", (draft) => toggleHiddenItem(draft, "m1"));
     const second = state().editCategory("morning", (draft) => toggleHiddenItem(draft, "m2"));
     // Already in memory before either write lands.
@@ -148,6 +164,17 @@ describe("built-in list edits", () => {
 
     expect(state().customizations.morning?.hidden).toEqual(["m1"]);
     expect(state().customizations.evening?.hidden).toEqual(["e1"]);
+  });
+
+  it("loads the stored lists before a first edit, never building on an empty record", async () => {
+    await writeJSON(DB_KEYS.zikrLists, {
+      "category:morning": { kind: "category", categoryId: "morning", hidden: ["m1"] },
+    });
+
+    await state().editCategory("morning", (draft) => toggleHiddenItem(draft, "m2"));
+
+    expect(state().customizations.morning?.hidden).toEqual(["m1", "m2"]);
+    expect((await stored())["category:morning"]).toMatchObject({ hidden: ["m1", "m2"] });
   });
 
   it("resets a list back to its default", async () => {
@@ -201,6 +228,33 @@ describe("custom lists", () => {
     expect(Object.keys(await stored())).toEqual([list.id]);
   });
 
+  it("keeps each zikr once in a synced list (the first entry wins)", async () => {
+    await writeJSON(DB_KEYS.zikrLists, {
+      zlist_dup: {
+        kind: "list",
+        id: "zlist_dup",
+        items: [
+          { ref: "zikr:m1", target: 3 },
+          { ref: "custom:own", target: 1 },
+          { ref: "zikr:m1", target: 9 },
+        ],
+      },
+      "category:morning": {
+        kind: "category",
+        categoryId: "morning",
+        extras: ["custom:own", "zikr:e1", "custom:own"],
+      },
+    });
+
+    await state().load();
+
+    expect(state().lists[0]?.items).toEqual([
+      { ref: "zikr:m1", target: 3 },
+      { ref: "custom:own", target: 1 },
+    ]);
+    expect(state().customizations.morning?.extras).toEqual(["custom:own", "zikr:e1"]);
+  });
+
   it("does not restore a list twice", async () => {
     const list = await state().createList("Mine");
     await state().restoreList(list);
@@ -208,12 +262,15 @@ describe("custom lists", () => {
   });
 });
 
-it("re-publishes when a personal zikr changes", async () => {
+it("re-publishes when a personal zikr changes — and only then", async () => {
   const before = state().version;
   customAdhkarStore.setState({ items: [buildCustomAdhkar({ id: "own", title: "Edited" })] });
 
   expect(state().version).toBe(before + 1);
   expect(getZikrListsSnapshot().adhkar).toEqual([expect.objectContaining({ title: "Edited" })]);
+
+  customAdhkarStore.setState({ isReady: !customAdhkarStore.getState().isReady });
+  expect(state().version).toBe(before + 1);
 });
 
 describe("placing a personal zikr", () => {
@@ -243,18 +300,54 @@ describe("placing a personal zikr", () => {
     );
   });
 
-  it("writes nothing when the placement is unchanged", async () => {
-    await state().placeAdhkar(
-      "own",
-      { categories: ["morning"], lists: [], afterSalahPrayers: [] },
-      1,
-    );
+  it("writes nothing when the placement is unchanged (after Salah too)", async () => {
+    const place = () =>
+      state().placeAdhkar(
+        "own",
+        { categories: ["morning", "after_prayer"], lists: [], afterSalahPrayers: ["fajr"] },
+        1,
+      );
+    await place();
+    // Read back from disk: the stored record's keys come in another order.
+    await state().load();
     const version = state().version;
-    await state().placeAdhkar(
-      "own",
-      { categories: ["morning"], lists: [], afterSalahPrayers: [] },
-      1,
-    );
+    const { customizations } = state();
+
+    await place();
+
+    expect(state().version).toBe(version);
+    // Same records: no fresh `updatedAt` to win a sync merge over another device's edit.
+    expect(state().customizations).toBe(customizations);
+  });
+
+  it("puts a deleted zikr back in every list exactly as it was (Undo)", async () => {
+    const ownId = "after_prayer~custom:own";
+    const list = await state().createList("Night", [
+      { ref: "zikr:m1", target: 1 },
+      { ref: "custom:own", target: 7 },
+      { ref: "zikr:m2", target: 1 },
+    ]);
+    await state().editCategory("after_prayer", (draft) => ({
+      ...draft,
+      extras: ["zikr:e1", "custom:own"],
+      targets: { [ownId]: 11 },
+      order: [ownId, "a1"],
+      afterSalah: { [ownId]: { prayers: ["isha"], prayerTargets: { isha: 3 } } },
+    }));
+    const before = { customizations: state().customizations, lists: state().lists };
+    const slots = adhkarSlots("own", before);
+
+    await state().placeAdhkar("own", EMPTY_PLACEMENT, 1);
+    expect(state().customizations.after_prayer?.extras).toEqual(["zikr:e1"]);
+    await state().restoreAdhkarSlots(slots);
+
+    const { updatedAt: _a, ...restored } = state().customizations.after_prayer ?? {};
+    const { updatedAt: _b, ...original } = before.customizations.after_prayer ?? {};
+    expect(restored).toEqual(original);
+    expect(state().lists.find((l) => l.id === list.id)?.items).toEqual(before.lists[0]?.items);
+    // Only once: a second Undo changes nothing.
+    const version = state().version;
+    await state().restoreAdhkarSlots(slots);
     expect(state().version).toBe(version);
   });
 });
@@ -282,8 +375,18 @@ describe("list reminders", () => {
     await state().editList(list.id, (draft) => ({ ...draft, items: [] }));
     expect(mockReschedule).toHaveBeenCalledTimes(1);
 
-    await state().deleteList(list.id);
+    // An empty list has no reminder: its first zikr arms it, a second one doesn't.
+    await state().editList(list.id, (draft) =>
+      addListItems(draft, [{ ref: "zikr:m1", target: 1 }]),
+    );
     expect(mockReschedule).toHaveBeenCalledTimes(2);
+    await state().editList(list.id, (draft) =>
+      addListItems(draft, [{ ref: "zikr:m2", target: 1 }]),
+    );
+    expect(mockReschedule).toHaveBeenCalledTimes(2);
+
+    await state().deleteList(list.id);
+    expect(mockReschedule).toHaveBeenCalledTimes(3);
   });
 });
 
@@ -333,5 +436,194 @@ describe("frozen adhkar days", () => {
       // A malformed record is left alone on disk (never read).
       "day:bad",
     ]);
+  });
+});
+
+describe("synced records from other builds", () => {
+  it("drops malformed set results of a day and keeps the well-formed ones", async () => {
+    await writeJSON(DB_KEYS.zikrLists, {
+      "day:2026-11-18": { kind: "day", date: "2026-11-18", sets: null },
+      "day:2026-11-19": {
+        kind: "day",
+        date: "2026-11-19",
+        sets: {
+          morning: [1, 3, 0],
+          evening: [1.5, 3, 1],
+          before_sleep: [-1, 3, 1],
+          after_prayer: [1, 2],
+        },
+      },
+    });
+
+    await state().load();
+
+    expect(state().days).toEqual({
+      "2026-11-19": { morning: { completed: 1, total: 3, started: false } },
+    });
+  });
+
+  it("keeps a category's order, defaults a list item's target and stamps a missing date", async () => {
+    await writeJSON(DB_KEYS.zikrLists, {
+      "category:morning": {
+        kind: "category",
+        categoryId: "morning",
+        order: ["m2", "m1"],
+        afterSalah: { "morning~zikr:x": null, "morning~zikr:y": 5, "morning~zikr:z": {} },
+      },
+      zlist_t: { kind: "list", id: "zlist_t", items: [{ ref: "zikr:m1" }] },
+    });
+
+    await state().load();
+
+    const morning = state().customizations.morning;
+    expect(morning?.order).toEqual(["m2", "m1"]);
+    expect(morning).not.toHaveProperty("afterSalah");
+    expect(morning?.updatedAt).toEqual(expect.any(String));
+    expect(state().lists[0]).toMatchObject({ title: "", items: [{ ref: "zikr:m1", target: 1 }] });
+  });
+});
+
+describe("edits next to other lists", () => {
+  it("edits one list and leaves the others as they were", async () => {
+    const first = await state().createList("First");
+    const second = await state().createList("Second");
+
+    await state().editList(second.id, (draft) => ({ ...draft, title: "Renamed" }));
+
+    expect(state().lists).toEqual([first, expect.objectContaining({ title: "Renamed" })]);
+  });
+
+  it("restores a zikr into a list that was reset meanwhile, and leaves other lists alone", async () => {
+    const other = await state().createList("Other", [{ ref: "zikr:m1", target: 1 }]);
+    const list = await state().createList("Night", [{ ref: "custom:own", target: 3 }]);
+    await state().placeAdhkar(
+      "own",
+      { categories: ["morning"], lists: [list.id], afterSalahPrayers: [] },
+      3,
+    );
+    const slots = adhkarSlots("own", state());
+
+    await state().placeAdhkar("own", EMPTY_PLACEMENT, 1);
+    await state().resetCategory("morning");
+    await state().restoreAdhkarSlots(slots);
+
+    expect(state().customizations.morning?.extras).toEqual(["custom:own"]);
+    expect(state().lists.find((l) => l.id === list.id)?.items).toEqual([
+      { ref: "custom:own", target: 3 },
+    ]);
+    expect(state().lists.find((l) => l.id === other.id)).toEqual(other);
+  });
+
+  it("ignores a day that is not a date", async () => {
+    await state().load();
+    const version = state().version;
+
+    await state().recordDay("yesterday", { morning: { completed: 1, total: 1, started: true } });
+
+    expect(state().days).toEqual({});
+    expect(await stored()).toEqual({});
+    expect(state().version).toBe(version);
+  });
+
+  it("swallows a failed re-read after a failed write", async () => {
+    await state().load();
+    jest.spyOn(AsyncStorage, "setItem").mockRejectedValueOnce(new Error("disk full"));
+    const reload = stubStoreAction(zikrListsStore, "load", () =>
+      Promise.reject(new Error("disk gone")),
+    );
+    const unhandled = jest.fn();
+    process.on("unhandledRejection", unhandled);
+
+    await expect(
+      state().editCategory("morning", (draft) => toggleHiddenItem(draft, "m1")),
+    ).rejects.toThrow("disk full");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    process.off("unhandledRejection", unhandled);
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(unhandled).not.toHaveBeenCalled();
+    // The next edit still saves.
+    restoreStoreActions();
+    await state().editCategory("evening", (draft) => toggleHiddenItem(draft, "e1"));
+    expect((await stored())["category:evening"]).toMatchObject({ hidden: ["e1"] });
+  });
+});
+
+describe("hooks", () => {
+  it("loads the lists on mount and reads them reactively", async () => {
+    await writeJSON(DB_KEYS.zikrLists, {
+      zlist_a: { kind: "list", id: "zlist_a", title: "A", createdAt: "2026-07-01" },
+      "category:morning": { kind: "category", categoryId: "morning", hidden: ["m1"] },
+      "day:2026-11-19": { kind: "day", date: "2026-11-19", sets: { morning: [1, 1, 1] } },
+    });
+    const { result } = await renderHook(() => {
+      useEnsureZikrListsLoaded();
+      return {
+        ready: useZikrListsReady(),
+        version: useZikrListsVersion(),
+        read: useZikrListsRead("extra", 1, true),
+        lists: useCustomZikrLists(),
+        list: useCustomZikrList("zlist_a"),
+        noList: useCustomZikrList(undefined),
+        missing: useCustomZikrList("zlist_gone"),
+        morning: useCategoryCustomization("morning"),
+        days: useAdhkarDayResults(),
+      };
+    });
+
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    expect(result.current.version).toBeGreaterThan(0);
+    expect(result.current.read(() => "value")).toBe("value");
+    expect(result.current.lists.map((list) => list.id)).toEqual(["zlist_a"]);
+    expect(result.current.list?.title).toBe("A");
+    expect(result.current.noList).toBeUndefined();
+    expect(result.current.missing).toBeUndefined();
+    expect(result.current.morning?.hidden).toEqual(["m1"]);
+    expect(result.current.days["2026-11-19"]?.morning?.completed).toBe(1);
+  });
+
+  it("routes every action to the store", async () => {
+    await state().load();
+    const { result } = await renderHook(() => ({
+      actions: useZikrListsActions(),
+      lists: useCustomZikrLists(),
+      morning: useCategoryCustomization("morning"),
+    }));
+    const { actions } = result.current;
+
+    await act(async () => {
+      await actions.editCategory("morning", (draft) => toggleHiddenItem(draft, "m1"));
+    });
+    expect(result.current.morning?.hidden).toEqual(["m1"]);
+    await act(async () => actions.resetCategory("morning"));
+    expect(result.current.morning).toBeUndefined();
+
+    let listId = "";
+    await act(async () => {
+      listId = (await actions.createList("Mine", [{ ref: "zikr:m1", target: 1 }])).id;
+      await actions.editList(listId, (draft) => ({ ...draft, title: "Ours" }));
+    });
+    expect(result.current.lists.map((list) => list.title)).toEqual(["Ours"]);
+
+    await act(async () => {
+      await actions.placeAdhkar("own", { ...EMPTY_PLACEMENT, lists: [listId] }, 2);
+    });
+    const slots = adhkarSlots("own", state());
+    await act(async () => {
+      await actions.placeAdhkar("own", EMPTY_PLACEMENT, 1);
+      await actions.restoreAdhkarSlots(slots);
+    });
+    expect(result.current.lists[0]?.items.map((item) => item.ref)).toEqual([
+      "zikr:m1",
+      "custom:own",
+    ]);
+
+    let deleted: Awaited<ReturnType<typeof actions.deleteList>>;
+    await act(async () => {
+      deleted = await actions.deleteList(listId);
+    });
+    expect(result.current.lists).toEqual([]);
+    await act(async () => actions.restoreList(defined(deleted, "the deleted list")));
+    expect(result.current.lists.map((list) => list.id)).toEqual([listId]);
   });
 });

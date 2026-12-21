@@ -13,15 +13,22 @@ import {
   __resetZikrListsForTests,
   addCategoryExtras,
   addListItems,
+  adhkarAsZikrItem,
   adhkarPlacement,
+  adhkarSlots,
+  categoryItemSlot,
   clampTarget,
   contentZikrId,
   customRef,
   EMPTY_PLACEMENT,
   getZikrListsSnapshot,
+  getZikrListsVersion,
   isCategoryCustomized,
   isCustomListScope,
   isRefLive,
+  isReminderTime,
+  isZikrListRef,
+  listItemSlot,
   liveListItemCount,
   MAX_ZIKR_TARGET,
   moveListItem,
@@ -33,6 +40,10 @@ import {
   removeCategoryExtra,
   removeListItem,
   reorderItems,
+  resolveCategoryEntries,
+  resolveRefItem,
+  restoreCategoryItem,
+  restoreListItem,
   salahFields,
   scopedZikrId,
   setItemTarget,
@@ -275,7 +286,17 @@ describe("built-in lists as the user arranged them", () => {
 
   it("resolves native and scoped ids with the user's target", () => {
     expect(getZikrById("m1")?.targetCount).toBe(100);
+    expect(getZikrById("m3")).toBe(M3);
     expect(getZikrById(extraId)).toMatchObject({ title: "Evening one", targetCount: 2 });
+  });
+
+  it("reads a hidden built-in by id as sourced, like its list does", () => {
+    seedLists({
+      customizations: {
+        morning: buildZikrListCustomization({ hidden: ["m1"], targets: { m1: 100 } }),
+      },
+    });
+    expect(getZikrById("m1")).toBe(M1);
   });
 
   it("still resolves a scoped id after it left its list (history rows)", () => {
@@ -412,6 +433,66 @@ describe("one personal zikr in many lists", () => {
   });
 });
 
+describe("undo puts a removed item back exactly", () => {
+  const ownId = scopedZikrId("after_prayer", customRef("own"));
+  const before = buildZikrListCustomization({
+    categoryId: "after_prayer",
+    extras: ["zikr:e1", "custom:own", "zikr:m1"],
+    targets: { [ownId]: 9 },
+    order: ["a1", ownId, "after_prayer~zikr:e1"],
+    afterSalah: { [ownId]: { prayers: ["isha"] } },
+  });
+
+  it("restores an added item's place, order, target and salah in a built-in list", () => {
+    const slot = defined(categoryItemSlot(before, ownId));
+    const removed = removeCategoryExtra(before, ownId);
+    expect(removed.afterSalah).toBeUndefined();
+
+    expect(restoreCategoryItem(removed, slot)).toEqual(before);
+    // Already back (a second Undo, or it was re-added): nothing changes.
+    expect(restoreCategoryItem(before, slot)).toBe(before);
+  });
+
+  it("has no slot for a native item or one that isn't in the list", () => {
+    expect(categoryItemSlot(before, "a1")).toBeUndefined();
+    expect(categoryItemSlot(before, scopedZikrId("after_prayer", zikrRef("m2")))).toBeUndefined();
+  });
+
+  it("restores a custom list entry in its place with its target", () => {
+    const list = buildCustomZikrList({
+      items: [
+        { ref: "zikr:m1", target: 1 },
+        { ref: "custom:own", target: 4 },
+        { ref: "zikr:m2", target: 2 },
+      ],
+    });
+    const slot = defined(listItemSlot(list, "custom:own"));
+    const edited = { ...removeListItem(list, "custom:own"), title: "Renamed meanwhile" };
+
+    expect(restoreListItem(edited, slot)).toEqual({ ...list, title: "Renamed meanwhile" });
+    expect(restoreListItem(list, slot)).toBe(list);
+    expect(listItemSlot(list, "custom:none")).toBeUndefined();
+  });
+
+  it("takes every slot a personal zikr holds before it is deleted", () => {
+    const list = buildCustomZikrList({ items: [{ ref: "custom:own", target: 4 }] });
+    expect(adhkarSlots("own", { customizations: { after_prayer: before }, lists: [list] })).toEqual(
+      {
+        categories: {
+          after_prayer: {
+            ref: "custom:own",
+            extraIndex: 1,
+            orderIndex: 1,
+            target: 9,
+            afterSalah: { prayers: ["isha"] },
+          },
+        },
+        lists: { [list.id]: { index: 0, item: { ref: "custom:own", target: 4 } } },
+      },
+    );
+  });
+});
+
 describe("custom lists", () => {
   const LIST_ID = "zlist_1";
 
@@ -480,5 +561,100 @@ describe("custom lists", () => {
   it("previews what a ref would add", () => {
     expect(previewZikrRef(customRef("own"))).toMatchObject({ title: "My own", targetCount: 4 });
     expect(previewZikrRef(zikrRef("missing"))).toBeUndefined();
+  });
+});
+
+describe("edge cases of the list helpers", () => {
+  const lookup = (id: string) => [M1, M2, M3, E1, A1].find((item) => item.id === id);
+
+  it("bumps the snapshot version on every install", () => {
+    const before = getZikrListsVersion();
+    seedLists({});
+    expect(getZikrListsVersion()).toBe(before + 1);
+  });
+
+  it("rejects a scoped id or ref whose ref is malformed", () => {
+    expect(parseScopedZikrId("morning~bogus:1")).toBeUndefined();
+    expect(resolveRefItem("morning", "bogus:1" as never, "morning", lookup)).toBeUndefined();
+    expect(isRefLive("bogus:1" as never)).toBe(false);
+  });
+
+  it.each<[unknown, boolean]>([
+    ["06:45", true],
+    ["23:59", true],
+    ["24:00", false],
+    ["6:45", false],
+    [645, false],
+  ])("accepts %p as a reminder time: %p", (value, expected) => {
+    expect(isReminderTime(value)).toBe(expected);
+  });
+
+  it.each<[unknown, boolean]>([
+    ["zikr:m1", true],
+    ["custom:own", true],
+    ["other:x", false],
+    [null, false],
+  ])("accepts %p as a list ref: %p", (value, expected) => {
+    expect(isZikrListRef(value)).toBe(expected);
+  });
+
+  it("keeps optional-Salah picks among the meaningful after-Salah fields", () => {
+    expect(salahFields({ optionalPrayers: ["witr"], prayers: [], optional: false })).toEqual({
+      optionalPrayers: ["witr"],
+    });
+  });
+
+  it("turns a personal zikr into an item with its reference and target only when set", () => {
+    expect(
+      adhkarAsZikrItem(
+        buildCustomAdhkar({ id: "r", reference: "Muslim 2723", targetCount: 3 }),
+        "x",
+        "anytime",
+      ),
+    ).toMatchObject({ reference: "Muslim 2723", targetCount: 3 });
+    const plain = adhkarAsZikrItem(buildCustomAdhkar({ id: "p" }), "y", "anytime");
+    expect(plain).not.toHaveProperty("reference");
+    expect(plain).not.toHaveProperty("targetCount");
+  });
+
+  it("lists every built-in as shown, at its own target (1 when it has none), without edits", () => {
+    const untargeted = buildZikrItem({ id: "m0", targetCount: 0 });
+    expect(resolveCategoryEntries("morning", [M3, untargeted], lookup)).toEqual([
+      { item: M3, native: true, hidden: false, defaultTarget: 7 },
+      { item: untargeted, native: true, hidden: false, defaultTarget: 1 },
+    ]);
+  });
+
+  it("leaves a custom list alone when moving a ref it does not hold", () => {
+    const list = buildCustomZikrList({ items: [{ ref: "zikr:m1", target: 1 }] });
+    expect(moveListItem(list, "zikr:m2", 1)).toBe(list);
+  });
+
+  it("restores an added item that had no order, target or Salah fields", () => {
+    const itemId = scopedZikrId("morning", zikrRef("e1"));
+    const before = buildZikrListCustomization({ extras: ["zikr:e1"] });
+    const slot = defined(categoryItemSlot(before, itemId));
+    expect(slot).toEqual({ ref: "zikr:e1", extraIndex: 0 });
+
+    const removed = removeCategoryExtra(before, itemId);
+    expect(restoreCategoryItem(removed, slot)).toEqual(before);
+  });
+
+  it("restores an added item missing from the user's order without re-ordering", () => {
+    const itemId = scopedZikrId("morning", zikrRef("e1"));
+    const before = buildZikrListCustomization({ extras: ["zikr:e1"], order: ["m2", "m1"] });
+    const slot = defined(categoryItemSlot(before, itemId));
+    expect(slot.orderIndex).toBeUndefined();
+
+    expect(restoreCategoryItem(removeCategoryExtra(before, itemId), slot)).toEqual(before);
+  });
+
+  it("takes a personal zikr's slots from the installed lists by default", () => {
+    const list = buildCustomZikrList({ items: [{ ref: "custom:own", target: 2 }] });
+    seedLists({ lists: [list] });
+    expect(adhkarSlots("own")).toEqual({
+      categories: {},
+      lists: { [list.id]: { index: 0, item: { ref: "custom:own", target: 2 } } },
+    });
   });
 });

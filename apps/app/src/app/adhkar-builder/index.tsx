@@ -49,7 +49,12 @@ import {
   uploadUserMedia,
   userMediaContentUrl,
 } from "@/lib/user-media-api";
-import { type AdhkarPlacement, adhkarPlacement, EMPTY_PLACEMENT } from "@/lib/zikr-lists";
+import {
+  type AdhkarPlacement,
+  adhkarPlacement,
+  adhkarSlots,
+  EMPTY_PLACEMENT,
+} from "@/lib/zikr-lists";
 import { useAuth } from "@/providers/auth-provider";
 import { TOAST_ACTION_DURATION_MS, useToast } from "@/providers/toast-provider";
 import {
@@ -60,12 +65,23 @@ import {
   useEnsureCustomAdhkarLoaded,
 } from "@/stores/custom-adhkar-store";
 import {
+  ensureZikrListsLoaded,
   useCustomZikrLists,
   useEnsureZikrListsLoaded,
   useZikrListsActions,
 } from "@/stores/zikr-lists-store";
 
 const EMPTY: CustomAdhkarDraft = EMPTY_ADHKAR_DRAFT;
+
+/** Order-free key of a placement (equal keys: the same lists). */
+function placementKey(placement: AdhkarPlacement): string {
+  return JSON.stringify([
+    [...placement.categories].sort(),
+    [...placement.lists].sort(),
+    // Salah picks only mean something while after-Salah is picked.
+    placement.categories.includes("after_prayer") ? [...placement.afterSalahPrayers].sort() : [],
+  ]);
+}
 
 /** Stable fingerprint of the editable form — equal fingerprints mean "nothing to lose". */
 function formFingerprint(
@@ -74,9 +90,7 @@ function formFingerprint(
   placement: AdhkarPlacement = EMPTY_PLACEMENT,
 ): string {
   return JSON.stringify([
-    [...placement.categories].sort(),
-    [...placement.lists].sort(),
-    [...placement.afterSalahPrayers].sort(),
+    placementKey(placement),
     draft.title,
     draft.arabic ?? "",
     draft.transliteration ?? "",
@@ -103,9 +117,11 @@ export default function AdhkarBuilderScreen() {
   const { create, update, remove, restore } = useCustomAdhkarActions();
   useEnsureZikrListsLoaded();
   const customLists = useCustomZikrLists();
-  const { placeAdhkar } = useZikrListsActions();
+  const { placeAdhkar, restoreAdhkarSlots } = useZikrListsActions();
   // "Show in": the lists this zikr appears in (one zikr, many lists).
   const [placement, setPlacement] = useState<AdhkarPlacement>(EMPTY_PLACEMENT);
+  // The placement the edited zikr had when the form opened.
+  const [initialPlacement, setInitialPlacement] = useState<AdhkarPlacement>(EMPTY_PLACEMENT);
 
   const [query, setQuery] = useState("");
   const [formOpen, setFormOpen] = useState(false);
@@ -154,6 +170,7 @@ export default function AdhkarBuilderScreen() {
     setDraft(EMPTY);
     setDraftAttachments([]);
     setPlacement(EMPTY_PLACEMENT);
+    setInitialPlacement(EMPTY_PLACEMENT);
     setEditingId(null);
     setSubmitted(false);
     setBaseline(formFingerprint(EMPTY, []));
@@ -178,7 +195,14 @@ export default function AdhkarBuilderScreen() {
   };
 
   const openEdit = (item: CustomAdhkar) => {
-    guardDiscard(() => startEdit(item));
+    // "Show in" is read from the lists, so they load first (an empty, unloaded
+    // set would read as "in no list"). Save only applies a placement the user
+    // changed, so even a failed load can't take the zikr out of its lists.
+    guardDiscard(() => {
+      void ensureZikrListsLoaded()
+        .catch(() => undefined)
+        .then(() => startEdit(item));
+    });
   };
 
   const startEdit = (item: CustomAdhkar) => {
@@ -219,6 +243,7 @@ export default function AdhkarBuilderScreen() {
     setDraftAttachments(nextAttachments);
     const nextPlacement = adhkarPlacement(item.id);
     setPlacement(nextPlacement);
+    setInitialPlacement(nextPlacement);
     setBaseline(formFingerprint(nextDraft, nextAttachments, nextPlacement));
     setFormOpen(true);
   };
@@ -272,7 +297,9 @@ export default function AdhkarBuilderScreen() {
             targetCount: draft.targetCount ?? 1,
             images: nextImages,
           });
-          await placeAdhkar(editingId, placement, draft.targetCount ?? 1);
+          if (placementKey(placement) !== placementKey(initialPlacement)) {
+            await placeAdhkar(editingId, placement, draft.targetCount ?? 1);
+          }
           if (removedIds.length > 0) {
             await deleteUserMediaMany(session?.accessToken, removedIds);
           }
@@ -333,28 +360,36 @@ export default function AdhkarBuilderScreen() {
   // attachment purge runs in the background once the Undo window has closed.
   const performRemove = (item: CustomAdhkar) => {
     if (editingId === item.id) closeForm();
-    // It leaves every list with it; Undo puts it back in the same ones.
-    const placedIn = adhkarPlacement(item.id);
-    void undoToast.run({
-      do: async () => {
-        await remove(item.id);
-        await placeAdhkar(item.id, EMPTY_PLACEMENT, 1);
-        schedulePurge(item);
-      },
-      undo: async () => {
-        const pending = purgeTimers.current.get(item.id);
-        if (pending) clearTimeout(pending.timer);
-        purgeTimers.current.delete(item.id);
-        // Same id back; attachments only if their server copies were not purged yet.
-        const purged = purgedIds.current.delete(item.id);
-        await restore(
-          purged ? { ...item, images: item.images?.filter((image) => !image.mediaId) } : item,
-        );
-        await placeAdhkar(item.id, placedIn, item.targetCount ?? 1);
-      },
-      messageKey: "customAdhkar.deletedToast",
-      messageOptions: { title: item.title },
-    });
+    // It leaves every list with it; Undo puts it back in each one, at its place
+    // and with its targets, order and salah fields.
+    const slots = adhkarSlots(item.id);
+    const saveFailed = () => toast.error(t("common.saveFailed"));
+    undoToast
+      .run({
+        do: async () => {
+          await remove(item.id);
+          schedulePurge(item);
+          await placeAdhkar(item.id, EMPTY_PLACEMENT, 1);
+        },
+        undo: async () => {
+          const pending = purgeTimers.current.get(item.id);
+          if (pending) clearTimeout(pending.timer);
+          purgeTimers.current.delete(item.id);
+          // Same id back; attachments only if their server copies were not purged yet.
+          const purged = purgedIds.current.delete(item.id);
+          const restored = await restore(
+            purged ? { ...item, images: item.images?.filter((image) => !image.mediaId) } : item,
+          ).then(
+            () => true,
+            () => false,
+          );
+          if (!restored) return saveFailed();
+          await restoreAdhkarSlots(slots).catch(saveFailed);
+        },
+        messageKey: "customAdhkar.deletedToast",
+        messageOptions: { title: item.title },
+      })
+      .catch(saveFailed);
   };
 
   // Leaving the screen: finish any purge still waiting out its Undo window.

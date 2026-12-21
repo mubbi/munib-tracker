@@ -655,7 +655,8 @@ export default function ZikrCategoryScreen() {
         message={t("zikrLists.resetConfirmMessage", { set: categoryName })}
         confirmLabel={t("zikrLists.resetList")}
         destructive
-        onConfirm={() => void editingList.reset()}
+        // Returned: a failed save keeps the dialog open with its error.
+        onConfirm={() => editingList.reset()}
         onClose={() => setConfirmReset(false)}
       />
       <AddZikrSheet

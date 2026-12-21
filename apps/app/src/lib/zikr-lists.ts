@@ -345,6 +345,18 @@ export function resolveCategoryEntries(
   return sortByOrder([...natives, ...extras], (entry) => entry.item.id, customization.order);
 }
 
+/**
+ * A built-in zikr read on its own (by corpus id) with the user's target for it
+ * in its own list — what `zikrByCategory(item.categoryId)` would give for it,
+ * without resolving the whole list. Hidden or untouched: as sourced.
+ */
+export function withOwnListTarget(item: ZikrItem): ZikrItem {
+  const customization = snapshot.customizations[item.categoryId];
+  const target = customization?.targets[item.id];
+  if (target == null || customization?.hidden.includes(item.id)) return item;
+  return withTarget(item, target);
+}
+
 /** The visible items of a built-in list, as the user arranged it. */
 export function applyCategoryCustomization(
   categoryId: ZikrCategoryId,
@@ -550,6 +562,91 @@ export function refForItemId(itemId: string): ZikrListRef {
   return parseScopedZikrId(itemId)?.ref ?? zikrRef(itemId);
 }
 
+// ── Undo: put a removed item back exactly where it was ──────────────────────
+
+function insertAt<T>(values: readonly T[], index: number, value: T): T[] {
+  const out = [...values];
+  out.splice(Math.min(Math.max(index, 0), out.length), 0, value);
+  return out;
+}
+
+/** Where an added item sat in a built-in list: its place, target and salah fields. */
+export interface CategoryItemSlot {
+  ref: ZikrListRef;
+  extraIndex: number;
+  /** Its place in the user's order (absent: the list had no order, or it wasn't in it). */
+  orderIndex?: number;
+  target?: number;
+  afterSalah?: AfterSalahFields;
+}
+
+/** The slot of an added item (`undefined` for a native item or one not in the list). */
+export function categoryItemSlot(
+  customization: ZikrListCustomization,
+  itemId: string,
+): CategoryItemSlot | undefined {
+  const scoped = parseScopedZikrId(itemId);
+  if (!scoped) return undefined;
+  const extraIndex = customization.extras.indexOf(scoped.ref);
+  if (extraIndex < 0) return undefined;
+  const orderIndex = customization.order?.indexOf(itemId) ?? -1;
+  const target = customization.targets[itemId];
+  const afterSalah = customization.afterSalah?.[itemId];
+  return {
+    ref: scoped.ref,
+    extraIndex,
+    ...(orderIndex >= 0 ? { orderIndex } : {}),
+    ...(target != null ? { target } : {}),
+    ...(afterSalah ? { afterSalah: salahFields(afterSalah) } : {}),
+  };
+}
+
+/** Puts a removed added item back in its slot (edits made since then stay). */
+export function restoreCategoryItem(
+  customization: ZikrListCustomization,
+  slot: CategoryItemSlot,
+): ZikrListCustomization {
+  if (customization.extras.includes(slot.ref)) return customization;
+  const itemId = scopedZikrId(customization.categoryId, slot.ref);
+  const order = customization.order;
+  const restored: ZikrListCustomization = {
+    ...customization,
+    extras: insertAt(customization.extras, slot.extraIndex, slot.ref),
+    targets:
+      slot.target != null
+        ? { ...customization.targets, [itemId]: slot.target }
+        : customization.targets,
+    ...(order?.length && slot.orderIndex != null
+      ? {
+          order: insertAt(
+            order.filter((id) => id !== itemId),
+            slot.orderIndex,
+            itemId,
+          ),
+        }
+      : {}),
+  };
+  return slot.afterSalah ? withSalahFields(restored, itemId, slot.afterSalah) : restored;
+}
+
+/** Where an entry sat in a custom list (its place and target). */
+export interface ListItemSlot {
+  index: number;
+  item: CustomZikrListItem;
+}
+
+export function listItemSlot(list: CustomZikrList, ref: ZikrListRef): ListItemSlot | undefined {
+  const index = list.items.findIndex((item) => item.ref === ref);
+  const item = list.items[index];
+  return item ? { index, item: { ...item } } : undefined;
+}
+
+/** Puts a removed entry back in its place (once; edits made since then stay). */
+export function restoreListItem(list: CustomZikrList, slot: ListItemSlot): CustomZikrList {
+  if (list.items.some((item) => item.ref === slot.item.ref)) return list;
+  return { ...list, items: insertAt(list.items, slot.index, slot.item) };
+}
+
 // ── Placements: one personal zikr in many lists ─────────────────────────────
 
 /** Where a personal zikr shows: built-in lists, custom lists, and (after salah) which salah. */
@@ -606,6 +703,33 @@ export function placeInCategory(
   if (customization.categoryId !== "after_prayer") return withRef;
   const current = customization.afterSalah?.[itemId] ?? {};
   return withSalahFields(withRef, itemId, { ...current, prayers: afterSalahPrayers });
+}
+
+/**
+ * Every slot a personal zikr holds — taken before it is deleted, so Undo puts
+ * it back in each list at its place, with its targets, order and salah fields.
+ */
+export interface AdhkarSlots {
+  categories: Partial<Record<ZikrCategoryId, CategoryItemSlot>>;
+  lists: Record<string, ListItemSlot>;
+}
+
+export function adhkarSlots(
+  adhkarId: string,
+  source: Pick<ZikrListsSnapshot, "customizations" | "lists"> = snapshot,
+): AdhkarSlots {
+  const ref = customRef(adhkarId);
+  const categories: AdhkarSlots["categories"] = {};
+  for (const customization of Object.values(source.customizations) as ZikrListCustomization[]) {
+    const slot = categoryItemSlot(customization, scopedZikrId(customization.categoryId, ref));
+    if (slot) categories[customization.categoryId] = slot;
+  }
+  const lists: AdhkarSlots["lists"] = {};
+  for (const list of source.lists) {
+    const slot = listItemSlot(list, ref);
+    if (slot) lists[list.id] = slot;
+  }
+  return { categories, lists };
 }
 
 /** A custom list with a personal zikr put in (at `target`) or taken out. */

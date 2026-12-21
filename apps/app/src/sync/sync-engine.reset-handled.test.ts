@@ -18,8 +18,10 @@ import { wipeLocalDeviceData } from "@/lib/wipe-local-data";
 
 import {
   __setBlobSyncModuleForTests,
+  markRememberedResetHandled,
   markResetHandled,
   readSyncMetadata,
+  rememberServerReset,
   runSync,
   SYNC_PULL_PAGE_SIZE,
   SYNC_PULL_VERSION,
@@ -274,5 +276,63 @@ describe("the first sync after Reset app data", () => {
 
     expect(mockWipe).toHaveBeenCalledTimes(1);
     await expect(readJSON(DB_KEYS.devicePreferences, null)).resolves.toBeNull();
+  });
+});
+
+describe("a reset remembered until the local wipe has run", () => {
+  it("records the remembered reset after the wipe, so the next sync does not wipe again", async () => {
+    await seedSyncedDevice();
+    rememberServerReset(user.userId, RESET_AT);
+    await wipeLocalDeviceData();
+    mockWipe.mockClear();
+
+    await markRememberedResetHandled();
+    await expect(readSyncMetadata()).resolves.toMatchObject({ lastResetAt: RESET_AT });
+    mockPull.mockResolvedValue(pull([resetMarker(RESET_AT)]));
+    await runSync(user);
+
+    expect(mockWipe).not.toHaveBeenCalled();
+  });
+
+  it("records nothing when no reset is waiting (or it was recorded already)", async () => {
+    rememberServerReset(user.userId, RESET_AT);
+    await markRememberedResetHandled();
+    await writeJSON(DB_KEYS.syncMetadata, {});
+
+    await markRememberedResetHandled();
+
+    await expect(readSyncMetadata()).resolves.toEqual({});
+  });
+});
+
+describe("several reset markers in one pull", () => {
+  it("wipes once for the newest and keeps only what was written after it", async () => {
+    await resetAppDataLocally();
+    const newest = "2026-07-03T18:00:00.000Z";
+    mockPull.mockResolvedValue(
+      pull([
+        resetMarker(RESET_AT),
+        prayerLog("2026-07-03", "2026-07-03T15:00:00.000Z"),
+        resetMarker(newest),
+        prayerLog("2026-07-04", "2026-07-03T19:00:00.000Z"),
+      ]),
+    );
+
+    await runSync(user);
+
+    expect(mockWipe).toHaveBeenCalledTimes(1);
+    await expect(PrayerRepository.getLog("fajr", "2026-07-03")).resolves.toBeUndefined();
+    await expect(PrayerRepository.getLog("fajr", "2026-07-04")).resolves.toBeDefined();
+    await expect(readSyncMetadata()).resolves.toMatchObject({ lastResetAt: newest });
+  });
+
+  it("compares a timestamp that does not parse as text", async () => {
+    await resetAppDataLocally();
+    // "garbage" sorts after any ISO date, so it reads as a reset not handled yet.
+    mockPull.mockResolvedValue(pull([resetMarker("garbage")]));
+
+    await runSync(user);
+
+    expect(mockWipe).toHaveBeenCalledTimes(1);
   });
 });

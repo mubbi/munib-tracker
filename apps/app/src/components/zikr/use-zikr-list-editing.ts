@@ -16,14 +16,20 @@ import { zikrTarget } from "@/lib/zikr-count-key";
 import {
   addCategoryExtras,
   addListItems,
+  type CategoryItemSlot,
   type CustomZikrList,
+  categoryItemSlot,
   customRef,
+  type ListItemSlot,
+  listItemSlot,
   moveListItem,
   parseScopedZikrId,
   refForItemId,
   removeCategoryExtra,
   removeListItem,
   reorderItems,
+  restoreCategoryItem,
+  restoreListItem,
   scopedZikrId,
   setItemTarget,
   setListItemTarget,
@@ -35,6 +41,18 @@ import { useToast } from "@/providers/toast-provider";
 import { useCustomAdhkarActions } from "@/stores/custom-adhkar-store";
 import { usePreferences } from "@/stores/preferences-store";
 import { useZikrListsActions } from "@/stores/zikr-lists-store";
+
+/**
+ * Runs a list edit without awaiting it. The store already rolled a failed save
+ * back; this says so instead of leaving an unhandled rejection.
+ */
+export function useZikrListSaveGuard() {
+  const { t } = useTranslation();
+  const toast = useToast();
+  return (work: Promise<unknown>): void => {
+    work.catch(() => toast.error(t("common.saveFailed")));
+  };
+}
 
 /** The "Added" / "My zikr" tag of a list entry that isn't a built-in of this list. */
 function useEntryTag() {
@@ -80,6 +98,7 @@ export function useCategoryListEditing(categoryId: ZikrCategoryId, read: KeyedRe
   const { editCategory, resetCategory } = useZikrListsActions();
   const duplicateAsOwn = useDuplicateAsOwn();
   const tagFor = useEntryTag();
+  const guard = useZikrListSaveGuard();
 
   const resolved = useMemo(() => read(() => zikrCategoryEntries(categoryId)), [categoryId, read]);
   const nativeIds = useMemo(
@@ -105,28 +124,31 @@ export function useCategoryListEditing(categoryId: ZikrCategoryId, read: KeyedRe
     entries,
     presentRefs,
     move: (id: string, delta: -1 | 1) =>
-      void editCategory(categoryId, (c) => reorderItems(c, ids, id, delta)),
+      guard(editCategory(categoryId, (c) => reorderItems(c, ids, id, delta))),
     setTarget: (id: string, target: number) => {
       const entry = findItem(id);
       if (!entry) return;
-      void editCategory(categoryId, (c) => setItemTarget(c, id, target, entry.defaultTarget));
+      guard(editCategory(categoryId, (c) => setItemTarget(c, id, target, entry.defaultTarget)));
     },
-    toggleHidden: (id: string) => void editCategory(categoryId, (c) => toggleHiddenItem(c, id)),
+    toggleHidden: (id: string) => guard(editCategory(categoryId, (c) => toggleHiddenItem(c, id))),
     remove: (id: string) => {
       const entry = findItem(id);
-      void undoToast.run({
-        do: () => editCategory(categoryId, (c) => removeCategoryExtra(c, id)),
-        // Undo puts the ref back at the end (and its target, if it had one).
-        undo: () =>
-          editCategory(categoryId, (c) => {
-            const restored = addCategoryExtras(c, [refForItemId(id)], nativeIds);
-            return entry && entry.defaultTarget !== zikrTarget(entry.item)
-              ? setItemTarget(restored, id, zikrTarget(entry.item), entry.defaultTarget)
-              : restored;
-          }),
-        messageKey: "zikrLists.removedToast",
-        messageOptions: { title: entry?.item.title ?? "" },
-      });
+      // Taken as it is removed: Undo puts it back in its place, with its target
+      // and (after salah) the salah it follows.
+      let slot: CategoryItemSlot | undefined;
+      guard(
+        undoToast.run({
+          do: () =>
+            editCategory(categoryId, (c) => {
+              slot = categoryItemSlot(c, id);
+              return removeCategoryExtra(c, id);
+            }),
+          undo: () =>
+            guard(editCategory(categoryId, (c) => (slot ? restoreCategoryItem(c, slot) : c))),
+          messageKey: "zikrLists.removedToast",
+          messageOptions: { title: entry?.item.title ?? "" },
+        }),
+      );
     },
     add: (refs: ZikrListRef[]) =>
       editCategory(categoryId, (c) => addCategoryExtras(c, refs, nativeIds)),
@@ -140,7 +162,7 @@ export function useCategoryListEditing(categoryId: ZikrCategoryId, read: KeyedRe
       const ref = await duplicateAsOwn(entry.item);
       if (!ref) return;
       const copyId = scopedZikrId(categoryId, ref);
-      await editCategory(categoryId, (c) => {
+      const saved = editCategory(categoryId, (c) => {
         const added = addCategoryExtras(c, [ref], nativeIds);
         // After salah, the copy follows the same salah (and per-salah targets) as the original.
         const { prayers, prayerTargets, optional, optionalPrayers } = entry.item;
@@ -156,7 +178,10 @@ export function useCategoryListEditing(categoryId: ZikrCategoryId, read: KeyedRe
         );
         return { ...next, order };
       });
+      guard(saved);
+      await saved.catch(() => undefined);
     },
+    /** Rejects on a failed save (the confirm dialog shows it). */
     reset: () => resetCategory(categoryId),
   };
 }
@@ -167,6 +192,7 @@ export function useCustomListEditing(list: CustomZikrList | undefined, read: Key
   const { editList } = useZikrListsActions();
   const duplicateAsOwn = useDuplicateAsOwn();
   const tagFor = useEntryTag();
+  const guard = useZikrListSaveGuard();
   const listId = list?.id;
 
   const items = useMemo(
@@ -189,27 +215,27 @@ export function useCustomListEditing(list: CustomZikrList | undefined, read: Key
   return {
     entries,
     presentRefs,
-    move: (id: string, delta: -1 | 1) => void edit((l) => moveListItem(l, refForItemId(id), delta)),
+    move: (id: string, delta: -1 | 1) =>
+      guard(edit((l) => moveListItem(l, refForItemId(id), delta))),
     setTarget: (id: string, target: number) =>
-      void edit((l) => setListItemTarget(l, refForItemId(id), target)),
+      guard(edit((l) => setListItemTarget(l, refForItemId(id), target))),
     remove: (id: string) => {
       const ref = refForItemId(id);
-      const index = list?.items.findIndex((item) => item.ref === ref) ?? -1;
-      const removed = index >= 0 ? list?.items[index] : undefined;
       const title = items.find((item) => item.id === id)?.title ?? "";
-      void undoToast.run({
-        do: () => edit((l) => removeListItem(l, ref)),
-        // Back in its place with its target; edits made since then stay.
-        undo: () =>
-          edit((l) => {
-            if (!removed || l.items.some((item) => item.ref === ref)) return l;
-            const items = [...l.items];
-            items.splice(Math.min(index, items.length), 0, removed);
-            return { ...l, items };
-          }),
-        messageKey: "zikrLists.removedToast",
-        messageOptions: { title },
-      });
+      // Back in its place with its target; edits made since then stay.
+      let slot: ListItemSlot | undefined;
+      guard(
+        undoToast.run({
+          do: () =>
+            edit((l) => {
+              slot = listItemSlot(l, ref);
+              return removeListItem(l, ref);
+            }),
+          undo: () => guard(edit((l) => (slot ? restoreListItem(l, slot) : l))),
+          messageKey: "zikrLists.removedToast",
+          messageOptions: { title },
+        }),
+      );
     },
     add: (refs: ZikrListRef[]) =>
       edit((l) =>
@@ -225,10 +251,12 @@ export function useCustomListEditing(list: CustomZikrList | undefined, read: Key
       const ref = await duplicateAsOwn(item);
       if (!ref) return;
       const original = refForItemId(id);
-      await edit((l) => ({
+      const saved = edit((l) => ({
         ...l,
         items: l.items.map((entry) => (entry.ref === original ? { ...entry, ref } : entry)),
       }));
+      guard(saved);
+      await saved.catch(() => undefined);
     },
   };
 }

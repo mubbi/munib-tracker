@@ -12,6 +12,7 @@ import {
   resolveCategoryEntries,
   resolveCustomListItems,
   resolveRefItem,
+  withOwnListTarget,
   type ZikrListRef,
 } from "@/lib/zikr-lists";
 import { ZIKR_CATEGORY_ICONS } from "@/lib/zikr-ui";
@@ -64,8 +65,19 @@ export function builtinZikrByCategory(categoryId: ZikrCategoryId): ZikrItem[] {
   return getZikrItemsSync().filter((item) => item.categoryId === categoryId);
 }
 
-/** A corpus zikr by id (no list scoping). */
-const lookupBuiltin: BuiltinLookup = (zikrId) => getZikrItemsSync().find((i) => i.id === zikrId);
+/** Id index of the loaded corpus, rebuilt when the corpus array changes. */
+let builtinIndex: { items: ZikrItem[]; byId: Map<string, ZikrItem> } | undefined;
+
+/** A corpus zikr by id (no list scoping). O(1): lists resolve one ref per entry. */
+const lookupBuiltin: BuiltinLookup = (zikrId) => {
+  const items = getZikrItemsSync();
+  if (builtinIndex?.items !== items) {
+    const byId = new Map<string, ZikrItem>();
+    for (const item of items) if (!byId.has(item.id)) byId.set(item.id, item);
+    builtinIndex = { items, byId };
+  }
+  return builtinIndex.byId.get(zikrId);
+};
 
 /**
  * A built-in list as the user arranged it: hidden items removed, extras added,
@@ -111,14 +123,11 @@ function getScopedZikr(id: string): ZikrItem | undefined {
 export function getZikrById(id: string | undefined): ZikrItem | undefined {
   if (!id) return undefined;
   warmZikrItems();
-  const items = getZikrItemsSync();
+  const builtin = lookupBuiltin(id);
+  // The user's target for it in its own list, when they changed it.
+  if (builtin) return withOwnListTarget(builtin);
   // Seasonal counters (Dhul-Hijjah takbir/tahlil/tahmid) reuse a bundled item's text.
-  const builtin = items.find((item) => item.id === id);
-  if (builtin) {
-    // The user's target for it in its own list, when they changed it.
-    return zikrByCategory(builtin.categoryId).find((item) => item.id === id) ?? builtin;
-  }
-  return getScopedZikr(id) ?? deriveSeasonalZikr(id, items);
+  return getScopedZikr(id) ?? deriveSeasonalZikr(id, getZikrItemsSync());
 }
 
 export function zikrCategories(): Array<{

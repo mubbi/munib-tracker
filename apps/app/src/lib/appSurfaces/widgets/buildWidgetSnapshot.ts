@@ -434,7 +434,7 @@ function buildAdhkarSection(input: BuildWidgetSnapshotInput, now: Date): WidgetA
     }
     timed.push({
       scope: customListScope(list.id),
-      title: list.title || input.t("zikrLists.listFallbackTitle", "My list"),
+      title: list.title || input.t("zikrLists.listFallbackTitle", "Adhkar list"),
       start,
     });
   }

@@ -4,6 +4,7 @@ import type { UserPreferences } from "@munib-tracker/shared/types";
 import { ADHAN_STYLES } from "@/lib/adhan-audio";
 import { computeLocationPrayerTimes, DEFAULT_LOCATION, type StoredLocation } from "@/lib/location";
 import { ADHAN_NOTIFICATION_SOUNDS } from "@/lib/notifications/adhan-sounds";
+import type { BuiltReminder } from "@/lib/notifications/build-reminders";
 import {
   buildReminders,
   FARD_SCHEDULE_DAYS_AHEAD,
@@ -833,5 +834,82 @@ describe("trimRemindersToBudget", () => {
       buildReminder({ id: "fard-a", priority: 1, fireAt: at(5) }),
     ];
     expect(trimRemindersToBudget(reminders, 2).map((r) => r.id)).toEqual(["fard-a", "fard-b"]);
+  });
+});
+
+describe("opt-in reflection and family-ties reminders", () => {
+  const withNotif = (patch: Partial<UserPreferences["notificationPrefs"]>): UserPreferences => ({
+    ...basePrefs,
+    notificationPrefs: { ...basePrefs.notificationPrefs, ...patch },
+  });
+  const MUHASABAH = { time: "21:00" as const, reviewedDates: [] };
+  const FAMILY_TIES = {
+    dueDates: ["2026-07-01"],
+    parentNudgeDates: [],
+    // The day after FIXED_NOW (a Friday).
+    digestWeekday: 6,
+    digestTime: "14:00",
+  };
+  const idsWith = (reminders: BuiltReminder[], prefix: string) =>
+    reminders.filter((reminder) => reminder.id.startsWith(prefix));
+
+  it("arms the nightly muhasabah only when it is on and its inputs are known", () => {
+    const on = withNotif({ muhasabah: true });
+
+    expect(
+      idsWith(buildReminders(on, SET_LOCATION, FIXED_NOW, { muhasabah: MUHASABAH }), "muhasabah:"),
+    ).not.toHaveLength(0);
+    expect(idsWith(buildReminders(on, SET_LOCATION, FIXED_NOW), "muhasabah:")).toEqual([]);
+    expect(
+      idsWith(
+        buildReminders(withNotif({ muhasabah: false }), SET_LOCATION, FIXED_NOW, {
+          muhasabah: MUHASABAH,
+        }),
+        "muhasabah:",
+      ),
+    ).toEqual([]);
+  });
+
+  it("arms the family-ties digest unless it was turned off", () => {
+    expect(
+      idsWith(
+        buildReminders(basePrefs, SET_LOCATION, FIXED_NOW, { familyTies: FAMILY_TIES }),
+        "familyTies:",
+      ),
+    ).toEqual([expect.objectContaining({ route: expect.any(String) })]);
+    expect(
+      idsWith(
+        buildReminders(withNotif({ familyTies: false }), SET_LOCATION, FIXED_NOW, {
+          familyTies: FAMILY_TIES,
+        }),
+        "familyTies:",
+      ),
+    ).toEqual([]);
+  });
+
+  it("reminds before sleep at 22:30 when no bedtime is set", () => {
+    const { bedtime: _bedtime, ...noBedtime } = basePrefs;
+    const beforeSleepAt = (prefs: UserPreferences) =>
+      buildReminders(prefs, SET_LOCATION, FIXED_NOW).find((r) => r.id === "beforeSleep")?.fireAt;
+
+    expect(beforeSleepAt(noBedtime)).toEqual(beforeSleepAt({ ...basePrefs, bedtime: "22:30" }));
+    expect(beforeSleepAt(noBedtime)).not.toEqual(beforeSleepAt({ ...basePrefs, bedtime: "21:00" }));
+  });
+});
+
+describe("summarizeReminders", () => {
+  it("formats times on the 24-hour clock by default and skips reminders already due", () => {
+    const now = new Date("2026-07-03T12:00:00.000Z");
+    const rows = summarizeReminders(
+      [
+        buildReminder({ id: "past", title: "Past", fireAt: new Date("2026-07-03T11:00:00.000Z") }),
+        buildReminder({ id: "next", title: "Next", fireAt: new Date("2026-07-03T15:05:00.000Z") }),
+      ],
+      undefined,
+      now,
+      "UTC",
+    );
+
+    expect(rows).toEqual([expect.objectContaining({ id: "next", time: "15:05" })]);
   });
 });

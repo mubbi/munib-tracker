@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { AppState } from "react-native";
 
 import { useAdhkarClock } from "@/hooks/use-adhkar-clock";
 import { useAdhkarDayCounts } from "@/hooks/use-adhkar-day-counts";
@@ -28,7 +29,12 @@ export async function recordAdhkarDay(date: string, counts: Record<string, numbe
   await recordDay(date, result);
 }
 
-/** Mounted once (tab layout): records today's results as counts or lists change. */
+/**
+ * Mounted once (tab layout): records today's results as counts or lists change.
+ * A change still waiting out the delay is recorded at once when the app leaves
+ * the foreground — the last tap of the day is often followed by locking the
+ * phone, and a day left with an earlier result would stay that way.
+ */
 export function useAdhkarDayRecorder(): void {
   const { date } = useAdhkarClock();
   const { counts, ready } = useAdhkarDayCounts(date);
@@ -37,11 +43,21 @@ export function useAdhkarDayRecorder(): void {
   // biome-ignore lint/correctness/useExhaustiveDependencies: `listsVersion` re-records after a list edit
   useEffect(() => {
     if (!ready) return;
-    const timer = setTimeout(() => {
+    let pending = true;
+    const record = () => {
+      if (!pending) return;
+      pending = false;
       recordAdhkarDay(date, counts).catch(() => {
         // Best effort: the next change records the day again.
       });
-    }, RECORD_DELAY_MS);
-    return () => clearTimeout(timer);
+    };
+    const timer = setTimeout(record, RECORD_DELAY_MS);
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state !== "active") record();
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
   }, [date, counts, ready, listsVersion]);
 }

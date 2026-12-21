@@ -642,6 +642,12 @@ describe("runSync applying pulled records", () => {
     });
   });
 
+  it("ignores qaza numbers from a build that syncs the op log (D78)", async () => {
+    await QazaRepository.setCounter("asr", 1, 0);
+    await pull(record("qaza_entries", { remaining: 9, completed: 4, ops: 1 }, { id: "asr" }));
+    expect(await QazaRepository.getCounter("asr")).toMatchObject({ remaining: 1, completed: 0 });
+  });
+
   it("defaults missing qaza counts to zero", async () => {
     await pull(
       record("qaza_entries", {}, { id: "isha" }),
@@ -1395,6 +1401,15 @@ describe("runSync — pull cursor", () => {
       expect(logs.map((log) => log.date)).toEqual(["2026-07-05"]);
     });
 
+    it("gives up on a server that never ends the pull", async () => {
+      mockPull.mockResolvedValue(pullResult({ nextCursor: "again" }));
+
+      await expect(runSync(user)).rejects.toThrow("Cloud sync pull did not finish");
+
+      expect(mockPull.mock.calls.length).toBeGreaterThan(1_000);
+      await expect(readSyncMetadata()).resolves.not.toHaveProperty("lastSyncedAt");
+    });
+
     it("does not advance the cursor or apply anything when a later page fails", async () => {
       await seedCurrentCursor();
       mockPull
@@ -1609,6 +1624,32 @@ describe("runSync — server rate limit (429)", () => {
     expect(waits).toEqual([]);
   });
 
+  it("really waits once the test sleep is removed", async () => {
+    __setSyncSleepForTests(null);
+    mockPull.mockRejectedValueOnce(tooMany(0)).mockResolvedValueOnce(pullResult());
+
+    await expect(runSync(user)).resolves.toMatchObject({ status: "ok" });
+
+    expect(mockPull).toHaveBeenCalledTimes(2);
+    expect(waits).toEqual([]);
+  });
+
+  it("waits with its own timer and loads blob sync lazily in a fresh engine", async () => {
+    await jest.isolateModulesAsync(async () => {
+      const endpoints = require("@/api/endpoints") as {
+        syncPull: jest.Mock;
+        syncPush: jest.Mock;
+      };
+      const engine = require("./sync-engine") as typeof import("./sync-engine");
+      endpoints.syncPush.mockResolvedValue(pushResult());
+      endpoints.syncPull.mockRejectedValueOnce(tooMany(0)).mockResolvedValueOnce(pullResult());
+
+      await expect(engine.runSync(user)).resolves.toMatchObject({ status: "ok" });
+
+      expect(endpoints.syncPull).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it("does not repeat other failures", async () => {
     mockPull.mockRejectedValue(Object.assign(new Error("boom"), { status: 500 }));
     await expect(runSync(user)).rejects.toThrow("boom");
@@ -1719,6 +1760,25 @@ describe("runSync — sync's own writes vs local edits (MOB-Q-20)", () => {
     await runSync(user);
 
     expect(await PrayerRepository.getLog("dhuhr", "2026-07-03")).toBeDefined();
+    expect(hasUnsyncedTrackingChanges()).toBe(false);
+  });
+
+  it("a pulled vault document does not ask for another sync", async () => {
+    mockPull.mockResolvedValue(
+      pullResult({
+        changes: [
+          {
+            entity: "vault_debts",
+            id: "vault_debts",
+            data: { value: { ct: "x" } },
+            updatedAt: "2026-07-04T00:00:00.000Z",
+          },
+        ],
+      }),
+    );
+
+    await expect(runSync(user)).resolves.toMatchObject({ status: "ok", pulled: 1 });
+
     expect(hasUnsyncedTrackingChanges()).toBe(false);
   });
 

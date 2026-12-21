@@ -5,10 +5,17 @@ import { adhkarPlacement } from "@/lib/zikr-lists";
 import { customAdhkarStore } from "@/stores/custom-adhkar-store";
 import { zikrListsStore } from "@/stores/zikr-lists-store";
 import { resetExpoRouterMock } from "@/test-support/mocks/expo-router";
+import { pressToastAction, resetToastMock } from "@/test-support/mocks/toast-provider";
 import { renderWithProviders } from "@/test-support/render";
 import { resetZikrListsStores } from "@/test-support/store";
 
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
+jest.mock("@/providers/toast-provider", () => ({
+  ...require("@/test-support/mocks/toast-provider").toastProviderMock,
+  // The builder waits out the Undo window before purging attachments.
+  TOAST_ACTION_DURATION_MS: jest.requireActual("@/providers/toast-provider")
+    .TOAST_ACTION_DURATION_MS,
+}));
 jest.mock("@/components/attachments/pdf-preview", () => ({ PdfPreview: () => null }));
 jest.mock(
   "react-native-gesture-handler",
@@ -32,6 +39,7 @@ describe("Adhkar builder — Show in", () => {
 
   beforeEach(async () => {
     resetExpoRouterMock();
+    resetToastMock();
     await resetZikrListsStores();
     customAdhkarStore.setState({ items: [], isReady: true });
     await act(async () => {
@@ -120,5 +128,32 @@ describe("Adhkar builder — Show in", () => {
       expect(adhkarPlacement(id)).toEqual({ categories: [], lists: [], afterSalahPrayers: [] }),
     );
     expect(zikrListsStore.getState().customizations.after_prayer?.afterSalah ?? {}).toEqual({});
+  });
+
+  it("Undo puts a deleted zikr back in each list at its place and count", async () => {
+    await act(async () => {
+      const { id } = await customAdhkarStore
+        .getState()
+        .create({ title: "Hasbunallah", arabic: "" });
+      await zikrListsStore.getState().editList(listId, (list) => ({
+        ...list,
+        items: [
+          { ref: `custom:${id}`, target: 7 },
+          { ref: "zikr:some-builtin", target: 1 },
+        ],
+      }));
+    });
+    const listItems = () => zikrListsStore.getState().lists[0]?.items;
+    const before = listItems();
+    await renderWithProviders(<AdhkarBuilderScreen />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Delete" }));
+    await fireEvent.press(screen.getAllByRole("button", { name: "Delete" }).at(-1) as never);
+    await waitFor(() => expect(listItems()).toEqual([{ ref: "zikr:some-builtin", target: 1 }]));
+
+    // The toast's Undo action.
+    await act(async () => pressToastAction());
+
+    await waitFor(() => expect(listItems()).toEqual(before));
+    expect(customAdhkarStore.getState().items).toHaveLength(1);
   });
 });

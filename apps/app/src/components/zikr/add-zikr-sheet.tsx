@@ -37,7 +37,10 @@ type Tab = "library" | "mine" | "new";
 type AddZikrSheetProps = {
   visible: boolean;
   onClose: () => void;
-  /** Adds the refs to the list (a ref already there is ignored by the caller). */
+  /**
+   * Adds the refs to the list (a ref already there is ignored by the caller).
+   * A rejection means the list wasn't saved: the sheet says so.
+   */
   onAdd: (refs: ZikrListRef[]) => void | Promise<void>;
   /** Refs already in the list — their row shows "Added". */
   presentRefs: ReadonlySet<string>;
@@ -84,7 +87,18 @@ export function AddZikrSheet({ visible, onClose, onAdd, presentRefs }: AddZikrSh
     onClose();
   };
 
-  const add = (ref: ZikrListRef) => void onAdd([ref]);
+  /** Resolves `false` (after saying so) when the list couldn't be saved. */
+  const addRefs = (refs: ZikrListRef[]): Promise<boolean> =>
+    Promise.resolve()
+      .then(() => onAdd(refs))
+      .then(
+        () => true,
+        () => {
+          toast.error(t("common.saveFailed"));
+          return false;
+        },
+      );
+  const add = (ref: ZikrListRef) => void addRefs([ref]);
 
   const saveNew = async () => {
     setSubmitted(true);
@@ -99,10 +113,12 @@ export function AddZikrSheet({ visible, onClose, onAdd, presentRefs }: AddZikrSh
       toast.error(t("customAdhkar.saveFailed"));
       return;
     }
-    await onAdd([customRef(created.id)]);
-    toast.success(t("zikrLists.addedToast", { title: created.title }));
+    // It is in My adhkar now either way, so the form clears (a retry would
+    // make a second copy); only a list that took it says "Added".
+    const added = await addRefs([customRef(created.id)]);
     setDraft(EMPTY_ADHKAR_DRAFT);
     setSubmitted(false);
+    if (added) toast.success(t("zikrLists.addedToast", { title: created.title }));
   };
 
   const row = (key: string, ref: ZikrListRef, title: string, detail?: string) => {

@@ -15,7 +15,10 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { RetryCard } from "@/components/ui/retry-card";
 import { TvUndoButton } from "@/components/ui/tv-undo-button";
 import { AddZikrSheet } from "@/components/zikr/add-zikr-sheet";
-import { useCustomListEditing } from "@/components/zikr/use-zikr-list-editing";
+import {
+  useCustomListEditing,
+  useZikrListSaveGuard,
+} from "@/components/zikr/use-zikr-list-editing";
 import { ZikrListEditor } from "@/components/zikr/zikr-list-editor";
 import { ZikrListNameSheet } from "@/components/zikr/zikr-list-name-sheet";
 import { ZikrListReminder } from "@/components/zikr/zikr-list-reminder";
@@ -65,6 +68,7 @@ export default function CustomZikrListScreen() {
   const list = useCustomZikrList(listId);
   const { editList, deleteList, restoreList } = useZikrListsActions();
   const undoToast = useUndoToast();
+  const guard = useZikrListSaveGuard();
   const {
     ready: corpusReady,
     failed: corpusFailed,
@@ -110,15 +114,17 @@ export default function CustomZikrListScreen() {
   const performDelete = () => {
     if (!list) return;
     const removed = list;
-    void undoToast.run({
-      do: async () => {
-        await deleteList(removed.id);
-        goBackOrReplace(router, "/zikr");
-      },
-      undo: () => restoreList(removed),
-      messageKey: "zikrLists.deletedToast",
-      messageOptions: { title: removed.title },
-    });
+    guard(
+      undoToast.run({
+        do: async () => {
+          await deleteList(removed.id);
+          goBackOrReplace(router, "/zikr");
+        },
+        undo: () => guard(restoreList(removed)),
+        messageKey: "zikrLists.deletedToast",
+        messageOptions: { title: removed.title },
+      }),
+    );
   };
 
   const title = list?.title || t("zikrLists.listFallbackTitle");
@@ -192,8 +198,10 @@ export default function CustomZikrListScreen() {
             <ZikrListReminder
               time={list.reminderTime}
               onChange={(time) =>
-                void editList(list.id, ({ reminderTime: _previous, ...draft }) =>
-                  time ? { ...draft, reminderTime: time } : draft,
+                guard(
+                  editList(list.id, ({ reminderTime: _previous, ...draft }) =>
+                    time ? { ...draft, reminderTime: time } : draft,
+                  ),
                 )
               }
             />

@@ -6,7 +6,9 @@ import {
   adhkarSetStatus,
   adhkarWindow,
   afterSalahPrayerForSlot,
+  afterSalahScopeStates,
   completeAllEntries,
+  customListScope,
   firstPendingIndex,
   nextPendingIndex,
   type PrayerInstants,
@@ -288,5 +290,49 @@ describe("adhkarDueNow (Zikr hub)", () => {
 
   it("is empty without prayer times", () => {
     expect(adhkarDueNow({}, day(8), null)).toEqual({ due: [] });
+  });
+});
+
+describe("scope edge cases", () => {
+  afterEach(() => __setZikrItemsForTests(loadZikrItemsSyncForTests()));
+
+  it("scopes a custom list as an all-day set", () => {
+    expect(customListScope("zlist_1")).toEqual({ categoryId: "anytime", listId: "zlist_1" });
+    // A list that no longer exists has nothing to recite.
+    expect(sessionItems(customListScope("zlist_gone"))).toEqual([]);
+  });
+
+  it("has no items and no window for after-Salah without a Salah", () => {
+    __setZikrItemsForTests(AFTER);
+    expect(sessionItems({ categoryId: "after_prayer" })).toEqual([]);
+    expect(adhkarWindow({ categoryId: "after_prayer" }, TIMES)).toEqual({});
+  });
+
+  it("keeps a set started early in progress before its window opens", () => {
+    const window = { start: TIMES.fajr, end: TIMES.dhuhr };
+    expect(adhkarSetStatus({ completed: 1, total: 3 }, window, day(4))).toBe("inProgress");
+  });
+
+  it("logs a universal zikr after Fajr when neither the requested nor current Salah is fard", () => {
+    expect(resolveAfterSalahPrayer({}, undefined, "witr")).toBe("fajr");
+  });
+
+  it("never reports a set missed without prayer times", () => {
+    __setZikrItemsForTests(MORNING);
+    expect(adhkarScopeState({ categoryId: "morning" }, {}, day(23), null)).toMatchObject({
+      completed: 0,
+      total: 3,
+      status: "pending",
+    });
+  });
+
+  it("gives every after-Salah tab its own state", () => {
+    __setZikrItemsForTests(AFTER);
+    const states = afterSalahScopeStates({}, day(8), TIMES);
+
+    expect(Object.keys(states)).toEqual(["fajr", "dhuhr", "asr", "maghrib", "isha", "witr"]);
+    expect(states.fajr.status).toBe("pending");
+    expect(states.isha.status).toBe("upcoming");
+    expect(states.witr.total).toBe(1);
   });
 });

@@ -15,6 +15,7 @@ import { requestReminderReschedule } from "@/lib/notifications/reschedule";
 import {
   type AdhkarDayResult,
   type AdhkarPlacement,
+  type AdhkarSlots,
   type AfterSalahFields,
   type CustomZikrList,
   type CustomZikrListItem,
@@ -23,11 +24,14 @@ import {
   isZikrListRef,
   placeInCategory,
   placeInList,
+  restoreCategoryItem,
+  restoreListItem,
   salahFields,
   setZikrListsSnapshot,
   type ZikrListCustomization,
   type ZikrListRef,
 } from "@/lib/zikr-lists";
+import { stableStringify } from "@/sync/blob-items";
 import { createStore, useStore } from "./create-store";
 import { customAdhkarStore } from "./custom-adhkar-store";
 
@@ -89,12 +93,20 @@ function daySets(value: unknown): DayRecord["sets"] | null {
   return out;
 }
 
-/** What the reminders read from the lists: a change re-arms them. */
+/**
+ * What the reminders read from the lists: a change re-arms them. An empty list
+ * gets no reminder, so gaining its first zikr (or losing its last) counts too.
+ */
 function reminderSignature(lists: readonly CustomZikrList[]): string {
   return lists
     .filter((list) => list.reminderTime)
-    .map((list) => `${list.id}@${list.reminderTime}:${list.title}`)
+    .map((list) => `${list.id}@${list.reminderTime}:${list.items.length > 0}:${list.title}`)
     .join("|");
+}
+
+/** Same content, whatever the key order or `updatedAt` (a no-op edit writes nothing). */
+function sameContent<T extends { updatedAt: string }>(a: T, b: T): boolean {
+  return stableStringify({ ...a, updatedAt: "" }) === stableStringify({ ...b, updatedAt: "" });
 }
 
 const collection = new KeyedCollection<ZikrListsRecord>(DB_KEYS.zikrLists);
@@ -163,18 +175,20 @@ function parseRecord(raw: unknown): ZikrListsRecord | null {
       hidden: stringList(record.hidden),
       ...(order.length ? { order } : {}),
       targets: targetMap(record.targets),
-      extras: stringList(record.extras).filter(isZikrListRef),
+      extras: [...new Set(stringList(record.extras).filter(isZikrListRef))],
       ...(afterSalah ? { afterSalah } : {}),
       updatedAt,
     };
   }
   if (record.kind === "list" && typeof record.id === "string" && record.id) {
+    // One entry per zikr: a list holds each ref once (the first one wins).
+    const seen = new Set<string>();
     const items: CustomZikrListItem[] = Array.isArray(record.items)
       ? record.items.flatMap((item) => {
           const entry = item as Partial<CustomZikrListItem> | null;
-          return entry && isZikrListRef(entry.ref)
-            ? [{ ref: entry.ref, target: clampTarget(Number(entry.target ?? 1)) }]
-            : [];
+          if (!entry || !isZikrListRef(entry.ref) || seen.has(entry.ref)) return [];
+          seen.add(entry.ref);
+          return [{ ref: entry.ref, target: clampTarget(Number(entry.target ?? 1)) }];
         })
       : [];
     return {
@@ -227,6 +241,11 @@ interface ZikrListsState {
    * one zikr, many lists — never a copy per list. New list entries start at `target`.
    */
   placeAdhkar: (adhkarId: string, placement: AdhkarPlacement, target: number) => Promise<void>;
+  /**
+   * Undo after a personal zikr was deleted: puts it back in every list it was
+   * in, at its place, with its targets, order and salah fields (`adhkarSlots`).
+   */
+  restoreAdhkarSlots: (slots: AdhkarSlots) => Promise<void>;
   /**
    * Saves the current adhkar day's set results (no-op when unchanged) and drops
    * days past {@link ADHKAR_DAY_RETENTION_DAYS}. Only ever called for today.
@@ -296,6 +315,43 @@ export const zikrListsStore = createStore<ZikrListsState>((set, get) => {
       await collection.upsert(list.id, { ...list, kind: "list" });
     });
 
+  /**
+   * Edits several records in one commit; only records whose content changes are
+   * written. `categoryEdit` returns `undefined` to leave a category alone (and
+   * create no record for it).
+   */
+  const editRecords = async (
+    categoryEdit: (
+      categoryId: ZikrCategoryId,
+      current: ZikrListCustomization | undefined,
+    ) => ZikrListCustomization | undefined,
+    listEdit: (list: CustomZikrList) => CustomZikrList,
+  ): Promise<void> => {
+    // Never build a category from an empty record before the stored ones are in.
+    if (!get().isReady) await get().load();
+    const customizations = { ...get().customizations };
+    const changedCategories: ZikrListCustomization[] = [];
+    for (const categoryId of ZIKR_CATEGORY_IDS) {
+      const current = customizations[categoryId];
+      const edited = categoryEdit(categoryId, current);
+      if (!edited || (current && sameContent(edited, current))) continue;
+      const next = { ...edited, categoryId, updatedAt: now() };
+      customizations[categoryId] = next;
+      changedCategories.push(next);
+    }
+    const changedLists: CustomZikrList[] = [];
+    const lists = get().lists.map((list) => {
+      const edited = listEdit(list);
+      if (edited === list || sameContent(edited, list)) return list;
+      const next = { ...edited, id: list.id, updatedAt: now() };
+      changedLists.push(next);
+      return next;
+    });
+    if (!changedCategories.length && !changedLists.length) return;
+    commit({ customizations, lists });
+    await Promise.all([...changedCategories.map(writeCategory), ...changedLists.map(writeList)]);
+  };
+
   const nextCategory = (
     categoryId: ZikrCategoryId,
     edit: (draft: ZikrListCustomization) => ZikrListCustomization,
@@ -338,6 +394,12 @@ export const zikrListsStore = createStore<ZikrListsState>((set, get) => {
     },
 
     editCategory(categoryId, edit) {
+      // Never build a customization from an empty record over a stored one.
+      if (!get().isReady) {
+        return get()
+          .load()
+          .then(() => get().editCategory(categoryId, edit));
+      }
       const next = nextCategory(categoryId, edit);
       commit({
         customizations: { ...get().customizations, [categoryId]: next },
@@ -398,47 +460,44 @@ export const zikrListsStore = createStore<ZikrListsState>((set, get) => {
       return writeList(restored);
     },
 
-    async placeAdhkar(adhkarId, placement, target) {
-      // Never build a category from an empty record before the stored ones are in.
-      if (!get().isReady) await get().load();
+    placeAdhkar(adhkarId, placement, target) {
       const included = new Set(placement.categories);
       const listIds = new Set(placement.lists);
-      const customizations = { ...get().customizations };
-      const changedCategories: ZikrListCustomization[] = [];
-      for (const categoryId of ZIKR_CATEGORY_IDS) {
-        const current = customizations[categoryId];
-        // Nothing to take it out of, and not asked for: no record to create.
-        if (!current && !included.has(categoryId)) continue;
-        const base = current ?? emptyCustomization(categoryId);
-        const placed = placeInCategory(
-          base,
-          adhkarId,
-          included.has(categoryId),
-          placement.afterSalahPrayers,
-        );
-        if (current && JSON.stringify(placed) === JSON.stringify(current)) continue;
-        const next = { ...placed, updatedAt: now() };
-        customizations[categoryId] = next;
-        changedCategories.push(next);
-      }
-      const changedLists: CustomZikrList[] = [];
-      const lists = get().lists.map((list) => {
-        const placed = placeInList(list, adhkarId, listIds.has(list.id), target);
-        if (placed === list) return list;
-        const next = { ...placed, updatedAt: now() };
-        changedLists.push(next);
-        return next;
-      });
-      if (!changedCategories.length && !changedLists.length) return;
-      commit({ customizations, lists });
-      await Promise.all([...changedCategories.map(writeCategory), ...changedLists.map(writeList)]);
+      return editRecords(
+        (categoryId, current) =>
+          // Nothing to take it out of, and not asked for: no record to create.
+          !current && !included.has(categoryId)
+            ? undefined
+            : placeInCategory(
+                current ?? emptyCustomization(categoryId),
+                adhkarId,
+                included.has(categoryId),
+                placement.afterSalahPrayers,
+              ),
+        (list) => placeInList(list, adhkarId, listIds.has(list.id), target),
+      );
+    },
+
+    restoreAdhkarSlots(slots) {
+      return editRecords(
+        (categoryId, current) => {
+          const slot = slots.categories[categoryId];
+          return slot
+            ? restoreCategoryItem(current ?? emptyCustomization(categoryId), slot)
+            : undefined;
+        },
+        (list) => {
+          const slot = slots.lists[list.id];
+          return slot ? restoreListItem(list, slot) : list;
+        },
+      );
     },
 
     async recordDay(date, result) {
       if (!DATE_RE.test(date)) return;
       if (!get().isReady) await get().load();
       const days = get().days;
-      if (JSON.stringify(days[date] ?? null) === JSON.stringify(result)) return;
+      if (stableStringify(days[date] ?? null) === stableStringify(result)) return;
       const cutoff = addDays(date, -ADHKAR_DAY_RETENTION_DAYS);
       const expired = Object.keys(days).filter((day) => day < cutoff);
       const next = { ...days, [date]: result };
@@ -459,8 +518,12 @@ export const zikrListsStore = createStore<ZikrListsState>((set, get) => {
   };
 });
 
-// Personal adhkar feed list items: re-publish when one is edited or deleted.
+// Personal adhkar feed list items: re-publish when one is added, edited or deleted.
+let publishedAdhkar = customAdhkarStore.getState().items;
 customAdhkarStore.subscribe(() => {
+  const { items } = customAdhkarStore.getState();
+  if (items === publishedAdhkar) return;
+  publishedAdhkar = items;
   const state = zikrListsStore.getState();
   publish(state);
   zikrListsStore.setState({ version: state.version + 1 });
@@ -536,6 +599,7 @@ const zikrListsActions = {
   restoreList: (list: CustomZikrList) => zikrListsStore.getState().restoreList(list),
   placeAdhkar: (adhkarId: string, placement: AdhkarPlacement, target: number) =>
     zikrListsStore.getState().placeAdhkar(adhkarId, placement, target),
+  restoreAdhkarSlots: (slots: AdhkarSlots) => zikrListsStore.getState().restoreAdhkarSlots(slots),
 } as const;
 
 export function useZikrListsActions() {
