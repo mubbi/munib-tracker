@@ -38,6 +38,7 @@ import type {
   OAuthCallbackDto,
   RefreshTokenDto,
   ResetAppDataDto,
+  ResetAppDataResponseDto,
   TvPairingClaimBodyDto,
   TvPairingCreateBodyDto,
   TvPairingCreateResponseDto,
@@ -1268,7 +1269,7 @@ export const authControllerResetAppData = (
 ) => {
 
 
-      return apiFetch<void>(
+      return apiFetch<ResetAppDataResponseDto>(
       {url: `/api/v1/auth/reset-app-data`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: resetAppDataDto, signal
