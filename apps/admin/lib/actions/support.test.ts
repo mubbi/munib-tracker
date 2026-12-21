@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ADMIN_NOTES_MAX, normalizeAdminNotes } from "./notes";
-import { parseAdminEmail } from "./support";
+import { parseAdminEmail, upsertAppVersion } from "./support";
 
 vi.mock("@/lib/db", () => ({ getDb: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -26,5 +26,22 @@ describe("normalizeAdminNotes", () => {
     expect(normalizeAdminNotes("   ")).toBeNull();
     expect(normalizeAdminNotes(undefined)).toBeNull();
     expect(normalizeAdminNotes(" keep ")).toBe("keep");
+  });
+});
+
+describe("upsertAppVersion", () => {
+  const ctx = { sessionId: 1, adminUserId: 1, email: "ops@example.com", role: "ops" as const };
+
+  it("rejects an inverted gate before touching the database", async () => {
+    const { getDb } = await import("@/lib/db");
+    await expect(
+      upsertAppVersion(ctx, {
+        platform: "ios",
+        latestVersion: "1.8.4",
+        minSoftVersion: "1.8.0",
+        minHardVersion: "2.0.0",
+      }),
+    ).rejects.toMatchObject({ code: "invalid_version_order" });
+    expect(getDb).not.toHaveBeenCalled();
   });
 });

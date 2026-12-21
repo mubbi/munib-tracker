@@ -12,7 +12,12 @@ import { NodeEnvironment } from "../config/env.schema";
 import { jsonResponse, stubFetch } from "../test-support/fetch";
 import { buildConfig, stubFetchRoutes } from "../test-support/oauth";
 import { AuthProvider, type OAuthCallbackDto } from "./dto/auth.dto";
-import { hashOidcNonce, OAuthProviderService } from "./oauth-provider.service";
+import {
+  hashOidcNonce,
+  OAUTH_PROVIDER_TIMEOUT_MS,
+  OAUTH_PROVIDER_UNAVAILABLE_MESSAGE,
+  OAuthProviderService,
+} from "./oauth-provider.service";
 
 const APPLE_ISSUER = "https://appleid.apple.com";
 const APPLE_AUD = "app.id";
@@ -724,14 +729,44 @@ describe("OAuthProviderService", () => {
   });
 
   describe("error mapping edge cases", () => {
-    it("passes an unexpected tokeninfo failure through unchanged (generic 500 upstream)", async () => {
-      const failure = new TypeError("fetch failed");
+    it("maps an unreachable tokeninfo to a fixed 503 (not a raw 500)", async () => {
+      stubFetch(() => {
+        throw new TypeError("fetch failed: getaddrinfo ENOTFOUND oauth2.googleapis.com");
+      });
+      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+      const error = await setup(GOOGLE_ENV)
+        .exchange(AuthProvider.Google, { accessToken: "tok" })
+        .catch((e: Error) => e);
+      expect(error).toMatchObject({ status: 503, message: OAUTH_PROVIDER_UNAVAILABLE_MESSAGE });
+      expect(warn.mock.calls.join("\n")).not.toContain("ENOTFOUND");
+      warn.mockRestore();
+    });
+
+    it.each([
+      ["a network failure", new TypeError("fetch failed")],
+      ["a timeout", new DOMException("The operation was aborted due to timeout", "TimeoutError")],
+    ])("maps %s on a code exchange to a fixed 503", async (_label, failure) => {
       stubFetch(() => {
         throw failure;
       });
+      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
       await expect(
-        setup(GOOGLE_ENV).exchange(AuthProvider.Google, { accessToken: "tok" }),
-      ).rejects.toBe(failure);
+        setup(FACEBOOK_ENV).exchange(AuthProvider.Facebook, { code: "c" }),
+      ).rejects.toMatchObject({ status: 503, message: OAUTH_PROVIDER_UNAVAILABLE_MESSAGE });
+      const logged = warn.mock.calls.map(([line]) => String(line)).join("\n");
+      expect(logged).toContain("graph.facebook.com");
+      expect(logged).not.toMatch(/fb-app-secret|client_secret|code=/);
+      warn.mockRestore();
+    });
+
+    it("bounds every provider request with a timeout signal", async () => {
+      const fetchMock = stubFetchRoutes(FACEBOOK_ROUTES);
+      await setup(FACEBOOK_ENV).exchange(AuthProvider.Facebook, { code: "c" });
+      expect(fetchMock.mock.calls.length).toBeGreaterThan(0);
+      for (const [, init] of fetchMock.mock.calls as [string, RequestInit][]) {
+        expect(init.signal).toBeInstanceOf(AbortSignal);
+      }
+      expect(OAUTH_PROVIDER_TIMEOUT_MS).toBeGreaterThan(0);
     });
 
     it("logs the provider host only, never the request URL with its secrets", async () => {

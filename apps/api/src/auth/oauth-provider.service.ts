@@ -7,7 +7,13 @@ import {
   verify as cryptoVerify,
   type JsonWebKey,
 } from "node:crypto";
-import { BadRequestException, Injectable, Logger, UnauthorizedException } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { safeEqual } from "../common/cron-secret";
 import type { EnvironmentVariables } from "../config/env.schema";
@@ -42,6 +48,15 @@ const GOOGLE_ISSUERS = new Set(["https://accounts.google.com", "accounts.google.
 const GOOGLE_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs";
 /** Cache provider JWKS briefly so we don't refetch on every sign-in. */
 const JWKS_TTL_MS = 60 * 60 * 1000;
+
+/**
+ * Upper bound for one provider round trip (headers and body). A hung provider
+ * must not hold the request - or the serverless function - until its own limit.
+ */
+export const OAUTH_PROVIDER_TIMEOUT_MS = 8000;
+
+/** Caller-facing text when a provider cannot be reached at all. */
+export const OAUTH_PROVIDER_UNAVAILABLE_MESSAGE = "Sign-in is temporarily unavailable";
 
 /** Longest provider error text kept in the server log. */
 const MAX_LOGGED_DETAIL = 200;
@@ -211,7 +226,12 @@ export class OAuthProviderService {
           this.logger.error(error.message);
           throw new BadRequestException(GOOGLE_NOT_CONFIGURED_MESSAGE);
         }
-        throw error;
+        // Network failure / timeout / unparseable reply: class name only in the
+        // log, a fixed 503 to the caller (never a raw 500 or provider text).
+        this.logger.warn(
+          `Google access token verification failed: ${error instanceof Error ? error.name : "unknown error"}`,
+        );
+        throw new ServiceUnavailableException(OAUTH_PROVIDER_UNAVAILABLE_MESSAGE);
       }
       if (!info?.sub) {
         throw new UnauthorizedException("Invalid Google access token");
@@ -526,20 +546,42 @@ export class OAuthProviderService {
   // --- HTTP helpers -------------------------------------------------------
 
   private async postForm<T>(url: string, form: Record<string, string>): Promise<T> {
-    const response = await fetch(url, {
+    return this.request<T>(url, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams(form).toString(),
     });
-    return this.parse<T>(response);
   }
 
   private async fetchJson<T>(url: string, headers?: Record<string, string>): Promise<T> {
-    const response = await fetch(url, { headers });
+    return this.request<T>(url, { headers });
+  }
+
+  /**
+   * One bounded provider round trip. A network failure or timeout becomes a 503
+   * (the provider, not the caller's credential, failed); the log carries the
+   * host and error class only - Facebook's token URL holds the app secret.
+   */
+  private async request<T>(url: string, init: RequestInit): Promise<T> {
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        ...init,
+        signal: AbortSignal.timeout(OAUTH_PROVIDER_TIMEOUT_MS),
+      });
+    } catch (error) {
+      this.logger.warn(
+        `OAuth provider unreachable (${providerHost(url)}): ${
+          error instanceof Error ? error.name : "unknown error"
+        }`,
+      );
+      throw new ServiceUnavailableException(OAUTH_PROVIDER_UNAVAILABLE_MESSAGE);
+    }
     return this.parse<T>(response);
   }
 
   private async parse<T>(response: Response): Promise<T> {
+    // A body that times out mid-read or is not JSON is treated like an error reply.
     const body = (await response.json().catch(() => undefined)) as
       | (T & { error?: unknown; error_description?: string })
       | undefined;

@@ -97,3 +97,47 @@ export async function tryAcquireCronLock(
     return true;
   }
 }
+
+/**
+ * The API's cached `app_versions` row for a platform — must match
+ * `appVersionPlatformConfigKey` in `apps/api/src/redis/redisJsonCache.ts`
+ * (same `mt:<REDIS_KEY_PREFIX|NODE_ENV>` namespace as the cron locks).
+ */
+export function appVersionConfigCacheKey(platform: string): string {
+  return `${redisNamespace()}:app_ver:cfg:${platform}`;
+}
+
+/**
+ * Drop the API's Redis copy of a platform's version gate after the admin edits
+ * it, so the change applies on the next API cache miss instead of after the
+ * 5-minute Redis TTL (each API instance still keeps its own ≤ 5-minute memory
+ * copy). Best-effort: no Redis, or a Redis error, just leaves the TTL to expire.
+ */
+export async function invalidateApiAppVersionCache(platform: string): Promise<boolean> {
+  const redis = await getRedisClient();
+  if (!redis?.isOpen) return false;
+  try {
+    await redis.del(appVersionConfigCacheKey(platform));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export type RedisClaimResult = "claimed" | "taken" | "unavailable";
+
+/**
+ * Atomic once-per-TTL claim: `SET <ns>:<key> 1 NX PX ttlMs`. Exactly one caller
+ * gets `claimed` until the key expires; others get `taken`. `unavailable` (no
+ * Redis, or a Redis error) tells the caller to fall back to its own guard.
+ */
+export async function tryClaimRedisKey(key: string, ttlMs: number): Promise<RedisClaimResult> {
+  const redis = await getRedisClient();
+  if (!redis?.isOpen) return "unavailable";
+  try {
+    const ok = await redis.set(`${redisNamespace()}:${key}`, "1", { PX: ttlMs, NX: true });
+    return ok === "OK" ? "claimed" : "taken";
+  } catch {
+    return "unavailable";
+  }
+}

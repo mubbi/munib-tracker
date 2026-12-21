@@ -70,11 +70,33 @@ export interface SurfaceReceiptStore {
 }
 
 export interface SurfaceJobStore {
+  /**
+   * Atomically claim a pending job (`pending` → `processing`) and count the
+   * attempt (`attempts + 1`) in the same statement, so a worker that dies
+   * mid-send still used one up. Returns false if it lost the race.
+   */
   claimJob(jobId: string): Promise<boolean>;
   getJobWithRegistration(jobId: string): Promise<SurfaceJobRecord | null>;
   saveJob(job: SurfaceJobRecord): Promise<void>;
-  saveRegistration(registration: SurfaceRegistrationRecord): Promise<void>;
+  /**
+   * Record a delivery's outcome on its registration. `registration` is the
+   * job's snapshot, which can be older than a re-registration that ran during
+   * the provider call (new expiry, re-activated, new jobs). So:
+   * - `status` `active`: write `lastPushAt` only;
+   * - any other `status`: write the status only, and only while the row is
+   *   still `active` with an `expiresAt` no later than the snapshot's (never
+   *   re-activate a row, never undo a newer registration);
+   * - never write the target, channel or `expiresAt`, and never insert a row
+   *   that was deleted meanwhile.
+   * Returns whether the row was updated.
+   */
+  saveRegistration(registration: SurfaceRegistrationRecord): Promise<boolean>;
   cancelPendingForRegistration(registrationId: number, reason: string): Promise<string[]>;
+  /**
+   * `processing` jobs whose lease expired (last touched before `now - leaseMs`)
+   * take the state from `expiredLeaseUpdate` (constants): backed off `pending`,
+   * or `failed` at the attempt cap.
+   */
   recoverExpiredLeases(leaseMs: number, now?: Date): Promise<void>;
   listDuePendingJobIds(limit: number, now?: Date): Promise<string[]>;
   /**

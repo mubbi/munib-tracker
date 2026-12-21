@@ -1,5 +1,5 @@
 import { buildWeeklyReport, shouldDeliverWeeklyReport } from "@munib-tracker/shared/utils";
-import { act, renderHook } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import { readJSON, writeJSON } from "@/db/store";
 import i18n from "@/i18n";
@@ -14,9 +14,9 @@ jest.mock("@munib-tracker/shared/utils", () => ({
   shouldDeliverWeeklyReport: jest.fn(() => true),
 }));
 jest.mock("@/db", () => ({
-  PrayerRepository: { getAll: jest.fn(async () => []) },
+  PrayerRepository: { getRange: jest.fn(async () => []) },
   QazaRepository: { getAllDailyProgress: jest.fn(async () => []) },
-  ZikrRepository: { getAll: jest.fn(async () => []) },
+  ZikrRepository: { getRange: jest.fn(async () => []) },
 }));
 jest.mock("@/db/store", () => ({
   readJSON: jest.fn(async () => undefined),
@@ -93,5 +93,19 @@ describe("useWeeklyReport", () => {
     await act(async () => lastReport.resolve(undefined));
     expect(writeJSON).toHaveBeenCalled();
     expect(mockDeliver).not.toHaveBeenCalled();
+  });
+});
+
+describe("useWeeklyReport history reads", () => {
+  it("loads only the report's 7 days of Salah and zikr history", async () => {
+    const { PrayerRepository, ZikrRepository } = jest.requireMock("@/db") as {
+      PrayerRepository: { getRange: jest.Mock };
+      ZikrRepository: { getRange: jest.Mock };
+    };
+    PrayerRepository.getRange.mockClear();
+    await renderHook(() => useWeeklyReport());
+    await waitFor(() => expect(PrayerRepository.getRange).toHaveBeenCalled());
+    expect(PrayerRepository.getRange).toHaveBeenCalledWith("2026-11-12", "2026-11-18");
+    expect(ZikrRepository.getRange).toHaveBeenCalledWith("2026-11-12", "2026-11-18");
   });
 });

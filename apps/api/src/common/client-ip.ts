@@ -34,32 +34,29 @@ export function trustProxyHops(env: TrustProxyEnv = process.env): number {
   return env.VERCEL ? 1 : 0;
 }
 
+/** IPv4-mapped IPv6 (`::ffff:203.0.113.7`) as Node reports it on dual-stack sockets. */
+const IPV4_MAPPED_RE = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i;
+
+/** Trimmed address, with an IPv4-mapped IPv6 form reduced to plain IPv4. */
+export function normalizeIp(value: string | undefined): string {
+  const trimmed = value?.trim() ?? "";
+  return IPV4_MAPPED_RE.exec(trimmed)?.[1] ?? trimmed;
+}
+
 /**
  * Client address for per-IP rate limits and abuse keys. Never log it.
  *
- * The FIRST `X-Forwarded-For` value is whatever the client sent, so keying a
- * limit on it lets one client pose as unlimited others. Instead:
- *
- * 1. When Express `trust proxy` is configured (production — see
- *    {@link trustProxyHops}), `req.ip` already walks exactly the trusted hops
- *    from the right — use it.
- * 2. Otherwise the right-most `X-Forwarded-For` hop: the address our nearest
- *    proxy saw and appended, which a client cannot forge. (Vercel's edge
- *    overwrites the header with the client address, so there it is the only
- *    hop.)
- * 3. No header (direct connection): the socket address.
+ * 1. When Express `trust proxy` is configured (Vercel, or `TRUST_PROXY_HOPS` -
+ *    see {@link trustProxyHops}), `req.ip` already walks exactly the trusted
+ *    hops from the right of `X-Forwarded-For` - use it.
+ * 2. Otherwise no proxy is trusted, so every `X-Forwarded-For` value may have
+ *    been written by the client itself (rotating it would dodge any per-IP
+ *    limit). It is ignored: the key is the TCP peer, `req.socket.remoteAddress`.
+ *    A self-hosted API behind a proxy must set `TRUST_PROXY_HOPS`, or every
+ *    client shares the proxy's address (flagged at boot in production).
  */
 export function clientIp(req: Request): string {
   const trust = typeof req.app?.get === "function" ? req.app.get("trust proxy") : undefined;
   if (trust) return req.ip?.trim() || "unknown";
-
-  const header = req.headers["x-forwarded-for"];
-  const values = Array.isArray(header) ? header : header ? [header] : [];
-  const hops = values
-    .flatMap((value) => value.split(","))
-    .map((hop) => hop.trim())
-    .filter(Boolean);
-  const nearest = hops[hops.length - 1];
-  if (nearest) return nearest;
-  return req.ip?.trim() || req.socket?.remoteAddress?.trim() || "unknown";
+  return normalizeIp(req.socket?.remoteAddress ?? req.ip) || "unknown";
 }

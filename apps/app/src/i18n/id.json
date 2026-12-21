@@ -11888,6 +11888,13 @@
       "back": "Kembali",
       "close": "Tutup",
       "fallback": "Tidak menemukannya? Gunakan kode atau pindai QR sebagai gantinya."
+    },
+    "verify": {
+      "title": "Kode permintaan Anda",
+      "body": "Tuan rumah melihat angka ini di samping permintaan Anda. Pastikan cocok sebelum ia mengetuk Terima.",
+      "label": "Kode {{code}}",
+      "a11y": "Kode permintaan {{code}}",
+      "hostHint": "Terima hanya permintaan yang kodenya cocok dengan layar ponsel di depan Anda."
     }
   },
   "scriptureMeaning": {

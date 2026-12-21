@@ -188,9 +188,28 @@ describe("NearbyJoinSheet steps", () => {
     });
     expect(screen.getByText("Waiting for the host to accept…")).toBeTruthy();
     expect(screen.queryByText(FALLBACK)).toBeNull();
+    // An older server sends no request code: nothing to compare.
+    expect(screen.queryByText("Your request code")).toBeNull();
     mockJoin.start.mockClear();
     await fireEvent.press(screen.getByText("Cancel request"));
     expect(mockJoin.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the per-request code the host sees next to this request", async () => {
+    await renderSheet({
+      kind: "waiting",
+      sessionId: NEARBY_SESSION_ID,
+      requestId: "r-1",
+      requestToken: "tok",
+      verifyCode: "3815",
+    });
+    expect(screen.getByText("Your request code")).toBeTruthy();
+    expect(screen.getByLabelText("Request code 3 8 1 5")).toBeTruthy();
+    // The boxes are hidden from screen readers (the label above spells them).
+    for (const digit of ["3", "8", "1", "5"]) {
+      expect(screen.getByText(digit, { includeHiddenElements: true })).toBeTruthy();
+    }
+    expect(screen.getByText(/The host sees these digits next to your request/)).toBeTruthy();
   });
 
   it.each([

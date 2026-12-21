@@ -249,7 +249,29 @@ describe("QuranRepository bookmark sync", () => {
     expect(bookmarks).toHaveLength(2);
     expect(bookmarks.find((bm) => bm.surah === 2 && bm.ayah === 255)?.id).toBe(local?.id);
     expect(bookmarks.find((bm) => bm.surah === 18 && bm.ayah === 10)?.id).toBe("remote-new");
+    // The local 2:255 won over the server's copy: stamped now so the next push sends it.
+    expect(((await QuranRepository.getBookmarksUpdatedAt()) ?? "") > "2026-07-04").toBe(true);
+  });
+
+  it("takes the remote watermark when the merge equals the server copy", async () => {
+    await writeJSON(DB_KEYS.quranBookmarksUpdatedAt, "2026-07-02T00:00:00.000Z");
+    await QuranRepository.applyRemoteBookmarks(
+      [{ id: "r", surah: 1, ayah: 1, createdAt: "2026-07-01T00:00:00.000Z" }],
+      "2026-07-04T00:00:00.000Z",
+    );
     expect(await QuranRepository.getBookmarksUpdatedAt()).toBe("2026-07-04T00:00:00.000Z");
+  });
+
+  it("does not lose a bookmark toggled while a remote merge runs", async () => {
+    await Promise.all([
+      QuranRepository.applyRemoteBookmarks(
+        [{ id: "r", surah: 1, ayah: 1, createdAt: "2026-07-01T00:00:00.000Z" }],
+        "2026-07-04T00:00:00.000Z",
+      ),
+      QuranRepository.toggleBookmark(3, 3),
+    ]);
+    const keys = (await QuranRepository.getBookmarks()).map((bm) => `${bm.surah}:${bm.ayah}`);
+    expect(keys.sort()).toEqual(["1:1", "3:3"]);
   });
 
   it("keeps the newer local watermark when remote updatedAt is older", async () => {
@@ -297,6 +319,7 @@ describe("HadithRepository bookmark sync", () => {
     expect(bookmarks).toHaveLength(2);
     expect(bookmarks.find((bm) => bm.hadithId === "bukhari:1")?.id).toBe(local?.id);
     expect(bookmarks.find((bm) => bm.hadithId === "muslim:2")?.id).toBe("remote-new");
-    expect(await HadithRepository.getBookmarksUpdatedAt()).toBe("2026-07-04T00:00:00.000Z");
+    // The local bukhari:1 won over the server's copy: stamped now so it is pushed.
+    expect(((await HadithRepository.getBookmarksUpdatedAt()) ?? "") > "2026-07-04").toBe(true);
   });
 });

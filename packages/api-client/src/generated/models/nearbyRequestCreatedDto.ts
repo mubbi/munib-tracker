@@ -13,4 +13,6 @@ export interface NearbyRequestCreatedDto {
   requestToken: string;
   status: NearbyRequestCreatedDtoStatus;
   expiresAt: string;
+  /** 4 digits to show while waiting; the host sees the same digits next to this request */
+  verifyCode?: string;
 }

@@ -160,6 +160,23 @@ describe("rescheduleAll", () => {
     await pass;
     expect(scheduleWebReminderTimers).not.toHaveBeenCalled();
   });
+
+  it("a rebuild still loading when reminders are switched off arms nothing", async () => {
+    // Web passes aren't serialized: the older (master-on) pass must not re-arm
+    // timers after the newer master-off pass cleared them.
+    const stale = rescheduleAll(prefs(true), LOCATION);
+    await rescheduleAll(prefs(false), LOCATION);
+    await stale;
+    expect(cancelWebReminderTimers).toHaveBeenCalledWith();
+    expect(scheduleWebReminderTimers).not.toHaveBeenCalled();
+  });
+
+  it("only the newest of two overlapping rebuilds arms its reminders", async () => {
+    const older = rescheduleAll(prefs(true), LOCATION);
+    const newer = rescheduleAll(prefs(true), LOCATION);
+    await Promise.all([older, newer]);
+    expect(scheduleWebReminderTimers).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("snoozeNotification", () => {

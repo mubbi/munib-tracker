@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
+import { MAX_DELIVERY_ATTEMPTS, retryDelayMs } from "@munib-tracker/live-activity-delivery";
 import { DataSource } from "typeorm";
 import { describe, expect, it, vi } from "vitest";
 import { createAuthTestingModule } from "../../test/support/testing-module";
 import { AuthService } from "../auth/auth.service";
+import { resetMemoryRateLimits } from "../common/durable-rate-limit";
 import { LiveActivityPushJobEntity, LiveActivityPushTokenEntity } from "../database/entities";
 import { buildLiveActivityJobRow, buildLiveActivityTokenRow } from "../test-support/fixtures/push";
 import { asRepository, buildMockRepository } from "../test-support/repositories";
@@ -11,6 +13,8 @@ import { TypeOrmLiveActivityJobStore } from "./typeorm-live-activity-job-store";
 const MINUTE = 60_000;
 
 async function setup() {
+  // Every test signs a guest in; keep the per-file count under the guest limiter.
+  resetMemoryRateLimits();
   const module = await createAuthTestingModule([TypeOrmLiveActivityJobStore]);
   const dataSource = module.get(DataSource);
   const jobs = dataSource.getRepository(LiveActivityPushJobEntity);
@@ -32,7 +36,10 @@ describe("TypeOrmLiveActivityJobStore", () => {
       const job = await seedJob((await seedToken()).id);
 
       await expect(store.claimJob(job.id)).resolves.toBe(true);
-      expect((await jobs.findOneByOrFail({ id: job.id })).status).toBe("processing");
+      expect(await jobs.findOneByOrFail({ id: job.id })).toMatchObject({
+        status: "processing",
+        attempts: 1,
+      });
     });
 
     it("does not claim the same job twice", async () => {
@@ -117,23 +124,70 @@ describe("TypeOrmLiveActivityJobStore", () => {
       });
     });
 
-    it("persists token state", async () => {
+    it("records only lastPushAt for a delivered push, never the token or its expiry", async () => {
       const { store, tokens, record } = await seedRecord();
       const lastPushAt = new Date("2030-01-01T00:00:00Z");
-      await store.saveToken({
-        ...record.activityToken,
-        status: "invalid",
-        tokenCiphertext: "v1.rotated",
-        apnsEnvironment: "production",
-        lastPushAt,
-      });
+
+      await expect(
+        store.saveToken({
+          ...record.activityToken,
+          apnsEnvironment: "production",
+          expiresAt: new Date("2020-01-01T00:00:00Z"),
+          lastPushAt,
+        }),
+      ).resolves.toBe(true);
 
       expect(await tokens.findOneByOrFail({ id: record.activityTokenId })).toMatchObject({
-        status: "invalid",
-        tokenCiphertext: "v1.rotated",
-        apnsEnvironment: "production",
+        status: "active",
+        tokenCiphertext: "v1.cipher",
+        apnsEnvironment: "sandbox",
+        expiresAt: record.activityToken.expiresAt,
         lastPushAt,
       });
+    });
+
+    it("invalidates an active token still holding the snapshot's ciphertext", async () => {
+      const { store, tokens, record } = await seedRecord();
+
+      await expect(store.saveToken({ ...record.activityToken, status: "invalid" })).resolves.toBe(
+        true,
+      );
+
+      expect((await tokens.findOneByOrFail({ id: record.activityTokenId })).status).toBe("invalid");
+    });
+
+    it("leaves a token re-registered during the push alone", async () => {
+      const { store, tokens, record } = await seedRecord();
+      const expiresAt = new Date(Date.now() + 8 * 60 * MINUTE);
+      await tokens.update(
+        { id: record.activityTokenId },
+        { tokenCiphertext: "v1.rotated", expiresAt },
+      );
+
+      await expect(store.saveToken({ ...record.activityToken, status: "invalid" })).resolves.toBe(
+        false,
+      );
+      await expect(
+        store.saveToken({ ...record.activityToken, lastPushAt: new Date() }),
+      ).resolves.toBe(false);
+
+      expect(await tokens.findOneByOrFail({ id: record.activityTokenId })).toMatchObject({
+        status: "active",
+        tokenCiphertext: "v1.rotated",
+        expiresAt,
+        lastPushAt: null,
+      });
+    });
+
+    it("never overwrites an ended activity's status", async () => {
+      const { store, tokens, record } = await seedRecord();
+      await tokens.update({ id: record.activityTokenId }, { status: "ended" });
+
+      await expect(store.saveToken({ ...record.activityToken, status: "invalid" })).resolves.toBe(
+        false,
+      );
+
+      expect((await tokens.findOneByOrFail({ id: record.activityTokenId })).status).toBe("ended");
     });
   });
 
@@ -171,6 +225,33 @@ describe("TypeOrmLiveActivityJobStore", () => {
       expect(await jobs.findOneByOrFail({ id: job.id })).toMatchObject({
         status: "pending",
         lastError: "Recovered expired processing lease",
+      });
+    });
+
+    it("backs the recovered job off instead of resending it at once", async () => {
+      const { store, jobs, seedToken, seedJob } = await setup();
+      const job = await seedJob((await seedToken()).id, { status: "processing", attempts: 2 });
+      const now = new Date(Date.now() + 10 * MINUTE);
+
+      await store.recoverExpiredLeases(MINUTE, now);
+
+      const row = await jobs.findOneByOrFail({ id: job.id });
+      expect(row).toMatchObject({ status: "pending", attempts: 2 });
+      expect(row.nextAttemptAt?.getTime()).toBe(now.getTime() + retryDelayMs(2));
+    });
+
+    it("fails a recovered job that already used every attempt", async () => {
+      const { store, jobs, seedToken, seedJob } = await setup();
+      const job = await seedJob((await seedToken()).id, {
+        status: "processing",
+        attempts: MAX_DELIVERY_ATTEMPTS,
+      });
+
+      await store.recoverExpiredLeases(MINUTE, new Date(Date.now() + 10 * MINUTE));
+
+      expect(await jobs.findOneByOrFail({ id: job.id })).toMatchObject({
+        status: "failed",
+        nextAttemptAt: null,
       });
     });
   });

@@ -86,6 +86,35 @@ describe("parseVersionMetaFromResponse", () => {
     });
   });
 
+  it.each([
+    ["Urdu text", "نیا ورژن دستیاب ہے"],
+    ["an ellipsis", "A new version is available…"],
+  ])("decodes a percent-encoded message with %s", (_label, text) => {
+    const response = withHeaders({
+      "x-app-update-required": "soft",
+      "x-app-update-message-encoded": encodeURIComponent(text),
+    });
+    expect(parseVersionMetaFromResponse(response)?.message).toBe(text);
+  });
+
+  it("prefers the encoded message over the raw one", () => {
+    const response = withHeaders({
+      "x-app-update-required": "soft",
+      "x-app-update-message": "Please update",
+      "x-app-update-message-encoded": encodeURIComponent("Please update…"),
+    });
+    expect(parseVersionMetaFromResponse(response)?.message).toBe("Please update…");
+  });
+
+  it("falls back to the raw message when the encoded one is malformed", () => {
+    const response = withHeaders({
+      "x-app-update-required": "soft",
+      "x-app-update-message": "Please update",
+      "x-app-update-message-encoded": "%E0%A4%A",
+    });
+    expect(parseVersionMetaFromResponse(response)?.message).toBe("Please update");
+  });
+
   it("uses an empty latest version when the server omits it", () => {
     expect(
       parseVersionMetaFromResponse(withHeaders({ "x-app-update-required": "none" })),

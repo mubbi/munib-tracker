@@ -47,17 +47,20 @@ describe("MasjidsController", () => {
 
   it("rate-limits a client after 60 list calls in the window", async () => {
     const { controller, res } = setup();
-    const req = buildRequest({ headers: { "x-forwarded-for": "9.9.9.9, 10.0.0.1" } });
+    const req = buildRequest({ socket: { remoteAddress: "10.0.0.1" } });
     for (let i = 0; i < 60; i += 1) await controller.list({ cell: "gcpvj" }, req, res);
     await expect(controller.list({ cell: "gcpvj" }, req, res)).rejects.toBeInstanceOf(
       HttpException,
     );
   });
 
-  it("can't dodge the per-client limit by spoofing the first X-Forwarded-For hop", async () => {
+  it("can't dodge the per-client limit by forging X-Forwarded-For", async () => {
     const { controller, res } = setup();
     const spoofed = (i: number) =>
-      buildRequest({ headers: { "x-forwarded-for": `203.0.113.${i}, 10.0.0.7` } });
+      buildRequest({
+        headers: { "x-forwarded-for": `203.0.113.${i}, 10.0.0.7` },
+        socket: { remoteAddress: "10.0.0.7" },
+      });
     for (let i = 0; i < 60; i += 1) await controller.list({ cell: "gcpvj" }, spoofed(i), res);
     await expect(controller.list({ cell: "gcpvj" }, spoofed(99), res)).rejects.toBeInstanceOf(
       HttpException,

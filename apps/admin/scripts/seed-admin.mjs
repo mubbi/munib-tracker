@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 /**
- * Seed the first super_admin allowlist row.
+ * Seed an allowlisted admin row (default role: super_admin).
  *
  * Usage (from repo root):
- *   node apps/admin/scripts/seed-admin.mjs you@example.com
+ *   node apps/admin/scripts/seed-admin.mjs you@example.com [role]
+ *
+ * `role` is one of ADMIN_ROLES (packages/db/src/schema/admin.ts). An existing
+ * row is left untouched (its current role is printed).
  *
  * Loads DATABASE_URL from apps/admin/.env.local (or .env), then process.env.
  * Falls back to building a URL from apps/api DATABASE_* vars if needed.
@@ -83,9 +86,19 @@ function poolSslOptions(url) {
   }
 }
 
+// Keep in sync with ADMIN_ROLES in packages/db/src/schema/admin.ts.
+const ADMIN_ROLES = ["super_admin", "support", "analytics", "ops", "content"];
+const USAGE = `Usage: node apps/admin/scripts/seed-admin.mjs you@example.com [${ADMIN_ROLES.join("|")}]`;
+
 const email = process.argv[2]?.trim().toLowerCase();
 if (!email?.includes("@")) {
-  console.error("Usage: node apps/admin/scripts/seed-admin.mjs you@example.com");
+  console.error(USAGE);
+  process.exit(1);
+}
+const role = process.argv[3]?.trim().toLowerCase() || "super_admin";
+if (!ADMIN_ROLES.includes(role)) {
+  console.error(`Unknown role "${role}".`);
+  console.error(USAGE);
   process.exit(1);
 }
 
@@ -103,12 +116,15 @@ try {
     email,
   ]);
   if (existing.rows[0]) {
-    console.log("Already exists:", existing.rows[0]);
+    console.log("Already exists (unchanged):", existing.rows[0]);
+    if (existing.rows[0].role !== role) {
+      console.log(`Role not changed to "${role}" — use the Administration page for that.`);
+    }
   } else {
     const inserted = await pool.query(
-      `INSERT INTO admin_users (email, role, enabled) VALUES ($1, 'super_admin', true)
+      `INSERT INTO admin_users (email, role, enabled) VALUES ($1, $2, true)
        RETURNING id, email, role, enabled`,
-      [email],
+      [email, role],
     );
     console.log("Created:", inserted.rows[0]);
   }

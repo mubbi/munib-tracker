@@ -10,17 +10,20 @@ function setup() {
 }
 
 describe("CircleChildSessionController.redeem", () => {
-  it("rate-limits by the nearest proxy hop, ignoring a spoofed first X-Forwarded-For value", async () => {
+  it("rate-limits by the socket address, ignoring a forged X-Forwarded-For (no trusted proxy)", async () => {
     const { controller, children } = setup();
     for (const spoof of ["203.0.113.1", "203.0.113.2"]) {
       await controller.redeem(
-        buildRequest({ headers: { "x-forwarded-for": `${spoof}, 10.0.0.7` } }),
+        buildRequest({
+          headers: { "x-forwarded-for": `${spoof}, 10.0.0.7` },
+          socket: { remoteAddress: "192.0.2.9" },
+        }),
         { linkToken: "link" },
       );
     }
     expect(children.redeemDeviceLink.mock.calls).toEqual([
-      ["link", "10.0.0.7"],
-      ["link", "10.0.0.7"],
+      ["link", "192.0.2.9"],
+      ["link", "192.0.2.9"],
     ]);
   });
 

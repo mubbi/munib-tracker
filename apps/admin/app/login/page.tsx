@@ -4,7 +4,7 @@ import { Alert } from "@/components/ui/alert";
 import { AuthLayout } from "@/components/ui/auth-layout";
 import { getSession } from "@/lib/auth/session";
 import { adminDbErrorMessage } from "@/lib/db-errors";
-import { isAuthConfigured } from "@/lib/env";
+import { authConfigIssues } from "@/lib/env";
 
 type LoginPageProps = {
   searchParams: Promise<{ error?: string }>;
@@ -23,7 +23,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
 
   const params = await searchParams;
-  const configured = isAuthConfigured();
+  const configIssues = authConfigIssues();
   const errorMessages: Record<string, string> = {
     auth_not_configured: "Google OAuth is not configured on this environment.",
     invalid_oauth: "Invalid OAuth response. Try again.",
@@ -41,7 +41,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           {errorMessages[params.error] ?? "Sign-in error."}
         </Alert>
       ) : null}
-      <AdminSignInGate configured={configured} />
+      <AdminSignInGate configIssues={configIssues} />
     </AuthLayout>
   );
 }

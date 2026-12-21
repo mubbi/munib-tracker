@@ -139,7 +139,14 @@ export type NearbyJoinState =
   | { kind: "paused"; reason: "timeout" | "background" | "error" | "bluetoothOff" }
   | { kind: "confirming"; sessionId: string; error?: NearbyJoinError }
   | { kind: "requesting"; sessionId: string }
-  | { kind: "waiting"; sessionId: string; requestId: string; requestToken: string }
+  | {
+      kind: "waiting";
+      sessionId: string;
+      requestId: string;
+      requestToken: string;
+      /** Per-request digits the host sees next to this request (absent from older servers). */
+      verifyCode?: string;
+    }
   | { kind: "joined"; circleId: string | null; circleType: CircleType; childLinked: boolean }
   | { kind: "declined" }
   | { kind: "expired" };
@@ -161,7 +168,7 @@ export type NearbyJoinEvent =
   | { type: "back" }
   | { type: "requesting" }
   | { type: "failed"; error: NearbyJoinError }
-  | { type: "waiting"; requestId: string; requestToken: string }
+  | { type: "waiting"; requestId: string; requestToken: string; verifyCode?: string }
   | { type: "answer"; answer: NearbyStatusAnswer }
   | { type: "reset" };
 
@@ -206,6 +213,7 @@ export function nearbyJoinReducer(state: NearbyJoinState, event: NearbyJoinEvent
             sessionId: state.sessionId,
             requestId: event.requestId,
             requestToken: event.requestToken,
+            ...(event.verifyCode ? { verifyCode: event.verifyCode } : {}),
           }
         : state;
     case "answer":

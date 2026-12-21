@@ -20,7 +20,9 @@ import { prayerDayAnchor, shiftPrayerDay } from "@/lib/time";
 /**
  * Salah / Adhan reminders (§11 tier 1) and the zikr nudges anchored to each fard
  * (after the adhan, before and after Salah — tier 3). DATE triggers, because the
- * times move every day; `buildReminders` arms `SCHEDULE_DAYS_AHEAD` days of them.
+ * times move every day; `buildReminders` arms `SCHEDULE_DAYS_AHEAD` days of all
+ * of them, then the five fard alone (with their Adhan) out to
+ * `FARD_SCHEDULE_DAYS_AHEAD` days as a safety net for an app left unopened.
  */
 
 const FARD_SLOTS = ["fajr", "dhuhr", "asr", "maghrib", "isha"] as const;
@@ -50,13 +52,26 @@ function isFardSlot(slot: ReminderPrayerSlot): slot is ObligatoryPrayer {
   return OBLIGATORY_PRAYER_SET.has(slot);
 }
 
-/** Pushes one prayer day's Salah reminders, `dayOffset` days after `now`'s prayer day. */
+export type PushPrayerRemindersOptions = {
+  /**
+   * Only the five fard reminders (each with its Adhan sound / channel when that is
+   * on): no Witr / sunnah alerts and no zikr nudges. Used past the full window.
+   */
+  fardOnly?: boolean;
+};
+
+/**
+ * Pushes one prayer day's Salah reminders, `dayOffset` days after `now`'s prayer
+ * day. Times are computed for that day itself (location, method, high-latitude
+ * rule), so DST and the daily drift land on the right instant.
+ */
 export function pushPrayerReminders(
   reminders: BuiltReminder[],
   prefs: UserPreferences,
   location: StoredLocation,
   now: Date,
   dayOffset: number,
+  { fardOnly = false }: PushPrayerRemindersOptions = {},
 ): void {
   const day = shiftPrayerDay(prayerDayAnchor(now, location.timeZone), dayOffset);
   const times = computeLocationPrayerTimes(location, day);
@@ -67,6 +82,7 @@ export function pushPrayerReminders(
   const n = prefs.notificationPrefs;
 
   for (const slot of SLOTS) {
+    if (fardOnly && !isFardSlot(slot)) continue;
     if (!isPrayerAlertEnabled(prefs, slot as PrayerId)) continue;
 
     // `null` = this Salah has no time today (e.g. no Maghrib / Isha under the
@@ -110,7 +126,7 @@ export function pushPrayerReminders(
       ...(isFard ? { prayerId: slot, prayerDateKey: dayKey } : {}),
     });
 
-    if (!isFard) continue;
+    if (!isFard || fardOnly) continue;
 
     if (n.afterAzan && ADHAN_PRAYER_SET.has(slot)) {
       reminders.push({

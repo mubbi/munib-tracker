@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ContentReportAttachmentEntity, ContentReportEntity } from "../database/entities";
+import { type ContentReportAttachmentEntity, ContentReportEntity } from "../database/entities";
 import { buildMockAuthService } from "../test-support/auth";
 import { buildAuthUser } from "../test-support/fixtures/user";
 import { asRepository, buildMockRepository } from "../test-support/repositories";
@@ -74,6 +74,15 @@ function setup(user = buildAuthUser()) {
   };
   const attachments = buildMockRepository({
     createQueryBuilder: vi.fn(() => queryBuilder),
+  });
+  // The report and its attachment rows are written in one transaction.
+  const manager = {
+    save: vi.fn(async (target: unknown, row: unknown) =>
+      target === ContentReportEntity ? reports.save(row) : attachments.save(row),
+    ),
+  };
+  Object.assign(reports, {
+    manager: { transaction: vi.fn(async (run: (m: typeof manager) => unknown) => run(manager)) },
   });
   const auth = buildMockAuthService(user);
   const storage = buildMockAttachmentStorage();
@@ -233,6 +242,31 @@ describe("ContentReportsService (unit)", () => {
       const { attachments, storage, service } = setup();
       await service.create("tok", buildCreateDto(), [buildUpload({ originalname: "" })]);
       expect(attachments.create.mock.calls[0]?.[0].filename).toBe(storage.save.mock.calls[0]?.[1]);
+    });
+
+    it("files no report and removes uploaded blobs when a later attachment fails", async () => {
+      const { reports, storage, service } = setup();
+      storage.save
+        .mockResolvedValueOnce({ storagePath: "/disk/r/first.png" })
+        .mockRejectedValueOnce(new Error("cdn down"));
+
+      await expect(
+        service.create("tok", buildCreateDto(), [buildUpload(), buildUpload()]),
+      ).rejects.toThrow("cdn down");
+
+      expect(reports.save).not.toHaveBeenCalled();
+      expect(storage.remove).toHaveBeenCalledWith("/disk/r/first.png");
+    });
+
+    it("removes uploaded blobs when the report transaction fails", async () => {
+      const { reports, storage, service } = setup();
+      reports.save.mockRejectedValueOnce(new Error("db down"));
+
+      await expect(service.create("tok", buildCreateDto(), [buildUpload()])).rejects.toThrow(
+        "db down",
+      );
+
+      expect(storage.remove).toHaveBeenCalledWith(expect.stringMatching(/^\/disk\//));
     });
 
     it("returns the stored report detail", async () => {

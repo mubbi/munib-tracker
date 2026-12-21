@@ -11904,6 +11904,13 @@
       "back": "Retour",
       "close": "Fermer",
       "fallback": "Vous ne le trouvez pas ? Utilisez plutôt le code ou scannez le QR."
+    },
+    "verify": {
+      "title": "Code de votre demande",
+      "body": "L'hôte voit ces chiffres à côté de votre demande. Vérifiez qu'ils correspondent avant qu'il appuie sur Accepter.",
+      "label": "Code {{code}}",
+      "a11y": "Code de la demande {{code}}",
+      "hostHint": "N'acceptez qu'une demande dont le code correspond à l'écran du téléphone devant vous."
     }
   },
   "scriptureMeaning": {

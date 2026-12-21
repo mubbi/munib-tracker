@@ -35,6 +35,16 @@ export async function lockCircleRow(manager: EntityManager, circleId: string): P
 }
 
 /**
+ * Serialize per-user circle caps (`maxActiveCirclesPerUser`): `SELECT … FOR
+ * UPDATE` on the user row (Postgres only, like {@link lockCircleRow}). When
+ * both are needed, take the circle row first, then the user row.
+ */
+export async function lockUserRow(manager: EntityManager, userId: string): Promise<void> {
+  if (manager.connection.options.type !== "postgres") return;
+  await manager.query(`SELECT "id" FROM "users" WHERE "id" = $1 FOR UPDATE`, [userId]);
+}
+
+/**
  * A pending ownership offer can't outlive its parties: the target leaving or
  * being removed (or either party deleting their account) voids it. Returns how
  * many offers were voided.

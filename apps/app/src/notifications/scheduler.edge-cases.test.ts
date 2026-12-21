@@ -199,7 +199,8 @@ describe("rescheduleAll edge cases", () => {
       title: expect.any(String),
       body: "",
       categoryIdentifier: "prayer_now",
-      data: {},
+      // The restored snooze carries its absolute fire time (the OS can't report it).
+      data: { fireAtMs: expect.any(Number) },
     });
     expect(inputs[0]?.content.title).not.toBe("");
     expect(inputs[0]?.trigger).toMatchObject({ seconds: 90, channelId: "prayer" });
@@ -292,7 +293,7 @@ describe("snoozeNotification / markFromNotification", () => {
     expect(scheduledInputs()).toEqual([
       expect.objectContaining({
         identifier: "snooze:prayer",
-        content: expect.objectContaining({ body: "", data: {} }),
+        content: expect.objectContaining({ body: "", data: { fireAtMs: expect.any(Number) } }),
       }),
     ]);
   });

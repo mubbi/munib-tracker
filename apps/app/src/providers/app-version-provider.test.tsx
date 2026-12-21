@@ -168,6 +168,43 @@ describe("AppVersionProvider soft update", () => {
     expect(result.current.showUpdateModal).toBe(false);
   });
 
+  it("applies a dismissal persisted in AsyncStorage once it has loaded (native)", async () => {
+    // Native has no synchronous dismissal store: the prompt used to show on every
+    // launch because the async read's result was thrown away.
+    mockIsSoftUpdateDismissed.mockResolvedValueOnce(true);
+    const { result } = await setup(soft);
+    expect(result.current.updatePromptDismissed).toBe(true);
+    expect(result.current.showUpdateModal).toBe(false);
+  });
+
+  it("keeps a dismissal when later responses repeat the same policy", async () => {
+    // Every API response carries the version headers, so the same policy arrives
+    // again as a new object — it must not re-open the prompt.
+    const { result } = await setup(soft);
+    await act(async () => result.current.dismissUpdatePrompt());
+    const before = result.current.versionMeta;
+    await ingest(buildAppVersionMeta());
+    expect(result.current.versionMeta).toBe(before);
+    expect(result.current.showUpdateModal).toBe(false);
+    expect(result.current.updatePromptDismissed).toBe(true);
+  });
+
+  it("keeps an opened prompt open across a repeated policy", async () => {
+    const { result } = await setup(soft);
+    await act(async () => result.current.dismissUpdatePrompt());
+    await act(async () => result.current.openUpdatePrompt());
+    await ingest(buildAppVersionMeta());
+    expect(result.current.showUpdateModal).toBe(true);
+  });
+
+  it("asks again when a newer target version arrives", async () => {
+    const { result } = await setup(soft);
+    await act(async () => result.current.dismissUpdatePrompt());
+    await ingest(buildAppVersionMeta({ latestVersion: "1.3.0" }));
+    expect(result.current.versionMeta?.latestVersion).toBe("1.3.0");
+    expect(result.current.showUpdateModal).toBe(true);
+  });
+
   it("does not track dismissal when the server sends no target version", async () => {
     mockMergeOverride.mockReturnValueOnce(buildAppVersionMeta({ latestVersion: "" }));
     const { result } = await setup(soft);

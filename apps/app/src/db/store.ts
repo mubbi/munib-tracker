@@ -11,7 +11,7 @@ import {
   SEALED_VALUE_UNREADABLE,
   sealForStorage,
 } from "./device-seal";
-import { isPromptSyncKey } from "./keys";
+import { isPromptSyncKey, isUserDataKey } from "./keys";
 
 /**
  * Offline-first persistence built on AsyncStorage. AsyncStorage is already a
@@ -86,17 +86,80 @@ async function dropUnreadableKey(key: string): Promise<void> {
   }
 }
 
+/** Thrown by a strict read ({@link readJSONStrict}) when storage could not return the value. */
+export class StorageReadError extends Error {
+  constructor(
+    readonly key: string,
+    readonly reason: unknown,
+  ) {
+    super(`Could not read ${key} from storage`);
+    this.name = "StorageReadError";
+  }
+}
+
 /**
  * Reads and parses `key`. A device-sealed key (`device-seal.ts`) comes back
  * opened; one this device can't open reads as `fallback`.
+ *
+ * A storage read that fails also reads as `fallback`. An oversized row
+ * (CursorWindow) of a cache / device-local key is dropped so later reads stop
+ * failing; a `userData` key ({@link isUserDataKey}) is never dropped.
+ * Read-modify-write callers must use {@link readJSONStrict} (as
+ * {@link updateJSON} does) so a failed read can't be written back as the
+ * fallback over the real value.
  */
 export async function readJSON<T>(key: string, fallback: T): Promise<T> {
-  if (isDeviceSealedKey(key)) return runSealedIo(key, () => readStoredJSON(key, fallback, true));
-  return readStoredJSON(key, fallback, false);
+  return readJSONWith(key, fallback, false);
 }
 
-async function readStoredJSON<T>(key: string, fallback: T, sealed: boolean): Promise<T> {
-  if (unreadableKeys.has(key)) return fallback;
+/**
+ * {@link readJSON} for read-modify-write: a missing key still reads as
+ * `fallback`, but a storage read that fails throws {@link StorageReadError}
+ * instead, so the caller's write never replaces data it could not see. (A
+ * value that isn't JSON is still quarantined under `${key}__corrupt` and read
+ * as `fallback`: the original is kept there.)
+ */
+export async function readJSONStrict<T>(
+  key: string,
+  fallback: T,
+  options?: StrictReadOptions,
+): Promise<T> {
+  return readJSONWith(key, fallback, true, options);
+}
+
+/** Options of {@link readJSONStrict}. */
+export interface StrictReadOptions {
+  /**
+   * A device-sealed value whose private fields can't be opened right now
+   * throws instead of reading without them: for a caller that moves the value
+   * to another key (`db/month-shards.ts`), where the old blob can't follow.
+   */
+  requirePrivateFields?: boolean;
+}
+
+function readJSONWith<T>(
+  key: string,
+  fallback: T,
+  strict: boolean,
+  options?: StrictReadOptions,
+): Promise<T> {
+  if (isDeviceSealedKey(key)) {
+    return runSealedIo(key, () => readStoredJSON(key, fallback, true, strict, options));
+  }
+  return readStoredJSON(key, fallback, false, strict, options);
+}
+
+async function readStoredJSON<T>(
+  key: string,
+  fallback: T,
+  sealed: boolean,
+  strict: boolean,
+  options?: StrictReadOptions,
+): Promise<T> {
+  if (unreadableKeys.has(key)) {
+    if (strict) throw new StorageReadError(key, new Error("unreadable row"));
+    return fallback;
+  }
   let parsed: unknown;
   try {
     const raw = await AsyncStorage.getItem(key);
@@ -109,13 +172,18 @@ async function readStoredJSON<T>(key: string, fallback: T, sealed: boolean): Pro
     }
   } catch (error) {
     captureAppException(error, { tags: { area: "async-storage", key, phase: "getItem" } });
-    if (isOversizedRowError(error)) {
+    // The user's own data is never deleted because it could not be read.
+    const protectedKey = isUserDataKey(key);
+    if (isOversizedRowError(error) && !protectedKey) {
       await dropUnreadableKey(key);
+    }
+    if (strict && (protectedKey || unreadableKeys.has(key) || !isOversizedRowError(error))) {
+      throw new StorageReadError(key, error);
     }
     return fallback;
   }
   if (!sealed) return parsed as T;
-  const opened = await openStoredValue(key, parsed);
+  const opened = await openStoredValue(key, parsed, options);
   return opened === SEALED_VALUE_UNREADABLE ? fallback : (opened as T);
 }
 
@@ -257,10 +325,14 @@ export async function removeKeyTree(baseKey: string): Promise<void> {
     const keys = await listKeyTree(baseKey);
     if (keys.length === 0) return;
     for (const key of keys) unreadableKeys.delete(key);
-    // A sealed key's queued write must land before the remove, not after it.
-    await (isDeviceSealedKey(baseKey)
-      ? runSealedIo(baseKey, () => AsyncStorage.removeMany(keys))
-      : AsyncStorage.removeMany(keys));
+    // A sealed key's queued write must land before the remove, not after it
+    // (each sealed row — e.g. a month of prayer logs — has its own queue).
+    const sealed = keys.filter((key) => isDeviceSealedKey(key));
+    const plain = keys.filter((key) => !isDeviceSealedKey(key));
+    await Promise.all([
+      plain.length > 0 ? AsyncStorage.removeMany(plain) : undefined,
+      ...sealed.map((key) => runSealedIo(key, () => AsyncStorage.removeItem(key))),
+    ]);
   });
 }
 
@@ -275,7 +347,7 @@ export async function byteSizeOfKeyTree(baseKey: string): Promise<number> {
       bytes += raw?.length ?? 0;
     } catch (error) {
       captureAppException(error, { tags: { area: "async-storage", key, phase: "getItem" } });
-      if (isOversizedRowError(error)) {
+      if (isOversizedRowError(error) && !isUserDataKey(key)) {
         await dropUnreadableKey(key);
       }
     }
@@ -346,7 +418,8 @@ export async function updateJSON<T>(
   updater: (current: T) => T | Promise<T>,
 ): Promise<T> {
   return withKeyLock(key, async () => {
-    const current = await readJSON<T>(key, fallback);
+    // Strict: a value storage failed to return is never replaced by `fallback`.
+    const current = await readJSONStrict<T>(key, fallback);
     const next = await updater(current);
     await writeJSON(key, next);
     return next;

@@ -11,6 +11,7 @@ import { wipeLocalDeviceData } from "@/lib/wipe-local-data";
 import { useAuth } from "@/providers/auth-provider";
 import { useInAppNotifications } from "@/providers/in-app-notifications-provider";
 import { useToast } from "@/providers/toast-provider";
+import { markRememberedResetHandled } from "@/sync/sync-engine";
 
 import { DangerRow } from "../action-row";
 
@@ -86,6 +87,9 @@ export function ResetAppDataRow() {
         throw new CloudResetError();
       }
       await wipeLocalDeviceData();
+      // The wipe deleted the sync cursors: record the server's reset as handled
+      // so the next pull's reset marker doesn't wipe this device a second time.
+      await markRememberedResetHandled();
       await factoryResetPinLock();
       await clearAll();
     });

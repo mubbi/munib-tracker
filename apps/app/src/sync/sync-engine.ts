@@ -26,7 +26,7 @@ import {
 import { DB_KEYS } from "@/db/keys";
 import type { HadithBookmark } from "@/db/repositories/hadith-repository";
 import type { QuranBookmark } from "@/db/repositories/quran-repository";
-import { readJSON, removeKey, writeJSON } from "@/db/store";
+import { readJSON, removeKey, updateJSON } from "@/db/store";
 import { isAppReloadInProgress } from "@/lib/cloud-api-reload-gate";
 import { reconcilePrivateMirrors } from "@/lib/private-sync";
 import {
@@ -167,12 +167,28 @@ const TYPED_ENTITY_KEYS: Readonly<Record<string, readonly string[]>> = {
   prayer_logs: [DB_KEYS.prayerLogs],
   zikr_progress: [DB_KEYS.zikrProgress],
   qaza_entries: [DB_KEYS.qazaCounters, DB_KEYS.qazaRoza],
-  dua_favorites: [DB_KEYS.duaFavorites, DB_KEYS.duaFavoritesUpdatedAt],
-  durood_favorites: [DB_KEYS.duroodFavorites, DB_KEYS.duroodFavoritesUpdatedAt],
-  name_favorites: [DB_KEYS.nameFavorites, DB_KEYS.nameFavoritesUpdatedAt],
-  quran_bookmarks: [DB_KEYS.quranBookmarks, DB_KEYS.quranBookmarksUpdatedAt],
+  dua_favorites: [DB_KEYS.duaFavorites, DB_KEYS.duaFavoritesUpdatedAt, DB_KEYS.duaFavoritesItems],
+  durood_favorites: [
+    DB_KEYS.duroodFavorites,
+    DB_KEYS.duroodFavoritesUpdatedAt,
+    DB_KEYS.duroodFavoritesItems,
+  ],
+  name_favorites: [
+    DB_KEYS.nameFavorites,
+    DB_KEYS.nameFavoritesUpdatedAt,
+    DB_KEYS.nameFavoritesItems,
+  ],
+  quran_bookmarks: [
+    DB_KEYS.quranBookmarks,
+    DB_KEYS.quranBookmarksUpdatedAt,
+    DB_KEYS.quranBookmarksRemoved,
+  ],
   quran_last_read: [DB_KEYS.quranLastRead],
-  hadith_bookmarks: [DB_KEYS.hadithBookmarks, DB_KEYS.hadithBookmarksUpdatedAt],
+  hadith_bookmarks: [
+    DB_KEYS.hadithBookmarks,
+    DB_KEYS.hadithBookmarksUpdatedAt,
+    DB_KEYS.hadithBookmarksRemoved,
+  ],
   custom_tasbeeh: [DB_KEYS.customTasbeeh, DB_KEYS.customTasbeehUpdatedAt],
   // Applying these refreshes the tracker store (the op log also rewrites the counters).
   qaza_ops: TRACKER_KEYS,
@@ -269,6 +285,68 @@ async function readMetaFor(accountId: string): Promise<SyncMetadata> {
   return {};
 }
 
+/** `a` is at or before `b` (ISO timestamps, compared as instants). */
+function isAtOrBefore(a: string, b: string): boolean {
+  const ta = Date.parse(a);
+  const tb = Date.parse(b);
+  return Number.isNaN(ta) || Number.isNaN(tb) ? a <= b : ta <= tb;
+}
+
+/** The latest of the given ISO timestamps (`undefined` when none is given). */
+function latestOf(...times: (string | undefined)[]): string | undefined {
+  let latest: string | undefined;
+  for (const time of times) {
+    if (time && (!latest || !isAtOrBefore(time, latest))) latest = time;
+  }
+  return latest;
+}
+
+/**
+ * Records that this device already handled the server reset marker written at
+ * `resetAt`, after "Reset app data" wiped it locally (which also erased the
+ * sync metadata). Call it after the local wipe, with the `resetAt` the server
+ * answered for `accountId`.
+ *
+ * Without it the next sync starts with no metadata: a full pull that returns
+ * the marker, which would wipe the device a second time (PIN, reminders,
+ * device settings and everything entered since the reset). With it, a marker
+ * at or before `resetAt` only filters out what it superseded, while a newer
+ * one (another reset since) still wipes.
+ *
+ * Every other cursor is cleared on purpose, so the next sync is a full push of
+ * what was entered since the reset and a full pull of the account's data after
+ * it (`pullVersion` unset: the cursor-less pull of {@link runSync}).
+ */
+export async function markResetHandled(accountId: string, resetAt: string): Promise<void> {
+  await updateJSON<SyncMetadata>(DB_KEYS.syncMetadata, {}, (meta) => {
+    const known = meta.accountId === accountId ? meta.lastResetAt : undefined;
+    return {
+      accountId,
+      // The server copy was wiped by the reset: no old plaintext is left there.
+      privacyCleanup: 1,
+      lastResetAt: latestOf(known, resetAt),
+    };
+  });
+}
+
+let rememberedServerReset: { accountId: string; resetAt: string } | null = null;
+
+/**
+ * The account's server data was just reset (`POST /auth/reset-app-data`).
+ * Held in memory until the local wipe has run — the wipe deletes the sync
+ * metadata — then recorded by {@link markRememberedResetHandled}.
+ */
+export function rememberServerReset(accountId: string, resetAt: string): void {
+  rememberedServerReset = { accountId, resetAt };
+}
+
+/** Call after `wipeLocalDeviceData()` that follows a server reset. */
+export async function markRememberedResetHandled(): Promise<void> {
+  const pending = rememberedServerReset;
+  rememberedServerReset = null;
+  if (pending) await markResetHandled(pending.accountId, pending.resetAt);
+}
+
 /** Public accessor for the last sync/push timestamps (drives the sync-status UI). */
 export async function readSyncMetadata(): Promise<SyncMetadata> {
   return readMeta();
@@ -295,7 +373,7 @@ async function applyRemoteRecords(
   const resetMarker = records
     .filter((record) => (record.entity as string) === "data_reset")
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-  if (resetMarker && !(handledResetAt && resetMarker.updatedAt <= handledResetAt)) {
+  if (resetMarker && !(handledResetAt && isAtOrBefore(resetMarker.updatedAt, handledResetAt))) {
     await wipeLocalDeviceData();
   }
   const applicableRecords = resetMarker
@@ -386,25 +464,34 @@ async function applyRemoteRecords(
       case "dua_favorites": {
         if (record.deletedAt) break;
         const order = Array.isArray(data.order) ? (data.order as string[]) : [];
-        await applyRemoteDuaFavorites(order, record.updatedAt);
+        await applyRemoteDuaFavorites(order, record.updatedAt, {
+          added: data.added,
+          removed: data.removed,
+        });
         break;
       }
       case "durood_favorites": {
         if (record.deletedAt) break;
         const order = Array.isArray(data.order) ? (data.order as string[]) : [];
-        await applyRemoteDuroodFavorites(order, record.updatedAt);
+        await applyRemoteDuroodFavorites(order, record.updatedAt, {
+          added: data.added,
+          removed: data.removed,
+        });
         break;
       }
       case "name_favorites": {
         if (record.deletedAt) break;
         const order = Array.isArray(data.order) ? (data.order as string[]) : [];
-        await applyRemoteNameFavorites(order, record.updatedAt);
+        await applyRemoteNameFavorites(order, record.updatedAt, {
+          added: data.added,
+          removed: data.removed,
+        });
         break;
       }
       case "quran_bookmarks": {
         if (record.deletedAt) break;
         const list = Array.isArray(data.bookmarks) ? (data.bookmarks as QuranBookmark[]) : [];
-        await QuranRepository.applyRemoteBookmarks(list, record.updatedAt);
+        await QuranRepository.applyRemoteBookmarks(list, record.updatedAt, data.removed);
         break;
       }
       case "quran_last_read": {
@@ -422,7 +509,7 @@ async function applyRemoteRecords(
       case "hadith_bookmarks": {
         if (record.deletedAt) break;
         const list = Array.isArray(data.bookmarks) ? (data.bookmarks as HadithBookmark[]) : [];
-        await HadithRepository.applyRemoteBookmarks(list, record.updatedAt);
+        await HadithRepository.applyRemoteBookmarks(list, record.updatedAt, data.removed);
         break;
       }
       case "custom_tasbeeh": {
@@ -490,19 +577,23 @@ async function pushRecords(
  * only once the whole pull has been applied.
  */
 async function pullRecords(
-  accessToken: string,
+  initialToken: string,
   since: string | undefined,
   legacySince: string | undefined,
 ): Promise<SyncPullResponseDto & { paged: boolean }> {
   const changes: SyncRecordDto[] = [];
   let cursor: string | undefined;
+  let accessToken = initialToken;
   for (let page = 0; page < SYNC_PULL_MAX_PAGES; page += 1) {
+    // An earlier page may have refreshed an expired token (apiFetch's 401 handler).
+    if (page > 0) accessToken = (await SessionStore.get())?.accessToken ?? accessToken;
+    const token = accessToken;
     let response: SyncPullResponseDto;
     try {
       const position = cursor;
       response = await withRateLimitBackoff(() =>
         syncPull(
-          accessToken,
+          token,
           // The cursor carries the position; `since` only starts the pull.
           position ? undefined : since,
           position
@@ -514,7 +605,7 @@ async function pullRecords(
       // An API from before paging rejects the unknown `limit` parameter (400).
       // Ask once the way older builds do, with the cursor they would send.
       if (page > 0 || httpStatus(error) !== 400) throw error;
-      const whole = await withRateLimitBackoff(() => syncPull(accessToken, legacySince));
+      const whole = await withRateLimitBackoff(() => syncPull(token, legacySince));
       return { changes: whole.changes, serverTime: whole.serverTime, paged: false };
     }
     changes.push(...response.changes);
@@ -575,9 +666,11 @@ export async function runSync(session: StoredSession): Promise<SyncResult> {
     nameFavorites,
     quranBookmarks,
     quranBookmarksUpdatedAt,
+    quranBookmarksRemoved,
     quranLastRead,
     hadithBookmarks,
     hadithBookmarksUpdatedAt,
+    hadithBookmarksRemoved,
     customTasbeeh,
   ] = await Promise.all([
     PrayerRepository.getAll(),
@@ -591,9 +684,11 @@ export async function runSync(session: StoredSession): Promise<SyncResult> {
     readNameFavoritesBlob(),
     QuranRepository.getBookmarks(),
     QuranRepository.getBookmarksUpdatedAt(),
+    QuranRepository.getBookmarksRemoved(),
     QuranRepository.getLastRead(),
     HadithRepository.getBookmarks(),
     HadithRepository.getBookmarksUpdatedAt(),
+    HadithRepository.getBookmarksRemoved(),
     readCustomTasbeehBlob(),
   ]);
 
@@ -610,9 +705,11 @@ export async function runSync(session: StoredSession): Promise<SyncResult> {
     nameFavorites,
     quranBookmarks,
     quranBookmarksUpdatedAt,
+    quranBookmarksRemoved,
     quranLastRead,
     hadithBookmarks,
     hadithBookmarksUpdatedAt,
+    hadithBookmarksRemoved,
     customTasbeeh,
   });
   // Blob entities (fasting, khatm, learning progress, qaza schedule, …) detect
@@ -688,25 +785,41 @@ export async function runSync(session: StoredSession): Promise<SyncResult> {
   // Record the merge outcome so the sync-status UI can surface auto-resolved
   // last-write-wins conflicts and cross-device changes (NF-2.19).
   const conflictEntities = [...new Set(pushResult.conflicts.map((record) => record.entity))];
-  await writeJSON<SyncMetadata>(DB_KEYS.syncMetadata, {
-    accountId: session.userId,
-    privacyCleanup: 1,
-    lastSyncedAt: pullResult.serverTime,
-    // An API from before the server change cursor answered (unpaged fallback):
-    // the one-time full pull is still owed once it is updated.
-    pullVersion: pullResult.paged ? SYNC_PULL_VERSION : meta.pullVersion,
-    lastResetAt:
-      pulledResetAt && !(meta.lastResetAt && meta.lastResetAt >= pulledResetAt)
-        ? pulledResetAt
-        : meta.lastResetAt,
-    // Preserve the watermark when no push occurred so a concurrent local write
-    // cannot be skipped by an empty foreground sync.
-    lastPushedAt: records.length > 0 ? nowIso : meta.lastPushedAt,
+  const outcome = {
     lastOutcomeAt: nowIso,
     lastPushed: pushResult.accepted,
     lastPulled: pullResult.changes.length,
     lastConflicts: pushResult.conflicts.length,
     lastConflictEntities: conflictEntities,
+  } satisfies SyncMetadata;
+  // Read-modify-write under the key lock: another writer (the preferences push,
+  // `markResetHandled`) may have changed the metadata while this sync ran.
+  await updateJSON<SyncMetadata>(DB_KEYS.syncMetadata, {}, (current) => {
+    const sameAccount = current.accountId === session.userId;
+    const handledNow = latestOf(meta.lastResetAt, pulledResetAt);
+    // A reset handled on this device while the sync ran (`markResetHandled`
+    // after a local wipe): its cleared cursors must stay cleared, so the next
+    // sync pulls everything after that reset.
+    if (
+      sameAccount &&
+      current.lastResetAt &&
+      !(handledNow && isAtOrBefore(current.lastResetAt, handledNow))
+    ) {
+      return { ...current, ...outcome };
+    }
+    return {
+      accountId: session.userId,
+      privacyCleanup: 1,
+      lastSyncedAt: pullResult.serverTime,
+      // An API from before the server change cursor answered (unpaged fallback):
+      // the one-time full pull is still owed once it is updated.
+      pullVersion: pullResult.paged ? SYNC_PULL_VERSION : meta.pullVersion,
+      lastResetAt: latestOf(handledNow, sameAccount ? current.lastResetAt : undefined),
+      // Preserve the watermark when no push occurred so a concurrent local write
+      // cannot be skipped by an empty foreground sync.
+      lastPushedAt: records.length > 0 ? nowIso : meta.lastPushedAt,
+      ...outcome,
+    };
   });
 
   // Refresh in-memory stores so the UI reflects merged data. The dua-favorites

@@ -219,6 +219,31 @@ describe("CirclesService", () => {
     ).resolves.toMatchObject({ role: "member" });
   });
 
+  it("ends a member's invites when they are removed or lose the role that minted them", async () => {
+    const owner = await bed.user();
+    const coParent = await bed.user();
+    const [a, b] = [await bed.user(), await bed.user()];
+    const family = await circleWithMembers(bed, "family", owner, [
+      { actor: coParent, role: "parent" },
+    ]);
+    const removedInvite = await bed.circles.createInvite(coParent, family.id, { maxUses: 3 });
+    await bed.circles.removeMember(owner, family.id, memberIdIn(family.id, coParent));
+    await expect(bed.circles.join(a, { code: removedInvite.code })).rejects.toBeInstanceOf(
+      GoneException,
+    );
+
+    const khatm = await circleWithMembers(bed, "khatm_group", owner, [
+      { actor: coParent, role: "admin" },
+    ]);
+    const demotedInvite = await bed.circles.createInvite(coParent, khatm.id, { maxUses: 3 });
+    await bed.circles.updateMemberRole(owner, khatm.id, memberIdIn(khatm.id, coParent), {
+      role: "member",
+    });
+    await expect(bed.circles.join(b, { code: demotedInvite.code })).rejects.toBeInstanceOf(
+      GoneException,
+    );
+  });
+
   it("gives parent invites a short expiry: 48 h by default and at most", async () => {
     const owner = await bed.user();
     const family = await bed.circles.create(owner, { type: "family", name: "Home" });

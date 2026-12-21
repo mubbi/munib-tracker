@@ -1,4 +1,5 @@
 import { DEFAULT_USER_PREFERENCES } from "@munib-tracker/shared/constants";
+import type { UserPreferences } from "@munib-tracker/shared/types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, renderHook } from "@testing-library/react-native";
 
@@ -180,6 +181,36 @@ describe("update", () => {
     await PreferencesRepository.update({ hapticsEnabled: true });
     await state().refreshFromDb();
     expect(state().prefs.hapticsEnabled).toBe(false);
+  });
+
+  it("refreshFromDb that read before a local write landed does not put the old value back", async () => {
+    // A complete stored copy from before the edit (readingDisplay set: no migration re-read).
+    const stale = {
+      ...(await PreferencesRepository.get()),
+      readingDisplay: {} as NonNullable<UserPreferences["readingDisplay"]>,
+    };
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const get = jest.spyOn(PreferencesRepository, "get").mockImplementationOnce(async () => {
+      await gate;
+      return stale;
+    });
+
+    const refreshing = state().refreshFromDb();
+    await state().setPrayerAlert("fajr", false);
+    release();
+    await refreshing;
+    get.mockRestore();
+
+    expect(state().prefs.prayerAlerts.fajr).toBe(false);
+    // The next nested edit builds on the current alerts, so the first one stays on disk.
+    await state().setPrayerAlert("isha", false);
+    expect((await PreferencesRepository.get()).prayerAlerts).toMatchObject({
+      fajr: false,
+      isha: false,
+    });
   });
 });
 

@@ -11888,6 +11888,13 @@
       "back": "Orqaga",
       "close": "Yopish",
       "fallback": "Topa olmayapsizmi? Buning o'rniga koddan foydalaning yoki QR'ni skanerlang."
+    },
+    "verify": {
+      "title": "So‘rovingiz kodi",
+      "body": "Mezbon bu raqamlarni so‘rovingiz yonida ko‘radi. U «Qabul qilish»ni bosishidan oldin mos kelishini tekshiring.",
+      "label": "Kod {{code}}",
+      "a11y": "So‘rov kodi {{code}}",
+      "hostHint": "Faqat kodi oldingizdagi telefon ekraniga mos keladigan so‘rovni qabul qiling."
     }
   },
   "scriptureMeaning": {

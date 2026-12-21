@@ -60,6 +60,24 @@ function applyVersionMeta(
   return normalizeIncomingVersionMeta(prev, merged, clientVersion);
 }
 
+/**
+ * Same policy, field by field. Every API response carries the version headers,
+ * so an unchanged policy arrives as a new object many times a session; keeping
+ * the previous object stops each one from re-opening a dismissed prompt.
+ */
+function sameVersionMeta(a: AppVersionMeta | null, b: AppVersionMeta | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.updateRequired === b.updateRequired &&
+    a.latestVersion === b.latestVersion &&
+    a.minSoftVersion === b.minSoftVersion &&
+    a.minHardVersion === b.minHardVersion &&
+    (a.message ?? null) === (b.message ?? null) &&
+    (a.storeUrl ?? null) === (b.storeUrl ?? null)
+  );
+}
+
 export function AppVersionProvider({ children }: { children: ReactNode }) {
   const { isReady } = useAuth();
   const clientVersion = resolveAppVersion();
@@ -76,22 +94,35 @@ export function AppVersionProvider({ children }: { children: ReactNode }) {
   }, [versionMeta]);
 
   const targetVersion = versionMeta?.latestVersion ?? "";
+  const updateRequired: UpdateRequired = versionMeta?.updateRequired ?? "none";
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset dismiss/modal state when server version metadata changes
+  // Reset the dismiss / forced-open state only when the policy itself moves (a new
+  // target version or level) — not for every response that repeats it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: targetVersion / updateRequired are reset triggers, not reads
   useEffect(() => {
     setLocalDismissed(false);
     setModalForcedOpen(false);
-  }, [versionMeta]);
+  }, [targetVersion, updateRequired]);
 
   const updatePromptDismissed = useMemo(() => {
-    if (versionMeta?.updateRequired !== "soft" || !targetVersion) return false;
+    if (updateRequired !== "soft" || !targetVersion) return false;
     return localDismissed || isSoftUpdateDismissedSync(targetVersion);
-  }, [versionMeta?.updateRequired, targetVersion, localDismissed]);
+  }, [updateRequired, targetVersion, localDismissed]);
 
+  // Native keeps dismissals in AsyncStorage only (the sync read above is web-only):
+  // apply a dismissal from a previous session once it has loaded.
   useEffect(() => {
-    if (versionMeta?.updateRequired !== "soft" || !targetVersion) return;
-    void isSoftUpdateDismissed(targetVersion);
-  }, [versionMeta?.updateRequired, targetVersion]);
+    if (updateRequired !== "soft" || !targetVersion) return;
+    let cancelled = false;
+    void isSoftUpdateDismissed(targetVersion)
+      .then((dismissed) => {
+        if (dismissed && !cancelled) setLocalDismissed(true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [updateRequired, targetVersion]);
 
   const dismissUpdatePrompt = useCallback(() => {
     setModalForcedOpen(false);
@@ -117,7 +148,10 @@ export function AppVersionProvider({ children }: { children: ReactNode }) {
       // the API has no TV platform yet. Applying the phone policy would put every
       // TV install behind a permanent "Update required" gate.
       if (isTV()) return;
-      setVersionMeta((prev) => applyVersionMeta(prev, meta, clientVersion));
+      setVersionMeta((prev) => {
+        const next = applyVersionMeta(prev, meta, clientVersion);
+        return sameVersionMeta(prev, next) ? prev : next;
+      });
     },
     [clientVersion],
   );
@@ -129,7 +163,6 @@ export function AppVersionProvider({ children }: { children: ReactNode }) {
 
   useAppVersionBackgroundSync(ingestVersionMeta, isReady);
 
-  const updateRequired: UpdateRequired = versionMeta?.updateRequired ?? "none";
   const hasPendingUpdate = isPendingUpdate(versionMeta);
   const showUpdateModal =
     modalForcedOpen || shouldShowUpdateModal(versionMeta, updatePromptDismissed);

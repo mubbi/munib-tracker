@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
 
 import { PinLockGate } from "@/features/pin-lock/components/pin-lock-gate";
 import type { PinLockContextValue } from "@/features/pin-lock/providers/pin-lock-provider";
@@ -26,7 +26,7 @@ async function renderGate(overrides: Partial<PinLockContextValue> = {}) {
     unlockErrorParams: null,
     clearUnlockError: jest.fn(),
     isLockedOut: false,
-    lockoutRemainingMs: 0,
+    lockoutUntil: null,
     enablePin: jest.fn(async () => true),
     ...overrides,
   };
@@ -124,5 +124,23 @@ describe("PinLockGate", () => {
         }),
       );
     });
+  });
+});
+
+describe("PinLockGate lockout countdown", () => {
+  afterEach(() => jest.useRealTimers());
+
+  it("counts the lockout down on the lock screen itself", async () => {
+    jest.useFakeTimers({ now: 5_000_000 });
+    await renderGate({
+      isLockedOut: true,
+      lockoutUntil: 5_000_000 + 65_000,
+      unlockError: "pinLock.lockedOut",
+    });
+    expect(screen.getByText("Try again in 1 min 5 sec")).toBeTruthy();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(10_000);
+    });
+    expect(screen.getByText("Try again in 55 sec")).toBeTruthy();
   });
 });

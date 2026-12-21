@@ -1,7 +1,8 @@
-import type {
-  LiveActivityJobRecord,
-  LiveActivityJobStore,
-  LiveActivityTokenRecord,
+import {
+  expiredLeaseUpdate,
+  type LiveActivityJobRecord,
+  type LiveActivityJobStore,
+  type LiveActivityTokenRecord,
 } from "@munib-tracker/live-activity-delivery";
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
@@ -21,10 +22,11 @@ export class TypeOrmLiveActivityJobStore implements LiveActivityJobStore {
     private readonly jobRepository: Repository<LiveActivityPushJobEntity>,
   ) {}
 
+  /** One statement: the claim and its attempt count can never be split by a crash. */
   async claimJob(jobId: string): Promise<boolean> {
     const claimed = await this.jobRepository.update(
       { id: jobId, status: "pending" },
-      { status: "processing" },
+      { status: "processing", attempts: () => '"attempts" + 1' },
     );
     return Boolean(claimed.affected);
   }
@@ -57,17 +59,24 @@ export class TypeOrmLiveActivityJobStore implements LiveActivityJobStore {
     );
   }
 
-  async saveToken(token: LiveActivityTokenRecord): Promise<void> {
-    await this.tokenRepository.update(
-      { id: token.id },
-      {
-        status: token.status,
-        expiresAt: token.expiresAt,
-        lastPushAt: token.lastPushAt,
-        tokenCiphertext: token.tokenCiphertext,
-        apnsEnvironment: token.apnsEnvironment,
-      },
-    );
+  /**
+   * Guarded by the snapshot's ciphertext (fresh IV per registration): a
+   * re-registration during the APNs call (rotated token, new expiry) wins, and
+   * a status change never re-activates or overwrites an ended/invalid row. See
+   * {@link LiveActivityJobStore.saveToken}.
+   */
+  async saveToken(token: LiveActivityTokenRecord): Promise<boolean> {
+    const result =
+      token.status === "active"
+        ? await this.tokenRepository.update(
+            { id: token.id, tokenCiphertext: token.tokenCiphertext },
+            { lastPushAt: token.lastPushAt ?? null },
+          )
+        : await this.tokenRepository.update(
+            { id: token.id, tokenCiphertext: token.tokenCiphertext, status: "active" },
+            { status: token.status },
+          );
+    return Boolean(result.affected);
   }
 
   async cancelPendingForActivity(activityTokenId: number, reason: string): Promise<string[]> {
@@ -81,14 +90,27 @@ export class TypeOrmLiveActivityJobStore implements LiveActivityJobStore {
     return pending.map((job) => job.qstashMessageId).filter((id): id is string => Boolean(id));
   }
 
+  /**
+   * The crashed attempt was counted at claim, so recovery backs off, or fails
+   * the job at the attempt cap ({@link expiredLeaseUpdate}), instead of
+   * resending at once forever. Each row is re-checked as it is updated so a
+   * job reclaimed in between keeps its new lease.
+   */
   async recoverExpiredLeases(leaseMs: number, now = new Date()): Promise<void> {
-    await this.jobRepository.update(
-      {
-        status: "processing",
-        updatedAt: LessThan(new Date(now.getTime() - leaseMs)),
-      },
-      { status: "pending", lastError: "Recovered expired processing lease" },
-    );
+    const expired = {
+      status: "processing" as const,
+      updatedAt: LessThan(new Date(now.getTime() - leaseMs)),
+    };
+    const rows = await this.jobRepository.find({
+      where: expired,
+      select: { id: true, attempts: true },
+    });
+    for (const row of rows) {
+      await this.jobRepository.update(
+        { id: row.id, ...expired },
+        expiredLeaseUpdate(row.attempts, now),
+      );
+    }
   }
 
   /**

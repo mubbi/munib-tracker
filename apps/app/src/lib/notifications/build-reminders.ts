@@ -104,12 +104,23 @@ export type BuiltReminder = {
 };
 
 /**
- * Prayer times shift daily, so they must use DATE triggers. Keep the window short
- * and refresh on foreground (`rescheduleAll`) so we stay under the iOS cap of 64
- * pending local notifications per app.
+ * Prayer times shift daily, so they must use DATE triggers. Keep the full window
+ * short (every reminder kind) and refresh on foreground (`rescheduleAll`) so we
+ * stay under the iOS cap of 64 pending local notifications per app; only the fard
+ * reach further ({@link FARD_SCHEDULE_DAYS_AHEAD}).
  * https://developer.apple.com/documentation/usernotifications/unusernotificationcenter/add(_:withcompletionhandler:)
  */
 export const SCHEDULE_DAYS_AHEAD = 2;
+
+/**
+ * The five fard Salah reminders (with their Adhan) reach further: days
+ * `SCHEDULE_DAYS_AHEAD … FARD_SCHEDULE_DAYS_AHEAD - 1` (prayer days, today = 0) arm
+ * them alone, so a phone left unopened for days still calls every Salah. Each day's
+ * times are computed for that day. These extra days only take OS slots the full
+ * window left free after its own budget trim — nearest day first — so they never
+ * push out a nearer reminder of any tier; the next foreground pass rolls them on.
+ */
+export const FARD_SCHEDULE_DAYS_AHEAD = 7;
 
 /**
  * Leave headroom for snooze / achievement one-shots. iOS keeps only the 64
@@ -163,6 +174,21 @@ function dailyReminder(
  * (5 → 2; tier 1 Salah/Adhan/Qaza is kept longest), then the highest in-tier
  * rank, then the latest fire time. The kept set is returned in fire order.
  */
+/**
+ * Adds the extended-horizon fard reminders into the slots `kept` leaves under
+ * `max`, soonest first (see {@link FARD_SCHEDULE_DAYS_AHEAD}).
+ */
+export function fillSpareBudget(
+  kept: BuiltReminder[],
+  extra: BuiltReminder[],
+  max = MAX_PENDING_REMINDERS,
+): BuiltReminder[] {
+  const spare = Math.max(0, max - kept.length);
+  if (spare === 0 || extra.length === 0) return kept;
+  const soonest = [...extra].sort((a, b) => a.fireAt.getTime() - b.fireAt.getTime());
+  return [...kept, ...soonest.slice(0, spare)];
+}
+
 export function trimRemindersToBudget(
   reminders: BuiltReminder[],
   max = MAX_PENDING_REMINDERS,
@@ -224,13 +250,23 @@ export function buildReminders(
 ): BuiltReminder[] {
   const n = prefs.notificationPrefs;
   const reminders: BuiltReminder[] = [];
+  /** Fard-only days past the full window; they fill spare budget at the end. */
+  const extendedFard: BuiltReminder[] = [];
   const excused = prefs.activeExcusedReason != null;
 
   // Default Makkah coords are a display fallback only — never schedule Salah/Adhan
   // against them or users who skipped location get wrong-time alerts.
   if (location.source !== "default") {
-    for (let offset = 0; offset < SCHEDULE_DAYS_AHEAD; offset += 1) {
+    // Start at yesterday's prayer day: its Isha / Witr (or an Isha with a positive
+    // offset) can fall after midnight — high-latitude summers. A pass run between
+    // midnight and that time would otherwise cancel it without re-arming it. Its
+    // already-past reminders are dropped by the fire-time filter below, and the
+    // ids are day-keyed, so nothing duplicates.
+    for (let offset = -1; offset < SCHEDULE_DAYS_AHEAD; offset += 1) {
       pushPrayerReminders(reminders, prefs, location, now, offset);
+    }
+    for (let offset = SCHEDULE_DAYS_AHEAD; offset < FARD_SCHEDULE_DAYS_AHEAD; offset += 1) {
+      pushPrayerReminders(extendedFard, prefs, location, now, offset, { fardOnly: true });
     }
   }
 
@@ -366,12 +402,13 @@ export function buildReminders(
   // Drop reminders whose fire time has already passed (DATE only; daily uses next slot),
   // and any built from a time that does not occur (Invalid Date — e.g. Isha under
   // the midnight sun): `isPastFireTime(NaN)` is false, so they'd otherwise be armed.
-  const upcoming = reminders.filter(
-    (reminder) =>
-      Number.isFinite(reminder.fireAt.getTime()) && !isPastFireTime(reminder.fireAt, now),
-  );
+  const isArmable = (reminder: BuiltReminder) =>
+    Number.isFinite(reminder.fireAt.getTime()) && !isPastFireTime(reminder.fireAt, now);
+  const upcoming = reminders.filter(isArmable);
   // Two alerts for the same Salah in the same minute read as a duplicate — keep one.
-  return trimRemindersToBudget(dedupeCollidingReminders(upcoming));
+  const kept = trimRemindersToBudget(dedupeCollidingReminders(upcoming));
+  // Day-keyed ids beyond the full window: no collision with anything above.
+  return fillSpareBudget(kept, extendedFard.filter(isArmable));
 }
 
 export type ScheduledReminderRow = {

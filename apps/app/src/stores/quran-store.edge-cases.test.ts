@@ -63,7 +63,7 @@ describe("bookmark removal and undo", () => {
     expect(quranStore.getState().bookmarks).toEqual([]);
 
     await expect(actions.restoreBookmark(bookmark)).resolves.toBe(true);
-    expect(quranStore.getState().bookmarks).toEqual([bookmark]);
+    expect(quranStore.getState().bookmarks).toEqual([{ ...bookmark, addedAt: expect.any(String) }]);
 
     // Already there again: the undo is a no-op.
     await expect(actions.restoreBookmark(bookmark)).resolves.toBe(false);

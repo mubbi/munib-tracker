@@ -104,7 +104,9 @@ describe("HadithRepository prefs and bookmarks", () => {
     if (!removed) throw new Error("expected the removed record");
 
     await expect(HadithRepository.restoreBookmark(removed)).resolves.toBe(true);
-    await expect(HadithRepository.getBookmarks()).resolves.toEqual([original]);
+    await expect(HadithRepository.getBookmarks()).resolves.toEqual([
+      { ...original, addedAt: expect.any(String) },
+    ]);
     // Saved again in the meantime: Undo leaves the newer record alone.
     await expect(HadithRepository.restoreBookmark(removed)).resolves.toBe(false);
   });

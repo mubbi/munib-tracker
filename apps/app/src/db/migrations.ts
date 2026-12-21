@@ -1,8 +1,9 @@
 import { DB_KEYS } from "./keys";
+import { migrateHistoryToMonthShards } from "./month-shards";
 import { readJSON, removeKey, writeJSON } from "./store";
 
 /** Bump when a migration is added. */
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
 type Migration = () => Promise<void>;
 
@@ -27,6 +28,13 @@ const MIGRATIONS: Migration[] = [
     } else {
       await writeJSON(DB_KEYS.syncMetadata, rest);
     }
+  },
+  async () => {
+    // 2 → 3: split the prayer-log and zikr-progress histories into one row per
+    // month (`db/month-shards.ts`). Crash-safe and idempotent; never throws — a
+    // split that can't finish now keeps the old row and is retried on the next
+    // launch by the collections themselves, so the version can still advance.
+    await migrateHistoryToMonthShards();
   },
 ];
 

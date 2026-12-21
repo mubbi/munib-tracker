@@ -90,7 +90,11 @@ type WarningEnv = Pick<
   | "LIVE_ACTIVITY_CRON_SECRET"
   | "SURFACE_PUSH_CRON_SECRET"
   | "AUTH_TV_LEGACY_PAIRING"
->;
+  | "TRUST_PROXY_HOPS"
+> & {
+  /** Set by Vercel at build and run time (`process.env.VERCEL`). */
+  VERCEL?: string;
+};
 
 /**
  * Production configuration that is unsafe-but-bootable. These are warnings, not
@@ -107,6 +111,18 @@ export function collectProductionWarnings(env: Partial<WarningEnv>): string[] {
         "and the TV pairing store are PER INSTANCE and reset on every cold start. On a multi-instance / " +
         "serverless host they do not hold, and a TV pairing claimed on one instance may not be visible to " +
         "another. Set REDIS_URL to make them shared and durable.",
+    );
+  }
+
+  // Off Vercel with no TRUST_PROXY_HOPS, `clientIp` keys rate limits on the TCP
+  // peer and ignores X-Forwarded-For. Behind a reverse proxy that peer is the
+  // proxy, so every client would share one rate-limit bucket.
+  if (!env.VERCEL?.trim() && env.TRUST_PROXY_HOPS === undefined) {
+    warnings.push(
+      "TRUST_PROXY_HOPS is not set and this is not Vercel: per-IP rate limits key on the TCP peer " +
+        "address and ignore X-Forwarded-For. Behind a reverse proxy / load balancer every client then " +
+        "shares the proxy's address (one rate-limit bucket for everyone). Set TRUST_PROXY_HOPS to the " +
+        "number of trusted proxy hops, or 0 if clients connect to the API directly.",
     );
   }
 

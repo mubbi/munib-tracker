@@ -10,10 +10,11 @@ import type {
 
 import { createId } from "../id";
 import { DB_KEYS, prayerLogKey } from "../keys";
-import { KeyedCollection } from "../store";
+import { MonthShardedCollection } from "../month-shards";
 import { TombstoneRepository } from "./tombstone-repository";
 
-const collection = new KeyedCollection<PrayerLog>(DB_KEYS.prayerLogs);
+/** One storage row per month (`db/month-shards.ts`): a tap reads and writes only its month. */
+const collection = new MonthShardedCollection<PrayerLog>(DB_KEYS.prayerLogs);
 
 /**
  * Next version of a log: every field of the existing log is carried over
@@ -40,16 +41,22 @@ function nextLog(
 }
 
 export const PrayerRepository = {
+  /** Every log (all months). Prefer {@link getRange} / {@link getByDate} for a bounded view. */
   async getAll(): Promise<PrayerLog[]> {
     return collection.getAll();
   },
 
+  /** Logs dated `from`…`to` (inclusive), loading only those months. */
+  async getRange(from: string, to: string): Promise<PrayerLog[]> {
+    return collection.getRange(from, to);
+  },
+
   async getByDate(date: string): Promise<PrayerLog[]> {
-    return (await collection.getAll()).filter((log) => log.date === date);
+    return collection.getByDate(date);
   },
 
   async getLog(prayerId: PrayerId, date: string): Promise<PrayerLog | undefined> {
-    return collection.get(prayerLogKey(prayerId, date));
+    return collection.get(prayerLogKey(prayerId, date), date);
   },
 
   async setStatus(
@@ -59,7 +66,7 @@ export const PrayerRepository = {
     patch?: { notes?: string; qazaDebtAdded?: boolean; autoQaza?: boolean },
   ): Promise<PrayerLog> {
     let result!: PrayerLog;
-    await collection.mutate((map) => {
+    await collection.mutate(date, (map) => {
       const key = prayerLogKey(prayerId, date);
       const existing = map[key];
       const log = nextLog(existing, prayerId, date, {
@@ -78,7 +85,7 @@ export const PrayerRepository = {
 
   async setNotes(prayerId: PrayerId, date: string, notes: string): Promise<PrayerLog> {
     let result!: PrayerLog;
-    await collection.mutate((map) => {
+    await collection.mutate(date, (map) => {
       const key = prayerLogKey(prayerId, date);
       const existing = map[key];
       const log = nextLog(existing, prayerId, date, { notes });
@@ -107,7 +114,7 @@ export const PrayerRepository = {
     },
   ): Promise<PrayerLog> {
     let result!: PrayerLog;
-    await collection.mutate((map) => {
+    await collection.mutate(date, (map) => {
       const key = prayerLogKey(prayerId, date);
       const existing = map[key];
       const log = nextLog(existing, prayerId, date, {
@@ -145,7 +152,7 @@ export const PrayerRepository = {
     patch: { rakahs?: number; late?: boolean } = {},
   ): Promise<PrayerLog> {
     let result!: PrayerLog;
-    await collection.mutate((map) => {
+    await collection.mutate(date, (map) => {
       const key = prayerLogKey(prayerId, date);
       const existing = map[key];
       const log = nextLog(existing, prayerId, date, {
@@ -171,7 +178,7 @@ export const PrayerRepository = {
    * collection's per-key lock.
    */
   async applyRemoteLog(log: PrayerLog): Promise<void> {
-    await collection.mutate((map) => {
+    await collection.mutate(log.date, (map) => {
       const key = prayerLogKey(log.prayerId, log.date);
       const existing = map[key];
       if (existing && existing.updatedAt >= log.updatedAt) return;
@@ -191,7 +198,8 @@ export const PrayerRepository = {
    */
   async setExcusedReasonsLocal(reasons: Record<string, ExcusedReason>): Promise<number> {
     let changed = 0;
-    await collection.mutate((map) => {
+    // Only the months of the given days are read.
+    await collection.mutateDates(Object.keys(reasons), (map) => {
       for (const [key, log] of Object.entries(map)) {
         const reason = reasons[log.date];
         if (!reason || !log.isExcused || log.excusedReason === reason) continue;
@@ -209,7 +217,7 @@ export const PrayerRepository = {
    */
   async remove(prayerId: PrayerId, date: string, opts?: { tombstone?: boolean }): Promise<void> {
     const key = prayerLogKey(prayerId, date);
-    await collection.remove(key);
+    await collection.remove(key, date);
     if (opts?.tombstone !== false) {
       await TombstoneRepository.record("prayer_logs", key, new Date().toISOString());
     }

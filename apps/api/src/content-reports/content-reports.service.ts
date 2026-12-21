@@ -79,10 +79,21 @@ export class ContentReportsService {
       platform: dto.platform ?? null,
     });
 
-    await this.reportsRepository.save(report);
-
-    if (files.length > 0) {
-      await this.saveAttachments(reportId, files);
+    // Blobs first, then the report and its attachment rows in one transaction:
+    // a storage or DB failure leaves no half-written report (the app's retry
+    // would otherwise file a duplicate) and no orphaned blob.
+    const uploadedPaths: string[] = [];
+    try {
+      const attachments = await this.uploadAttachments(reportId, files, uploadedPaths);
+      await this.reportsRepository.manager.transaction(async (manager) => {
+        await manager.save(ContentReportEntity, report);
+        if (attachments.length > 0) {
+          await manager.save(ContentReportAttachmentEntity, attachments);
+        }
+      });
+    } catch (error) {
+      await Promise.allSettled(uploadedPaths.map((path) => this.attachmentStorage.remove(path)));
+      throw error;
     }
 
     return this.getById(accessToken, reportId);
@@ -158,21 +169,30 @@ export class ContentReportsService {
     }
   }
 
-  private async saveAttachments(reportId: string, files: UploadedAttachment[]): Promise<void> {
+  /**
+   * Uploads each attachment and returns its (unsaved) row. Every stored path is
+   * pushed to `uploadedPaths` as soon as it exists, so the caller can remove
+   * them all if anything later fails.
+   */
+  private async uploadAttachments(
+    reportId: string,
+    files: UploadedAttachment[],
+    uploadedPaths: string[],
+  ): Promise<ContentReportAttachmentEntity[]> {
+    const rows: ContentReportAttachmentEntity[] = [];
     for (const file of files) {
       const mimeType = attachmentMime(file);
       if (!mimeType) throw new BadRequestException("Unsupported attachment type");
       const attachmentId = randomUUID();
-      const ext = extensionForMime(mimeType);
-      const filename = `${attachmentId}${ext}`;
+      const filename = `${attachmentId}${extensionForMime(mimeType)}`;
       const { storagePath } = await this.attachmentStorage.save(
         reportId,
         filename,
         file.buffer,
         mimeType,
       );
-
-      await this.attachmentsRepository.save(
+      uploadedPaths.push(storagePath);
+      rows.push(
         this.attachmentsRepository.create({
           id: attachmentId,
           reportId,
@@ -184,6 +204,7 @@ export class ContentReportsService {
         }),
       );
     }
+    return rows;
   }
 
   private async countAttachments(reportIds: string[]): Promise<Map<string, number>> {

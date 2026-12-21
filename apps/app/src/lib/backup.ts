@@ -1,4 +1,5 @@
-import { BACKUP_KEYS, DB_KEYS } from "@/db/keys";
+import { BACKUP_KEYS, DB_KEYS, MONTH_SHARDED_KEYS } from "@/db/keys";
+import { readMonthShardedMap, replaceMonthShardedMap } from "@/db/month-shards";
 import { readJSON, removeKey, writeJSON } from "@/db/store";
 import {
   decryptBackupEnvelope,
@@ -15,7 +16,14 @@ import { isVaultError } from "@/lib/vault/errors";
  * derived centrally from the key classification in `db/keys.ts`, so every
  * user-data key is captured and rebuildable caches (weather, remote editions,
  * hadith books, geocode) and device-local bookkeeping are excluded automatically.
+ *
+ * The month-sharded histories (`MONTH_SHARDED_KEYS`: prayer logs, zikr
+ * progress) are written to the file as one whole `Record` under their base key,
+ * exactly as builds before the split stored them, so old and new backups
+ * restore on either build.
  */
+
+const MONTH_SHARDED = new Set(MONTH_SHARDED_KEYS);
 
 const BACKUP_VERSION = 1;
 
@@ -32,6 +40,11 @@ export interface BackupFile {
 export async function exportBackup(nowIso: string = new Date().toISOString()): Promise<string> {
   const data: Record<string, unknown> = {};
   for (const key of BACKUP_KEYS) {
+    if (MONTH_SHARDED.has(key)) {
+      const map = await readMonthShardedMap<unknown>(key);
+      if (Object.keys(map).length > 0) data[key] = map;
+      continue;
+    }
     const value = await readJSON<unknown>(key, null);
     if (value != null) data[key] = value;
   }
@@ -149,6 +162,11 @@ export async function unlockBackup(
 export async function applyBackup(file: BackupFile): Promise<void> {
   await Promise.all(
     BACKUP_KEYS.map(async (key) => {
+      if (MONTH_SHARDED.has(key)) {
+        // Split into month rows; replaces every month (and any legacy row).
+        await replaceMonthShardedMap(key, file.data[key] as Record<string, unknown> | null);
+        return;
+      }
       if (key in file.data && file.data[key] != null) {
         await writeJSON(key, file.data[key]);
       } else {

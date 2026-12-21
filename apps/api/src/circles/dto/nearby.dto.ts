@@ -97,6 +97,13 @@ export class NearbyRequestDto {
 
   @ApiProperty({ type: String, format: "date-time" })
   createdAt!: string;
+
+  @ApiPropertyOptional({
+    example: "3815",
+    description:
+      "4 digits the joiner's waiting screen also shows: accept only the request whose digits match the phone in front of you",
+  })
+  verifyCode?: string;
 }
 
 export class NearbyRequestListDto {
@@ -160,6 +167,13 @@ export class NearbyRequestCreatedDto {
 
   @ApiProperty({ type: String, format: "date-time" })
   expiresAt!: string;
+
+  @ApiPropertyOptional({
+    example: "3815",
+    description:
+      "4 digits to show while waiting; the host sees the same digits next to this request",
+  })
+  verifyCode?: string;
 }
 
 export class NearbyRequestTokenDto {

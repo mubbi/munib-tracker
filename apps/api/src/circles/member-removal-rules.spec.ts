@@ -1,6 +1,7 @@
+import type { CircleRole } from "@munib-tracker/shared/circles";
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import { IsNull } from "typeorm";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CircleMemberEntity } from "../database/entities";
 import {
   BED_TIMEOUT_MS,
@@ -10,6 +11,8 @@ import {
   memberIdIn,
   type UserActor,
 } from "../test-support/circles";
+import { CircleAccessService } from "./circle-access.service";
+import { assertMayRemoveMember } from "./circles.service";
 
 /**
  * Owner decisions (2026-11-30):
@@ -160,6 +163,93 @@ describe("who may remove / re-role whom", () => {
       const { admin, id } = await khatm();
       await bed.circles.leave(admin, id);
       expect(await isActive(id, admin)).toBe(false);
+    });
+  });
+
+  /**
+   * The rules are decided again on fresh rows under the circle lock: a role
+   * change that commits between the snapshot checks and the removal wins.
+   * SQLite can't race, so the change is applied right after the snapshot read.
+   */
+  describe("re-checks the rules under the lock", () => {
+    async function khatmGroup() {
+      const owner = await bed.user();
+      const admin = await bed.user();
+      const member = await bed.user();
+      const circle = await circleWithMembers(bed, "khatm_group", owner, [
+        { actor: admin, role: "admin" },
+        { actor: member },
+      ]);
+      return { owner, admin, member, id: circle.id };
+    }
+
+    const setRole = (circleId: string, user: UserActor, role: "admin" | "member") =>
+      bed.dataSource
+        .getRepository(CircleMemberEntity)
+        .update({ circleId, memberId: user.userId }, { role });
+
+    it("refuses an admin demoted after the manager check", async () => {
+      const { admin, member, id } = await khatmGroup();
+      const access = bed.module.get(CircleAccessService);
+      const requireManager = access.requireManager.bind(access);
+      vi.spyOn(access, "requireManager").mockImplementationOnce(async (actor, circleId) => {
+        const context = await requireManager(actor, circleId);
+        await setRole(id, admin, "member");
+        return context;
+      });
+      await expectForbidden(
+        bed.circles.removeMember(admin, id, memberIdIn(id, member)),
+        "Only circle managers can do this",
+      );
+      expect(await isActive(id, member)).toBe(true);
+    });
+
+    it("refuses removing a member promoted to admin after the target was read", async () => {
+      const { admin, member, id } = await khatmGroup();
+      const access = bed.module.get(CircleAccessService);
+      const findTarget = access.findActiveMemberByPublicId.bind(access);
+      vi.spyOn(access, "findActiveMemberByPublicId").mockImplementationOnce(
+        async (circleId, publicId) => {
+          const target = await findTarget(circleId, publicId);
+          await setRole(id, member, "admin");
+          return target;
+        },
+      );
+      await expectForbidden(
+        bed.circles.removeMember(admin, id, memberIdIn(id, member)),
+        "Only the owner can remove an admin",
+      );
+      expect(await isActive(id, member)).toBe(true);
+    });
+
+    it("assertMayRemoveMember applies the documented order of rules", () => {
+      const owner = { memberId: "o", role: "owner" as const };
+      const parent = { memberId: "p", role: "parent" as const };
+      const user = (memberId: string, role: CircleRole) => ({
+        memberId,
+        memberKind: "user" as const,
+        role,
+      });
+      expect(() => assertMayRemoveMember("family", parent, user("o", "owner"))).toThrow(
+        "The owner can't be removed",
+      );
+      expect(() =>
+        assertMayRemoveMember("family", parent, { ...user("c", "child"), memberKind: "child" }),
+      ).toThrow(BadRequestException);
+      expect(() => assertMayRemoveMember("family", parent, user("p", "parent"))).toThrow(
+        "Use leave to remove yourself",
+      );
+      expect(() => assertMayRemoveMember("family", parent, user("x", "parent"))).toThrow(
+        "Only the owner can remove a parent",
+      );
+      expect(() => assertMayRemoveMember("family", parent, user("x", "member"))).not.toThrow();
+      expect(() =>
+        assertMayRemoveMember("partner", { memberId: "a", role: "member" }, user("x", "member")),
+      ).toThrow("Only the owner can remove a member");
+      expect(() =>
+        assertMayRemoveMember("khatm_group", { memberId: "a", role: "admin" }, user("x", "admin")),
+      ).toThrow("Only the owner can remove an admin");
+      expect(() => assertMayRemoveMember("khatm_group", owner, user("x", "admin"))).not.toThrow();
     });
   });
 

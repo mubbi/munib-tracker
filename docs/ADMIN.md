@@ -85,9 +85,11 @@ Bootstrap an allowlisted admin (after API migrations have created `admin_users`)
 ```bash
 # From repo root; loads apps/admin/.env.local or apps/api DATABASE_*
 node apps/admin/scripts/seed-admin.mjs you@example.com
-# optional role (default super_admin):
+# optional role (default super_admin): super_admin | support | analytics | ops | content
 node apps/admin/scripts/seed-admin.mjs you@example.com ops
 ```
+
+An unknown role is rejected. An email that is already allowlisted is left unchanged (change roles on the Administration page).
 
 ## Local development
 
