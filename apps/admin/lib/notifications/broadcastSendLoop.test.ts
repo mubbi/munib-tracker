@@ -13,6 +13,8 @@ import {
   MAX_PROCESS_REQUESTS,
   type ProcessRequest,
   progressLabel,
+  readProcessResponse,
+  SESSION_EXPIRED_MESSAGE,
 } from "./broadcastSendLoop";
 import { PUSH_REQUEST_TIMEOUT_MS } from "./pushDelivery";
 
@@ -147,5 +149,88 @@ describe("broadcast run budget", () => {
     clock += 1;
     expect(budget.canStartBatch()).toBe(false);
     expect(budget.pushDeadline()).toBe(clock + BATCH_PUSH_BUDGET_MS);
+  });
+});
+
+describe("readProcessResponse", () => {
+  const response = (init: {
+    ok?: boolean;
+    status?: number;
+    redirected?: boolean;
+    contentType?: string | null;
+    json?: () => Promise<unknown>;
+  }) => ({
+    ok: init.ok ?? true,
+    status: init.status ?? 200,
+    redirected: init.redirected ?? false,
+    headers: {
+      get: (name: string) =>
+        name.toLowerCase() === "content-type" ? (init.contentType ?? null) : null,
+    },
+    json: init.json ?? (async () => ({})),
+  });
+
+  it("passes the route's JSON through", async () => {
+    const body = { done: true, broadcast: { status: "completed" } };
+    await expect(
+      readProcessResponse(
+        response({ contentType: "application/json; charset=utf-8", json: async () => body }),
+      ),
+    ).resolves.toEqual({ ok: true, body });
+  });
+
+  it("treats a followed redirect (e.g. to /login) as a failure, not a 2xx batch", async () => {
+    await expect(
+      readProcessResponse(response({ redirected: true, contentType: "text/html" })),
+    ).resolves.toEqual({ ok: false, body: { error: SESSION_EXPIRED_MESSAGE } });
+  });
+
+  it("treats 401 as an ended session", async () => {
+    await expect(
+      readProcessResponse(
+        response({
+          ok: false,
+          status: 401,
+          contentType: "application/json",
+          json: async () => ({ error: "Unauthorized" }),
+        }),
+      ),
+    ).resolves.toEqual({ ok: false, body: { error: SESSION_EXPIRED_MESSAGE } });
+  });
+
+  it("fails on non-JSON or unreadable bodies", async () => {
+    expect((await readProcessResponse(response({ contentType: "text/html" }))).ok).toBe(false);
+    const unreadable = await readProcessResponse(
+      response({
+        contentType: "application/json",
+        json: async () => {
+          throw new SyntaxError("Unexpected token <");
+        },
+      }),
+    );
+    expect(unreadable.ok).toBe(false);
+  });
+
+  it("keeps the route's own error for a JSON 403/500", async () => {
+    await expect(
+      readProcessResponse(
+        response({
+          ok: false,
+          status: 403,
+          contentType: "application/json",
+          json: async () => ({ error: "Forbidden" }),
+        }),
+      ),
+    ).resolves.toEqual({ ok: false, body: { error: "Forbidden" } });
+  });
+
+  it("stops the driver on the first non-JSON step instead of looping", async () => {
+    const request: ProcessRequest = vi.fn(async () =>
+      readProcessResponse(response({ redirected: true, contentType: "text/html" })),
+    );
+    await expect(driveBroadcastBatches(1, 10, request, () => undefined)).rejects.toThrow(
+      SESSION_EXPIRED_MESSAGE,
+    );
+    expect(request).toHaveBeenCalledTimes(1);
   });
 });

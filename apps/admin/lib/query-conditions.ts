@@ -1,4 +1,4 @@
-import { usersTable } from "@munib-tracker/db/schema";
+import { authSessionsTable, usersTable } from "@munib-tracker/db/schema";
 import { and, gte, lte, type SQL, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 
@@ -6,6 +6,14 @@ import type { PgColumn } from "drizzle-orm/pg-core";
 export const ACTIVE_USER_SQL = sql`${usersTable.accountType} = 'user'`;
 
 export const GUEST_USER_SQL = sql`${usersTable.accountType} = 'guest'`;
+
+/**
+ * Last activity of a product auth session. The API rotates refresh tokens IN
+ * PLACE (`rotatedAt` is bumped on every refresh), so `createdAt` is only the
+ * original sign-in time — a daily user who signed in months ago would look
+ * inactive. Use this, not `createdAt`, for "active within / inactive for" logic.
+ */
+export const AUTH_SESSION_LAST_ACTIVE_SQL = sql`coalesce(${authSessionsTable.rotatedAt}, ${authSessionsTable.createdAt})`;
 
 export function whereAll(conditions: (SQL | undefined)[]): SQL | undefined {
   const valid = conditions.filter((c): c is SQL => c !== undefined);

@@ -33,11 +33,12 @@ function persistReveal(): void {
 }
 
 type AdminSignInGateProps = {
-  configured: boolean;
+  /** Missing / rejected env var names from `authConfigIssues()`; empty when sign-in works. */
+  configIssues: string[];
 };
 
 /** Hides Google sign-in until `iAmAdmin=1` or `iAmAdmin()` in the browser console. */
-export function AdminSignInGate({ configured }: AdminSignInGateProps) {
+export function AdminSignInGate({ configIssues }: AdminSignInGateProps) {
   const [revealed, setRevealed] = useState(false);
 
   const reveal = useCallback(() => {
@@ -72,11 +73,15 @@ export function AdminSignInGate({ configured }: AdminSignInGateProps) {
     );
   }
 
-  if (!configured) {
+  if (configIssues.length > 0) {
+    const weakSecret = configIssues.includes("ADMIN_SESSION_SECRET (weak)");
     return (
       <Alert variant="warning" className="mt-4">
-        Set DATABASE_URL, ADMIN_SESSION_SECRET, GOOGLE_CLIENT_ID, and GOOGLE_CLIENT_SECRET in the
-        Vercel admin project (or apps/admin/.env.local for local dev)
+        Sign-in is not configured. Fix {configIssues.join(", ")} in the Vercel admin project (or
+        apps/admin/.env.local for local dev), then redeploy.
+        {weakSecret
+          ? " ADMIN_SESSION_SECRET is a placeholder or low-entropy value — use openssl rand -hex 32."
+          : null}
       </Alert>
     );
   }

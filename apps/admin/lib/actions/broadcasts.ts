@@ -34,6 +34,7 @@ import {
   validateBroadcastLink,
 } from "@/lib/notifications/broadcastRouteData";
 import { checkTypedConfirmation } from "@/lib/notifications/broadcastSafeguards";
+import { isScheduleInPast } from "@/lib/notifications/localTime";
 
 // Input schemas are shared contracts (`@munib-tracker/shared/admin-broadcast-schema`).
 const filtersSchema = adminBroadcastFiltersSchema;
@@ -90,6 +91,18 @@ export async function createAdminBroadcast(
       );
       scheduledAt = parsedSchedule.scheduledAt;
       scheduledWallClock = parsedSchedule.scheduledWallClock;
+      if (
+        isScheduleInPast(
+          { scheduleMode: input.scheduleMode, scheduledAt, scheduledWallClock },
+          new Date(),
+        )
+      ) {
+        throw new AdminActionValidationError(
+          input.scheduleMode === "fixed_utc"
+            ? "The scheduled time is in the past — pick a future UTC date and time."
+            : "That local time has already passed in every time zone — pick a later date.",
+        );
+      }
     }
 
     // Counted outside the transaction: the pool has one connection, and a query

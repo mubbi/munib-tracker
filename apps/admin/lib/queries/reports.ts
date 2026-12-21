@@ -146,7 +146,11 @@ export async function updateContentReportStatus(
       status: input.status,
       adminNotes: input.adminNotes === undefined ? undefined : input.adminNotes,
       updatedAt: new Date(),
-      resolvedAt: resolvedStatuses.has(input.status) ? new Date() : null,
+      // Keep the first resolution time: re-saving notes on a resolved report must not
+      // move the "resolved on" date the reporter sees in the app.
+      resolvedAt: resolvedStatuses.has(input.status)
+        ? sql`coalesce(${contentReportsTable.resolvedAt}, now())`
+        : null,
     })
     .where(eq(contentReportsTable.id, id))
     .returning({ id: contentReportsTable.id });
