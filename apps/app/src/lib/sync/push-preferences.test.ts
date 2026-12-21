@@ -25,6 +25,7 @@ const prefs = {
 beforeEach(async () => {
   await AsyncStorage.clear();
   jest.restoreAllMocks();
+  resetRemoteConfig();
 });
 
 describe("pushPreferencesNow", () => {
@@ -126,7 +127,6 @@ describe("pushPreferencesNow", () => {
 
     expect(await pushPreferencesNow(prefs)).toBe(false);
     expect(pushSpy).not.toHaveBeenCalled();
-    resetRemoteConfig();
   });
 });
 

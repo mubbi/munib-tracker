@@ -1,5 +1,5 @@
 import { isAutomatedWebClient, isIndexingBot } from "@/lib/seo/is-indexing-bot";
-import { DESKTOP_CHROME_UA, installBrowser } from "@/test-support/browser";
+import { DESKTOP_CHROME_UA, installBrowser, replaceNavigator } from "@/test-support/browser";
 import { usePlatform, usePlatformSwitch } from "@/test-support/platform";
 
 describe("isIndexingBot", () => {
@@ -52,6 +52,18 @@ describe("isIndexingBot default user agent", () => {
       restore();
     }
   });
+
+  it.each<[string, unknown]>([
+    ["no navigator (static export / SSR)", undefined],
+    ["a navigator without a userAgent", {}],
+  ])("is false with %s", (_label, navigator) => {
+    const restore = replaceNavigator(navigator);
+    try {
+      expect(isIndexingBot()).toBe(false);
+    } finally {
+      restore();
+    }
+  });
 });
 
 describe("isAutomatedWebClient", () => {
@@ -68,6 +80,15 @@ describe("isAutomatedWebClient", () => {
     const restore = installBrowser(browser);
     try {
       expect(isAutomatedWebClient()).toBe(expected);
+    } finally {
+      restore();
+    }
+  });
+
+  it("is false on web without a navigator", () => {
+    const restore = replaceNavigator(undefined);
+    try {
+      expect(isAutomatedWebClient()).toBe(false);
     } finally {
       restore();
     }

@@ -143,6 +143,25 @@ describe("update", () => {
     expect(state().prefs.cacheAudioLocally).toBe(false);
   });
 
+  it("clears a removed device value for readers and drops its legacy synced copy", async () => {
+    // A pre-B4 install still holds the photo in the synced blob.
+    await PreferencesRepository.update({ avatarUri: "file:///legacy.jpg" });
+    await state().update({ avatarUri: "file:///new.jpg" });
+    expect(state().prefs.avatarUri).toBe("file:///new.jpg");
+    markPreferencesDirty.mockClear();
+
+    await state().update({ avatarUri: undefined });
+
+    expect(state().prefs.avatarUri).toBeUndefined();
+    expect((await PreferencesRepository.get()).avatarUri).toBeUndefined();
+    expect(markPreferencesDirty).not.toHaveBeenCalled();
+    expect(schedulePreferencesCloudSync).not.toHaveBeenCalled();
+
+    // …and it stays gone after the next launch's reload.
+    await state().refreshFromDb();
+    expect(state().prefs.avatarUri).toBeUndefined();
+  });
+
   it("diverts notificationPrefs.preciseAdhan to the device", async () => {
     await state().setNotificationPrefs({ preciseAdhan: true });
     expect(devicePreferencesStore.getState().prefs.preciseAdhan).toBe(true);

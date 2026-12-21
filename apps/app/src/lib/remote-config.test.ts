@@ -76,6 +76,16 @@ describe("refreshRemoteConfig", () => {
     expect(remoteConfigStore.getState().config).toEqual(defaultRemoteConfig());
   });
 
+  it("shares one request between concurrent callers", async () => {
+    const fetchMock = serve(serverBody({ switches: { nearby_join: false } }));
+    const first = refreshRemoteConfig({ force: true });
+    const second = refreshRemoteConfig({ force: true });
+    expect(second).toBe(first);
+    await Promise.all([first, second]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(isFeatureSwitchOn("nearby_join")).toBe(false);
+  });
+
   it("throttles foreground refreshes to the cache window", async () => {
     const fetchMock = serve(serverBody());
     await refreshRemoteConfig({ force: true });
@@ -93,6 +103,50 @@ describe("refreshRemoteConfig", () => {
     await refreshRemoteConfig({ force: true });
     await hydrateRemoteConfig();
     expect(isFeatureSwitchOn("masjid_finder")).toBe(true);
+  });
+});
+
+describe("hydrateRemoteConfig", () => {
+  it("restores the stored config and the dismissed banner once per launch", async () => {
+    await AsyncStorage.setItem(
+      REMOTE_CONFIG_STORAGE_KEY,
+      JSON.stringify(serverBody({ switches: { oauth_google: false } })),
+    );
+    await AsyncStorage.setItem(REMOTE_BANNER_DISMISSED_KEY, "b1");
+    await hydrateRemoteConfig();
+    expect(isFeatureSwitchOn("oauth_google")).toBe(false);
+    expect(remoteConfigStore.getState().dismissedBannerId).toBe("b1");
+
+    // Later storage writes don't re-apply mid-launch: the first hydration is shared.
+    await AsyncStorage.setItem(REMOTE_CONFIG_STORAGE_KEY, JSON.stringify(serverBody()));
+    await hydrateRemoteConfig();
+    expect(isFeatureSwitchOn("oauth_google")).toBe(false);
+  });
+
+  it.each([
+    ["corrupt JSON", "{not json"],
+    ["an empty value", ""],
+  ])("keeps the fail-open defaults for %s", async (_label, raw) => {
+    await AsyncStorage.setItem(REMOTE_CONFIG_STORAGE_KEY, raw);
+    await hydrateRemoteConfig();
+    expect(remoteConfigStore.getState()).toEqual({
+      config: defaultRemoteConfig(),
+      dismissedBannerId: null,
+    });
+  });
+
+  it("never throws when storage is unreadable", async () => {
+    await AsyncStorage.setItem(REMOTE_BANNER_DISMISSED_KEY, "b1");
+    // Both reads (config + dismissal) fail.
+    jest
+      .spyOn(AsyncStorage, "getItem")
+      .mockRejectedValueOnce(new Error("locked"))
+      .mockRejectedValueOnce(new Error("locked"));
+    await expect(hydrateRemoteConfig()).resolves.toBeUndefined();
+    expect(remoteConfigStore.getState()).toEqual({
+      config: defaultRemoteConfig(),
+      dismissedBannerId: null,
+    });
   });
 });
 

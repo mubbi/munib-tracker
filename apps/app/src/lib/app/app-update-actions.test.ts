@@ -124,6 +124,15 @@ describe("performAppUpdate", () => {
     await expect(performAppUpdate(buildAppVersionMeta())).resolves.toBe(false);
   });
 
+  describe("on Android without a configured package", () => {
+    usePlatform({ OS: "android" });
+
+    it("reports failure without opening anything (no store to send the user to)", async () => {
+      await expect(performAppUpdate(buildAppVersionMeta())).resolves.toBe(false);
+      expect(openURL).not.toHaveBeenCalled();
+    });
+  });
+
   describe("on Apple TV", () => {
     usePlatform({ OS: "ios", isTV: true });
 
@@ -169,10 +178,29 @@ describe("performAppUpdate", () => {
       expect(location.assign).toHaveBeenCalled();
     });
 
+    it("reloads without marking anything when the server sent no latest version", async () => {
+      await expect(performAppUpdate(buildAppVersionMeta({ latestVersion: "" }))).resolves.toBe(
+        true,
+      );
+      expect(mockMarkDismissed).not.toHaveBeenCalled();
+      expect(location.assign).toHaveBeenCalled();
+    });
+
     it("falls back to a plain reload for an unparsable URL", () => {
       location.href = "::bad::";
       reloadWebWithCacheBust();
       expect(location.reload).toHaveBeenCalled();
+    });
+
+    it("does nothing during a static (window-less) render", () => {
+      const restoreWindow = installBrowser({ window: { window: undefined } });
+      try {
+        reloadWebWithCacheBust();
+      } finally {
+        restoreWindow();
+      }
+      expect(location.assign).not.toHaveBeenCalled();
+      expect(location.reload).not.toHaveBeenCalled();
     });
 
     it("reports the web platform", () => {

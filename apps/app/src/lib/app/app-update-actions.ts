@@ -52,7 +52,7 @@ function resolveTvAndroidStoreUrl(): string | null {
  * scheme: `com.apple.TVAppStore://` (the tvOS App Store bundle id) and `itms-apps://`
  * are the known working deep links, with the https listing as the last resort.
  */
-export function resolveTvosStoreUrls(): string[] {
+export function resolveTvosStoreUrls(): [string, ...string[]] {
   const path = `itunes.apple.com/app/id${OFFICIAL_IOS_APP_STORE_ID}`;
   return [
     `com.apple.TVAppStore://${path}`,
@@ -70,7 +70,7 @@ export function resolveStoreUrl(meta: AppVersionMeta, locale?: string): string |
     return resolveTvAndroidStoreUrl();
   }
   if (Platform.OS === "ios" && isTV()) {
-    return resolveTvosStoreUrls()[0] ?? null;
+    return resolveTvosStoreUrls()[0];
   }
   if (meta.storeUrl && isTrustedStoreUrl(meta.storeUrl)) {
     return meta.storeUrl;

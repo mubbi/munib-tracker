@@ -52,7 +52,7 @@ export function useManualSync() {
       .finally(() => setSyncing(false));
   }, [refresh, syncNow, t, toast, uploadPaused]);
 
-  return { isAuthenticated, lastSynced, syncing, runSync, uploadPaused };
+  return { isAuthenticated, meta, lastSynced, syncing, runSync, uploadPaused };
 }
 
 /** "Sync now" button bound to `useManualSync()`. */

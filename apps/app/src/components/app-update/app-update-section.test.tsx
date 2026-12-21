@@ -60,6 +60,12 @@ describe("AppUpdateSection", () => {
     expect(mockAppUpdateActions.performAppUpdate).toHaveBeenCalled();
   });
 
+  it("falls back to its own description for a blank server message", async () => {
+    pendingUpdate({ message: "   " });
+    await renderWithTheme(<AppUpdateSection />);
+    expect(screen.getByText(/1\.2\.0/)).toBeTruthy();
+  });
+
   it("shows a hard update with the server message side by side on wide screens", async () => {
     setMockWindowSize(1200);
     pendingUpdate({ updateRequired: "hard", message: "Security fix" });

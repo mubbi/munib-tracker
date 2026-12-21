@@ -53,9 +53,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!prefsReady || !onboardingDone) return;
 
-    let mounted = true;
+    // Cleanup cancels every pending task below (idle work, the midnight timer, the
+    // AppState listener), so none of them can run after unmount.
     let weatherIdle: IdleTaskHandle | null = null;
-    let dayRolloverTimer: ReturnType<typeof setTimeout> | null = null;
+    let dayRolloverTimer: ReturnType<typeof setTimeout> | undefined;
     void locationStore.getState().load();
     // Tracker backs the home goal card — load with location so first paint of
     // below-fold content has salah/zikr totals (quran/continue/weather can wait).
@@ -64,7 +65,6 @@ export function AppProviders({ children }: { children: ReactNode }) {
     void ensureZikrListsLoaded();
 
     const idle = runWhenIdle(() => {
-      if (!mounted) return;
       void quranStore.getState().load();
       void continueStore.getState().load();
       void weatherStore.getState().load();
@@ -78,16 +78,14 @@ export function AppProviders({ children }: { children: ReactNode }) {
     const scheduleWeatherSync = () => {
       weatherIdle?.cancel();
       weatherIdle = runWhenIdle(() => {
-        if (!mounted) return;
         void weatherStore.getState().sync();
       });
     };
 
     const scheduleDayRollover = () => {
-      if (dayRolloverTimer) clearTimeout(dayRolloverTimer);
+      clearTimeout(dayRolloverTimer);
       const delay = Math.min(msUntilNextLocalMidnight(), MAX_TIMEOUT_MS);
       dayRolloverTimer = setTimeout(() => {
-        if (!mounted) return;
         // Carry excused periods / streak onto the new calendar day even when the
         // app stayed in the foreground past midnight.
         void trackerStore.getState().load();
@@ -109,7 +107,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
     });
 
     const onChange = (status: AppStateStatus) => {
-      if (!mounted || status !== "active") return;
+      if (status !== "active") return;
       void locationStore.getState().refresh();
       scheduleWeatherSync();
       refreshTrackerForCurrentDay();
@@ -118,10 +116,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
     const subscription = AppState.addEventListener("change", onChange);
     return () => {
-      mounted = false;
       idle.cancel();
       weatherIdle?.cancel();
-      if (dayRolloverTimer) clearTimeout(dayRolloverTimer);
+      clearTimeout(dayRolloverTimer);
       unsubscribeLocation();
       subscription.remove();
     };

@@ -3,7 +3,7 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { type Href, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, StyleSheet, View } from "react-native";
 import { DeleteAccountModal } from "@/components/auth/delete-account-modal";
@@ -11,6 +11,7 @@ import { SocialLoginButtons } from "@/components/auth/social-login-buttons";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
+import { useManualSync } from "@/components/settings/editors/sync-status-card";
 import { useSettingsTwoColumn } from "@/components/settings/settings-layout";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,6 @@ import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import type { DeleteAccountRequestBody } from "@/lib/auth/account-closure-reasons";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
-import { formatRelativeWhen } from "@/lib/relative-time";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { settingHref } from "@/lib/settings/routes";
 import { wipeLocalDeviceData } from "@/lib/wipe-local-data";
@@ -36,7 +36,6 @@ import { useAuth } from "@/providers/auth-provider";
 import { useInAppNotifications } from "@/providers/in-app-notifications-provider";
 import { useToast } from "@/providers/toast-provider";
 import { usePreferences, usePreferencesActions } from "@/stores/preferences-store";
-import { readSyncMetadata, type SyncMetadata } from "@/sync/sync-engine";
 
 const PROVIDER_LOGOS: Record<AuthUserResponseDtoProvider, number> = {
   google: require("@/assets/brands/google.svg"),
@@ -70,16 +69,9 @@ function providerLabelKey(provider: AuthUserResponseDtoProvider): string {
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
-  const {
-    user,
-    session,
-    isAuthenticated,
-    signOut,
-    syncNow,
-    deleteAccount: deleteServerAccount,
-  } = useAuth();
+  const { user, session, isAuthenticated, signOut, deleteAccount: deleteServerAccount } = useAuth();
   const toast = useToast();
   const { factoryResetPinLock } = usePinLock();
   const { clearAll: clearInAppInbox } = useInAppNotifications();
@@ -102,33 +94,14 @@ export default function ProfileScreen() {
   const [nameDraft, setNameDraft] = useState(displayName);
   const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
-  const [syncMeta, setSyncMeta] = useState<SyncMetadata | null>(null);
-  const [isSyncing, setIsSyncing] = useState(false);
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
-  const locale = i18n.language?.split("-")[0];
   const tv = isTV();
   // Wide web / tablets: two-column account layout instead of one long stack.
   const twoColumn = useSettingsTwoColumn();
 
-  const refreshSyncMeta = useCallback(async () => {
-    setSyncMeta(await readSyncMetadata());
-  }, []);
-
-  useEffect(() => {
-    if (isAuthenticated) void refreshSyncMeta();
-  }, [isAuthenticated, refreshSyncMeta]);
-
-  const onSyncNow = async () => {
-    setIsSyncing(true);
-    const outcome = await syncNow();
-    if (outcome === "ok") {
-      toast.success(t("sync.done"));
-      await refreshSyncMeta();
-    } else if (outcome === "error") {
-      toast.error(t("sync.failed"));
-    }
-    setIsSyncing(false);
-  };
+  // Same runner as the settings sync card: upload-paused toast (D85), error
+  // handling, and the metadata refresh after every outcome.
+  const { meta: syncMeta, lastSynced, syncing: isSyncing, runSync } = useManualSync();
 
   const pickAvatar = async () => {
     setAvatarMenuOpen(false);
@@ -411,11 +384,7 @@ export default function ProfileScreen() {
             <ThemedText type="caption" themeColor="mutedForeground">
               {t("sync.lastSynced")}
             </ThemedText>
-            <ThemedText type="smallBold">
-              {syncMeta?.lastSyncedAt
-                ? formatRelativeWhen(syncMeta.lastSyncedAt, locale, t, prefs.defaultCalendar)
-                : t("sync.never")}
-            </ThemedText>
+            <ThemedText type="smallBold">{lastSynced}</ThemedText>
           </View>
         </View>
 
@@ -464,7 +433,7 @@ export default function ProfileScreen() {
         icon={{ ios: "arrow.triangle.2.circlepath", android: "sync", web: "sync" }}
         fullWidth
         loading={isSyncing}
-        onPress={() => void onSyncNow()}
+        onPress={runSync}
         style={styles.syncButton}
       />
     </Card>

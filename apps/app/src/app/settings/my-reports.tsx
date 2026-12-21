@@ -65,6 +65,8 @@ export default function MyReportsScreen() {
     void load();
   }, [load]);
 
+  const openReply = openReport ? reportReplyText(openReport) : null;
+
   return (
     <SettingsDetailScreen
       parent="privacy"
@@ -104,57 +106,55 @@ export default function MyReportsScreen() {
         />
       ) : (
         <Stagger>
-          {items.map((report) => (
-            <Card
-              key={report.id}
-              style={styles.card}
-              onPress={() => setOpenReport(report)}
-              accessibilityLabel={
-                reportReplyText(report)
-                  ? t("contentReport.cardA11yReplied", {
-                      title: report.content.snapshot?.title ?? report.content.contentId,
-                      status: t(`contentReport.status.${report.status}`),
-                    })
-                  : t("contentReport.cardA11y", {
-                      title: report.content.snapshot?.title ?? report.content.contentId,
-                      status: t(`contentReport.status.${report.status}`),
-                    })
-              }
-            >
-              <View style={styles.cardHeader}>
-                <View style={styles.pills}>
-                  <Pill
-                    label={t(`contentReport.status.${report.status}`)}
-                    tone={statusTone(report)}
-                  />
-                  {reportReplyText(report) ? (
-                    <Pill label={t("contentReport.replyBadge")} tone="accent" />
-                  ) : null}
+          {items.map((report) => {
+            const replied = reportReplyText(report) != null;
+            const a11y = {
+              title: report.content.snapshot?.title ?? report.content.contentId,
+              status: t(`contentReport.status.${report.status}`),
+            };
+            return (
+              <Card
+                key={report.id}
+                style={styles.card}
+                onPress={() => setOpenReport(report)}
+                accessibilityLabel={t(
+                  replied ? "contentReport.cardA11yReplied" : "contentReport.cardA11y",
+                  a11y,
+                )}
+              >
+                <View style={styles.cardHeader}>
+                  <View style={styles.pills}>
+                    <Pill
+                      label={t(`contentReport.status.${report.status}`)}
+                      tone={statusTone(report)}
+                    />
+                    {replied ? <Pill label={t("contentReport.replyBadge")} tone="accent" /> : null}
+                  </View>
+                  <ThemedText type="caption" themeColor="mutedForeground">
+                    {formatDate(new Date(report.createdAt), {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                  </ThemedText>
                 </View>
-                <ThemedText type="caption" themeColor="mutedForeground">
-                  {formatDate(new Date(report.createdAt), {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })}
+                <ThemedText type="smallBold">
+                  {report.content.snapshot?.title ?? report.content.contentId}
                 </ThemedText>
-              </View>
-              <ThemedText type="smallBold">
-                {report.content.snapshot?.title ?? report.content.contentId}
-              </ThemedText>
-              <ThemedText type="caption" themeColor="mutedForeground">
-                {t(`contentReport.issueTypes.${report.issueType}`)}
-              </ThemedText>
-              <ThemedText type="small" numberOfLines={3} style={styles.description}>
-                {report.description}
-              </ThemedText>
-              {report.attachmentCount > 0 ? (
                 <ThemedText type="caption" themeColor="mutedForeground">
-                  {t("contentReport.attachmentCount", { count: report.attachmentCount })}
+                  {t(`contentReport.issueTypes.${report.issueType}`)}
                 </ThemedText>
-              ) : null}
-            </Card>
-          ))}
+                <ThemedText type="small" numberOfLines={3} style={styles.description}>
+                  {report.description}
+                </ThemedText>
+                {report.attachmentCount > 0 ? (
+                  <ThemedText type="caption" themeColor="mutedForeground">
+                    {t("contentReport.attachmentCount", { count: report.attachmentCount })}
+                  </ThemedText>
+                ) : null}
+              </Card>
+            );
+          })}
         </Stagger>
       )}
 
@@ -178,7 +178,7 @@ export default function MyReportsScreen() {
               </ThemedText>
             </View>
             <ThemedText type="small">{openReport.description}</ThemedText>
-            {reportReplyText(openReport) ? (
+            {openReply ? (
               <View
                 style={[
                   styles.reply,
@@ -187,7 +187,7 @@ export default function MyReportsScreen() {
                 testID="report-reply"
               >
                 <ThemedText type="smallBold">{t("contentReport.replyTitle")}</ThemedText>
-                <ThemedText type="small">{reportReplyText(openReport)}</ThemedText>
+                <ThemedText type="small">{openReply}</ThemedText>
                 {openReport.repliedAt ? (
                   <ThemedText type="caption" themeColor="mutedForeground">
                     {t("contentReport.repliedOn", {

@@ -187,7 +187,8 @@ export function SocialLoginButtons({
         <Callout
           tone="danger"
           action={
-            busy === null
+            // No retry for a provider ops have switched off since (D85).
+            busy === null && configured[failure.provider]
               ? { label: t("common.tryAgain"), onPress: () => void connect(failure.provider) }
               : undefined
           }

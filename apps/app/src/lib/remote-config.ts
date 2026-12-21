@@ -16,7 +16,8 @@ import { createStore, useStore } from "@/stores/create-store";
 
 /**
  * Remote config (D85): ops kill switches + one in-app banner from the public
- * `GET /remote-config`. Fetched on launch and on foreground (at most once per
+ * `GET /remote-config`. Fetched on launch, on foreground and every
+ * {@link REMOTE_CONFIG_POLL_MS} in the foreground (at most once per
  * {@link REMOTE_CONFIG_CACHE_SECONDS}); the last good copy is kept on the
  * device so an offline launch keeps the last state. Fail-open: until something
  * loads, or if the body is malformed, every switch is on and there is no
@@ -29,6 +30,12 @@ export const REMOTE_CONFIG_STORAGE_KEY = "@munib_tracker_remote_config";
 export const REMOTE_BANNER_DISMISSED_KEY = "@munib_tracker_remote_banner_dismissed";
 /** Background work — give up sooner than a user action. */
 export const REMOTE_CONFIG_FETCH_TIMEOUT_MS = 10_000;
+/**
+ * Re-check while the app stays in the foreground: a TV or a pinned web tab can
+ * run for hours without a foreground event, so a switch would otherwise never
+ * reach it. Also retries a launch fetch that failed (offline at start-up).
+ */
+export const REMOTE_CONFIG_POLL_MS = 15 * 60_000;
 const MIN_REFRESH_MS = REMOTE_CONFIG_CACHE_SECONDS * 1000;
 
 type RemoteConfigState = {

@@ -60,7 +60,8 @@ export function AppUpdateSection() {
         <View style={styles.copy}>
           <ThemedText type="smallBold">{title}</ThemedText>
           <ThemedText type="caption" themeColor="mutedForeground">
-            {versionMeta.message ?? description}
+            {/* Same rule as the prompt: a blank ops message falls back to ours. */}
+            {versionMeta.message?.trim() || description}
           </ThemedText>
         </View>
       </View>

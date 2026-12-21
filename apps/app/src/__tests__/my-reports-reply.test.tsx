@@ -4,6 +4,7 @@ import MyReportsScreen from "@/app/settings/my-reports";
 import i18n from "@/i18n";
 import type { MyContentReport } from "@/lib/content-report-api";
 import { setMockAuth } from "@/test-support/mocks/auth-provider";
+import { mockRouter, resetExpoRouterMock } from "@/test-support/mocks/expo-router";
 import { renderWithTheme } from "@/test-support/render";
 
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
@@ -38,6 +39,7 @@ async function renderWith(items: MyContentReport[]) {
 }
 
 beforeEach(() => {
+  resetExpoRouterMock();
   setMockAuth({ session: { accessToken: "tok" }, isGuest: false, isAuthenticated: true });
   mockListReports.mockReset();
 });
@@ -68,5 +70,83 @@ describe("My reports — reply from the team", () => {
     await fireEvent.press(await screen.findByRole("button", { name: /Al-Fatihah 1:1/ }));
     expect(screen.queryByText(i18n.t("contentReport.replyBadge"))).toBeNull();
     expect(screen.queryByTestId("report-reply")).toBeNull();
+  });
+});
+
+describe("My reports — list states", () => {
+  it("asks a guest to sign in instead of loading", async () => {
+    setMockAuth({ session: { accessToken: "guest-tok" }, isGuest: true, isAuthenticated: false });
+    await renderWithTheme(<MyReportsScreen />);
+
+    expect(screen.getByText(i18n.t("contentReport.myReportsGuest"))).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: i18n.t("contentReport.signInCta") }));
+    expect(mockRouter.push).toHaveBeenCalledWith("/profile");
+    expect(mockListReports).not.toHaveBeenCalled();
+  });
+
+  it("shows the empty list without a request while there is no session yet", async () => {
+    setMockAuth({ session: null, isGuest: false });
+    await renderWithTheme(<MyReportsScreen />);
+
+    expect(await screen.findByText(i18n.t("contentReport.emptyTitle"))).toBeTruthy();
+    expect(mockListReports).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an unexplained error", new Error("boom")],
+    ["a rejection without an error", undefined],
+  ])("shows only the failure title for %s, then retries", async (_label, error) => {
+    mockListReports.mockRejectedValueOnce(error);
+    await renderWithTheme(<MyReportsScreen />);
+
+    expect(await screen.findByText(i18n.t("contentReport.loadFailed"))).toBeTruthy();
+    expect(screen.queryByText(i18n.t("uiFeedback.needsInternet"))).toBeNull();
+    expect(screen.queryByText(i18n.t("uiFeedback.serverError"))).toBeNull();
+
+    mockListReports.mockResolvedValueOnce({ items: [report()], total: 1, page: 1, limit: 20 });
+    await fireEvent.press(screen.getByRole("button", { name: i18n.t("common.tryAgain") }));
+    expect(await screen.findByText("Al-Fatihah 1:1")).toBeTruthy();
+    expect(mockListReports).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(["pending", "in_review", "in_progress", "completed", "cancelled", "spam"] as const)(
+    "labels a %s report with its status",
+    async (status) => {
+      await renderWith([report({ status })]);
+      expect(await screen.findByText(i18n.t(`contentReport.status.${status}`))).toBeTruthy();
+    },
+  );
+
+  it("falls back to the content id without a snapshot title and counts attachments", async () => {
+    await renderWith([report({ content: { contentId: "hadith:bukhari:1" }, attachmentCount: 2 })]);
+
+    expect(await screen.findByText("hadith:bukhari:1")).toBeTruthy();
+    expect(screen.getByText(i18n.t("contentReport.attachmentCount", { count: 2 }))).toBeTruthy();
+  });
+});
+
+describe("My reports — full report", () => {
+  async function openFirst(overrides: Partial<MyContentReport> = {}) {
+    await renderWith([report(overrides)]);
+    await fireEvent.press(await screen.findByRole("button", { name: /Al-Fatihah 1:1/ }));
+  }
+
+  it("shows a reply without a date when the API sent none, and no resolved date while open", async () => {
+    await openFirst({ adminReply: "Looking into it.", repliedAt: null, resolvedAt: null });
+
+    expect(screen.getByText("Looking into it.")).toBeTruthy();
+    expect(screen.queryByText(/Replied on/)).toBeNull();
+    expect(screen.queryByText(/Resolved on/)).toBeNull();
+  });
+
+  it.each([
+    ["Done", () => screen.getByRole("button", { name: i18n.t("common.done") })],
+    ["the sheet's close control", () => screen.getByTestId("sheet-close")],
+  ])("closes with %s", async (_label, control) => {
+    await openFirst();
+    expect(screen.getByTestId("sheet")).toBeTruthy();
+
+    await fireEvent.press(control());
+    expect(screen.queryByTestId("sheet")).toBeNull();
   });
 });
