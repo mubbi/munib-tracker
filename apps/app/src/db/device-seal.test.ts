@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { DB_KEYS } from "@/db/keys";
+import { DB_KEYS, monthShardKey, prayerLogKey } from "@/db/keys";
+import { __resetMonthShardsForTests, migrateHistoryToMonthShards } from "@/db/month-shards";
 import { PrayerRepository } from "@/db/repositories/prayer-repository";
 import { PreferencesRepository } from "@/db/repositories/preferences-repository";
 import {
@@ -177,7 +178,10 @@ describe("sealed at rest", () => {
     expect(prefs.activeExcusedReason).toBeUndefined();
     expect(prefs[DEVICE_SEAL_PROPERTY]).toBeDefined();
     expect(prefs.updatedAt).toBe(T0);
-    const logs = JSON.parse((await raw(DB_KEYS.prayerLogs)) ?? "{}");
+    // Prayer logs live one row per month; each row is sealed on its own.
+    expect(await raw(DB_KEYS.prayerLogs)).toBeNull();
+    const logs = JSON.parse((await raw(monthShardKey(DB_KEYS.prayerLogs, LOG.date))) ?? "{}");
+    expect(logs[DEVICE_SEAL_PROPERTY]).toBeDefined();
     expectNoSecrets(JSON.stringify(logs));
     const plainLogs = Object.values(logs).filter((log) => (log as { id?: string }).id);
     expect(plainLogs).toEqual(
@@ -500,5 +504,61 @@ describe("D46 mirrors + vault sync with the stores sealed", () => {
       "2026-11-19:fajr": ENTRY,
     });
     for (const key of DEVICE_SEALED_KEYS) expectNoSecrets(await raw(key));
+  });
+});
+
+describe("month rows of the prayer logs", () => {
+  const MONTH = monthShardKey(DB_KEYS.prayerLogs, LOG.date);
+
+  beforeEach(() => {
+    __resetMonthShardsForTests();
+  });
+
+  it("splits a sealed legacy history into sealed month rows, reasons intact", async () => {
+    // An older build's single sealed row.
+    await writeJSON(DB_KEYS.prayerLogs, { [prayerLogKey("fajr", LOG.date)]: LOG });
+    expect(JSON.parse((await raw(DB_KEYS.prayerLogs)) ?? "{}")).toHaveProperty(
+      DEVICE_SEAL_PROPERTY,
+    );
+
+    await migrateHistoryToMonthShards();
+
+    expect(await raw(DB_KEYS.prayerLogs)).toBeNull();
+    const row = await raw(MONTH);
+    expectNoSecrets(row);
+    expect(JSON.parse(row ?? "{}")).toHaveProperty(DEVICE_SEAL_PROPERTY);
+    await expect(PrayerRepository.getLog("fajr", LOG.date)).resolves.toMatchObject({
+      excusedReason: "nifas",
+    });
+  });
+
+  it("leaves the sealed legacy row alone while the keychain is locked", async () => {
+    await writeJSON(DB_KEYS.prayerLogs, { [prayerLogKey("fajr", LOG.date)]: LOG });
+    const sealed = await raw(DB_KEYS.prayerLogs);
+    relaunch();
+    device.lock();
+
+    await migrateHistoryToMonthShards();
+    expect(await raw(DB_KEYS.prayerLogs)).toBe(sealed);
+    expect(await raw(MONTH)).toBeNull();
+
+    device.unlock();
+    __resetMonthShardsForTests();
+    await expect(PrayerRepository.getLog("fajr", LOG.date)).resolves.toMatchObject({
+      excusedReason: "nifas",
+    });
+    expect(await raw(DB_KEYS.prayerLogs)).toBeNull();
+  });
+
+  it("the start-up pass seals a plaintext month row", async () => {
+    await AsyncStorage.setItem(MONTH, JSON.stringify({ [prayerLogKey("fajr", LOG.date)]: LOG }));
+
+    const { outcomes } = await sealPrivateStoresAtRest();
+
+    expect(outcomes[MONTH]).toBe("sealed");
+    expectNoSecrets(await raw(MONTH));
+    await expect(PrayerRepository.getLog("fajr", LOG.date)).resolves.toMatchObject({
+      excusedReason: "nifas",
+    });
   });
 });

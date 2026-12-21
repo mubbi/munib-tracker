@@ -10,6 +10,7 @@ import {
   stripPrivatePrayerLogFields,
   stripPrivatePreferenceFields,
 } from "@munib-tracker/shared/validators/private-sync";
+import { type ItemTimes, isEmptyTimes } from "@/db/item-tombstones";
 import { prayerLogKey, zikrProgressKey } from "@/db/keys";
 import type { HadithBookmark } from "@/db/repositories/hadith-repository";
 import type { QuranBookmark, QuranLastRead } from "@/db/repositories/quran-repository";
@@ -54,9 +55,12 @@ export interface LocalSnapshot {
   nameFavorites: FavoritesBlob;
   quranBookmarks: QuranBookmark[];
   quranBookmarksUpdatedAt?: string;
+  /** Per-bookmark removal markers (sent as the record's `removed`). */
+  quranBookmarksRemoved?: ItemTimes;
   quranLastRead: QuranLastRead | null;
   hadithBookmarks: HadithBookmark[];
   hadithBookmarksUpdatedAt?: string;
+  hadithBookmarksRemoved?: ItemTimes;
   customTasbeeh: CustomTasbeehBlob;
 }
 
@@ -92,7 +96,27 @@ function isUntouchedRoza(r: QazaRozaCounter): boolean {
 }
 
 function isUntouchedFavoritesBlob(blob: FavoritesBlob): boolean {
-  return blob.updatedAt == null && blob.order.length === 0;
+  return blob.updatedAt == null && blob.order.length === 0 && isEmptyTimes(blob.removed);
+}
+
+/**
+ * A favorites record value: the list plus its per-item add / removal times
+ * (`db/item-tombstones.ts`). Builds that predate them read `order` only.
+ */
+function favoritesData(blob: FavoritesBlob): Record<string, unknown> {
+  return {
+    order: blob.order,
+    ...(isEmptyTimes(blob.added) ? {} : { added: blob.added }),
+    ...(isEmptyTimes(blob.removed) ? {} : { removed: blob.removed }),
+  };
+}
+
+/** A bookmarks record value: the list plus its removal markers. */
+function bookmarksData(
+  bookmarks: readonly unknown[],
+  removed?: ItemTimes,
+): Record<string, unknown> {
+  return { bookmarks, ...(isEmptyTimes(removed) ? {} : { removed }) };
 }
 
 /**
@@ -174,7 +198,7 @@ export function buildSyncRecords(snapshot: LocalSnapshot): SyncRecordDto[] {
     records.push({
       entity: "dua_favorites",
       id: "dua_favorites",
-      data: { order: snapshot.duaFavorites.order },
+      data: favoritesData(snapshot.duaFavorites),
       updatedAt: snapshot.duaFavorites.updatedAt ?? snapshot.nowIso,
     });
   }
@@ -183,7 +207,7 @@ export function buildSyncRecords(snapshot: LocalSnapshot): SyncRecordDto[] {
     records.push({
       entity: "durood_favorites",
       id: "durood_favorites",
-      data: { order: snapshot.duroodFavorites.order },
+      data: favoritesData(snapshot.duroodFavorites),
       updatedAt: snapshot.duroodFavorites.updatedAt ?? snapshot.nowIso,
     });
   }
@@ -192,7 +216,7 @@ export function buildSyncRecords(snapshot: LocalSnapshot): SyncRecordDto[] {
     records.push({
       entity: "name_favorites",
       id: "name_favorites",
-      data: { order: snapshot.nameFavorites.order },
+      data: favoritesData(snapshot.nameFavorites),
       updatedAt: snapshot.nameFavorites.updatedAt ?? snapshot.nowIso,
     });
   }
@@ -201,7 +225,7 @@ export function buildSyncRecords(snapshot: LocalSnapshot): SyncRecordDto[] {
     records.push({
       entity: "quran_bookmarks",
       id: "quran_bookmarks",
-      data: { bookmarks: snapshot.quranBookmarks },
+      data: bookmarksData(snapshot.quranBookmarks, snapshot.quranBookmarksRemoved),
       updatedAt: snapshot.quranBookmarksUpdatedAt ?? snapshot.nowIso,
     });
   }
@@ -219,7 +243,7 @@ export function buildSyncRecords(snapshot: LocalSnapshot): SyncRecordDto[] {
     records.push({
       entity: "hadith_bookmarks",
       id: "hadith_bookmarks",
-      data: { bookmarks: snapshot.hadithBookmarks },
+      data: bookmarksData(snapshot.hadithBookmarks, snapshot.hadithBookmarksRemoved),
       updatedAt: snapshot.hadithBookmarksUpdatedAt ?? snapshot.nowIso,
     });
   }

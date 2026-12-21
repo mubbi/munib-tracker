@@ -12,7 +12,11 @@ import {
 /** Ordered favorite-durood id list (syncs as a single last-write-wins blob). */
 export type DuroodFavoritesBlob = FavoritesBlob;
 
-const api = createFavoritesStore(DB_KEYS.duroodFavorites, DB_KEYS.duroodFavoritesUpdatedAt);
+const api = createFavoritesStore(
+  DB_KEYS.duroodFavorites,
+  DB_KEYS.duroodFavoritesUpdatedAt,
+  DB_KEYS.duroodFavoritesItems,
+);
 
 export const duroodFavoritesStore = api.store;
 export const readDuroodFavoritesBlob = api.readBlob;

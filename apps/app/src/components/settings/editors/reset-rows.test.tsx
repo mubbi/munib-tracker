@@ -33,6 +33,11 @@ const mockResetAllSettings = jest.fn(async () => undefined);
 jest.mock("@/lib/wipe-local-data", () => ({
   wipeLocalDeviceData: () => mockWipe(),
 }));
+jest.mock("@/sync/sync-engine", () => ({
+  markRememberedResetHandled: jest.fn(async () => {
+    calls.push("markRememberedResetHandled");
+  }),
+}));
 jest.mock("@/features/pin-lock", () => ({
   usePinLock: () => ({ factoryResetPinLock: mockFactoryReset }),
 }));
@@ -114,6 +119,7 @@ describe("ResetAppDataRow (D-02)", () => {
     expect(calls).toEqual([
       "resetAppData",
       "wipeLocalDeviceData",
+      "markRememberedResetHandled",
       "factoryResetPinLock",
       "clearAll",
     ]);
@@ -147,6 +153,7 @@ describe("ResetAppDataRow (D-02)", () => {
       "resetAppData",
       "resetAppData",
       "wipeLocalDeviceData",
+      "markRememberedResetHandled",
       "factoryResetPinLock",
       "clearAll",
     ]);

@@ -1,4 +1,5 @@
 import {
+  addDays,
   buildWeeklyReport,
   getLocalDateString,
   shouldDeliverWeeklyReport,
@@ -29,9 +30,11 @@ export function useWeeklyReport(): void {
       const today = getLocalDateString();
       if (!shouldDeliverWeeklyReport(lastAt, today)) return;
 
+      // The report covers the last 7 days: load only those months of history.
+      const from = addDays(today, -6);
       const [prayerLogs, zikrProgress, qazaDailyProgress] = await Promise.all([
-        PrayerRepository.getAll(),
-        ZikrRepository.getAll(),
+        PrayerRepository.getRange(from, today),
+        ZikrRepository.getRange(from, today),
         QazaRepository.getAllDailyProgress(),
       ]);
       const report = buildWeeklyReport({ today, prayerLogs, zikrProgress, qazaDailyProgress });

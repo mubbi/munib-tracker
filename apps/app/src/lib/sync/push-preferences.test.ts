@@ -4,7 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Endpoints from "@/api/endpoints";
 import { SessionStore } from "@/auth/session-store";
 import { DB_KEYS } from "@/db/keys";
-import { readJSON, writeJSON } from "@/db/store";
+import { readJSON, withKeyLock, writeJSON } from "@/db/store";
 import {
   hasPendingPreferenceChanges,
   markPreferencesDirty,
@@ -54,6 +54,42 @@ describe("pushPreferencesNow", () => {
     );
     expect(meta.lastPushedAt).toBe("2026-07-01T00:00:00.000Z");
     expect(meta.lastOutcomeAt).toBeDefined();
+  });
+
+  it("never puts back cursors a sync wrote while this push was recording its outcome", async () => {
+    jest.spyOn(SessionStore, "get").mockResolvedValue(buildStoredSession({ userId: "u1" }));
+    jest.spyOn(Endpoints, "syncPush").mockResolvedValue({
+      accepted: 1,
+      conflicts: [],
+      serverTime: "2026-07-04T00:00:00.000Z",
+    });
+    await writeJSON(DB_KEYS.syncMetadata, {
+      accountId: "u1",
+      lastSyncedAt: "2026-07-01T00:00:00.000Z",
+    });
+    // A sync holds the metadata lock and writes its new cursors.
+    let release!: () => void;
+    const held = withKeyLock(DB_KEYS.syncMetadata, async () => {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await writeJSON(DB_KEYS.syncMetadata, {
+        accountId: "u1",
+        lastSyncedAt: "2026-07-05T00:00:00.000Z",
+        lastResetAt: "2026-07-04T00:00:00.000Z",
+      });
+    });
+
+    const pushing = pushPreferencesNow(prefs);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    release();
+    await Promise.all([held, pushing]);
+
+    await expect(readJSON(DB_KEYS.syncMetadata, {})).resolves.toMatchObject({
+      lastSyncedAt: "2026-07-05T00:00:00.000Z",
+      lastResetAt: "2026-07-04T00:00:00.000Z",
+      lastOutcomeAt: expect.any(String),
+    });
   });
 
   it("skips guests", async () => {

@@ -16,7 +16,11 @@ import {
  */
 export type DuaFavoritesBlob = FavoritesBlob;
 
-const api = createFavoritesStore(DB_KEYS.duaFavorites, DB_KEYS.duaFavoritesUpdatedAt);
+const api = createFavoritesStore(
+  DB_KEYS.duaFavorites,
+  DB_KEYS.duaFavoritesUpdatedAt,
+  DB_KEYS.duaFavoritesItems,
+);
 
 export const duaFavoritesStore = api.store;
 export const readDuaFavoritesBlob = api.readBlob;

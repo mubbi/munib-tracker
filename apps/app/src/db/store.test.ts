@@ -1,13 +1,17 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+import { DB_KEYS } from "./keys";
 import {
   byteSizeOfKeyTree,
   isOversizedRowError,
   MAX_SAFE_ASYNC_STORAGE_VALUE_BYTES,
   migrateMonolithToShards,
   readJSON,
+  readJSONStrict,
   removeKeyTree,
+  StorageReadError,
   storageShardKey,
+  updateJSON,
   withKeyLock,
   writeJSONIfSafe,
 } from "./store";
@@ -62,6 +66,56 @@ describe("readJSON", () => {
 
     expect(await readJSON("poison-stuck", { empty: true })).toEqual({ empty: true });
     expect(getItem).not.toHaveBeenCalled();
+  });
+
+  it("never drops an oversized userData row", async () => {
+    await AsyncStorage.setItem(DB_KEYS.prayerLogs, JSON.stringify({ a: { n: 1 } }));
+    (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(CURSOR_WINDOW);
+
+    expect(await readJSON(DB_KEYS.prayerLogs, {})).toEqual({});
+    expect(await AsyncStorage.getItem(DB_KEYS.prayerLogs)).toBe(JSON.stringify({ a: { n: 1 } }));
+  });
+});
+
+describe("strict reads (read-modify-write)", () => {
+  it("throw instead of reading a failed userData read as the fallback", async () => {
+    await AsyncStorage.setItem(DB_KEYS.zikrProgress, JSON.stringify({ a: { n: 1 } }));
+    (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(CURSOR_WINDOW);
+
+    await expect(readJSONStrict(DB_KEYS.zikrProgress, {})).rejects.toBeInstanceOf(StorageReadError);
+    expect(await AsyncStorage.getItem(DB_KEYS.zikrProgress)).toBe(JSON.stringify({ a: { n: 1 } }));
+  });
+
+  it("updateJSON leaves the stored value alone when the read fails", async () => {
+    const stored = JSON.stringify({ old: 1 });
+    await AsyncStorage.setItem(DB_KEYS.prayerLogs, stored);
+    (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error("database is locked"));
+
+    await expect(
+      updateJSON<Record<string, number>>(DB_KEYS.prayerLogs, {}, (map) => ({ ...map, new: 2 })),
+    ).rejects.toBeInstanceOf(StorageReadError);
+    expect(await AsyncStorage.getItem(DB_KEYS.prayerLogs)).toBe(stored);
+
+    // The next attempt (storage readable again) keeps the old entry.
+    await updateJSON<Record<string, number>>(DB_KEYS.prayerLogs, {}, (map) => ({
+      ...map,
+      new: 2,
+    }));
+    expect(await readJSON(DB_KEYS.prayerLogs, {})).toEqual({ old: 1, new: 2 });
+  });
+
+  it("still read a missing key as the fallback", async () => {
+    expect(await readJSONStrict(DB_KEYS.prayerLogs, { none: true })).toEqual({ none: true });
+  });
+
+  it("read past a dropped oversized cache row but throw on other cache read failures", async () => {
+    await AsyncStorage.setItem("cache-row", "legacy");
+    (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(CURSOR_WINDOW);
+    expect(await readJSONStrict("cache-row", { empty: true })).toEqual({ empty: true });
+    expect(await AsyncStorage.getItem("cache-row")).toBeNull();
+
+    (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error("disk I/O"));
+    await expect(readJSONStrict("cache-row", null)).rejects.toBeInstanceOf(StorageReadError);
   });
 });
 

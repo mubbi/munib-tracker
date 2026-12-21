@@ -2,9 +2,10 @@ import type { AfterSalahPrayer, ZikrProgress } from "@munib-tracker/shared/types
 
 import { createId } from "../id";
 import { DB_KEYS, zikrProgressKey } from "../keys";
-import { KeyedCollection } from "../store";
+import { MonthShardedCollection } from "../month-shards";
 
-const collection = new KeyedCollection<ZikrProgress>(DB_KEYS.zikrProgress);
+/** One storage row per month (`db/month-shards.ts`): a tap reads and writes only its month. */
+const collection = new MonthShardedCollection<ZikrProgress>(DB_KEYS.zikrProgress);
 
 function build(
   zikrId: string,
@@ -25,12 +26,18 @@ function build(
 }
 
 export const ZikrRepository = {
+  /** Every entry (all months). Prefer {@link getRange} / {@link getByDate} for a bounded view. */
   async getAll(): Promise<ZikrProgress[]> {
     return collection.getAll();
   },
 
+  /** Entries dated `from`…`to` (inclusive), loading only those months. */
+  async getRange(from: string, to: string): Promise<ZikrProgress[]> {
+    return collection.getRange(from, to);
+  },
+
   async getByDate(date: string): Promise<ZikrProgress[]> {
-    return (await collection.getAll()).filter((entry) => entry.date === date);
+    return collection.getByDate(date);
   },
 
   async getProgress(
@@ -38,7 +45,7 @@ export const ZikrRepository = {
     date: string,
     prayerId?: AfterSalahPrayer,
   ): Promise<ZikrProgress | undefined> {
-    return collection.get(zikrProgressKey(zikrId, date, prayerId));
+    return collection.get(zikrProgressKey(zikrId, date, prayerId), date);
   },
 
   async setCount(
@@ -50,7 +57,7 @@ export const ZikrRepository = {
   ): Promise<ZikrProgress> {
     const key = zikrProgressKey(zikrId, date, prayerId);
     let result!: ZikrProgress;
-    await collection.mutate((map) => {
+    await collection.mutate(date, (map) => {
       const existing = map[key];
       const safeCount = Math.max(0, count);
       const entry: ZikrProgress = {
@@ -79,7 +86,7 @@ export const ZikrRepository = {
     const results: ZikrProgress[] = [];
     if (entries.length === 0) return results;
     const updatedAt = new Date().toISOString();
-    await collection.mutate((map) => {
+    await collection.mutate(date, (map) => {
       for (const { zikrId, count, target, prayerId } of entries) {
         const key = zikrProgressKey(zikrId, date, prayerId);
         const existing = map[key];
@@ -107,7 +114,7 @@ export const ZikrRepository = {
   ): Promise<ZikrProgress> {
     const key = zikrProgressKey(zikrId, date, prayerId);
     let result!: ZikrProgress;
-    await collection.mutate((map) => {
+    await collection.mutate(date, (map) => {
       const existing = map[key];
       const safeCount = Math.max(0, (existing?.count ?? 0) + by);
       const entry: ZikrProgress = {
@@ -130,7 +137,7 @@ export const ZikrRepository = {
 
   /** Applies a pulled entry with last-write-wins on `updatedAt` (keeps newer local). */
   async applyRemoteProgress(entry: ZikrProgress): Promise<void> {
-    await collection.mutate((map) => {
+    await collection.mutate(entry.date, (map) => {
       const key = zikrProgressKey(entry.zikrId, entry.date, entry.prayerId);
       const existing = map[key];
       if (existing && (existing.updatedAt ?? "") >= (entry.updatedAt ?? "")) return;

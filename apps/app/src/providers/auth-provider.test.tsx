@@ -78,7 +78,7 @@ jest.mock("@/lib/cloud-api-reload-gate", () => ({
 jest.mock("@/lib/report-oss-content-download-failure", () => ({
   flushPendingOssContentFailures: jest.fn(),
 }));
-jest.mock("@/sync/sync-engine", () => ({ runSync: jest.fn() }));
+jest.mock("@/sync/sync-engine", () => ({ runSync: jest.fn(), rememberServerReset: jest.fn() }));
 jest.mock("@/lib/notifications/register-push-token", () => ({
   unregisterPushTokenWithApi: jest.fn(async () => undefined),
   unsubscribeWebPushSubscription: jest.fn(async () => undefined),
@@ -810,6 +810,17 @@ describe("resetAppData", () => {
     expect(await perform(() => result.current.resetAppData())).toBe("ok");
     expect(api.resetAppData).toHaveBeenCalledWith("access-user-2");
     expect(result.current.isSyncing).toBe(false);
+  });
+
+  it("remembers the server's reset time so the next pull doesn't wipe again", async () => {
+    const { rememberServerReset } = jest.requireMock("@/sync/sync-engine");
+    const { result } = await setup({ stored: user });
+    api.resetAppData.mockResolvedValueOnce({ resetAt: "2026-12-21T10:00:00.000Z" });
+    expect(await perform(() => result.current.resetAppData())).toBe("ok");
+    expect(rememberServerReset).toHaveBeenCalledWith(
+      expect.any(String),
+      "2026-12-21T10:00:00.000Z",
+    );
   });
 
   it("uses the stored token when refresh returns null", async () => {

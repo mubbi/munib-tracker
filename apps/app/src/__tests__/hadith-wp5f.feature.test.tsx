@@ -169,7 +169,12 @@ describe("Hadith saved list (P5-34 / B-26)", () => {
     await waitFor(async () => expect(await HadithRepository.isBookmarked(item.id)).toBe(false));
 
     await fireEvent.press(await screen.findByText(i18n.t("uiFeedback.undo")));
-    await waitFor(async () => expect(await HadithRepository.getBookmarks()).toEqual([original]));
+    // The same record, re-added now (outranks its own removal on other devices).
+    await waitFor(async () =>
+      expect(await HadithRepository.getBookmarks()).toEqual([
+        { ...original, addedAt: expect.any(String) },
+      ]),
+    );
     expect(await screen.findByLabelText(i18n.t("hadith.bookmarkRemove"))).toBeTruthy();
   });
 

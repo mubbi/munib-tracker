@@ -247,9 +247,12 @@ export function deleteAccount(
   );
 }
 
-/** Clears cloud app data while preserving the current account and session. */
-export function resetAppData(accessToken: string): Promise<void> {
-  return apiFetch<void>(
+/**
+ * Clears cloud app data while preserving the current account and session.
+ * Resolves to the server's reset time; older servers answer 204 (undefined).
+ */
+export function resetAppData(accessToken: string): Promise<{ resetAt?: string } | undefined> {
+  return apiFetch<{ resetAt?: string } | undefined>(
     {
       url: "/auth/reset-app-data",
       method: "POST",

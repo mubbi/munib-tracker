@@ -50,7 +50,7 @@ import {
   onTrackingChanged,
   trackingChangeVersion,
 } from "@/lib/sync/tracking-changes";
-import { runSync } from "@/sync/sync-engine";
+import { rememberServerReset, runSync } from "@/sync/sync-engine";
 
 // Lazy chunks for sign-out cleanup. Module-level loaders: the React Compiler
 // can't compile a component that contains `import()`.
@@ -406,9 +406,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return current;
     })();
     refreshInFlight.current = run;
-    void run.finally(() => {
+    // `then(clear, clear)`, not `finally`: `finally` returns a second promise
+    // that re-rejects when `run` does, and nobody awaits it (unhandled rejection).
+    const clear = () => {
       refreshInFlight.current = null;
-    });
+    };
+    void run.then(clear, clear);
     return run;
   }, [invalidateAuthSession]);
 
@@ -642,7 +645,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsSyncing(true);
     const outcome = await attempt(async () => {
       const fresh = (await refresh()) ?? current;
-      await resetAppDataRequest(fresh.accessToken);
+      const response = await resetAppDataRequest(fresh.accessToken);
+      if (response?.resetAt) rememberServerReset(fresh.userId, response.resetAt);
     });
     syncing.current = false;
     setIsSyncing(false);
