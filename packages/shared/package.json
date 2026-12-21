@@ -6,6 +6,9 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
+    "./app-version-platforms": "./src/app-version-platforms.ts",
+    "./automated-user-agent": "./src/automated-user-agent.ts",
+    "./guest-retention": "./src/guest-retention.ts",
     "./types": "./src/types/index.ts",
     "./types/content-report": "./src/types/content-report.ts",
     "./types/fidyah": "./src/types/fidyah.ts",
@@ -17,6 +20,8 @@
     "./constants/user-media": "./src/constants/user-media.ts",
     "./constants/user-media-mime": "./src/constants/user-media-mime.ts",
     "./admin-broadcasts": "./src/admin-broadcasts.ts",
+    "./admin-ops": "./src/admin-ops.ts",
+    "./remote-config": "./src/remote-config.ts",
     "./admin-broadcast-schema": "./src/admin-broadcast-schema.ts",
     "./push-validators": "./src/push-validators.ts",
     "./validators": "./src/validators/index.ts",

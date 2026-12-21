@@ -124,6 +124,9 @@ export type ContentReportSummary = {
   createdAt: string;
   updatedAt: string;
   resolvedAt?: string | null;
+  /** D84: the team's reply. Sent by APIs from 2026-12-22 on; absent from older ones. */
+  adminReply?: string | null;
+  repliedAt?: string | null;
 };
 
 /** Full report detail (user-facing; excludes adminNotes). */
