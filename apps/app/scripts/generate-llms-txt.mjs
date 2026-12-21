@@ -16,13 +16,15 @@
  * Source of truth: `seo-routes.data.json` (which pages + order) and the exported
  * HTML heads (titles / descriptions already injected by inject-seo-head.mjs), so
  * nothing here duplicates page copy. Only indexable, self-canonical pages listed
- * in the sitemaps are included.
+ * in the sitemap are included.
  *
  * Run after generate-seo-files.mjs (see package.json `build:web`).
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { localeForRoute } from "./generate-seo-files.mjs";
+import { readSitemapUrls } from "./lib/sitemap-files.mjs";
 
 const projectRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const distDir = path.join(projectRoot, "dist");
@@ -156,12 +158,12 @@ function headInfo(html) {
   };
 }
 
-/** English routes listed in the sitemaps (indexable + self-canonical). */
+/** English routes listed in the sitemap (indexable + self-canonical). */
 function indexableRoutes() {
-  const xml = fs.readFileSync(path.join(distDir, "sitemaps", "en.xml"), "utf8");
-  return new Set(
-    [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].slice(ORIGIN.length) || "/"),
-  );
+  const routes = [...readSitemapUrls(distDir)]
+    .filter((url) => url === ORIGIN || url.startsWith(`${ORIGIN}/`))
+    .map((url) => url.slice(ORIGIN.length) || "/");
+  return new Set(routes.filter((route) => localeForRoute(route) === "en"));
 }
 
 /** Markdown-safe link text / notes (no brackets or line breaks). */
@@ -266,8 +268,8 @@ function injectDiscoveryLinks(htmlFiles, mdRoutes) {
 }
 
 function main() {
-  if (!fs.existsSync(path.join(distDir, "sitemaps", "en.xml"))) {
-    console.error("[llms] dist/sitemaps/en.xml not found — run generate-seo-files.mjs first.");
+  if (!fs.existsSync(path.join(distDir, "sitemap.xml"))) {
+    console.error("[llms] dist/sitemap.xml not found — run generate-seo-files.mjs first.");
     process.exit(1);
   }
   const indexable = indexableRoutes();

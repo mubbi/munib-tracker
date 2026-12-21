@@ -8,7 +8,7 @@
  *  - generic fallback titles, missing / duplicate titles and descriptions,
  *    titles > 65 chars, descriptions < 70 or > 170 chars
  *  - missing, duplicate or non-self canonicals; missing hreflang
- *  - indexable pages missing from the sitemaps
+ *  - indexable pages missing from the sitemap
  *
  * Usage: `node scripts/audit-seo.mjs [--json]` (exit 1 when errors are found).
  */
@@ -16,6 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { unregisteredRoutePolicy } from "./lib/seo-route-policy.mjs";
+import { readSitemapUrls } from "./lib/sitemap-files.mjs";
 
 const projectRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const distDir = path.join(projectRoot, "dist");
@@ -68,17 +69,6 @@ function headOf(html) {
     robots: all(/<meta(?=[^>]*\bname="robots")[^>]*\bcontent="([^"]*)"/gi),
     hreflangs: all(/<link(?=[^>]*\bhreflang=")[^>]*\bhreflang="([^"]*)"/gi),
   };
-}
-
-function sitemapUrls() {
-  const dir = path.join(distDir, "sitemaps");
-  const urls = new Set();
-  if (!fs.existsSync(dir)) return urls;
-  for (const f of fs.readdirSync(dir)) {
-    const xml = fs.readFileSync(path.join(dir, f), "utf8");
-    for (const m of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) urls.add(m[1]);
-  }
-  return urls;
 }
 
 /** Resolve a same-origin URL to the dist file that serves it (cleanUrls), or null. */
@@ -184,7 +174,7 @@ function main() {
     console.error("[seo-audit] dist/ not found — run `pnpm --filter app build:web` first.");
     process.exit(1);
   }
-  const inSitemap = sitemapUrls();
+  const inSitemap = readSitemapUrls(distDir);
   const pages = [];
   for (const file of collectHtmlFiles(distDir)) {
     const route = routeForFile(file);
