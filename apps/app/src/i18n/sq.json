@@ -11888,6 +11888,13 @@
       "back": "Prapa",
       "close": "Mbyll",
       "fallback": "Nuk e gjeni? Përdorni kodin ose skanoni QR-në në vend të tij."
+    },
+    "verify": {
+      "title": "Kodi i kërkesës suaj",
+      "body": "Organizatori i sheh këto shifra pranë kërkesës suaj. Kontrolloni që përputhen para se të prekë \"Prano\".",
+      "label": "Kodi {{code}}",
+      "a11y": "Kodi i kërkesës {{code}}",
+      "hostHint": "Pranoni vetëm kërkesën, kodi i së cilës përputhet me ekranin e telefonit para jush."
     }
   },
   "scriptureMeaning": {

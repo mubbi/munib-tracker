@@ -11911,6 +11911,13 @@
       "back": "Back",
       "close": "Close",
       "fallback": "Can't find it? Use the code or scan the QR instead."
+    },
+    "verify": {
+      "title": "Your request code",
+      "body": "The host sees these digits next to your request. Check they match before they tap Accept.",
+      "label": "Code {{code}}",
+      "a11y": "Request code {{code}}",
+      "hostHint": "Accept only a request whose code matches the screen of the phone in front of you."
     }
   },
   "settingsSubgroups": {

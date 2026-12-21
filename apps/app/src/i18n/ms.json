@@ -11888,6 +11888,13 @@
       "back": "Kembali",
       "close": "Tutup",
       "fallback": "Tidak jumpa? Gunakan kod atau imbas QR sebagai ganti."
+    },
+    "verify": {
+      "title": "Kod permintaan anda",
+      "body": "Hos melihat digit ini di sebelah permintaan anda. Pastikan ia sepadan sebelum hos menekan Terima.",
+      "label": "Kod {{code}}",
+      "a11y": "Kod permintaan {{code}}",
+      "hostHint": "Terima hanya permintaan yang kodnya sepadan dengan skrin telefon di hadapan anda."
     }
   },
   "scriptureMeaning": {

@@ -10,9 +10,17 @@ import { ltrControlViewProps } from "@/lib/rtl";
 /**
  * D44: the 4 digits both phones show, large and one per box so they're easy to
  * compare at arm's length. Digits always read left-to-right (also in RTL), and
- * screen readers spell them one by one.
+ * screen readers spell them one by one. `a11yKey` names the code for screen
+ * readers (default: the session match code; the joiner's per-request code
+ * passes `nearby.verify.a11y`).
  */
-export function MatchCode({ code }: { code: string }) {
+export function MatchCode({
+  code,
+  a11yKey = "nearby.host.codeA11y",
+}: {
+  code: string;
+  a11yKey?: "nearby.host.codeA11y" | "nearby.verify.a11y";
+}) {
   const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
   const ltr = ltrControlViewProps();
@@ -22,7 +30,7 @@ export function MatchCode({ code }: { code: string }) {
       style={[ltr.style, styles.row]}
       accessible
       accessibilityRole="text"
-      accessibilityLabel={t("nearby.host.codeA11y", { code: spellMatchCode(code) })}
+      accessibilityLabel={t(a11yKey, { code: spellMatchCode(code) })}
     >
       {code.split("").map((digit, index) => (
         <View

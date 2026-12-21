@@ -755,6 +755,8 @@ export type NearbyRequest = {
   requester: "account" | "guest" | "device";
   status: NearbyRequestStatus;
   createdAt: string;
+  /** 4 digits the joiner's screen also shows (absent from older servers). */
+  verifyCode?: string;
 };
 
 export type NearbyRequestList = { items: NearbyRequest[]; active: boolean; expiresAt: string };
@@ -775,6 +777,8 @@ export type NearbyRequestCreated = {
   requestToken: string;
   status: NearbyRequestStatus;
   expiresAt: string;
+  /** 4 digits to show while waiting; the host sees them next to this request. */
+  verifyCode?: string;
 };
 
 export type NearbyRequestState = {

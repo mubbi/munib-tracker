@@ -11888,6 +11888,13 @@
       "back": "Geri",
       "close": "Bağla",
       "fallback": "Tapa bilmirsiniz? Bunun əvəzinə koddan istifadə edin və ya QR-ı skan edin."
+    },
+    "verify": {
+      "title": "Sorğu kodunuz",
+      "body": "Ev sahibi bu rəqəmləri sorğunuzun yanında görür. \"Qəbul et\"ə toxunmazdan əvvəl uyğun olduğunu yoxlayın.",
+      "label": "Kod {{code}}",
+      "a11y": "Sorğu kodu {{code}}",
+      "hostHint": "Yalnız kodu qarşınızdakı telefonun ekranı ilə uyğun gələn sorğunu qəbul edin."
     }
   },
   "scriptureMeaning": {

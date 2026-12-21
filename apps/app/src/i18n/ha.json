@@ -11888,6 +11888,13 @@
       "back": "Baya",
       "close": "Rufe",
       "fallback": "Ba ka gani ba? Yi amfani da lamba ko duba QR a maimakon haka."
+    },
+    "verify": {
+      "title": "Lambar buƙatarka",
+      "body": "Mai gayyata yana ganin waɗannan lambobi kusa da buƙatarka. Ku tabbatar sun yi daidai kafin ya taɓa \"Karɓa\".",
+      "label": "Lamba {{code}}",
+      "a11y": "Lambar buƙata {{code}}",
+      "hostHint": "Ka karɓi buƙatar da lambarta ta yi daidai da allon wayar da ke gabanka kawai."
     }
   },
   "scriptureMeaning": {

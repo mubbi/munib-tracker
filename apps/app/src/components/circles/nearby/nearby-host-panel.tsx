@@ -1,3 +1,4 @@
+import { spellMatchCode } from "@munib-tracker/shared/circles/nearby";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -131,6 +132,11 @@ export function NearbyHostPanel({
         </ThemedText>
       ) : (
         <View style={styles.list}>
+          {host.requests.some((request) => request.verifyCode) ? (
+            <ThemedText type="small" themeColor="mutedForeground">
+              {t("nearby.verify.hostHint")}
+            </ThemedText>
+          ) : null}
           {host.requests.map((request) => (
             <RequestRow
               key={request.id}
@@ -166,6 +172,16 @@ function RequestRow({
         <ThemedText type="smallBold" numberOfLines={1}>
           {name}
         </ThemedText>
+        {request.verifyCode ? (
+          <ThemedText
+            type="smallBold"
+            accessibilityLabel={t("nearby.verify.a11y", {
+              code: spellMatchCode(request.verifyCode),
+            })}
+          >
+            {t("nearby.verify.label", { code: request.verifyCode })}
+          </ThemedText>
+        ) : null}
         {request.requester === "guest" ? (
           <ThemedText type="caption" themeColor="mutedForeground">
             {t("nearby.host.guest")}

@@ -11888,6 +11888,13 @@
       "back": "Dib",
       "close": "Xir",
       "fallback": "Ma heli kartid? Taa beddelkeeda isticmaal koodhka ama iskaan garee QR."
+    },
+    "verify": {
+      "title": "Koodhka codsigaaga",
+      "body": "Martigeliyuhu wuxuu tirooyinkan ku arkaa codsigaaga agtiisa. Hubiya inay is leeg yihiin ka hor inta uusan riixin \"Aqbal\".",
+      "label": "Koodh {{code}}",
+      "a11y": "Koodhka codsiga {{code}}",
+      "hostHint": "Aqbal oo keliya codsiga koodhkiisu la mid yahay shaashadda taleefanka hortaada yaal."
     }
   },
   "scriptureMeaning": {

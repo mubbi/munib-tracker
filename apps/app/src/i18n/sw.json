@@ -11888,6 +11888,13 @@
       "back": "Rudi",
       "close": "Funga",
       "fallback": "Huioni? Tumia msimbo au changanua QR badala yake."
+    },
+    "verify": {
+      "title": "Msimbo wa ombi lako",
+      "body": "Mwenyeji anaona tarakimu hizi kando ya ombi lako. Hakikisheni zinalingana kabla hajagusa Kubali.",
+      "label": "Msimbo {{code}}",
+      "a11y": "Msimbo wa ombi {{code}}",
+      "hostHint": "Kubali tu ombi ambalo msimbo wake unalingana na skrini ya simu iliyo mbele yako."
     }
   },
   "scriptureMeaning": {

@@ -143,6 +143,23 @@ describe("nearbyJoinReducer", () => {
     expect(shouldScan(confirming)).toBe(true);
   });
 
+  it("keeps the per-request code for the waiting screen", () => {
+    const state = run(
+      { type: "preflight", result: { kind: "ready" } },
+      { type: "select", sessionId: NEARBY_SESSION_ID },
+      { type: "requesting" },
+      { type: "waiting", requestId: "r-1", requestToken: "mtn_x", verifyCode: "3815" },
+    );
+    expect(state).toMatchObject({ kind: "waiting", requestId: "r-1", verifyCode: "3815" });
+    // Still waiting on a pending answer: same state object, code kept.
+    expect(
+      nearbyJoinReducer(state, {
+        type: "answer",
+        answer: { status: "pending", circleType: "family", circleId: null },
+      }),
+    ).toBe(state);
+  });
+
   it("'They don't match' goes back to the list", () => {
     expect(nearbyJoinReducer(confirming, { type: "back" })).toEqual({ kind: "scanning" });
   });

@@ -11954,6 +11954,13 @@
       "back": "Nazad",
       "close": "Zatvori",
       "fallback": "Ne možete ga pronaći? Umjesto toga koristite kôd ili skenirajte QR."
+    },
+    "verify": {
+      "title": "Kôd vašeg zahtjeva",
+      "body": "Domaćin vidi ove cifre pored vašeg zahtjeva. Provjerite da se podudaraju prije nego što dodirne \"Prihvati\".",
+      "label": "Kôd {{code}}",
+      "a11y": "Kôd zahtjeva {{code}}",
+      "hostHint": "Prihvatite samo zahtjev čiji se kôd podudara s ekranom telefona ispred vas."
     }
   },
   "scriptureMeaning": {

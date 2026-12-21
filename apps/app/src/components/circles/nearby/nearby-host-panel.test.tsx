@@ -93,6 +93,25 @@ describe("NearbyHostPanel (edge cases)", () => {
     expect(screen.getAllByText("Accept")).toHaveLength(3);
   });
 
+  it("shows each request's code (spelled for screen readers) and the compare hint", async () => {
+    visible([
+      makeNearbyRequest({ id: "r-a", requester: "device", verifyCode: "3815" }),
+      makeNearbyRequest({ id: "r-b", requester: "device", verifyCode: "0472" }),
+    ]);
+    await renderWithTheme(<NearbyHostPanel circleId="c-1" childId="child-1" />);
+    expect(screen.getByText(/Accept only a request whose code matches/)).toBeTruthy();
+    expect(screen.getByText("Code 3815")).toBeTruthy();
+    expect(screen.getByText("Code 0472")).toBeTruthy();
+    expect(screen.getByLabelText("Request code 0 4 7 2")).toBeTruthy();
+  });
+
+  it("shows no code or hint for requests from an older server", async () => {
+    visible([makeNearbyRequest({ displayName: "Yusuf" })]);
+    await renderWithTheme(<NearbyHostPanel circleId="c-1" />);
+    expect(screen.queryByText(/Accept only a request whose code matches/)).toBeNull();
+    expect(screen.queryByText(/^Code /)).toBeNull();
+  });
+
   it("declines without a success toast", async () => {
     visible([makeNearbyRequest({ displayName: "Yusuf" })]);
     await renderWithTheme(<NearbyHostPanel circleId="c-1" />);
