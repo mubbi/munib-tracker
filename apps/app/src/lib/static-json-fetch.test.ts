@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 
 import * as ossReport from "@/lib/report-oss-content-download-failure";
+import { deferred } from "@/test-support/async";
 import { fakeResponse } from "@/test-support/fetch";
 
 import {
@@ -85,6 +86,62 @@ describe("fetchStaticJson", () => {
       .mockRejectedValueOnce(new TypeError("Failed to fetch"));
 
     await expect(fetchStaticJson(url)).rejects.toThrow(`HTTP 404 for ${url}`);
+  });
+});
+
+describe("fetchStaticJson — shared downloads", () => {
+  const url = "https://cdn.example.com/editions/eng-shared/1.json";
+  const body = { chapter: [{ verse: 1, text: "Bismillah" }] };
+
+  beforeEach(() => {
+    clearStaticJsonCache();
+    jest.restoreAllMocks();
+    jest.clearAllMocks();
+  });
+
+  it("joins a download already in progress instead of starting another", async () => {
+    const reply = deferred<Response>();
+    const fetchMock = jest.spyOn(globalThis, "fetch").mockReturnValue(reply.promise);
+
+    const first = fetchStaticJson(url);
+    const second = fetchStaticJson(url);
+    reply.resolve(asResponse(fakeResponse(body)));
+
+    await expect(Promise.all([first, second])).resolves.toEqual([body, body]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts a fresh download once a shared one has failed", async () => {
+    const fetchMock = jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(asResponse(fakeResponse({}, { status: 500 })))
+      .mockResolvedValueOnce(asResponse(fakeResponse(body)));
+
+    await expect(fetchStaticJson(url)).rejects.toThrow("HTTP 500");
+    await expect(fetchStaticJson(url)).resolves.toEqual(body);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives a cancellable call its own request", async () => {
+    const fetchMock = jest
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => asResponse(fakeResponse(body)));
+
+    await Promise.all([
+      fetchStaticJson(url),
+      fetchStaticJson(url, undefined, { signal: new AbortController().signal }),
+    ]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps nothing in memory when memoryCache is off", async () => {
+    const fetchMock = jest
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => asResponse(fakeResponse(body)));
+
+    await fetchStaticJson(url, undefined, { memoryCache: false });
+    await fetchStaticJson(url, undefined, { memoryCache: false });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
 

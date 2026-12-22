@@ -18,6 +18,12 @@ import {
 
 const MAX_CACHED_URLS = 48;
 const memory = new LruMap<string, unknown>(MAX_CACHED_URLS);
+/**
+ * Downloads in progress, by URL: concurrent callers (e.g. several cards on one
+ * screen) share one request instead of each decoding the same body, which on
+ * a low-memory Android device is enough to exhaust the Java heap.
+ */
+const inFlight = new Map<string, Promise<unknown>>();
 
 /** Optional identifying context so CDN failures can be reported to Sentry + API. */
 export type StaticJsonFetchContext = {
@@ -30,6 +36,7 @@ export type StaticJsonFetchContext = {
 /** @internal Test helper — reset the in-memory JSON cache. */
 export function clearStaticJsonCache(): void {
   memory.clear();
+  inFlight.clear();
 }
 
 const JSDELIVR_GH_RE =
@@ -90,6 +97,12 @@ export type StaticJsonFetchOptions = {
    * that fails it is never cached; the next mirror is tried.
    */
   validate?: (data: unknown) => boolean;
+  /**
+   * Keep the parsed payload in the in-process LRU (default true). Turn off for
+   * multi-MB payloads the caller keeps in a processed form, so RAM does not
+   * hold the same corpus twice.
+   */
+  memoryCache?: boolean;
 };
 
 class StaticJsonTooLargeError extends Error {
@@ -195,7 +208,8 @@ function callerAborted(options: StaticJsonFetchOptions): boolean {
 
 /**
  * Fetch JSON from a static CDN URL. Returns a cached value when this process
- * has already fetched the same URL. On web, also asks the browser HTTP cache
+ * has already fetched the same URL, and joins a download of it already in
+ * progress (unless `options.signal` is given). On web, also asks the browser HTTP cache
  * to reuse prior responses (`cache: "force-cache"`).
  *
  * jsDelivr GitHub URLs fall back to GitHub raw ({@link staticJsonMirrorUrls})
@@ -214,13 +228,29 @@ export async function fetchStaticJson<T>(
   const hit = memory.get(url);
   if (hit !== undefined) return hit as T;
 
+  // A cancellable call owns its request: another caller's abort must not reject it.
+  if (options.signal) return fetchFromCandidates<T>(url, context, options);
+  const pending = inFlight.get(url);
+  if (pending) return pending as Promise<T>;
+  const request = fetchFromCandidates<T>(url, context, options).finally(() => {
+    inFlight.delete(url);
+  });
+  inFlight.set(url, request);
+  return request;
+}
+
+async function fetchFromCandidates<T>(
+  url: string,
+  context: StaticJsonFetchContext | undefined,
+  options: StaticJsonFetchOptions,
+): Promise<T> {
   const candidates = [url, ...staticJsonMirrorUrls(url)];
   let firstError: unknown;
   for (const candidate of candidates) {
     if (callerAborted(options)) break;
     try {
       const data = await fetchJsonOnce<T>(candidate, options);
-      memory.set(url, data);
+      if (options.memoryCache !== false) memory.set(url, data);
       return data;
     } catch (error) {
       if (callerAborted(options)) throw error;

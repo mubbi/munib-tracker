@@ -3,7 +3,7 @@ import type { HadithItem } from "@munib-tracker/shared/types";
 
 jest.mock("@/api/hadith-remote", () => ({
   isRemoteCollection: jest.fn((id: string) => id === "bukhari"),
-  fetchRemoteCollection: jest.fn(),
+  fetchRemoteHadith: jest.fn(),
 }));
 
 jest.mock("@/lib/hadith", () => ({
@@ -11,7 +11,7 @@ jest.mock("@/lib/hadith", () => ({
   ensureBundledCollection: jest.fn(),
 }));
 
-import { fetchRemoteCollection } from "@/api/hadith-remote";
+import { fetchRemoteHadith } from "@/api/hadith-remote";
 import { ensureBundledCollection, getBundledCollection } from "@/lib/hadith";
 import { loadNawawiSyncForTests } from "@/lib/hadith-nawawi-test-loader";
 
@@ -94,9 +94,7 @@ describe("resolveHadithItem", () => {
 });
 
 describe("ensureHadithItem", () => {
-  const mockFetchRemote = fetchRemoteCollection as jest.MockedFunction<
-    typeof fetchRemoteCollection
-  >;
+  const mockFetchRemote = fetchRemoteHadith as jest.MockedFunction<typeof fetchRemoteHadith>;
   const mockEnsureBundled = ensureBundledCollection as jest.MockedFunction<
     typeof ensureBundledCollection
   >;
@@ -107,7 +105,7 @@ describe("ensureHadithItem", () => {
     expect(mockEnsureBundled).not.toHaveBeenCalled();
   });
 
-  it("finds the item in a remote collection", async () => {
+  it("fetches only the cited hadith of a remote collection", async () => {
     const hit = {
       id: "bukhari:2",
       collection: "bukhari",
@@ -115,11 +113,15 @@ describe("ensureHadithItem", () => {
       arabic: "",
       english: "B",
     };
-    mockFetchRemote.mockResolvedValue({
-      items: [{ ...hit, id: "bukhari:1" }, hit],
-    } as unknown as Awaited<ReturnType<typeof fetchRemoteCollection>>);
+    mockFetchRemote.mockResolvedValue(hit);
     await expect(ensureHadithItem("bukhari:2")).resolves.toEqual(hit);
-    expect(mockFetchRemote).toHaveBeenCalledWith("bukhari");
+    expect(mockFetchRemote).toHaveBeenCalledWith("bukhari", "2");
+  });
+
+  it("returns undefined for a remote id with no hadith number", async () => {
+    mockFetchRemote.mockClear();
+    await expect(ensureHadithItem("bukhari:")).resolves.toBeUndefined();
+    expect(mockFetchRemote).not.toHaveBeenCalled();
   });
 
   it("loads the bundled chunk before resolving a bundled hadith", async () => {
