@@ -1,5 +1,5 @@
 import type { HadithItem, PrayerId, RawatibId } from "@munib-tracker/shared/types";
-import { fetchRemoteCollection, isRemoteCollection } from "@/api/hadith-remote";
+import { fetchRemoteHadith, isRemoteCollection } from "@/api/hadith-remote";
 import { ensureBundledCollection, getBundledCollection } from "@/lib/hadith";
 import type { DailyScheduleEntryId } from "@/lib/prayer-times";
 
@@ -93,14 +93,17 @@ export function resolveHadithItem(hadithId: string): HadithItem | undefined {
   return bundled?.items.find((item) => item.id === hadithId);
 }
 
-/** Resolve after ensuring the collection is available (bundled chunk or remote cache). */
+/**
+ * Resolve after ensuring the hadith is available: the bundled chunk, or for a
+ * remote collection just that hadith (the cached collection when there is one,
+ * never a whole multi-MB collection download for one excerpt).
+ */
 export async function ensureHadithItem(hadithId: string): Promise<HadithItem | undefined> {
-  const collectionId = hadithId.split(":")[0];
+  const [collectionId, hadithNumber] = hadithId.split(":");
   if (!collectionId) return undefined;
 
   if (isRemoteCollection(collectionId)) {
-    const data = await fetchRemoteCollection(collectionId);
-    return data.items.find((item) => item.id === hadithId);
+    return hadithNumber ? fetchRemoteHadith(collectionId, hadithNumber) : undefined;
   }
 
   await ensureBundledCollection(collectionId);

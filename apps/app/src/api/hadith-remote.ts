@@ -1,5 +1,6 @@
 import { hadithEditionSlug, hasHadithTranslationEdition } from "@munib-tracker/shared/i18n";
 import type {
+  AppLocale,
   HadithCollection,
   HadithCollectionData,
   HadithItem,
@@ -21,6 +22,10 @@ import { preferencesStore } from "@/stores/preferences-store";
  * Translations: `eng-*` + `ara-*` always; an extra edition is fetched when the
  * user's `translationLocale` maps to a fawazahmed0 prefix (ur, id, tr, bn, fr,
  * ru). Other locales fall back to English at display time.
+ *
+ * A whole edition is 5–15 MB, so a screen that only cites a hadith (excerpt
+ * cards) fetches that one hadith ({@link fetchRemoteHadith}, ~1 KB per edition)
+ * and full collections download only for the reader, one edition at a time.
  */
 
 /** `@1` = the maintained v1 branch (no tags upstream); see {@link isRemoteHadithEdition}. */
@@ -70,40 +75,79 @@ interface SectionDetail {
 
 interface RemoteEdition {
   metadata?: {
+    /** Full edition: every section. */
     sections?: Record<string, string>;
     section_details?: Record<string, SectionDetail>;
+    /** Single-hadith file: the one section it belongs to. */
+    section?: Record<string, string>;
+    section_detail?: Record<string, SectionDetail>;
   };
   hadiths: RemoteHadith[];
 }
 
-async function fetchEdition(
-  name: string,
-  context: {
-    collectionId: string;
-    translationLocale: string;
-    editionSlugs: string[];
-  },
-): Promise<RemoteEdition> {
-  const url = `${HADITH_CDN}/${name}.min.json`;
-  return fetchStaticJson<RemoteEdition>(
-    url,
-    {
-      contentKind: "hadith_collection",
-      contentKey: `hadith_collection:${context.collectionId}:${context.translationLocale}:${name}`,
+interface EditionContext {
+  collectionId: string;
+  translationLocale: string;
+  editionSlugs: string[];
+}
+
+/** `path` is `<edition>` for a whole collection or `<edition>/<number>` for one hadith. */
+function editionRequest(path: string, sourceSlug: string, context: EditionContext) {
+  return {
+    url: `${HADITH_CDN}/${path}.min.json`,
+    context: {
+      contentKind: "hadith_collection" as const,
+      contentKey: `hadith_collection:${context.collectionId}:${context.translationLocale}:${path}`,
       sourceProvider: SOURCE_PROVIDER,
       contentMeta: {
         collectionId: context.collectionId,
         contentId: context.collectionId,
-        sourceSlug: name,
+        sourceSlug,
         translationLocale: context.translationLocale,
         editionSlugs: context.editionSlugs,
         decisionId: "D6",
       },
     },
-    // A whole collection is several MB (Bengali Bukhari ~15 MB): a longer
-    // per-attempt budget than a single surah, same default size cap.
-    { validate: isRemoteHadithEdition, timeoutMs: HADITH_EDITION_TIMEOUT_MS },
+  };
+}
+
+/**
+ * Full-edition downloads run one at a time. Each body is decoded into a native
+ * string several MB long before it reaches JS; decoding a screen's worth in
+ * parallel exhausted the Java heap on 256 MB devices (OutOfMemoryError in
+ * `StringFactory.newStringFromUtf8Bytes`). Total transfer time is unchanged.
+ */
+let editionQueue: Promise<unknown> = Promise.resolve();
+
+function runSerially<T>(task: () => Promise<T>): Promise<T> {
+  const run = editionQueue.then(task);
+  editionQueue = run.catch(() => {});
+  return run;
+}
+
+function fetchEdition(name: string, context: EditionContext): Promise<RemoteEdition> {
+  const { url, context: reportContext } = editionRequest(name, name, context);
+  return runSerially(() =>
+    fetchStaticJson<RemoteEdition>(url, reportContext, {
+      validate: isRemoteHadithEdition,
+      // A whole collection is several MB (Bengali Bukhari ~15 MB): a longer
+      // per-attempt budget than a single surah, same default size cap.
+      timeoutMs: HADITH_EDITION_TIMEOUT_MS,
+      // The processed collection is cached by HadithRepository; holding the
+      // raw editions too would keep every corpus in RAM twice.
+      memoryCache: false,
+    }),
   );
+}
+
+/** One hadith from one edition (~1 KB): what an excerpt card needs. */
+function fetchEditionHadith(
+  name: string,
+  hadithNumber: string,
+  context: EditionContext,
+): Promise<RemoteEdition> {
+  const { url, context: reportContext } = editionRequest(`${name}/${hadithNumber}`, name, context);
+  return fetchStaticJson<RemoteEdition>(url, reportContext, { validate: isRemoteHadithEdition });
 }
 
 const HADITH_EDITION_TIMEOUT_MS = 120_000;
@@ -136,14 +180,111 @@ function cacheKeyFor(collectionId: string, translationLocale: string): string {
   return `${collectionId}:${translationLocale}`;
 }
 
+interface SectionRange extends SectionDetail {
+  id: string;
+  name: string;
+}
+
+/** Named sections ordered by first hadith number (unnamed ones are dropped). */
+function sectionRangesOf(
+  names: Record<string, string> = {},
+  details: Record<string, SectionDetail> = {},
+): SectionRange[] {
+  return Object.entries(details)
+    .map(([sid, d]) => ({ id: sid, name: names[sid] ?? "", ...d }))
+    .filter((s) => s.name)
+    .sort((a, b) => a.hadithnumber_first - b.hadithnumber_first);
+}
+
+function sectionFor(ranges: SectionRange[], num: number): SectionRange | undefined {
+  return ranges.find((s) => num >= s.hadithnumber_first && num <= s.hadithnumber_last);
+}
+
+function textByNumber(edition: RemoteEdition | null): Map<number, string> | null {
+  return edition ? new Map(edition.hadiths.map((h) => [h.hadithnumber, h.text])) : null;
+}
+
+/** The editions to merge for a collection in the reader's translation locale. */
+function editionsFor(collectionId: string, translationLocale: AppLocale) {
+  const localeEdition = hasHadithTranslationEdition(translationLocale)
+    ? hadithEditionSlug(translationLocale, collectionId)
+    : null;
+  const editionSlugs = [
+    `eng-${collectionId}`,
+    `ara-${collectionId}`,
+    ...(localeEdition ? [localeEdition] : []),
+  ];
+  const context: EditionContext = { collectionId, translationLocale, editionSlugs };
+  return { localeEdition, context };
+}
+
+/**
+ * Merge one English row with its Arabic / locale text into a {@link HadithItem}.
+ * `null` for an empty numbering placeholder.
+ */
+function toHadithItem(
+  def: RemoteCollectionDef,
+  h: RemoteHadith,
+  merge: {
+    arabic: Map<number, string> | null;
+    localized: Map<number, string> | null;
+    translationLocale: string;
+    sections: SectionRange[];
+  },
+): HadithItem | null {
+  const text = (h.text ?? "").trim();
+  if (!text) return null;
+  const section = sectionFor(merge.sections, h.hadithnumber);
+  const grade = h.grades?.find((g) => g.grade);
+  const localizedText = merge.localized?.get(h.hadithnumber)?.trim();
+  const item: HadithItem = {
+    id: `${def.id}:${h.hadithnumber}`,
+    collection: def.id,
+    number: String(h.hadithnumber),
+    arabic: (merge.arabic?.get(h.hadithnumber) ?? "").trim(),
+    english: text,
+    reference: `${def.nameEnglish} ${h.hadithnumber}`,
+  };
+  if (localizedText) {
+    item.translations = { [merge.translationLocale]: localizedText };
+  }
+  if (section) {
+    item.book = section.name;
+    item.chapterId = section.id;
+  }
+  if (grade?.grade) {
+    item.grade = grade.grade;
+    item.gradedBy = grade.name;
+  }
+  return item;
+}
+
+/** Collection builds in progress, by cache key: concurrent callers share one. */
+const collectionsInFlight = new Map<string, Promise<HadithCollectionData>>();
+
 /**
  * Cache-first fetch of a full collection, grouped into sections. On a cache miss
  * English + Arabic editions are always fetched; a locale translation edition is
- * added when available for the user's `translationLocale`.
+ * added when available for the user's `translationLocale`. Concurrent calls for
+ * the same collection share one download.
  */
-export async function fetchRemoteCollection(id: string): Promise<HadithCollectionData> {
+export function fetchRemoteCollection(id: string): Promise<HadithCollectionData> {
   const translationLocale = preferencesStore.getState().prefs.translationLocale;
   const cacheKey = cacheKeyFor(id, translationLocale);
+  const pending = collectionsInFlight.get(cacheKey);
+  if (pending) return pending;
+  const build = loadRemoteCollection(id, translationLocale, cacheKey).finally(() => {
+    collectionsInFlight.delete(cacheKey);
+  });
+  collectionsInFlight.set(cacheKey, build);
+  return build;
+}
+
+async function loadRemoteCollection(
+  id: string,
+  translationLocale: AppLocale,
+  cacheKey: string,
+): Promise<HadithCollectionData> {
   const cached = (await HadithRepository.getCachedBook(cacheKey)) as HadithCollectionData | null;
   if (cached?.items) return cached;
 
@@ -168,60 +309,30 @@ export async function fetchRemoteCollection(id: string): Promise<HadithCollectio
     throw error;
   }
 
-  const localeEdition = hasHadithTranslationEdition(translationLocale)
-    ? hadithEditionSlug(translationLocale, id)
-    : null;
-
-  const editionSlugs = [`eng-${id}`, `ara-${id}`, ...(localeEdition ? [localeEdition] : [])];
-  const editionContext = { collectionId: id, translationLocale, editionSlugs };
+  const { localeEdition, context: editionContext } = editionsFor(id, translationLocale);
+  const { editionSlugs } = editionContext;
 
   const [english, arabic, localized] = await Promise.all([
     fetchEdition(`eng-${id}`, editionContext),
     fetchEdition(`ara-${id}`, editionContext),
     localeEdition ? fetchEdition(localeEdition, editionContext) : null,
   ]);
-  const arabicByNumber = new Map(arabic.hadiths.map((h) => [h.hadithnumber, h.text]));
-  const localizedByNumber = localized
-    ? new Map(localized.hadiths.map((h) => [h.hadithnumber, h.text]))
-    : null;
 
-  // Section lookup by hadith number range.
-  const sectionNames = english.metadata?.sections ?? {};
-  const sectionDetails = english.metadata?.section_details ?? {};
-  const sectionRanges = Object.entries(sectionDetails)
-    .map(([sid, d]) => ({ id: sid, name: sectionNames[sid] ?? "", ...d }))
-    .filter((s) => s.name)
-    .sort((a, b) => a.hadithnumber_first - b.hadithnumber_first);
-  const sectionFor = (num: number) =>
-    sectionRanges.find((s) => num >= s.hadithnumber_first && num <= s.hadithnumber_last);
+  const sectionRanges = sectionRangesOf(
+    english.metadata?.sections,
+    english.metadata?.section_details,
+  );
+  const merge = {
+    arabic: textByNumber(arabic),
+    localized: textByNumber(localized),
+    translationLocale,
+    sections: sectionRanges,
+  };
 
   const items: HadithItem[] = [];
   for (const h of english.hadiths) {
-    const text = (h.text ?? "").trim();
-    if (!text) continue; // drop empty numbering placeholders
-    const section = sectionFor(h.hadithnumber);
-    const grade = h.grades?.find((g) => g.grade);
-    const localizedText = localizedByNumber?.get(h.hadithnumber)?.trim();
-    const item: HadithItem = {
-      id: `${id}:${h.hadithnumber}`,
-      collection: id,
-      number: String(h.hadithnumber),
-      arabic: (arabicByNumber.get(h.hadithnumber) ?? "").trim(),
-      english: text,
-      reference: `${def.nameEnglish} ${h.hadithnumber}`,
-    };
-    if (localizedText) {
-      item.translations = { [translationLocale]: localizedText };
-    }
-    if (section) {
-      item.book = section.name;
-      item.chapterId = section.id;
-    }
-    if (grade?.grade) {
-      item.grade = grade.grade;
-      item.gradedBy = grade.name;
-    }
-    items.push(item);
+    const item = toHadithItem(def, h, merge);
+    if (item) items.push(item);
   }
 
   if (items.length === 0) {
@@ -258,4 +369,42 @@ export async function fetchRemoteCollection(id: string): Promise<HadithCollectio
   const data: HadithCollectionData = { sections, items };
   await HadithRepository.setCachedBook(cacheKey, data, persist);
   return data;
+}
+
+/**
+ * One hadith of a remote collection, for screens that cite it (excerpt cards,
+ * info sheets). Served from the full collection when that is already cached;
+ * otherwise only this hadith's English / Arabic / locale files are fetched —
+ * never the multi-MB editions. Same item shape as {@link fetchRemoteCollection}.
+ * `undefined` for an unknown collection or an empty placeholder number.
+ */
+export async function fetchRemoteHadith(
+  collectionId: string,
+  hadithNumber: string,
+): Promise<HadithItem | undefined> {
+  const def = REMOTE_DEFS.find((d) => d.id === collectionId);
+  if (!def) return undefined;
+  const translationLocale = preferencesStore.getState().prefs.translationLocale;
+  const itemId = `${collectionId}:${hadithNumber}`;
+
+  const cached = await HadithRepository.getCachedBook(cacheKeyFor(collectionId, translationLocale));
+  if (cached?.items) return cached.items.find((item) => item.id === itemId);
+
+  const { localeEdition, context } = editionsFor(collectionId, translationLocale);
+  const [english, arabic, localized] = await Promise.all([
+    fetchEditionHadith(`eng-${collectionId}`, hadithNumber, context),
+    fetchEditionHadith(`ara-${collectionId}`, hadithNumber, context),
+    localeEdition ? fetchEditionHadith(localeEdition, hadithNumber, context) : null,
+  ]);
+
+  const row = english.hadiths.find((h) => String(h.hadithnumber) === hadithNumber);
+  if (!row) return undefined;
+  return (
+    toHadithItem(def, row, {
+      arabic: textByNumber(arabic),
+      localized: textByNumber(localized),
+      translationLocale,
+      sections: sectionRangesOf(english.metadata?.section, english.metadata?.section_detail),
+    }) ?? undefined
+  );
 }

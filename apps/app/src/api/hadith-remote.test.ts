@@ -7,6 +7,7 @@ import { fakeResponse, mockFetchByUrl } from "@/test-support/fetch";
 
 import {
   fetchRemoteCollection,
+  fetchRemoteHadith,
   getRemoteCollection,
   isRemoteCollection,
   isRemoteHadithEdition,
@@ -41,6 +42,22 @@ const ENGLISH = {
 };
 const ARABIC = { hadiths: [{ hadithnumber: 1, text: " إنما الأعمال بالنيات " }] };
 const URDU = { hadiths: [{ hadithnumber: 1, text: " اعمال کا دارومدار نیتوں پر ہے " }] };
+/** A per-hadith file (`editions/<edition>/<n>.min.json`): one row + its own section. */
+const SINGLE_ENGLISH = {
+  metadata: {
+    section: { "6": "Prayer - Travellers" },
+    section_detail: { "6": { hadithnumber_first: 1570, hadithnumber_last: 1950 } },
+  },
+  hadiths: [
+    {
+      hadithnumber: 1694,
+      text: " Twelve rakahs a day ",
+      grades: [{ name: "Darussalam", grade: "Sahih" }],
+    },
+  ],
+};
+const SINGLE_ARABIC = { hadiths: [{ hadithnumber: 1694, text: " ثنتي عشرة ركعة " }] };
+const SINGLE_URDU = { hadiths: [{ hadithnumber: 1694, text: " بارہ رکعتیں " }] };
 
 /** Each test uses its own collection/locale so the session caches never collide. */
 function setup(translationLocale: string, cacheHadithLocally = true) {
@@ -208,5 +225,109 @@ describe("fetchRemoteCollection", () => {
     setup("tr");
     mockFetchByUrl({ "ara-abudawud": fakeResponse(ARABIC) });
     await expect(fetchRemoteCollection("abudawud")).rejects.toThrow("HTTP 404");
+  });
+});
+
+describe("fetchRemoteCollection — memory (REACT-NATIVE-4Y)", () => {
+  it("shares one download between concurrent requests for a collection", async () => {
+    setup("de");
+    const fetchMock = mockFetchByUrl({
+      "eng-muslim": fakeResponse(ENGLISH),
+      "ara-muslim": fakeResponse(ARABIC),
+    });
+
+    const [first, second] = await Promise.all([
+      fetchRemoteCollection("muslim"),
+      fetchRemoteCollection("muslim"),
+    ]);
+
+    expect(second).toBe(first);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("downloads whole editions one at a time", async () => {
+    setup("ur");
+    const route = mockFetchByUrl({
+      "eng-ibnmajah": fakeResponse(ENGLISH),
+      "ara-ibnmajah": fakeResponse(ARABIC),
+      "urd-ibnmajah": fakeResponse(URDU),
+    });
+    let active = 0;
+    let peak = 0;
+    const fetchMock = jest.fn(async (input: unknown) => {
+      active += 1;
+      peak = Math.max(peak, active);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      active -= 1;
+      return route(input);
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await fetchRemoteCollection("ibnmajah");
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(peak).toBe(1);
+  });
+});
+
+describe("fetchRemoteHadith", () => {
+  it("fetches only the cited hadith's files and merges them like a collection item", async () => {
+    setup("ur");
+    const fetchMock = mockFetchByUrl({
+      "eng-tirmidhi/1694": fakeResponse(SINGLE_ENGLISH),
+      "ara-tirmidhi/1694": fakeResponse(SINGLE_ARABIC),
+      "urd-tirmidhi/1694": fakeResponse(SINGLE_URDU),
+    });
+
+    await expect(fetchRemoteHadith("tirmidhi", "1694")).resolves.toEqual({
+      id: "tirmidhi:1694",
+      collection: "tirmidhi",
+      number: "1694",
+      arabic: "ثنتي عشرة ركعة",
+      english: "Twelve rakahs a day",
+      reference: "Jami' at-Tirmidhi 1694",
+      translations: { ur: "بارہ رکعتیں" },
+      book: "Prayer - Travellers",
+      chapterId: "6",
+      grade: "Sahih",
+      gradedBy: "Darussalam",
+    });
+    const urls = fetchMock.mock.calls.map(([url]) => String(url));
+    expect(urls).toHaveLength(3);
+    expect(urls.every((url) => url.endsWith("/1694.min.json"))).toBe(true);
+  });
+
+  it("reads a cached collection without touching the network", async () => {
+    setup("en");
+    mockFetchByUrl({
+      "eng-abudawud": fakeResponse(ENGLISH),
+      "ara-abudawud": fakeResponse(ARABIC),
+    });
+    const collection = await fetchRemoteCollection("abudawud");
+
+    const fetchMock = mockFetchByUrl({});
+    await expect(fetchRemoteHadith("abudawud", "3")).resolves.toBe(collection.items[1]);
+    await expect(fetchRemoteHadith("abudawud", "2")).resolves.toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an unknown collection", "nawawi", "1694", SINGLE_ENGLISH],
+    ["a number missing from the file", "nasai", "7", SINGLE_ENGLISH],
+    ["an empty placeholder", "nasai", "1694", { hadiths: [{ hadithnumber: 1694, text: " " }] }],
+  ])("resolves undefined for %s", async (_case, collectionId, hadithNumber, english) => {
+    setup("tr");
+    mockFetchByUrl({
+      [`eng-${collectionId}/`]: fakeResponse(english),
+      [`ara-${collectionId}/`]: fakeResponse(SINGLE_ARABIC),
+      [`tur-${collectionId}/`]: fakeResponse({ hadiths: [] }),
+    });
+    await expect(fetchRemoteHadith(collectionId, hadithNumber)).resolves.toBeUndefined();
+  });
+
+  it("rejects when the hadith cannot be downloaded", async () => {
+    setup("fr");
+    mockFetchByUrl({ "ara-bukhari/1180": fakeResponse(SINGLE_ARABIC) });
+    await expect(fetchRemoteHadith("bukhari", "1180")).rejects.toThrow("HTTP 404");
   });
 });
