@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.10.0](https://github.com/mubbi/munib-tracker/compare/app-v1.9.0...app-v1.10.0) (2026-12-22)
+
+
+### Features
+
+* **app:** add Indo-Pak and Imla'i scripts and more Mushaf prints ([e0b509d](https://github.com/mubbi/munib-tracker/commit/e0b509d387484288dc5ca1f0068a914e79f44ff1))
+* **app:** build Mushaf line layouts and Imla'i search text, make adhkar data builds stable ([9dd4d19](https://github.com/mubbi/munib-tracker/commit/9dd4d19005cbeb9fc9c5676d2f1dd34257a26881))
+* **app:** honour remote kill switches, stamp the app version and show report replies ([1ec0e1e](https://github.com/mubbi/munib-tracker/commit/1ec0e1eb8344c18aa7b1206a48cf1640e438f757))
+* **app:** link personal adhkar across lists and track own lists everywhere ([34a07be](https://github.com/mubbi/munib-tracker/commit/34a07be070f4751579913dcc0a51cf3f78e3cac2))
+* **app:** show the remote config service banner first on Home ([c4468ef](https://github.com/mubbi/munib-tracker/commit/c4468ef9ec2c507c87246895748fa1a0ce125cab))
+* move the practice listener to @tilawa/core 2.5.1 with managed sources (D91, D92) ([bca2339](https://github.com/mubbi/munib-tracker/commit/bca23395e08095a2afaf3d59445fd060af1c41e1))
+* public group khatms with browse, join modes and join requests (D90) ([dfc6960](https://github.com/mubbi/munib-tracker/commit/dfc6960c717c0388336957a9ccab17a6648b13a5))
+
+
+### Bug Fixes
+
+* **app:** make adhkar list edits undo exactly and fail loudly ([9cab9d1](https://github.com/mubbi/munib-tracker/commit/9cab9d115652dabc643643e0b9cd37ebe3c034d3))
+* **app:** make Indo-Pak packs self-healing and Urdu search match ([76f127a](https://github.com/mubbi/munib-tracker/commit/76f127a8f59c0aca00c189862c7bf9f3607c21fd))
+* **app:** pin Nitro 0.36.5 and probe it before loading quick-crypto ([ab11210](https://github.com/mubbi/munib-tracker/commit/ab11210d4f754829ab562f9274443bdcb3c141e3))
+* **app:** reach kill switches sooner and fix Profile sync and photo removal ([cf38d1c](https://github.com/mubbi/munib-tracker/commit/cf38d1c6449f288832202abb4b355dc011470e12))
+* **app:** use static OAuth discovery documents for Google and Apple ([0b5e9af](https://github.com/mubbi/munib-tracker/commit/0b5e9af8bf3395a897c517bcb0b53ea9f368bfe1))
+
 ## [1.9.0](https://github.com/mubbi/munib-tracker/compare/app-v1.8.4...app-v1.9.0) (2026-12-21)
 
 
