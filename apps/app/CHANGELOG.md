@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.1](https://github.com/mubbi/munib-tracker/compare/app-v1.10.0...app-v1.10.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **app:** stop hadith excerpts from downloading whole collections ([4105483](https://github.com/mubbi/munib-tracker/commit/4105483d6482009da6e3b5dd2ef6ee1cb67e1afd))
+
 ## [1.10.0](https://github.com/mubbi/munib-tracker/compare/app-v1.9.0...app-v1.10.0) (2026-12-22)
 
 
