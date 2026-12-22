@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.6.0](https://github.com/mubbi/munib-tracker/compare/api-v1.5.1...api-v1.6.0) (2026-12-22)
+
+
+### Features
+
+* **api:** add guest cleanup, session version stamps, remote config and cron log ([166ebe3](https://github.com/mubbi/munib-tracker/commit/166ebe3f8603e2366f4e1f04fece329804572270))
+* move the practice listener to @tilawa/core 2.5.1 with managed sources (D91, D92) ([bca2339](https://github.com/mubbi/munib-tracker/commit/bca23395e08095a2afaf3d59445fd060af1c41e1))
+* public group khatms with browse, join modes and join requests (D90) ([dfc6960](https://github.com/mubbi/munib-tracker/commit/dfc6960c717c0388336957a9ccab17a6648b13a5))
+
+
+### Bug Fixes
+
+* **api:** harden remote config, TV session stamps and guest cleanup ([29edf1b](https://github.com/mubbi/munib-tracker/commit/29edf1b5d1f40e04f8c3b8be94c2929a79a2ef6a))
+
+## [1.5.1](https://github.com/mubbi/munib-tracker/compare/api-v1.5.0...api-v1.5.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **api:** harden auth, client IP, version headers and cold start ([f1160bc](https://github.com/mubbi/munib-tracker/commit/f1160bc5706423de59d4123b1ff1638fa2ac9f8a))
+* **api:** harden circle invites, caps and nearby joins ([c6cc1dc](https://github.com/mubbi/munib-tracker/commit/c6cc1dcc71ffdc30da3f3c5072160cc93ba71396))
+* **api:** stop push deliveries overwriting newer registrations ([886d93b](https://github.com/mubbi/munib-tracker/commit/886d93bd6f13ffcd0cab8803119067b6a3eb3915))
+
 ## [1.5.0](https://github.com/mubbi/munib-tracker/compare/api-v1.4.0...api-v1.5.0) (2026-11-30)
 
 
