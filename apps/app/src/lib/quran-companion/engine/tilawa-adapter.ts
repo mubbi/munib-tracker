@@ -1,54 +1,29 @@
-import { RECITATION_MODELS } from "@/constants/recitation-models";
 import { createFastConformerRunner } from "@/lib/speech/fastconformer-runner";
 
 import { createChunker } from "../audio/resample";
 import { PracticeError, reportPracticeError, toPracticeErrorCode } from "../error-codes";
-import { mapTilawaEvent, type TilawaMessage } from "../map-tilawa-event";
+import { mapTilawaEvent, type TilawaMessage } from "../map-legacy-tilawa-event";
 import type { LoadedModelAssets } from "../model/types";
 import type { CompanionEvent, EngineId, Passage } from "../types";
 import { createFastConformerFollower, type FastConformerFollower } from "./fastconformer-follower";
-import type { EngineMode, EnginePlatform, OrtNamespace, RecitationEngine } from "./types";
-import { ayahVerdicts, type EngineVerdict } from "./zipformer-verdicts";
+import { CHUNK_MS, createTilawaV3Engine, MAX_QUEUE_MS } from "./tilawa-v3";
+import type { EnginePlatform, OrtNamespace, RecitationEngine } from "./types";
+
+export { CHUNK_MS, MAX_QUEUE_MS };
 
 /**
- * Shared Tilawa adapter (§8). `@tilawa/core` is imported dynamically so the
- * reader, home and `__common` bundles never load it — only the practice route.
+ * Engine factory (§8). Zipformer runs on `@tilawa/core` 2.x (`tilawa-v3.ts`, D92).
+ * FastConformer has no 2.x engine, so it keeps `@tilawa/core` 0.4.0, installed as
+ * `@tilawa/core-legacy` and imported dynamically so the reader, home and
+ * `__common` bundles never load it:
+ * - practice on a known ayah: `fastconformer-follower.ts` judges the take with the
+ *   pronunciation check's forced alignment (no Tilawa tracker);
+ * - free recitation (recite-to-find, D68): 0.4.0's FastConformer recognition
+ *   session ("which ayah is this?" over the whole Qur'an), its verse-level
+ *   messages mapped by `map-legacy-tilawa-event.ts`.
  *
- * Correction issues are acknowledged with `review_later` straight away: the
- * session screen never pauses a take mid-word (§9.2), and acknowledging lets the
- * controller raise the next issue in the same take.
- *
- * Practice knows the ayah of every take, so neither engine searches for it:
- * - Zipformer: `setAnchor` (munib-tracker patch of `@tilawa/core`) starts the
- *   tracker on the ayah's first word as soon as recitation is heard (after an
- *   isti'adha / basmala), in tracking and correction mode alike. Without it,
- *   Follow mode (tracking, no expected passage) had to win a whole-Qur'an search
- *   first — on a one-ayah take the words showed seconds late or never — and the
- *   other modes waited for 12 phonemes.
- * - FastConformer: `fastconformer-follower.ts` judges the take against the ayah
- *   with the pronunciation check's forced alignment, instead of Tilawa's "which
- *   ayah is this?" tracker.
- *
- * Zipformer practice is judged from the engine's own per-word verdicts
- * (`takeVerdicts`, same patch; rules and measurements in `zipformer-verdicts.ts`):
- * finished words during the take, every word when it ends. The engine then runs
- * in tracking mode for every practice mode — its correction mode (issue →
- * `review_later` → restart at the next word) caught no more of the test mistakes
- * and flagged about 2.5× as many correct neighbouring words. An unpatched build
- * falls back to the old mode / expected-passage wiring.
- *
- * Audio is never dropped: chunks are {@link CHUNK_MS} long (the model's own
- * step decides when it runs, so small chunks only cut the wait) and up to
+ * Audio is never dropped: chunks are {@link CHUNK_MS} long and up to
  * {@link MAX_QUEUE_MS} may wait while the phone is busy.
- *
- * Free recitation (recite-to-find, D68): `freeRecitation: true` builds the same
- * engine for "which ayah is this?" instead of a known passage. The Zipformer
- * session is created with `stayOnSurah: false` (so it can relocate anywhere in
- * the Qur'an when the reciter moves on), always runs in tracking mode with no
- * expected passage, and the mapper also forwards the verse-level messages
- * (`verse_match` → `verseMatch`, `verse_candidate` → `verseCandidates`,
- * `final_sequence` → `verseSequence`). FastConformer already discovers over the
- * whole Qur'an, so only the mapping changes for it.
  */
 
 export type TilawaEngineOptions = {
@@ -56,38 +31,15 @@ export type TilawaEngineOptions = {
   freeRecitation?: boolean;
 };
 
-/** Chunk handed to the engine per feed. */
-export const CHUNK_MS = 160;
-/** Audio that may wait for a busy engine before the oldest is dropped. */
-export const MAX_QUEUE_MS = 30_000;
-
-type ZipformerLike = {
-  feed(samples: Float32Array): Promise<TilawaMessage[]>;
-  stop(): Promise<TilawaMessage[]>;
-  reset(): TilawaMessage[];
-  setMode(mode: EngineMode): TilawaMessage[];
-  setExpected(passage: { surah: number; ayah: number; ayahEnd?: number } | null): void;
-  /** munib-tracker patch (`patches/@tilawa__core@0.4.0.patch`); absent on an unpatched build. */
-  setAnchor?(passage: { surah: number; ayah: number } | null): void;
-  /** Same patch: settled verdicts of every word judged in this take. */
-  takeVerdicts?(): EngineVerdict[];
-  correct(action: "review_later"): TilawaMessage[];
-};
-
-type FastConformerLike = {
+type RecognitionLike = {
   feed(samples: Float32Array): Promise<TilawaMessage[]>;
   stop(): Promise<TilawaMessage[]>;
   reset(): void;
 };
 
-type CorpusJson = { surahs?: { ayahs?: { w?: [string, string, string][] }[] }[] };
 type QuranRow = { surah: number; ayah: number; text_uthmani?: string };
 
-function zipformerWords(corpus: unknown, surah: number, ayah: number): string[] {
-  const c = corpus as CorpusJson;
-  const words = c?.surahs?.[surah - 1]?.ayahs?.[ayah - 1]?.w;
-  return Array.isArray(words) ? words.map((w) => w?.[2] ?? "") : [];
-}
+const loadLegacyTilawa = () => import("@tilawa/core-legacy");
 
 function fastconformerWordsFactory(quran: unknown): (surah: number, ayah: number) => string[] {
   const index = new Map<string, string>();
@@ -105,7 +57,15 @@ export async function createTilawaEngine(
   platform: EnginePlatform,
   engineOptions: TilawaEngineOptions = {},
 ): Promise<RecitationEngine> {
-  const spec = RECITATION_MODELS[engineId];
+  if (engineId === "tilawa-zipformer") return createTilawaV3Engine(assets, platform, engineOptions);
+  return createFastConformerEngine(assets, platform, engineOptions);
+}
+
+async function createFastConformerEngine(
+  assets: LoadedModelAssets,
+  platform: EnginePlatform,
+  engineOptions: TilawaEngineOptions,
+): Promise<RecitationEngine> {
   const free = engineOptions.freeRecitation === true;
   const listeners = new Set<(event: CompanionEvent) => void>();
   const emit = (event: CompanionEvent) => {
@@ -123,30 +83,27 @@ export async function createTilawaEngine(
     throw new PracticeError(code, (error as Error)?.message);
   }
 
-  const tilawa = await import("@tilawa/core");
-  let zipformer: ZipformerLike | null = null;
-  let fastconformer: FastConformerLike | null = null;
-  /** FastConformer on a known ayah (practice). Free recitation keeps Tilawa's tracker. */
-  let follower: FastConformerFollower | null = null;
-  let engineWords: (surah: number, ayah: number) => string[];
+  let busy = false;
+  let disposed = false;
+  let active = false;
+  let failed = false;
 
-  if (engineId === "tilawa-zipformer") {
-    const corpus = assets.json["zipformer_quran.json"];
-    zipformer = (await tilawa.createZipformerSession({
-      session: inference as never,
-      Tensor: ort.Tensor as never,
-      corpus,
-      // Practice stays on the passage's surah; free lookup must be able to move.
-      stayOnSurah: !free,
-    })) as unknown as ZipformerLike;
-    engineWords = (s, a) => zipformerWords(corpus, s, a);
-  } else {
-    const quran = assets.json["quran.json"];
-    // Shared with hands-free tasbeeh / pronunciation (lib/speech/fastconformer-runner).
-    // The adapter keeps owning the session's release (dispose below).
-    const runner = createFastConformerRunner(ort, inference);
-    if (!free) {
-      follower = createFastConformerFollower({
+  const fail = (error: unknown, phase: string) => {
+    if (failed) return;
+    failed = true;
+    const code = toPracticeErrorCode(error, "engine-runtime");
+    reportPracticeError(error, code, phase);
+    emit({ type: "failed", code });
+  };
+
+  const quran = assets.json["quran.json"];
+  // Shared with hands-free tasbeeh / pronunciation (lib/speech/fastconformer-runner).
+  // The adapter keeps owning the session's release (dispose below).
+  const runner = createFastConformerRunner(ort, inference);
+  /** Practice on a known ayah. Free recitation keeps Tilawa 0.4.0's recognition session. */
+  const follower: FastConformerFollower | null = free
+    ? null
+    : createFastConformerFollower({
         runner,
         assets,
         onUpdate: (update) => {
@@ -166,78 +123,28 @@ export async function createTilawaEngine(
         },
         onError: (error) => fail(error, "engine-feed"),
       });
-    }
-    const session = free
-      ? await tilawa.createRecognitionSession({
-          engine: "fastconformer",
-          runner,
-          assets: {
-            vocab: assets.json["vocab.json"] as Record<string, string>,
-            quranCtcTokens: assets.json["quran_ctc_tokens.json"] as never,
-            quran: quran as unknown[],
-          },
-        })
-      : null;
-    fastconformer = session as unknown as FastConformerLike | null;
-    const freeWords = fastconformerWordsFactory(quran);
-    engineWords = (s, a) => follower?.words(s, a) ?? freeWords(s, a);
-  }
-
-  let busy = false;
-  let disposed = false;
-  let active = false;
-  let failed = false;
-
-  const options = {
-    confirmedMismatchEnabled: !free && spec.confirmedMismatchEnabled && spec.supportsCorrection,
-    verseEvents: free,
-  };
+  const recognition = free
+    ? ((await (
+        await loadLegacyTilawa()
+      ).createRecognitionSession({
+        engine: "fastconformer",
+        runner,
+        assets: {
+          vocab: assets.json["vocab.json"] as Record<string, string>,
+          quranCtcTokens: assets.json["quran_ctc_tokens.json"] as never,
+          quran: quran as unknown[],
+        },
+      })) as unknown as RecognitionLike)
+    : null;
+  const freeWords = fastconformerWordsFactory(quran);
+  const options = { confirmedMismatchEnabled: false, verseEvents: free };
   const chunker = createChunker(CHUNK_MS, MAX_QUEUE_MS);
-
-  /** Zipformer practice on a patched build: words are marked from the engine's verdicts. */
-  const judged =
-    !free &&
-    typeof zipformer?.takeVerdicts === "function" &&
-    typeof zipformer.setAnchor === "function";
-  /** The take's ayah and the verdicts already sent for it. */
-  let take: { surah: number; ayah: number } | null = null;
-  let sent = new Map<number, string>();
-
-  /** Send the verdicts that changed. `before`: only words the reciter has finished. */
-  const emitVerdicts = (before?: number): Map<number, string> => {
-    if (!judged || !take || !zipformer?.takeVerdicts) return sent;
-    const current = ayahVerdicts(zipformer.takeVerdicts(), take.surah, take.ayah, before);
-    const words = [...current]
-      .filter(([word, verdict]) => sent.get(word) !== verdict)
-      .map(([engineWord, verdict]) => ({ engineWord, verdict }));
-    for (const { engineWord, verdict } of words) sent.set(engineWord, verdict);
-    if (words.length) emit({ type: "verdicts", surah: take.surah, ayah: take.ayah, words });
-    return sent;
-  };
 
   const handle = (messages: TilawaMessage[] | undefined) => {
     for (const message of messages ?? []) {
-      let event = mapTilawaEvent(message, options);
-      if (event?.type === "position" && judged && take?.ayah === event.ayah) {
-        // The engine lists "unsure" words as matched; the verdicts decide instead.
-        const verdicts = emitVerdicts(event.engineWord);
-        const matched = event.matched.filter((w) => (verdicts.get(w) ?? "heard") === "heard");
-        event = { ...event, matched };
-      }
+      const event = mapTilawaEvent(message, options);
       if (event) emit(event);
-      if (message.type === "correction" && zipformer) {
-        const state = (message as Extract<TilawaMessage, { type: "correction" }>).state;
-        if (state?.phase === "error") handle(zipformer.correct("review_later"));
-      }
     }
-  };
-
-  const fail = (error: unknown, phase: string) => {
-    if (failed) return;
-    failed = true;
-    const code = toPracticeErrorCode(error, "engine-runtime");
-    reportPracticeError(error, code, phase);
-    emit({ type: "failed", code });
   };
 
   const drain = async (flush = false) => {
@@ -248,7 +155,7 @@ export async function createTilawaEngine(
         const chunk = chunker.take(flush);
         if (!chunk || disposed) break;
         if (follower) follower.feed(chunk);
-        else handle(await (zipformer ?? fastconformer)?.feed(chunk));
+        else handle(await recognition?.feed(chunk));
       }
     } catch (error) {
       fail(error, "engine-feed");
@@ -258,37 +165,23 @@ export async function createTilawaEngine(
   };
 
   return {
-    id: engineId,
+    id: "tilawa-fastconformer",
     get ready() {
       return !disposed;
     },
-    // The FastConformer follower flags words too (calibrated "skipped or unclear").
-    confirmsMismatches: options.confirmedMismatchEnabled || follower != null,
+    // The follower flags words (calibrated "skipped or unclear"); free recitation never does.
+    confirmsMismatches: follower != null,
 
-    async start(passage: Passage, mode: EngineMode) {
+    async start(passage: Passage) {
       chunker.reset();
       failed = false;
       active = true;
-      take = free ? null : { surah: passage.surah, ayah: passage.ayahStart };
-      sent = new Map();
-      if (zipformer) {
-        handle(zipformer.reset());
-        const engineMode = free || judged || !spec.supportsCorrection ? "tracking" : mode;
-        handle(zipformer.setMode(engineMode));
-        // Free recitation never has an expected passage (whole-Qur'an lookup).
-        zipformer.setExpected(
-          !free && engineMode === "correction"
-            ? { surah: passage.surah, ayah: passage.ayahStart, ayahEnd: passage.ayahEnd }
-            : null,
-        );
-        // The take's ayah is known: lock onto it instead of searching for it.
-        zipformer.setAnchor?.(free ? null : { surah: passage.surah, ayah: passage.ayahStart });
-      } else if (follower) {
+      if (follower) {
         if (!follower.start(passage.surah, passage.ayahStart)) {
           throw new PracticeError("engine-runtime", "ayah missing from the listener corpus");
         }
       } else {
-        fastconformer?.reset();
+        recognition?.reset();
       }
       emit({ type: "started" });
     },
@@ -306,15 +199,9 @@ export async function createTilawaEngine(
       while (busy) await new Promise((r) => setTimeout(r, 20));
       await drain(true);
       try {
-        if (failed) {
-          follower?.reset();
-        } else if (follower) {
-          await follower.stop();
-        } else {
-          handle(await (zipformer ?? fastconformer)?.stop());
-          // The take is over: every word's verdict, the last one included.
-          emitVerdicts();
-        }
+        if (failed) follower?.reset();
+        else if (follower) await follower.stop();
+        else handle(await recognition?.stop());
       } catch (error) {
         fail(error, "engine-stop");
       }
@@ -340,7 +227,7 @@ export async function createTilawaEngine(
     },
 
     engineWords(surah, ayah) {
-      return engineWords(surah, ayah);
+      return follower?.words(surah, ayah) ?? freeWords(surah, ayah);
     },
   };
 }

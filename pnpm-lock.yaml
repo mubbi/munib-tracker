@@ -551,8 +551,11 @@ importers:
         specifier: ^5.108.7
         version: 5.108.7(@types/react@19.3.4)(react@19.3.1)
       '@tilawa/core':
-        specifier: 0.4.0
-        version: 0.4.0(patch_hash=f0d393f14b3c59944f168fb463fdcbe4e6e122972a780d1409631969ed60b635)
+        specifier: 2.5.1
+        version: 2.5.1(onnxruntime-react-native@1.24.3(patch_hash=5d0ec8201a77ee6a529f7912bad6097a41d22b93ada840549ebb8180f486c8c5)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(onnxruntime-web@1.31.1)
+      '@tilawa/core-legacy':
+        specifier: npm:@tilawa/core@0.4.0
+        version: '@tilawa/core@0.4.0(patch_hash=f0d393f14b3c59944f168fb463fdcbe4e6e122972a780d1409631969ed60b635)'
       adhan:
         specifier: ^4.4.6
         version: 4.4.6
@@ -5085,6 +5088,21 @@ packages:
   '@tilawa/core@0.4.0':
     resolution: {integrity: sha512-X+00o4KHYcln9MmBYbzuCZAKAb8hGeIMCR0PIA5exQ6UkpQPyQxWEdDEFYSvOX33KkUQmGf60pJ64aqTcMDWBQ==}
     deprecated: 'Not MIT: contains Quran-Lab''s zipformer_p-arabic-v3 model and 251-token vocabulary, licensed NPL-1.2 (no paid, subscription or ad-supported use). Use @tilawa/core 2.x.'
+
+  '@tilawa/core@2.5.1':
+    resolution: {integrity: sha512-25ctGOF6fDzhJnBozdJxM0qR49/g7FsTiv/+Zhrg+Iqbc7hOcZmuwV9ptHy3HkoIhF7y6sCrnGG+1DmtNrsUbw==}
+    engines: {node: '>=20.12'}
+    peerDependencies:
+      onnxruntime-node: '>=1.20.0'
+      onnxruntime-react-native: '>=1.20.0'
+      onnxruntime-web: '>=1.19.0'
+    peerDependenciesMeta:
+      onnxruntime-node:
+        optional: true
+      onnxruntime-react-native:
+        optional: true
+      onnxruntime-web:
+        optional: true
 
   '@tokenizer/inflate@0.6.1':
     resolution: {integrity: sha512-EuqSyHdOXN61cc5/rsW6uUn1TJZJGZr56jlkUbsLwVJ6uHgvwQyFkYfOCf+zzPFAYjftPk1WeJnEhpLVvzbm1A==}
@@ -15179,6 +15197,11 @@ snapshots:
       '@types/react-dom': 19.3.0(@types/react@19.3.4)
 
   '@tilawa/core@0.4.0(patch_hash=f0d393f14b3c59944f168fb463fdcbe4e6e122972a780d1409631969ed60b635)': {}
+
+  '@tilawa/core@2.5.1(onnxruntime-react-native@1.24.3(patch_hash=5d0ec8201a77ee6a529f7912bad6097a41d22b93ada840549ebb8180f486c8c5)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(onnxruntime-web@1.31.1)':
+    optionalDependencies:
+      onnxruntime-react-native: 1.24.3(patch_hash=5d0ec8201a77ee6a529f7912bad6097a41d22b93ada840549ebb8180f486c8c5)(react-native-tvos@0.88.1-0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react-native-tvos@0.88.1-0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+      onnxruntime-web: 1.31.1
 
   '@tokenizer/inflate@0.6.1(supports-color@8.1.1)':
     dependencies:

@@ -6549,7 +6549,8 @@
       "detailsLine": "Bu enjamda {{size}} MB · {{engine}}",
       "switchBody": "Häzirki diňleýji pozular we beýlekisi ýüklener (takmynan {{size}} MB). Şol aralykda türgenleşik tilawetlary oýnap biler.",
       "switchConfirm": "Çalyş",
-      "updateBody": "Takmynan {{size}} MB ýükleýär we häzirki diňleýjiniň ornuny tutýar. Häzirkisi täzelenme gutarýança işleýär."
+      "updateBody": "Takmynan {{size}} MB ýükleýär we häzirki diňleýjiniň ornuny tutýar. Häzirkisi täzelenme gutarýança işleýär.",
+      "useOther": "Beýleki diňleýjini ulan"
     },
     "privacy": {
       "title": "Gizlinlik we çeşmeler",
@@ -6563,7 +6564,7 @@
       "deleteHistoryBody": "Sapak jemleri pozulýar. Hapyzlyk bellikleri, gaýtalama tertibi we diňleýji galýar.",
       "practiceAid": "Diňleýji türgenleşige kömekçi. Ol mugallymyň ornuny tutmaýar.",
       "sources": "Diňleýji faýly {{host}} salgysyndan ýüklenýär. Tilawa taslamasy, Tanzil teksti we Quran.com söz maglumatlary bilen taýýarlandy.",
-      "licence": "Maslahat berlen diňleýji NPL-1.2 ygtyýarnamasy bilen paýlaşylýar: mugt, hiç haçan satylmaýar we mahabatsyz."
+      "licence": "Maslahat berlen diňleýji MIT ygtyýarnamasy bilen paýlaşylýar. Türgenleşik mugt, hiç haçan satylmaýar we mahabatsyz."
     },
     "offlineRow": {
       "title": "Kuran diňleýjisi",
@@ -6589,7 +6590,8 @@
       "captureFailed": "Mikrofon başlamady",
       "interrupted": "Diňlemek kesildi",
       "listeningStopped": "Diňlemek togtady",
-      "unknown": "Bir mesele ýüze çykdy"
+      "unknown": "Bir mesele ýüze çykdy",
+      "modelUnavailable": "Bu diňleýjini häzir ýükläp bolmaýar"
     },
     "pronunciation": {
       "title": "Aýdylyş diňleýjisi",
@@ -6664,7 +6666,8 @@
       "missing": "Sesiňizi yzarlasyn",
       "missingSub": "Türgenleşik üçin enjamdaky diňleýji gerek ({{size}} MB). Başlamak üçin ony bir gezek ýükläň.",
       "offlineSub": "Diňleýjini ýüklemek üçin bir gezek internete birigiň. Türgenleşik sizi eşitmek üçin oňa mätäç.",
-      "neededSub": "Türgenleşik okaýşyňyzy eşitmek üçin diňleýjä mätäç."
+      "neededSub": "Türgenleşik okaýşyňyzy eşitmek üçin diňleýjä mätäç.",
+      "unavailableSub": "Onuň faýllary indi elýeterli däl. Türgenleşigi dowam etmek üçin beýleki diňleýjä geçiň."
     },
     "picker": {
       "title": "Nämäni türgenleşjekdigiňizi saýlaň",

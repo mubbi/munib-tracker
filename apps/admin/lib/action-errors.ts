@@ -37,6 +37,11 @@ export const ACTION_ERROR_MESSAGES = {
   invalid_banner:
     "Write a banner message (up to 280 characters) and pick a severity and valid platforms.",
   invalid_switch: "Unknown kill switch.",
+  invalid_model_file: "That model file isn't in the app's pinned catalog.",
+  invalid_model_sources:
+    "Enter up to 5 https URLs, one per line, with no username or password in them.",
+  model_source_unverified:
+    "A new source didn't serve the exact pinned file (size and SHA-256 checked), or couldn't be reached. Nothing was saved — use Check sources to see which one.",
   unexpected: "Something went wrong. Please try again.",
 } as const;
 

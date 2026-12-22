@@ -7,6 +7,7 @@ import {
 } from "@/test-support/mocks/native-file-store";
 import {
   RECITATION_FIXTURE_FILES,
+  RECITATION_FIXTURE_MIRROR,
   type RecitationFixtureName,
 } from "@/test-support/mocks/recitation-models";
 
@@ -48,6 +49,9 @@ jest.mock("expo-file-system", () => ({
   },
 }));
 
+let mockAdminSources: Record<string, string[]> = {};
+jest.mock("@/lib/remote-config", () => ({ getModelSources: () => mockAdminSources }));
+
 jest.mock(
   "@/lib/native-file-store",
   () => require("@/test-support/mocks/native-file-store").nativeFileStoreMock,
@@ -59,6 +63,7 @@ import {
   MODEL_DIR,
   recitationModelBytesOnDisk,
 } from "./model-store.native";
+import { MODEL_STALL_TIMEOUT_MS } from "./stall-watchdog";
 
 const [MODEL] = RECITATION_FIXTURE_FILES;
 const TOTAL = RECITATION_FIXTURE_FILES.reduce((sum, f) => sum + f.bytes, 0);
@@ -125,6 +130,7 @@ function download(signal: { cancelled: boolean; onCancel?: () => void } = { canc
 beforeEach(async () => {
   resetNativeFileStoreMock();
   mockFreeBytes = 1e12;
+  mockAdminSources = {};
   mockCreateDownloadTask.mockReset();
   await deleteRecitationModelFiles();
   mockDeletePath.mockClear();
@@ -224,23 +230,63 @@ describe("download", () => {
     ["an HTTP error", { reject: new Error("HTTP 503") }, "download-failed"],
     ["a paused (null) result", { resolveNull: true }, "download-failed"],
     ["a bad checksum", { write: { md5: "deadbeef" } }, "checksum-mismatch"],
-  ])("maps %s to %s", async (_label, behaviour, code) => {
-    serveDownloads([behaviour]);
+  ])("maps %s on every source to %s", async (_label, behaviour, code) => {
+    serveDownloads([behaviour, behaviour]);
     await expect(download().result).rejects.toMatchObject({ code });
   });
 
+  it("reports model-unavailable when every source is gone (404 / 410)", async () => {
+    serveDownloads([{ reject: new Error("HTTP 404") }, { reject: new Error("HTTP 410") }]);
+    await expect(download().result).rejects.toMatchObject({
+      code: "model-unavailable",
+      message: "sources: example.test 404; mirror.example.test 410",
+    });
+  });
+
+  it("falls back to the pinned mirror when the release asset is gone", async () => {
+    serveDownloads([{ reject: new Error("HTTP 404"), write: null }]);
+    const manifest = await download().result;
+    expect(manifest.files).toHaveLength(3);
+    expect(mockCreateDownloadTask.mock.calls.map(([url]) => url)).toEqual([
+      MODEL.url,
+      RECITATION_FIXTURE_MIRROR,
+      "https://example.test/c.json",
+      "https://example.test/l.txt",
+    ]);
+  });
+
+  it("skips a source whose bytes don't match the pin", async () => {
+    serveDownloads([{ write: { md5: "deadbeef" } }]);
+    await download().result;
+    expect(mockCreateDownloadTask.mock.calls[1]?.[0]).toBe(RECITATION_FIXTURE_MIRROR);
+    expect(mockDisk.get(uriOf("m.onnx"))?.md5).toBe(MODEL.md5);
+  });
+
+  it("tries admin sources (remote config, D91) before the bundled ones", async () => {
+    mockAdminSources = { [MODEL.sha256]: ["https://admin.example.test/m.onnx"] };
+    serveDownloads();
+    await download().result;
+    expect(mockCreateDownloadTask.mock.calls[0]?.[0]).toBe("https://admin.example.test/m.onnx");
+    expect(mockCreateDownloadTask).toHaveBeenCalledTimes(3);
+  });
+
   it("keeps the .part for one resume after a transport failure only", async () => {
-    serveDownloads([{ reject: new Error("timed out") }]);
+    const offline = { reject: new Error("timed out") };
+    serveDownloads([offline, offline]);
     await expect(download().result).rejects.toMatchObject({ code: "no-connection" });
     expect(createRecitationModelStore().canResume()).toBe(true);
 
-    serveDownloads([{ reject: new Error("HTTP 404") }]);
-    await expect(download().result).rejects.toMatchObject({ message: "HTTP 404" });
+    const gone = { reject: new Error("HTTP 404") };
+    serveDownloads([gone, gone]);
+    await expect(download().result).rejects.toMatchObject({ code: "model-unavailable" });
     expect(createRecitationModelStore().canResume()).toBe(false);
   });
 
   it("deletes the partial file on HTTP errors", async () => {
-    serveDownloads([{ reject: new Error("HTTP 500"), write: null }]);
+    serveDownloads([
+      { reject: new Error("HTTP 500"), write: null },
+      { reject: new Error("HTTP 500") },
+    ]);
     await expect(download().result).rejects.toMatchObject({ code: "download-failed" });
     expect(mockDeletePath).toHaveBeenCalledWith(uriOf("m.onnx.part"));
   });
@@ -285,9 +331,59 @@ describe("download", () => {
   });
 });
 
+describe("download stall watchdog (D91)", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  /** A task that sends nothing until cancelled, then rejects or resolves null. */
+  function hungTask(onCancel: "reject" | "resolveNull" = "reject") {
+    let settle: () => void = () => {};
+    const task = {
+      cancel: jest.fn(() => settle()),
+      release: jest.fn(),
+      downloadAsync: jest.fn(
+        () =>
+          new Promise((resolve, reject) => {
+            settle = () => (onCancel === "reject" ? reject(new Error("cancelled")) : resolve(null));
+          }),
+      ),
+    };
+    return task;
+  }
+
+  it("cancels a source that stops sending and downloads from the next", async () => {
+    serveDownloads();
+    const hung = hungTask();
+    mockCreateDownloadTask.mockImplementationOnce(() => hung);
+    const { result } = download();
+    await jest.advanceTimersByTimeAsync(MODEL_STALL_TIMEOUT_MS);
+    await expect(result).resolves.toMatchObject({ engine: "tilawa-zipformer" });
+    expect(hung.cancel).toHaveBeenCalledTimes(1);
+    expect(hung.release).toHaveBeenCalled();
+    expect(mockCreateDownloadTask.mock.calls[1]?.[0]).toBe(RECITATION_FIXTURE_MIRROR);
+    expect(mockDeletePath).toHaveBeenCalledWith(uriOf("m.onnx.part"));
+  });
+
+  it.each([
+    ["rejects", "reject"],
+    ["resolves null", "resolveNull"],
+  ] as const)("reports stalled hosts as no-connection when the task %s", async (_l, mode) => {
+    const tasks = [hungTask(mode), hungTask(mode)];
+    mockCreateDownloadTask.mockImplementation(() => tasks.shift());
+    const { result } = download();
+    const settled = expect(result).rejects.toMatchObject({
+      code: "no-connection",
+      message: "sources: example.test stalled; mirror.example.test stalled",
+    });
+    await jest.advanceTimersByTimeAsync(MODEL_STALL_TIMEOUT_MS * 2);
+    await settled;
+    expect(createRecitationModelStore().canResume()).toBe(true);
+  });
+});
+
 describe("deleteAll / cleanupOrphans", () => {
   it("deleteAll removes the folder and clears the resume marker", async () => {
-    serveDownloads([{ reject: new Error("offline") }]);
+    serveDownloads([{ reject: new Error("offline") }, { reject: new Error("offline") }]);
     await expect(download().result).rejects.toBeDefined();
     const store = createRecitationModelStore();
     await store.deleteAll();
@@ -310,7 +406,7 @@ describe("deleteAll / cleanupOrphans", () => {
   });
 
   it("keeps a .part file while a resume is pending", async () => {
-    serveDownloads([{ reject: new Error("offline") }]);
+    serveDownloads([{ reject: new Error("offline") }, { reject: new Error("offline") }]);
     await expect(download().result).rejects.toBeDefined();
     putFile("m.onnx.part");
     await createRecitationModelStore().cleanupOrphans(null);

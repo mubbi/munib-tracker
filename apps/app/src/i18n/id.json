@@ -6549,7 +6549,8 @@
       "detailsLine": "{{size}} MB di perangkat ini · {{engine}}",
       "switchBody": "Pendengar saat ini dihapus dan yang lain diunduh (sekitar {{size}} MB). Latihan tetap dapat memutar bacaan sementara itu.",
       "switchConfirm": "Ganti",
-      "updateBody": "Mengunduh sekitar {{size}} MB dan menggantikan pendengar saat ini. Pendengar saat ini tetap berfungsi sampai pembaruan selesai."
+      "updateBody": "Mengunduh sekitar {{size}} MB dan menggantikan pendengar saat ini. Pendengar saat ini tetap berfungsi sampai pembaruan selesai.",
+      "useOther": "Gunakan pendengar lain"
     },
     "privacy": {
       "title": "Privasi dan sumber",
@@ -6563,7 +6564,7 @@
       "deleteHistoryBody": "Ringkasan sesi dihapus. Tanda hafalan, jadwal murajaah, dan pendengar tetap ada.",
       "practiceAid": "Pendengar adalah alat bantu latihan. Ia tidak menggantikan guru.",
       "sources": "Berkas pendengar diunduh dari {{host}}. Dibuat dengan proyek Tilawa, teks Tanzil, dan data kata Quran.com.",
-      "licence": "Pendengar yang disarankan dibagikan dengan lisensi NPL-1.2: gratis, tidak pernah dijual, dan tanpa iklan."
+      "licence": "Pendengar yang disarankan dibagikan dengan lisensi MIT. Latihan gratis, tidak pernah dijual, dan tanpa iklan."
     },
     "offlineRow": {
       "title": "Pendengar Al-Qur'an",
@@ -6589,7 +6590,8 @@
       "captureFailed": "Mikrofon tidak berjalan",
       "interrupted": "Mendengarkan terputus",
       "listeningStopped": "Mendengarkan berhenti",
-      "unknown": "Terjadi kendala"
+      "unknown": "Terjadi kendala",
+      "modelUnavailable": "Pendengar ini tidak dapat diunduh saat ini"
     },
     "pronunciation": {
       "title": "Pendengar pelafalan",
@@ -6664,7 +6666,8 @@
       "missing": "Ikuti suara Anda",
       "missingSub": "Latihan memerlukan pendengar di perangkat ({{size}} MB). Unduh sekali untuk memulai.",
       "offlineSub": "Sambungkan sekali untuk mengunduh pendengar. Latihan memerlukannya untuk mendengar Anda.",
-      "neededSub": "Latihan memerlukan pendengar untuk mendengar bacaan Anda."
+      "neededSub": "Latihan memerlukan pendengar untuk mendengar bacaan Anda.",
+      "unavailableSub": "Berkasnya tidak lagi tersedia. Beralihlah ke pendengar lain untuk melanjutkan latihan."
     },
     "picker": {
       "title": "Pilih yang ingin dilatih",

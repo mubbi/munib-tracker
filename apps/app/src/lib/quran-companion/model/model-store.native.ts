@@ -1,6 +1,6 @@
 import { File, Paths } from "expo-file-system";
 
-import { RECITATION_MODELS } from "@/constants/recitation-models";
+import { modelDownloadSources, RECITATION_MODELS } from "@/constants/recitation-models";
 import {
   deletePath,
   directoryExists,
@@ -11,9 +11,12 @@ import {
   listDirectory,
   moveFile,
 } from "@/lib/native-file-store";
+import { getModelSources } from "@/lib/remote-config";
 
 import { PracticeError } from "../error-codes";
 import type { EngineId } from "../types";
+import { fetchFromSources } from "./source-chain";
+import { STALLED_MESSAGE, startStallWatchdog } from "./stall-watchdog";
 import type { RecitationModelStore } from "./types";
 
 /**
@@ -23,6 +26,8 @@ import type { RecitationModelStore } from "./types";
  * natively by `File.digest("MD5")` (lowercase hex, the same format the legacy
  * `getInfoAsync(uri, { md5: true })` returned), so a 66 MB file is never read
  * into JS. Not inside `munib-audio/`, so clearing audio never touches it.
+ * Each file is tried from every source in order (D91, `source-chain.ts`); a
+ * source whose bytes don't match the pin is skipped like a dead link.
  */
 
 export const MODEL_DIR = `${documentDirectoryUri() ?? ""}recitation-models/`;
@@ -59,6 +64,86 @@ async function matchesSpec(uri: string, spec: { bytes: number; md5: string }): P
  * download task does exactly that.
  */
 let interrupted: { engine: EngineId } | null = null;
+
+/**
+ * One source → `<name>.part`, size + MD5 checked. Throws a `PracticeError` (with
+ * `httpStatus` when the server answered) so the source chain can try the next.
+ */
+async function downloadFrom(
+  url: string,
+  partUri: string,
+  file: { bytes: number; md5: string },
+  signal: { cancelled: boolean; onCancel?: () => void },
+  onWritten: (bytes: number) => void,
+): Promise<void> {
+  deleteQuietly(partUri);
+  const task = File.createDownloadTask(url, new File(partUri), {
+    onProgress: (p) => {
+      // SDK 58 native delivers the Int64 counter as a BigInt despite the `number`
+      // typing; Math.min(BigInt, number) throws a TypeError.
+      const written = Number(p.bytesWritten);
+      watchdog.progress(written);
+      onWritten(written);
+    },
+  });
+  const cancelTask = () => {
+    try {
+      task.cancel();
+    } catch {
+      // Already settled.
+    }
+  };
+  // A host that stops sending is dropped for the next source (D91).
+  const watchdog = startStallWatchdog(cancelTask);
+  signal.onCancel = cancelTask;
+  let status: number;
+  try {
+    // Resolves null only when paused, which this store never does.
+    status = (await task.downloadAsync()) ? 200 : 0;
+  } catch (error) {
+    if (signal.cancelled) {
+      deleteQuietly(partUri);
+      throw new PracticeError("download-cancelled");
+    }
+    if (watchdog.stalled) {
+      deleteQuietly(partUri);
+      throw new PracticeError("no-connection", STALLED_MESSAGE);
+    }
+    // The class-based API rejects on a non-2xx response instead of resolving
+    // with its status; keep the legacy "HTTP <status>" failure.
+    const httpStatus = httpStatusFromDownloadError(error);
+    if (httpStatus == null) {
+      deleteQuietly(partUri);
+      const message = (error as Error)?.message ?? "";
+      throw new PracticeError(
+        /network|connection|offline|timed out|host/i.test(message)
+          ? "no-connection"
+          : "download-failed",
+        message,
+      );
+    }
+    status = httpStatus;
+  } finally {
+    watchdog.stop();
+    task.release();
+  }
+  if (signal.cancelled) {
+    deleteQuietly(partUri);
+    throw new PracticeError("download-cancelled");
+  }
+  if (watchdog.stalled) {
+    deleteQuietly(partUri);
+    throw new PracticeError("no-connection", STALLED_MESSAGE);
+  }
+  if (status < 200 || status >= 300) {
+    deleteQuietly(partUri);
+    throw new PracticeError("download-failed", `HTTP ${status || "?"}`, status || undefined);
+  }
+  if (!(await matchesSpec(partUri, file))) {
+    deleteQuietly(partUri);
+    throw new PracticeError("checksum-mismatch");
+  }
+}
 
 export function createRecitationModelStore(): RecitationModelStore {
   return {
@@ -114,63 +199,23 @@ export function createRecitationModelStore(): RecitationModelStore {
           continue;
         }
         const partUri = target + PART;
-        const task = File.createDownloadTask(file.url, new File(partUri), {
-          onProgress: (p) => {
-            // SDK 58 native delivers the Int64 counter as a BigInt despite the
-            // `number` typing; Math.min(BigInt, number) throws a TypeError.
-            const written = Number(p.bytesWritten);
-            onProgress({
-              bytesDone: doneBefore + Math.min(written, file.bytes),
-              bytesTotal: total,
-            });
-          },
-        });
+        const sources = modelDownloadSources(engine, file, getModelSources(), "native");
         interrupted = null;
-        signal.onCancel = () => {
-          try {
-            task.cancel();
-          } catch {
-            // Already settled.
-          }
-        };
-        let result: { status: number } | undefined;
         try {
-          // Resolves null only when paused, which this store never does.
-          result = (await task.downloadAsync()) ? { status: 200 } : undefined;
+          await fetchFromSources(sources, (url) =>
+            downloadFrom(url, partUri, file, signal, (written) =>
+              onProgress({
+                bytesDone: doneBefore + Math.min(written, file.bytes),
+                bytesTotal: total,
+              }),
+            ),
+          );
         } catch (error) {
-          if (signal.cancelled) {
-            deleteQuietly(partUri);
-            throw new PracticeError("download-cancelled");
-          }
-          // The class-based API rejects on a non-2xx response instead of
-          // resolving with its status; keep the legacy "HTTP <status>" failure.
-          const status = httpStatusFromDownloadError(error);
-          if (status == null) {
-            // Keep the marker for one automatic resume on the next foreground.
+          // Keep the marker for one automatic resume on the next foreground.
+          if (error instanceof PracticeError && error.code === "no-connection") {
             interrupted = { engine };
-            const message = (error as Error)?.message ?? "";
-            throw new PracticeError(
-              /network|connection|offline|timed out|host/i.test(message)
-                ? "no-connection"
-                : "download-failed",
-              message,
-            );
           }
-          result = { status };
-        } finally {
-          task.release();
-        }
-        if (signal.cancelled) {
-          deleteQuietly(partUri);
-          throw new PracticeError("download-cancelled");
-        }
-        if (!result || result.status < 200 || result.status >= 300) {
-          deleteQuietly(partUri);
-          throw new PracticeError("download-failed", `HTTP ${result?.status ?? "?"}`);
-        }
-        if (!(await matchesSpec(partUri, file))) {
-          deleteQuietly(partUri);
-          throw new PracticeError("checksum-mismatch");
+          throw error;
         }
         deleteQuietly(target);
         await moveFile(partUri, target);

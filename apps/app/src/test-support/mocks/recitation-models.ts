@@ -2,7 +2,8 @@
  * Tiny stand-in for `@/constants/recitation-models`: three small listener files
  * (model / json / text) whose bytes, SHA-256 and MD5 are real, so model-store
  * tests can verify downloads without 70 MB fixtures. Zipformer is web-hosted;
- * FastConformer is not.
+ * FastConformer is not. `m.onnx` has one pinned mirror, the others none, so the
+ * source chain (D91) can be exercised: `RECITATION_FIXTURE_MIRROR`.
  *
  *   jest.mock("@/constants/recitation-models", () =>
  *     require("@/test-support/mocks/recitation-models").recitationModelsMock);
@@ -29,12 +30,16 @@ const KINDS: Record<RecitationFixtureName, "model" | "json" | "text"> = {
   "l.txt": "text",
 };
 
+/** The one bundled mirror (on `m.onnx`). */
+export const RECITATION_FIXTURE_MIRROR = "https://mirror.example.test/m.onnx";
+
 export const RECITATION_FIXTURE_FILES = (Object.keys(KINDS) as RecitationFixtureName[]).map(
   (fileName) => {
     const bytes = RECITATION_FIXTURE_BYTES[fileName];
     return {
       fileName,
       url: `https://example.test/${fileName}`,
+      mirrors: fileName === "m.onnx" ? [RECITATION_FIXTURE_MIRROR] : ([] as string[]),
       bytes: bytes.length,
       sha256: digest("sha256", bytes),
       md5: digest("md5", bytes),
@@ -42,6 +47,9 @@ export const RECITATION_FIXTURE_FILES = (Object.keys(KINDS) as RecitationFixture
     };
   },
 );
+
+const webSourceUrl = (engine: string, file: { fileName: string; webUrl?: string }) =>
+  file.webUrl ?? `/models/${engine}/${file.fileName}`;
 
 export const recitationModelsMock = {
   RECITATION_MODELS: {
@@ -63,8 +71,20 @@ export const recitationModelsMock = {
     },
   },
   webModelUrl: (engine: string, file: { fileName: string }) => `/models/${engine}/${file.fileName}`,
-  webSourceUrl: (engine: string, file: { fileName: string; webUrl?: string }) =>
-    file.webUrl ?? `/models/${engine}/${file.fileName}`,
+  webSourceUrl,
+  // Same order as the real helper: admin → bundled (per platform) → mirrors.
+  modelDownloadSources: (
+    engine: string,
+    file: { fileName: string; url: string; mirrors: string[]; sha256: string; webUrl?: string },
+    adminSources: Record<string, string[]>,
+    platform: "native" | "web",
+  ) => [
+    ...new Set([
+      ...(adminSources[file.sha256] ?? []),
+      platform === "web" ? webSourceUrl(engine, file) : file.url,
+      ...file.mirrors,
+    ]),
+  ],
   ORT_WEB_VERSION: "test",
   ORT_WEB_BASE: "/ort/test/",
 };

@@ -1,10 +1,15 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 
-import { ListenerStatusStrip } from "@/components/quran/listener-status-strip";
+import { ListenerStatusStrip, otherListenerEngine } from "@/components/quran/listener-status-strip";
 import type { ListenerState } from "@/lib/quran-companion/model/download-job";
 import { buildRecitationManifest } from "@/test-support/fixtures/quran-companion";
 import { usePlatform } from "@/test-support/platform";
 import { renderWithTheme } from "@/test-support/render";
+
+const mockUpdateCompanionPrefs = jest.fn(async () => {});
+jest.mock("@/lib/settings/companion-shortcuts", () => ({
+  updateCompanionPrefs: (...args: unknown[]) => mockUpdateCompanionPrefs(...(args as [])),
+}));
 
 function listener(overrides: Partial<ListenerState> = {}): ListenerState {
   return {
@@ -112,6 +117,27 @@ describe("ListenerStatusStrip", () => {
     it("uses browser copy when unsupported", async () => {
       await renderStrip(listener({ status: "unsupported" }));
       expect(screen.getByText("This browser can't run the listener.")).toBeTruthy();
+    });
+  });
+
+  describe("when the listener's files are gone everywhere (D91)", () => {
+    beforeEach(() => mockUpdateCompanionPrefs.mockClear());
+
+    it("explains it and switches to the other listener instead of retrying", async () => {
+      const props = await renderStrip(listener({ status: "failed", error: "model-unavailable" }));
+      expect(screen.getByText(/can't be downloaded right now/)).toBeTruthy();
+      expect(screen.getByText(/Switch to the other listener/)).toBeTruthy();
+      expect(screen.queryByText("Try again")).toBeNull();
+      fireEvent.press(screen.getByText("Use the other listener"));
+      expect(mockUpdateCompanionPrefs).toHaveBeenCalledWith({
+        engineChoice: "tilawa-fastconformer",
+      });
+      expect(props.onDownload).not.toHaveBeenCalled();
+    });
+
+    it("pairs each engine with the other", () => {
+      expect(otherListenerEngine("tilawa-zipformer")).toBe("tilawa-fastconformer");
+      expect(otherListenerEngine("tilawa-fastconformer")).toBe("tilawa-zipformer");
     });
   });
 });

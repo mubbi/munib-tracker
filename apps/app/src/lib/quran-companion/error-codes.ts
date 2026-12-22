@@ -13,6 +13,7 @@ export const PRACTICE_ERROR_COPY: Record<PracticeErrorCode, string> = {
   "checksum-mismatch": "quranCompanion.error.checksum",
   "download-failed": "quranCompanion.error.downloadFailed",
   "download-cancelled": "quranCompanion.error.downloadCancelled",
+  "model-unavailable": "quranCompanion.error.modelUnavailable",
   "model-missing": "quranCompanion.error.modelMissing",
   "engine-init-failed": "quranCompanion.error.didNotStart",
   "out-of-memory": "quranCompanion.error.outOfMemory",
@@ -27,10 +28,13 @@ export const PRACTICE_ERROR_COPY: Record<PracticeErrorCode, string> = {
 
 export class PracticeError extends Error {
   readonly code: PracticeErrorCode;
-  constructor(code: PracticeErrorCode, message?: string) {
+  /** HTTP status of a failed download, when the server answered (source chain, D91). */
+  readonly httpStatus?: number;
+  constructor(code: PracticeErrorCode, message?: string, httpStatus?: number) {
     super(message ?? code);
     this.name = "PracticeError";
     this.code = code;
+    if (httpStatus != null) this.httpStatus = httpStatus;
   }
 }
 

@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 /**
- * Web only: download the Qur'an practice listener files from their pinned GitHub
- * release, verify each SHA-256, and copy them into
+ * Web only: download the Qur'an practice listener files from their pinned sources
+ * (GitHub release, tilawa.dev/v3, exact-version npm CDNs), verify each SHA-256, and copy them into
  * `public/recitation-models/<engine>/<sha12>/<file>` so the browser downloads them
  * from this app's own origin. GitHub release assets send no CORS headers, so a
  * browser cannot fetch them directly (native apps can, and still do).
  *
- * Source of truth: `src/constants/recitation-models.json` (`webHosted` engines).
+ * Source of truth: `packages/shared/src/recitation-models.json` (`webHosted` engines).
  * Downloads are cached in `node_modules/.cache/munib-recitation-models/<sha256>`
  * so repeated builds do not re-download. `public/recitation-models/` is git-ignored.
  *
- * Set MUNIB_SKIP_RECITATION_MODELS=1 to skip (the web listener then reports
- * "No connection" when someone taps Download).
+ * Each file is fetched from its pinned `url`, then its pinned `mirrors` (D91).
+ * Set MUNIB_SKIP_RECITATION_MODELS=1 to skip (the browser then falls back to the
+ * admin sources and mirrors when someone taps Download).
  */
 import { createHash } from "node:crypto";
 import {
@@ -30,7 +31,10 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const appRoot = join(here, "..");
 const data = JSON.parse(
-  readFileSync(join(appRoot, "src/constants/recitation-models.json"), "utf8"),
+  readFileSync(
+    join(appRoot, "..", "..", "packages", "shared", "src", "recitation-models.json"),
+    "utf8",
+  ),
 );
 const cacheDir = join(appRoot, "..", "..", "node_modules", ".cache", "munib-recitation-models");
 const outRoot = join(appRoot, "public", "recitation-models");
@@ -54,23 +58,33 @@ async function ensureCached(file) {
     return cached;
   }
   mkdirSync(cacheDir, { recursive: true });
-  const response = await fetch(file.url, { redirect: "follow" });
-  if (!response.ok) throw new Error(`HTTP ${response.status} for ${file.url}`);
-  const bytes = Buffer.from(await response.arrayBuffer());
-  const tmp = `${cached}.part`;
-  await writeFile(tmp, bytes);
-  if (bytes.length !== file.bytes || sha256Of(tmp) !== file.sha256) {
-    unlinkSync(tmp);
-    throw new Error(`Checksum mismatch for ${file.fileName}`);
+  // D91: the pinned release asset, then the pinned mirrors — the same bytes from
+  // any of them, checked against the pin before use.
+  const failures = [];
+  for (const url of [file.url, ...(file.mirrors ?? [])]) {
+    try {
+      const response = await fetch(url, { redirect: "follow" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const bytes = Buffer.from(await response.arrayBuffer());
+      const tmp = `${cached}.part`;
+      await writeFile(tmp, bytes);
+      if (bytes.length !== file.bytes || sha256Of(tmp) !== file.sha256) {
+        unlinkSync(tmp);
+        throw new Error("checksum mismatch");
+      }
+      renameSync(tmp, cached);
+      return cached;
+    } catch (error) {
+      failures.push(`${new URL(url).host}: ${error.message}`);
+    }
   }
-  renameSync(tmp, cached);
-  return cached;
+  throw new Error(`${file.fileName} unavailable (${failures.join("; ")})`);
 }
 
 let copied = 0;
-try {
-  for (const [engine, spec] of Object.entries(data.engines)) {
-    if (!spec.webHosted) continue;
+for (const [engine, spec] of Object.entries(data.engines)) {
+  if (!spec.webHosted) continue;
+  try {
     for (const file of spec.files) {
       // D18: files with a pinned public mirror (`webUrl`) are fetched by the browser
       // from that mirror — never copied into our own origin.
@@ -82,10 +96,11 @@ try {
       copyFileSync(source, target);
       copied += 1;
     }
+  } catch (error) {
+    // Never fail the whole web build over an optional download. The browser
+    // then tries admin sources and pinned mirrors (D91); if those fail too, the
+    // listener offers the other engine.
+    console.warn(`[recitation-models] could not prepare ${engine} web files: ${error.message}`);
   }
-  console.log(`[recitation-models] ${copied} file(s) copied to public/recitation-models/`);
-} catch (error) {
-  // Never fail the whole web build over an optional download; the listener then
-  // reports "No connection" and practice still works listen-only.
-  console.warn(`[recitation-models] could not prepare web listener files: ${error.message}`);
 }
+console.log(`[recitation-models] ${copied} file(s) copied to public/recitation-models/`);

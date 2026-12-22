@@ -6549,7 +6549,8 @@
       "detailsLine": "{{size}} MB në këtë pajisje · {{engine}}",
       "switchBody": "Dëgjuesi aktual fshihet dhe tjetri shkarkohet (rreth {{size}} MB). Ndërkohë ushtrimi mund të luajë ende recitimet.",
       "switchConfirm": "Ndërro",
-      "updateBody": "Shkarkon rreth {{size}} MB dhe zëvendëson dëgjuesin aktual. Ai aktual vazhdon të punojë derisa të mbarojë përditësimi."
+      "updateBody": "Shkarkon rreth {{size}} MB dhe zëvendëson dëgjuesin aktual. Ai aktual vazhdon të punojë derisa të mbarojë përditësimi.",
+      "useOther": "Përdor dëgjuesin tjetër"
     },
     "privacy": {
       "title": "Privatësia dhe burimet",
@@ -6563,7 +6564,7 @@
       "deleteHistoryBody": "Përmbledhjet e seancave fshihen. Shenjat e hifzit, orari i përsëritjes dhe dëgjuesi mbeten.",
       "practiceAid": "Dëgjuesi është ndihmës ushtrimi. Nuk zëvendëson mësuesin.",
       "sources": "Skedari i dëgjuesit shkarkohet nga {{host}}. Ndërtuar me projektin Tilawa, tekstin Tanzil dhe të dhënat e fjalëve nga Quran.com.",
-      "licence": "Dëgjuesi i rekomanduar ndahet me licencën NPL-1.2: falas, nuk shitet kurrë dhe pa reklama."
+      "licence": "Dëgjuesi i rekomanduar ndahet me licencën MIT. Ushtrimi është falas, nuk shitet kurrë dhe është pa reklama."
     },
     "offlineRow": {
       "title": "Dëgjuesi i Kur'anit",
@@ -6589,7 +6590,8 @@
       "captureFailed": "Mikrofoni nuk nisi",
       "interrupted": "Dëgjimi u ndërpre",
       "listeningStopped": "Dëgjimi u ndal",
-      "unknown": "Ndodhi një problem"
+      "unknown": "Ndodhi një problem",
+      "modelUnavailable": "Ky dëgjues nuk mund të shkarkohet tani"
     },
     "pronunciation": {
       "title": "Dëgjuesi i shqiptimit",
@@ -6664,7 +6666,8 @@
       "missing": "Ndjekja e zërit tuaj",
       "missingSub": "Ushtrimi ka nevojë për dëgjuesin në pajisje ({{size}} MB). Shkarkojeni një herë për të filluar.",
       "offlineSub": "Lidhuni një herë për të shkarkuar dëgjuesin. Ushtrimi ka nevojë për të që t'ju dëgjojë.",
-      "neededSub": "Ushtrimi ka nevojë për dëgjuesin që të dëgjojë leximin tuaj."
+      "neededSub": "Ushtrimi ka nevojë për dëgjuesin që të dëgjojë leximin tuaj.",
+      "unavailableSub": "Skedarët e tij nuk janë më të disponueshëm. Kalo te dëgjuesi tjetër për të vazhduar ushtrimin."
     },
     "picker": {
       "title": "Zgjidhni çfarë të ushtroni",

@@ -3,8 +3,12 @@ import {
   type AppVersionPlatform,
   isAppVersionPlatform,
 } from "@munib-tracker/shared/app-version-platforms";
+import { listRecitationModelFiles } from "@munib-tracker/shared/recitation-models";
 import {
   buildRemoteConfig,
+  MODEL_SOURCES_MAX_URLS_PER_FILE,
+  type ModelSources,
+  parseModelSourceUrl,
   parseRemoteConfigBanner,
   REMOTE_CONFIG_BANNER_MAX_LENGTH,
   REMOTE_CONFIG_SWITCHES,
@@ -48,6 +52,39 @@ export function parseBannerForm(
   const banner = parseRemoteConfigBanner(candidate);
   if (!banner || banner.message !== message) return { ok: false };
   return { ok: true, banner };
+}
+
+/** True when `sha256` names a file in the app's pinned listener catalog (D91). */
+export function isKnownModelFile(sha256: unknown): sha256 is string {
+  return typeof sha256 === "string" && listRecitationModelFiles().some((f) => f.sha256 === sha256);
+}
+
+export type ParsedModelSourcesForm = { ok: true; urls: string[] } | { ok: false };
+
+/**
+ * Model-sources textarea → https URLs (D91), one per line; blank lines ignored,
+ * duplicates dropped. Any line that isn't a usable https URL rejects the whole
+ * form, so a typo never silently disappears. No lines = clear this file's sources.
+ */
+export function parseModelSourcesForm(raw: unknown): ParsedModelSourcesForm {
+  const text = typeof raw === "string" ? raw : "";
+  const urls: string[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const url = parseModelSourceUrl(line);
+    if (!url) return { ok: false };
+    if (!urls.includes(url)) urls.push(url);
+  }
+  if (urls.length > MODEL_SOURCES_MAX_URLS_PER_FILE) return { ok: false };
+  return { ok: true, urls };
+}
+
+/** `sources` with one file's URLs replaced (an empty list removes the file). */
+export function withModelSources(sources: ModelSources, sha256: string, urls: string[]) {
+  const next: ModelSources = { ...sources };
+  if (urls.length) next[sha256] = urls;
+  else delete next[sha256];
+  return next;
 }
 
 export type RemoteConfigRowView = {

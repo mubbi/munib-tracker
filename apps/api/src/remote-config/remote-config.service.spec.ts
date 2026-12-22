@@ -1,4 +1,8 @@
-import { defaultRemoteConfig, remoteConfigSwitchKey } from "@munib-tracker/shared/remote-config";
+import {
+  defaultRemoteConfig,
+  REMOTE_CONFIG_MODEL_SOURCES_KEY,
+  remoteConfigSwitchKey,
+} from "@munib-tracker/shared/remote-config";
 import type { Repository } from "typeorm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppRemoteConfigEntity } from "../database/entities";
@@ -23,6 +27,20 @@ describe("RemoteConfigService", () => {
     expect(config.switches.masjid_finder).toBe(false);
     expect(config.switches.oauth_google).toBe(true);
     expect(config.banner?.message).toBe("Maintenance tonight");
+    expect(config.modelSources).toEqual({});
+  });
+
+  it("serves admin model sources (D91)", async () => {
+    const sha = "f".repeat(64);
+    const { service } = serviceWith(async () => [
+      {
+        key: REMOTE_CONFIG_MODEL_SOURCES_KEY,
+        value: { sources: { [sha]: ["https://models.example.org/m.onnx", "http://bad"] } },
+      },
+    ]);
+    expect((await service.get(0)).modelSources).toEqual({
+      [sha]: ["https://models.example.org/m.onnx"],
+    });
   });
 
   it("reads the table at most once per cache window", async () => {

@@ -33,6 +33,8 @@ export const ACTION_NOTICE_MESSAGES = {
   switch_saved: "Kill switch saved — apps pick it up within about a minute.",
   banner_saved: "Banner published — apps pick it up within about a minute.",
   banner_cleared: "Banner removed.",
+  model_sources_saved:
+    "Download sources saved — apps try them first within about a minute (bytes are still checked).",
 } as const;
 
 /** Codes whose banner is built from the `sent` / `failed` counters. */

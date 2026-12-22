@@ -6551,7 +6551,8 @@
       "detailsLine": "{{size}} Mo sur cet appareil · {{engine}}",
       "switchBody": "Le module d'écoute actuel est supprimé et l'autre est téléchargé (environ {{size}} Mo). L'exercice peut toujours lire les récitations entre-temps.",
       "switchConfirm": "Changer",
-      "updateBody": "Télécharge environ {{size}} Mo et remplace le module d'écoute actuel. Celui-ci continue de fonctionner jusqu'à la fin de la mise à jour."
+      "updateBody": "Télécharge environ {{size}} Mo et remplace le module d'écoute actuel. Celui-ci continue de fonctionner jusqu'à la fin de la mise à jour.",
+      "useOther": "Utiliser l'autre module d'écoute"
     },
     "privacy": {
       "title": "Confidentialité et sources",
@@ -6565,7 +6566,7 @@
       "deleteHistoryBody": "Les résumés de séance sont supprimés. Vos marques de hifz, le calendrier de révision et le module d'écoute restent.",
       "practiceAid": "Le module d'écoute est une aide à l'exercice. Il ne remplace pas un enseignant.",
       "sources": "Le fichier du module d'écoute est téléchargé depuis {{host}}. Conçu avec le projet Tilawa, le texte Tanzil et les données de mots de Quran.com.",
-      "licence": "Le module recommandé est partagé sous licence NPL-1.2 : gratuit, jamais vendu, jamais accompagné de publicité."
+      "licence": "Le module recommandé est partagé sous licence MIT. L’entraînement est gratuit, jamais vendu, jamais accompagné de publicité."
     },
     "offlineRow": {
       "title": "Module d'écoute du Coran",
@@ -6591,7 +6592,8 @@
       "captureFailed": "Le micro n'a pas démarré",
       "interrupted": "L'écoute a été interrompue",
       "listeningStopped": "L'écoute s'est arrêtée",
-      "unknown": "Un problème est survenu"
+      "unknown": "Un problème est survenu",
+      "modelUnavailable": "Ce module d'écoute ne peut pas être téléchargé pour le moment"
     },
     "pronunciation": {
       "title": "Module d'écoute de la prononciation",
@@ -6666,7 +6668,8 @@
       "missing": "Suivre votre voix",
       "missingSub": "L'exercice nécessite le module d'écoute sur l'appareil ({{size}} Mo). Téléchargez-le une fois pour commencer.",
       "offlineSub": "Connectez-vous une fois pour télécharger le module d'écoute. L'exercice en a besoin pour vous entendre.",
-      "neededSub": "L'exercice a besoin du module d'écoute pour entendre votre récitation."
+      "neededSub": "L'exercice a besoin du module d'écoute pour entendre votre récitation.",
+      "unavailableSub": "Ses fichiers ne sont plus disponibles. Passez à l'autre module d'écoute pour continuer l'exercice."
     },
     "picker": {
       "title": "Choisissez ce que vous voulez pratiquer",

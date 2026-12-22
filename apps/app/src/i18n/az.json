@@ -6549,7 +6549,8 @@
       "detailsLine": "Bu cihazda {{size}} MB · {{engine}}",
       "switchBody": "Cari dinləyici silinir və digəri endirilir (təxminən {{size}} MB). Bu arada məşq qiraətləri səsləndirə bilər.",
       "switchConfirm": "Dəyiş",
-      "updateBody": "Təxminən {{size}} MB endirir və cari dinləyicini əvəz edir. Cari dinləyici yeniləmə bitənə qədər işləyir."
+      "updateBody": "Təxminən {{size}} MB endirir və cari dinləyicini əvəz edir. Cari dinləyici yeniləmə bitənə qədər işləyir.",
+      "useOther": "Digər dinləyicidən istifadə et"
     },
     "privacy": {
       "title": "Məxfilik və mənbələr",
@@ -6563,7 +6564,7 @@
       "deleteHistoryBody": "Seans xülasələri silinir. Hifz işarələri, təkrar cədvəli və dinləyici qalır.",
       "practiceAid": "Dinləyici məşq köməkçisidir. Müəllimi əvəz etmir.",
       "sources": "Dinləyici faylı {{host}} ünvanından yüklənir. Tilawa layihəsi, Tanzil mətni və Quran.com söz məlumatları ilə hazırlanıb.",
-      "licence": "Tövsiyə olunan dinləyici NPL-1.2 lisenziyası ilə paylaşılır: pulsuzdur, heç vaxt satılmır və reklamsızdır."
+      "licence": "Tövsiyə olunan dinləyici MIT lisenziyası ilə paylaşılır. Məşq pulsuzdur, heç vaxt satılmır və reklamsızdır."
     },
     "offlineRow": {
       "title": "Quran dinləyicisi",
@@ -6589,7 +6590,8 @@
       "captureFailed": "Mikrofon başlamadı",
       "interrupted": "Dinləmə kəsildi",
       "listeningStopped": "Dinləmə dayandı",
-      "unknown": "Bir problem yarandı"
+      "unknown": "Bir problem yarandı",
+      "modelUnavailable": "Bu dinləyicini indi yükləmək mümkün deyil"
     },
     "pronunciation": {
       "title": "Tələffüz dinləyicisi",
@@ -6664,7 +6666,8 @@
       "missing": "Səsinizi izləsin",
       "missingSub": "Məşq üçün cihazdakı dinləyici lazımdır ({{size}} MB). Başlamaq üçün onu bir dəfə yükləyin.",
       "offlineSub": "Dinləyicini yükləmək üçün bir dəfə internetə qoşulun. Məşq sizi eşitmək üçün ona ehtiyac duyur.",
-      "neededSub": "Məşq tilavətinizi eşitmək üçün dinləyiciyə ehtiyac duyur."
+      "neededSub": "Məşq tilavətinizi eşitmək üçün dinləyiciyə ehtiyac duyur.",
+      "unavailableSub": "Onun faylları artıq mövcud deyil. Məşqə davam etmək üçün digər dinləyiciyə keçin."
     },
     "picker": {
       "title": "Nəyi məşq edəcəyinizi seçin",

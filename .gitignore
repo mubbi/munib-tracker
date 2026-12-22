@@ -83,8 +83,8 @@ apps/app/scripts/i18n/.translation-cache/
 apps/app/src/i18n/*-partial-*.json
 apps/app/src/config/seo-routes-locale/.*extract.json
 
-# Qur'an practice: downloaded listener models are never committed (NPL-1.2),
-# and the ONNX Runtime web files are copied from node_modules at build time.
+# Qur'an practice: downloaded listener models are never committed (pinned and downloaded
+# per build, D91), and the ONNX Runtime web files are copied from node_modules at build time.
 *.onnx
 apps/app/public/ort/
 apps/app/public/recitation-models/

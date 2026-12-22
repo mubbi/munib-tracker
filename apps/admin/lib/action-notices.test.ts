@@ -87,6 +87,17 @@ describe("message notices", () => {
       "warning",
     );
   });
+
+  it("treats missing or malformed push counters as zero", () => {
+    expect(resolveActionNotice({ done: "message_pushed" })).toEqual({
+      message: "Message added to the in-app inbox. No push sent — this user has no push tokens.",
+      tone: "warning",
+    });
+    expect(resolveActionNotice({ done: "message_pushed", sent: "x", failed: "2" })).toEqual({
+      message: "Message added to the in-app inbox and pushed to 0 devices; 2 devices failed.",
+      tone: "warning",
+    });
+  });
 });
 
 describe("feedback_bulk_updated notice", () => {
@@ -99,5 +110,9 @@ describe("feedback_bulk_updated notice", () => {
       "1 feedback entry marked reviewed.",
     );
     expect(resolveActionNotice({ done: "feedback_bulk_updated", sent: "0" })?.tone).toBe("warning");
+    expect(resolveActionNotice({ done: "feedback_bulk_updated" })).toEqual({
+      message: "Nothing changed — the selected feedback was already triaged.",
+      tone: "warning",
+    });
   });
 });

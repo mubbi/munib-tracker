@@ -10,7 +10,7 @@
  * a year: an unversioned path would keep a browser on the old runtime's
  * `ort.wasm.min.js` while a new `.mjs`/`.wasm` pair is fetched next to it. The
  * runtime (`engine/tilawa.web.ts`) builds its URL from `ortWebVersion` in
- * `src/constants/recitation-models.json`, so this script refuses to run when the
+ * `packages/shared/src/recitation-models.json`, so this script refuses to run when the
  * installed `onnxruntime-web` differs from that pin (bump both together;
  * `recitation-models.test.ts` checks the same thing).
  *
@@ -58,7 +58,10 @@ if (!ortPackage) {
 
 const { version } = JSON.parse(readFileSync(join(ortPackage, "package.json"), "utf8"));
 const pinned = JSON.parse(
-  readFileSync(join(appRoot, "src", "constants", "recitation-models.json"), "utf8"),
+  readFileSync(
+    join(appRoot, "..", "..", "packages", "shared", "src", "recitation-models.json"),
+    "utf8",
+  ),
 ).ortWebVersion;
 if (version !== pinned) {
   console.error(

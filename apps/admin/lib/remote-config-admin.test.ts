@@ -1,11 +1,18 @@
 import { APP_VERSION_PLATFORMS } from "@munib-tracker/shared/app-version-platforms";
-import { REMOTE_CONFIG_BANNER_MAX_LENGTH } from "@munib-tracker/shared/remote-config";
+import { listRecitationModelFiles } from "@munib-tracker/shared/recitation-models";
+import {
+  MODEL_SOURCES_MAX_URLS_PER_FILE,
+  REMOTE_CONFIG_BANNER_MAX_LENGTH,
+} from "@munib-tracker/shared/remote-config";
 import { describe, expect, it } from "vitest";
 import {
   describeRemoteConfig,
+  isKnownModelFile,
   isRemoteConfigSwitch,
   parseBannerForm,
+  parseModelSourcesForm,
   remoteConfigAttentionCount,
+  withModelSources,
 } from "./remote-config-admin";
 
 const at = (iso: string) => new Date(iso);
@@ -96,5 +103,47 @@ describe("describeRemoteConfig", () => {
     expect(isRemoteConfigSwitch("oauth_apple")).toBe(true);
     expect(isRemoteConfigSwitch("oauth_myspace")).toBe(false);
     expect(isRemoteConfigSwitch(null)).toBe(false);
+  });
+});
+
+describe("model sources form (D91)", () => {
+  const [first] = listRecitationModelFiles();
+
+  it("knows only pinned catalog files", () => {
+    expect(isKnownModelFile(first?.sha256)).toBe(true);
+    expect(isKnownModelFile("0".repeat(64))).toBe(false);
+    expect(isKnownModelFile(undefined)).toBe(false);
+  });
+
+  it("reads one https URL per line, ignoring blanks and duplicates", () => {
+    expect(
+      parseModelSourcesForm(
+        "https://a.example/m.onnx\r\n\n  https://b.example/m.onnx \nhttps://a.example/m.onnx",
+      ),
+    ).toEqual({ ok: true, urls: ["https://a.example/m.onnx", "https://b.example/m.onnx"] });
+    expect(parseModelSourcesForm("")).toEqual({ ok: true, urls: [] });
+    expect(parseModelSourcesForm(null)).toEqual({ ok: true, urls: [] });
+  });
+
+  it("rejects the whole form on any bad line or too many URLs", () => {
+    expect(parseModelSourcesForm("https://a.example/m\nhttp://b.example/m")).toEqual({ ok: false });
+    expect(parseModelSourcesForm("https://u:p@a.example/m")).toEqual({ ok: false });
+    const many = Array.from(
+      { length: MODEL_SOURCES_MAX_URLS_PER_FILE + 1 },
+      (_, i) => `https://m${i}.example/f`,
+    ).join("\n");
+    expect(parseModelSourcesForm(many)).toEqual({ ok: false });
+  });
+
+  it("replaces or removes one file's sources and leaves the rest", () => {
+    const a = "a".repeat(64);
+    const b = "b".repeat(64);
+    const sources = { [a]: ["https://a.example/1"], [b]: ["https://b.example/1"] };
+    expect(withModelSources(sources, a, ["https://a.example/2"])).toEqual({
+      [a]: ["https://a.example/2"],
+      [b]: ["https://b.example/1"],
+    });
+    expect(withModelSources(sources, a, [])).toEqual({ [b]: ["https://b.example/1"] });
+    expect(sources[a]).toEqual(["https://a.example/1"]);
   });
 });

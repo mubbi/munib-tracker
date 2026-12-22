@@ -50,4 +50,14 @@ export class RemoteConfigResponseDto {
 
   @ApiProperty({ type: RemoteConfigBannerDto, nullable: true })
   banner!: RemoteConfigBannerDto | null;
+
+  @ApiProperty({
+    type: "object",
+    additionalProperties: { type: "array", items: { type: "string" } },
+    description:
+      "Extra download sources (D91): pinned file SHA-256 → https URLs, tried before the " +
+      "app's bundled sources. The app checks every download against the pinned digest.",
+    example: {},
+  })
+  modelSources!: Record<string, string[]>;
 }

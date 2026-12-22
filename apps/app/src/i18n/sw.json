@@ -6549,7 +6549,8 @@
       "detailsLine": "{{size}} MB kwenye kifaa hiki · {{engine}}",
       "switchBody": "Msikilizaji wa sasa anafutwa na mwingine anapakuliwa (takriban MB {{size}}). Wakati huo mazoezi bado yanaweza kucheza visomo.",
       "switchConfirm": "Badilisha",
-      "updateBody": "Inapakua takriban MB {{size}} na kuchukua nafasi ya msikilizaji wa sasa. Wa sasa anaendelea kufanya kazi hadi sasisho likamilike."
+      "updateBody": "Inapakua takriban MB {{size}} na kuchukua nafasi ya msikilizaji wa sasa. Wa sasa anaendelea kufanya kazi hadi sasisho likamilike.",
+      "useOther": "Tumia msikilizaji mwingine"
     },
     "privacy": {
       "title": "Faragha na vyanzo",
@@ -6563,7 +6564,7 @@
       "deleteHistoryBody": "Muhtasari wa vipindi unafutwa. Alama za hifdhi, ratiba ya marudio na msikilizaji vinabaki.",
       "practiceAid": "Msikilizaji ni msaada wa mazoezi. Hachukui nafasi ya mwalimu.",
       "sources": "Faili la msikilizaji linapakuliwa kutoka {{host}}. Limejengwa kwa mradi wa Tilawa, maandishi ya Tanzil na data ya maneno ya Quran.com.",
-      "licence": "Msikilizaji anayependekezwa anashirikiwa chini ya leseni ya NPL-1.2: bure, hauzwi kamwe, na bila matangazo."
+      "licence": "Msikilizaji anayependekezwa anashirikiwa chini ya leseni ya MIT. Mazoezi ni bure, hayauzwi kamwe, na hayana matangazo."
     },
     "offlineRow": {
       "title": "Msikilizaji wa Qur'ani",
@@ -6589,7 +6590,8 @@
       "captureFailed": "Maikrofoni haikuanza",
       "interrupted": "Kusikiliza kumekatizwa",
       "listeningStopped": "Kusikiliza kumesimama",
-      "unknown": "Kuna tatizo limetokea"
+      "unknown": "Kuna tatizo limetokea",
+      "modelUnavailable": "Msikilizaji huyu hawezi kupakuliwa sasa hivi"
     },
     "pronunciation": {
       "title": "Msikilizaji wa matamshi",
@@ -6664,7 +6666,8 @@
       "missing": "Fuata sauti yako",
       "missingSub": "Mazoezi yanahitaji msikilizaji kwenye kifaa ({{size}} MB). Pakua mara moja ili kuanza.",
       "offlineSub": "Unganisha mara moja ili kupakua msikilizaji. Mazoezi yanauhitaji ili kukusikia.",
-      "neededSub": "Mazoezi yanahitaji msikilizaji ili kusikia usomaji wako."
+      "neededSub": "Mazoezi yanahitaji msikilizaji ili kusikia usomaji wako.",
+      "unavailableSub": "Faili zake hazipatikani tena. Badilisha utumie msikilizaji mwingine ili uendelee na mazoezi."
     },
     "picker": {
       "title": "Chagua unachotaka kufanyia mazoezi",

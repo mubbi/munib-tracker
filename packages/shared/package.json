@@ -22,6 +22,7 @@
     "./admin-broadcasts": "./src/admin-broadcasts.ts",
     "./admin-ops": "./src/admin-ops.ts",
     "./remote-config": "./src/remote-config.ts",
+    "./recitation-models": "./src/recitation-models.ts",
     "./admin-broadcast-schema": "./src/admin-broadcast-schema.ts",
     "./push-validators": "./src/push-validators.ts",
     "./validators": "./src/validators/index.ts",

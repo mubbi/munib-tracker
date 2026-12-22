@@ -4,6 +4,7 @@ import { type FakeResponse as FetchReply, mockFetch } from "@/test-support/fetch
 import {
   RECITATION_FIXTURE_BYTES,
   RECITATION_FIXTURE_FILES,
+  RECITATION_FIXTURE_MIRROR,
 } from "@/test-support/mocks/recitation-models";
 
 import type { RecitationModelManifest } from "./types";
@@ -12,6 +13,9 @@ jest.mock(
   "@/constants/recitation-models",
   () => require("@/test-support/mocks/recitation-models").recitationModelsMock,
 );
+
+let mockAdminSources: Record<string, string[]> = {};
+jest.mock("@/lib/remote-config", () => ({ getModelSources: () => mockAdminSources }));
 
 const MODEL_BYTES = RECITATION_FIXTURE_BYTES["m.onnx"];
 const JSON_BYTES = RECITATION_FIXTURE_BYTES["c.json"];
@@ -23,6 +27,7 @@ import {
   MODEL_CACHE,
   recitationModelBytesOnDisk,
 } from "./model-store.web";
+import { MODEL_STALL_TIMEOUT_MS } from "./stall-watchdog";
 
 const KEY = (name: string) => `https://munib.local/recitation-models/${name}`;
 
@@ -120,6 +125,7 @@ function setStorage(storage: unknown) {
 }
 
 beforeEach(() => {
+  mockAdminSources = {};
   cache = makeCache();
   cachesApi = { open: jest.fn(async () => cache), delete: jest.fn(async () => true) };
   g.caches = cachesApi;
@@ -275,7 +281,7 @@ describe("model-store.web download", () => {
     serveAll();
     const manifest = await download().result;
     expect(manifest).toMatchObject({ engine: "tilawa-zipformer", version: "v1" });
-    const { url: _url, kind: _kind, ...expected } = RECITATION_FIXTURE_FILES[0];
+    const { url: _url, mirrors: _mirrors, kind: _kind, ...expected } = RECITATION_FIXTURE_FILES[0];
     expect(manifest.files[0]).toEqual(expected);
   });
 
@@ -323,9 +329,17 @@ describe("model-store.web download", () => {
     [
       "a network failure",
       () => new Error("offline"),
-      { code: "no-connection", message: "offline" },
+      {
+        code: "no-connection",
+        message: "sources: same-origin no-connection; mirror.example.test no-connection",
+      },
     ],
-    ["an HTTP error", () => httpReply(404, {}), { code: "download-failed", message: "HTTP 404" }],
+    ["a server error", () => httpReply(503, {}), { code: "download-failed" }],
+    [
+      "a missing file (404)",
+      () => httpReply(404, {}),
+      { code: "model-unavailable", message: "sources: same-origin 404; mirror.example.test 404" },
+    ],
     ["a missing body", () => httpReply(200, null), { code: "download-failed" }],
     [
       "an oversize stream",
@@ -341,11 +355,41 @@ describe("model-store.web download", () => {
     [
       "a stream read failure",
       () => streamResponse([MODEL_BYTES], { failAt: 0 }),
-      { code: "no-connection", message: "stream reset" },
+      { code: "no-connection" },
     ],
-  ])("maps %s to a PracticeError", async (_label, reply, expected) => {
-    mockFetch(reply());
+  ])("maps %s on every source to a PracticeError", async (_label, reply, expected) => {
+    mockFetch(reply(), reply());
     await expect(download().result).rejects.toMatchObject(expected);
+  });
+
+  it("falls back to the pinned mirror, then admin sources go first (D91)", async () => {
+    const fetchMock = mockFetch(
+      httpReply(404, {}),
+      streamResponse([MODEL_BYTES]),
+      streamResponse([JSON_BYTES]),
+      streamResponse([TEXT_BYTES]),
+    );
+    await download().result;
+    expect(fetchMock.mock.calls.map(([url]) => url).slice(0, 2)).toEqual([
+      "/models/tilawa-zipformer/m.onnx",
+      RECITATION_FIXTURE_MIRROR,
+    ]);
+
+    cache = makeCache();
+    cachesApi.open.mockImplementation(async () => cache);
+    mockAdminSources = { [RECITATION_FIXTURE_FILES[0].sha256]: ["https://admin.example.test/m"] };
+    const second = mockFetch(
+      streamResponse([new Uint8Array(6)]),
+      streamResponse([MODEL_BYTES]),
+      streamResponse([JSON_BYTES]),
+      streamResponse([TEXT_BYTES]),
+    );
+    await download().result;
+    // The admin copy had the wrong bytes, so the same-origin copy was used.
+    expect(second.mock.calls.map(([url]) => url).slice(0, 2)).toEqual([
+      "https://admin.example.test/m",
+      "/models/tilawa-zipformer/m.onnx",
+    ]);
   });
 
   it("aborts the request and reports cancelled when cancelled during fetch", async () => {
@@ -378,6 +422,64 @@ describe("model-store.web download", () => {
     mockFetch(failingRead(() => (signal.cancelled = true)));
     await expect(download("tilawa-zipformer", signal).result).rejects.toMatchObject({
       code: "download-cancelled",
+    });
+  });
+
+  /** Fetch that answers only `headers` (or nothing) and then hangs until aborted. */
+  function hangingFetch(afterHeaders?: Uint8Array) {
+    return async (_url: string, init?: { signal?: AbortSignal }) => {
+      const aborted = () =>
+        new Promise<never>((_, reject) =>
+          init?.signal?.addEventListener("abort", () => reject(new Error("aborted"))),
+        );
+      if (!afterHeaders) return aborted();
+      let sent = false;
+      return {
+        ok: true,
+        status: 200,
+        body: {
+          getReader: () => ({
+            read: async () => {
+              if (sent) return aborted();
+              sent = true;
+              return { done: false, value: afterHeaders };
+            },
+          }),
+        },
+      } as unknown as FetchReply;
+    };
+  }
+
+  describe("stall watchdog", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it("aborts a source that never answers and downloads from the next", async () => {
+      const fetchMock = mockFetch(
+        streamResponse([MODEL_BYTES]),
+        streamResponse([JSON_BYTES]),
+        streamResponse([TEXT_BYTES]),
+      );
+      fetchMock.mockImplementationOnce(hangingFetch());
+      const { result } = download();
+      await jest.advanceTimersByTimeAsync(MODEL_STALL_TIMEOUT_MS);
+      await expect(result).resolves.toMatchObject({ engine: "tilawa-zipformer" });
+      expect(fetchMock.mock.calls[1]?.[0]).toBe(RECITATION_FIXTURE_MIRROR);
+    });
+
+    it("reports hosts that stop mid-file as stalled", async () => {
+      const fetchMock = mockFetch();
+      fetchMock
+        .mockImplementationOnce(hangingFetch(MODEL_BYTES.slice(0, 2)))
+        .mockImplementationOnce(hangingFetch(MODEL_BYTES.slice(0, 2)));
+      const { result, onProgress } = download();
+      const settled = expect(result).rejects.toMatchObject({
+        code: "no-connection",
+        message: "sources: same-origin stalled; mirror.example.test stalled",
+      });
+      await jest.advanceTimersByTimeAsync(MODEL_STALL_TIMEOUT_MS * 2);
+      await settled;
+      expect(onProgress).toHaveBeenCalledWith({ bytesDone: 2, bytesTotal: TOTAL });
     });
   });
 

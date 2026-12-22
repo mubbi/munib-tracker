@@ -6549,7 +6549,8 @@
       "detailsLine": "Ushbu qurilmada {{size}} MB · {{engine}}",
       "switchBody": "Joriy tinglovchi o'chiriladi va boshqasi yuklanadi (taxminan {{size}} MB). Bu orada mashq tilovatlarni ijro etishi mumkin.",
       "switchConfirm": "Almashtirish",
-      "updateBody": "Taxminan {{size}} MB yuklaydi va joriy tinglovchini almashtiradi. Joriy tinglovchi yangilanish tugaguncha ishlaydi."
+      "updateBody": "Taxminan {{size}} MB yuklaydi va joriy tinglovchini almashtiradi. Joriy tinglovchi yangilanish tugaguncha ishlaydi.",
+      "useOther": "Boshqa tinglovchidan foydalanish"
     },
     "privacy": {
       "title": "Maxfiylik va manbalar",
@@ -6563,7 +6564,7 @@
       "deleteHistoryBody": "Mashg'ulot xulosalari o'chiriladi. Hifz belgilari, takrorlash jadvali va tinglovchi qoladi.",
       "practiceAid": "Tinglovchi mashq uchun yordamchi. U ustozning o'rnini bosmaydi.",
       "sources": "Tinglovchi fayli {{host}} manzilidan yuklab olinadi. Tilawa loyihasi, Tanzil matni va Quran.com so'z ma'lumotlari bilan yaratilgan.",
-      "licence": "Tavsiya etilgan tinglovchi NPL-1.2 litsenziyasi bilan tarqatiladi: bepul, hech qachon sotilmaydi va reklamasiz."
+      "licence": "Tavsiya etilgan tinglovchi MIT litsenziyasi bilan tarqatiladi. Mashq bepul, hech qachon sotilmaydi va reklamasiz."
     },
     "offlineRow": {
       "title": "Qur'on tinglovchisi",
@@ -6589,7 +6590,8 @@
       "captureFailed": "Mikrofon ishga tushmadi",
       "interrupted": "Tinglash uzildi",
       "listeningStopped": "Tinglash to'xtadi",
-      "unknown": "Muammo yuz berdi"
+      "unknown": "Muammo yuz berdi",
+      "modelUnavailable": "Bu tinglovchini hozir yuklab bo'lmaydi"
     },
     "pronunciation": {
       "title": "Talaffuz tinglovchisi",
@@ -6664,7 +6666,8 @@
       "missing": "Ovozingizni kuzatsin",
       "missingSub": "Mashq uchun qurilmadagi tinglovchi kerak ({{size}} MB). Boshlash uchun uni bir marta yuklab oling.",
       "offlineSub": "Tinglovchini yuklab olish uchun bir marta internetga ulaning. Mashq sizni eshitishi uchun unga muhtoj.",
-      "neededSub": "Mashq qiroatingizni eshitishi uchun tinglovchiga muhtoj."
+      "neededSub": "Mashq qiroatingizni eshitishi uchun tinglovchiga muhtoj.",
+      "unavailableSub": "Uning fayllari endi mavjud emas. Mashqni davom ettirish uchun boshqa tinglovchiga o'ting."
     },
     "picker": {
       "title": "Nimani mashq qilishni tanlang",

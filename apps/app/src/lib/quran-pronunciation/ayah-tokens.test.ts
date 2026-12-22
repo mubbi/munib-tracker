@@ -1,5 +1,4 @@
 import { RECITATION_MODELS } from "@/constants/recitation-models";
-import modelsJson from "@/constants/recitation-models.json";
 import { TOY_CORPUS, TOY_PIECES, TOY_VOCAB } from "@/test-support/quran-pronunciation";
 
 import {
@@ -14,9 +13,7 @@ import {
 } from "./ayah-tokens";
 import { PINNED_CALIBRATION } from "./calibration";
 
-type PinnedFile = { fileName: string; sha256: string };
-const fcFiles = (modelsJson as unknown as { engines: Record<string, { files: PinnedFile[] }> })
-  .engines["tilawa-fastconformer"].files;
+const fcFiles = RECITATION_MODELS["tilawa-fastconformer"].files;
 const sha = (name: string) => fcFiles.find((f) => f.fileName === name)?.sha256;
 
 describe("pinned calibration lock (NF-3.24)", () => {

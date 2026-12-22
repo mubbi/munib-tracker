@@ -6549,7 +6549,8 @@
       "detailsLine": "Bu cihazda {{size}} MB · {{engine}}",
       "switchBody": "Mevcut dinleyici silinir ve diğeri indirilir (yaklaşık {{size}} MB). Bu arada alıştırma kıraatleri çalmaya devam edebilir.",
       "switchConfirm": "Değiştir",
-      "updateBody": "Yaklaşık {{size}} MB indirir ve mevcut dinleyicinin yerini alır. Mevcut olan, güncelleme bitene kadar çalışmaya devam eder."
+      "updateBody": "Yaklaşık {{size}} MB indirir ve mevcut dinleyicinin yerini alır. Mevcut olan, güncelleme bitene kadar çalışmaya devam eder.",
+      "useOther": "Diğer dinleyiciyi kullan"
     },
     "privacy": {
       "title": "Gizlilik ve kaynaklar",
@@ -6563,7 +6564,7 @@
       "deleteHistoryBody": "Oturum özetleri silinir. Hıfz işaretleriniz, tekrar takviminiz ve dinleyici kalır.",
       "practiceAid": "Dinleyici bir alıştırma yardımcısıdır. Bir öğretmenin yerini tutmaz.",
       "sources": "Dinleyici dosyası {{host}} adresinden indirilir. Tilawa projesi, Tanzil metni ve Quran.com kelime verileriyle hazırlandı.",
-      "licence": "Önerilen dinleyici NPL-1.2 lisansıyla paylaşılır: ücretsizdir, asla satılmaz ve reklam içermez."
+      "licence": "Önerilen dinleyici MIT lisansıyla paylaşılır. Alıştırma ücretsizdir, asla satılmaz ve reklam içermez."
     },
     "offlineRow": {
       "title": "Kur'an dinleyicisi",
@@ -6589,7 +6590,8 @@
       "captureFailed": "Mikrofon başlamadı",
       "interrupted": "Dinleme kesildi",
       "listeningStopped": "Dinleme durdu",
-      "unknown": "Bir sorun oluştu"
+      "unknown": "Bir sorun oluştu",
+      "modelUnavailable": "Bu dinleyici şu anda indirilemiyor"
     },
     "pronunciation": {
       "title": "Telaffuz dinleyicisi",
@@ -6664,7 +6666,8 @@
       "missing": "Sesinizi takip etsin",
       "missingSub": "Alıştırma için cihazdaki dinleyici gerekir ({{size}} MB). Başlamak için bir kez indirin.",
       "offlineSub": "Dinleyiciyi indirmek için bir kez bağlanın. Alıştırma sizi duymak için ona ihtiyaç duyar.",
-      "neededSub": "Alıştırma, tilavetinizi duymak için dinleyiciye ihtiyaç duyar."
+      "neededSub": "Alıştırma, tilavetinizi duymak için dinleyiciye ihtiyaç duyar.",
+      "unavailableSub": "Dosyaları artık mevcut değil. Alıştırmaya devam etmek için diğer dinleyiciye geçin."
     },
     "picker": {
       "title": "Ne üzerinde çalışacağınızı seçin",

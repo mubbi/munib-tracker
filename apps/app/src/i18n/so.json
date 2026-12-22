@@ -6549,7 +6549,8 @@
       "detailsLine": "{{size}} MB qalabkan · {{engine}}",
       "switchBody": "Dhagaystaha hadda waa la tirtirayaa kan kalena waa la soo dejinayaa (qiyaastii {{size}} MB). Inta lagu jiro, tababarku wuu daari karaa akhrisyada.",
       "switchConfirm": "Beddel",
-      "updateBody": "Waxay soo dejisaa qiyaastii {{size}} MB waxayna beddeshaa dhagaystaha hadda. Kan hadda wuu shaqeynayaa ilaa cusboonaysiintu dhammaato."
+      "updateBody": "Waxay soo dejisaa qiyaastii {{size}} MB waxayna beddeshaa dhagaystaha hadda. Kan hadda wuu shaqeynayaa ilaa cusboonaysiintu dhammaato.",
+      "useOther": "Isticmaal dhegeystaha kale"
     },
     "privacy": {
       "title": "Asturnaanta iyo ilaha",
@@ -6563,7 +6564,7 @@
       "deleteHistoryBody": "Soo koobidda kulamada waa la tirtirayaa. Calaamadaha xifdiga, jadwalka muraajacada iyo dhegeystaha way sii jiraan.",
       "practiceAid": "Dhegeystuhu waa caawiye tababar. Ma beddelo macallinka.",
       "sources": "Faylka dhegeystaha waxaa laga soo dejiyaa {{host}}. Waxaa lagu dhisay mashruuca Tilawa, qoraalka Tanzil iyo xogta erayada Quran.com.",
-      "licence": "Dhegeystaha la soo jeediyay waxaa lagu wadaagaa shatiga NPL-1.2: bilaash, weligiis lama iibiyo, xayeysiisna ma leh."
+      "licence": "Dhegeystaha la soo jeediyay waxaa lagu wadaagaa shatiga MIT. Tababarku waa bilaash, weligiis lama iibiyo, xayeysiisna ma leh."
     },
     "offlineRow": {
       "title": "Dhegeystaha Qur'aanka",
@@ -6589,7 +6590,8 @@
       "captureFailed": "Makarafoonku ma bilaaban",
       "interrupted": "Dhegeysiga waa la go'ay",
       "listeningStopped": "Dhegeysigu wuu joogsaday",
-      "unknown": "Dhibaato ayaa dhacday"
+      "unknown": "Dhibaato ayaa dhacday",
+      "modelUnavailable": "Dhegeystahan hadda lama soo dejin karo"
     },
     "pronunciation": {
       "title": "Dhegeystaha dhawaaqa",
@@ -6664,7 +6666,8 @@
       "missing": "Raac codkaaga",
       "missingSub": "Tababarku wuxuu u baahan yahay dhegeystaha qalabka ({{size}} MB). Hal mar soo deji si aad u bilowdo.",
       "offlineSub": "Hal mar ku xidh internetka si aad u soo dejiso dhegeystaha. Tababarku wuu u baahan yahay si uu kuu maqlo.",
-      "neededSub": "Tababarku wuxuu u baahan yahay dhegeystaha si uu u maqlo akhriskaaga."
+      "neededSub": "Tababarku wuxuu u baahan yahay dhegeystaha si uu u maqlo akhriskaaga.",
+      "unavailableSub": "Faylashiisu hadda lama heli karo. U beddel dhegeystaha kale si aad tababarka u sii wadato."
     },
     "picker": {
       "title": "Dooro waxaad ku tababaranayso",

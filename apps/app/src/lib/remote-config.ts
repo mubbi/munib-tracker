@@ -1,6 +1,7 @@
 import { apiFetch } from "@munib-tracker/api-client";
 import {
   defaultRemoteConfig,
+  type ModelSources,
   parseRemoteConfig,
   REMOTE_CONFIG_CACHE_SECONDS,
   type RemoteConfig,
@@ -124,6 +125,16 @@ export function refreshRemoteConfig(options: { force?: boolean } = {}): Promise<
 /** Non-React read of a switch (sync engine, push helpers). */
 export function isFeatureSwitchOn(name: RemoteConfigSwitch): boolean {
   return remoteConfigStore.getState().config.switches[name];
+}
+
+/** Admin download sources for pinned files (D91); `{}` until remote config loads. */
+export function getModelSources(): ModelSources {
+  return remoteConfigStore.getState().config.modelSources;
+}
+
+/** Reactive {@link getModelSources} (privacy card host list). */
+export function useModelSources(): ModelSources {
+  return useStore(remoteConfigStore, (s) => s.config.modelSources);
 }
 
 /** False while ops have switched the feature off (D85). */

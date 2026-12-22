@@ -7,7 +7,7 @@
  *   (`packages/shared/src/content/{zikr,duas}.ts`) via the refs in
  *   `src/lib/tasbeeh-voice/phrases.ts` — nothing is typed here.
  * - Pieces come from the PINNED FastConformer `vocab.json`
- *   (`src/constants/recitation-models.json`), read from the local model cache or
+ *   (`packages/shared/src/recitation-models.json`), read from the local model cache or
  *   downloaded from its pinned URL, and SHA-256-checked.
  * - For every phrase variant we store its folded match text and every
  *   (position, pieceId, length) where a vocab piece matches the text, so the
@@ -30,7 +30,10 @@ const repoRoot = join(appRoot, "..", "..");
 const ENGINE = "tilawa-fastconformer";
 
 const models = JSON.parse(
-  readFileSync(join(appRoot, "src/constants/recitation-models.json"), "utf8"),
+  readFileSync(
+    join(appRoot, "..", "..", "packages", "shared", "src", "recitation-models.json"),
+    "utf8",
+  ),
 );
 const spec = models.engines[ENGINE];
 const vocabFile = spec.files.find((f) => f.fileName === "vocab.json");

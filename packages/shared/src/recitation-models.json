@@ -1,0 +1,128 @@
+{
+  "$comment": "Pinned on-device listener files (Qur'an practice). Single source of truth for the app (apps/app/src/constants/recitation-models.ts), the admin console (model sources, D91) and the app's web/eval scripts. sha256 = GitHub release digest (models) or the digest @tilawa/core 2.5.1 pins (ref-v3); md5 computed from the same verified downloads. Download order: admin sources (remote config `model_sources`, keyed by sha256) -> url -> mirrors; every source must produce these exact bytes. Every source was downloaded and checked against the same sha256 on 2026-12-22. Mirrors are immutable: a commit, a release tag, an exact npm version, or a versioned tilawa.dev/v3 path (upstream never reuses one). The v3 model and ref-v3 also have third-party Hugging Face copies pinned to a commit (hamzabouajila/tilawa-v3-lite-c16-l256-int8, karreemm/tilawa-v3-assets; CORS *), so they don't depend on upstream alone; native apps also fall back to the app's own web copy of webHosted files. webUrl (D18): browser source for engines the app may not self-host - FastConformer comes from the public CC-BY-4.0 Hugging Face mirror acibZ/tilawa-quran-onnx pinned to commit 0cd79471524bc9cfa1c9296055242a935a1873e4 (CORS *).",
+  "tilawaCoreVersion": "2.5.1",
+  "ortWebVersion": "1.31.1",
+  "engines": {
+    "tilawa-zipformer": {
+      "version": "2.5.1+tilawa-v3-lite-c16-l256-int8@1+ref-v3",
+      "confirmedMismatchEnabled": true,
+      "supportsCorrection": true,
+      "webHosted": true,
+      "files": [
+        {
+          "fileName": "tilawa-v3-lite-c16-l256-int8-1.onnx",
+          "url": "https://github.com/yazinsai/tilawa/releases/download/models-v3/tilawa-v3-lite-c16-l256-int8-1.onnx",
+          "mirrors": [
+            "https://tilawa.dev/v3/models/tilawa-v3-lite-c16-l256-int8/1/model.onnx",
+            "https://huggingface.co/hamzabouajila/tilawa-v3-lite-c16-l256-int8/resolve/2154c7008eb9cb1cf5ddd0e7d542977cd41a6a5b/model.onnx",
+            "https://huggingface.co/karreemm/tilawa-v3-assets/resolve/15ed8f50b34d8d53ec2676c888834cc1562dd12b/v3/models/tilawa-v3-lite-c16-l256-int8/1/model.onnx"
+          ],
+          "bytes": 24869045,
+          "sha256": "532f6195f75e4801ce4f99797de891debc5dc6bde27d9cfc4d9a8ab87409533a",
+          "md5": "5da1eb378140fc52ec08cc9a13c37486",
+          "kind": "model"
+        },
+        {
+          "fileName": "ref-v3.json",
+          "url": "https://tilawa.dev/v3/reference/ref-v3.json",
+          "mirrors": [
+            "https://cdn.jsdelivr.net/npm/@tilawa/core@2.5.1/assets/ref-v3.json",
+            "https://unpkg.com/@tilawa/core@2.5.1/assets/ref-v3.json",
+            "https://huggingface.co/karreemm/tilawa-v3-assets/resolve/15ed8f50b34d8d53ec2676c888834cc1562dd12b/v3/reference/ref-v3.json"
+          ],
+          "bytes": 8517268,
+          "sha256": "9e9cdfa8e6cf394306b0980d9a0db33040aa187fbb1ad2c797271eaf555ed077",
+          "md5": "55f079b501354184fb774c925f25497a",
+          "kind": "json"
+        },
+        {
+          "fileName": "tilawa-LICENSE.txt",
+          "url": "https://cdn.jsdelivr.net/npm/@tilawa/core@2.5.1/LICENSE",
+          "mirrors": ["https://unpkg.com/@tilawa/core@2.5.1/LICENSE"],
+          "bytes": 1065,
+          "sha256": "aaba1020f09b4d3798b1d6965d7ead0c0ddbaf5252a949fa5cc8120c2b8f27e5",
+          "md5": "54e2e359d4af186902c7170b66646925",
+          "kind": "text"
+        },
+        {
+          "fileName": "tilawa-NOTICE.md",
+          "url": "https://cdn.jsdelivr.net/npm/@tilawa/core@2.5.1/NOTICE.md",
+          "mirrors": ["https://unpkg.com/@tilawa/core@2.5.1/NOTICE.md"],
+          "bytes": 7683,
+          "sha256": "13cae69d90de9681efbf26f867f3d5435d9960b67dd741968f59dba20239ed21",
+          "md5": "4a5454eacecd7ee34a5124d385dff060",
+          "kind": "text"
+        }
+      ]
+    },
+    "tilawa-fastconformer": {
+      "version": "0.4.0+fastconformer-v0.2.0",
+      "confirmedMismatchEnabled": false,
+      "supportsCorrection": false,
+      "webHosted": true,
+      "files": [
+        {
+          "fileName": "fastconformer_full_mixed.onnx",
+          "url": "https://github.com/yazinsai/tilawa/releases/download/v0.2.0/fastconformer_full_mixed.onnx",
+          "mirrors": [
+            "https://huggingface.co/acibZ/tilawa-quran-onnx/resolve/0cd79471524bc9cfa1c9296055242a935a1873e4/fastconformer_full_mixed.onnx"
+          ],
+          "webUrl": "https://huggingface.co/acibZ/tilawa-quran-onnx/resolve/0cd79471524bc9cfa1c9296055242a935a1873e4/fastconformer_full_mixed.onnx",
+          "bytes": 88307366,
+          "sha256": "4767182cd92975869f81a7e32700b14ca2b04e8dc97a15ff220a8697f4639488",
+          "md5": "84fee3dd9a590ee20fd3a874b84adb81",
+          "kind": "model"
+        },
+        {
+          "fileName": "vocab.json",
+          "url": "https://github.com/yazinsai/tilawa/releases/download/v0.2.0/vocab.json",
+          "mirrors": [
+            "https://huggingface.co/acibZ/tilawa-quran-onnx/resolve/0cd79471524bc9cfa1c9296055242a935a1873e4/vocab.json"
+          ],
+          "webUrl": "https://huggingface.co/acibZ/tilawa-quran-onnx/resolve/0cd79471524bc9cfa1c9296055242a935a1873e4/vocab.json",
+          "bytes": 21062,
+          "sha256": "c55877f3bff8bc3aaefc160e8c2fb88cb349088d092513d40210ccfe535e671b",
+          "md5": "8af808a05442990a52e7622a0c350247",
+          "kind": "json"
+        },
+        {
+          "fileName": "quran_ctc_tokens.json",
+          "url": "https://github.com/yazinsai/tilawa/releases/download/v0.2.0/quran_ctc_tokens.json",
+          "mirrors": [
+            "https://huggingface.co/acibZ/tilawa-quran-onnx/resolve/0cd79471524bc9cfa1c9296055242a935a1873e4/quran_ctc_tokens.json"
+          ],
+          "webUrl": "https://huggingface.co/acibZ/tilawa-quran-onnx/resolve/0cd79471524bc9cfa1c9296055242a935a1873e4/quran_ctc_tokens.json",
+          "bytes": 12211783,
+          "sha256": "96aa32d188d075598536fcbb936dc793466fce2a8da331e48f15932022f4dce8",
+          "md5": "eb0efdba069cb925b36eb12e54e39433",
+          "kind": "json"
+        },
+        {
+          "fileName": "quran.json",
+          "url": "https://github.com/yazinsai/tilawa/releases/download/v0.2.0/quran.json",
+          "mirrors": [
+            "https://huggingface.co/acibZ/tilawa-quran-onnx/resolve/0cd79471524bc9cfa1c9296055242a935a1873e4/quran.json"
+          ],
+          "webUrl": "https://huggingface.co/acibZ/tilawa-quran-onnx/resolve/0cd79471524bc9cfa1c9296055242a935a1873e4/quran.json",
+          "bytes": 3186385,
+          "sha256": "6e6f31f642c701b49a1ba090311ca4c7a97c6a5b79a302712dff815a9d7b3d03",
+          "md5": "55c92e5294248a085d479da5f9b29a71",
+          "kind": "json"
+        },
+        {
+          "fileName": "export_metadata.json",
+          "url": "https://github.com/yazinsai/tilawa/releases/download/v0.2.0/export_metadata.json",
+          "mirrors": [
+            "https://huggingface.co/acibZ/tilawa-quran-onnx/resolve/0cd79471524bc9cfa1c9296055242a935a1873e4/export_metadata.json"
+          ],
+          "webUrl": "https://huggingface.co/acibZ/tilawa-quran-onnx/resolve/0cd79471524bc9cfa1c9296055242a935a1873e4/export_metadata.json",
+          "bytes": 1130,
+          "sha256": "449588983498ff19f0efd0c9ebaf03e1b58e7e2c959bf2893297fe0533c6eae1",
+          "md5": "e53681a538d998bd677c8eb021b551dc",
+          "kind": "json"
+        }
+      ]
+    }
+  },
+  "tilawaLegacyCoreVersion": "0.4.0"
+}

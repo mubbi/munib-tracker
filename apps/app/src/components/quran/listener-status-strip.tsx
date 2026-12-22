@@ -14,11 +14,21 @@ import {
   isListenerUsable,
   type ListenerState,
 } from "@/lib/quran-companion/model/download-job";
+import type { EngineId } from "@/lib/quran-companion/types";
+import { updateCompanionPrefs } from "@/lib/settings/companion-shortcuts";
+
+/** The listener to offer when this one's files are gone everywhere (D91). */
+export function otherListenerEngine(engine: EngineId): EngineId {
+  return engine === "tilawa-zipformer" ? "tilawa-fastconformer" : "tilawa-zipformer";
+}
 
 /**
  * One line that says what the on-device listener can do right now, with the one
  * action that moves it forward (download, cancel, try again). Replaces separate
  * captions, so a failed download never reads as "the listener did not start".
+ * When every source of this listener's files is gone (`model-unavailable`, D91),
+ * trying again can't help, so the action switches to the other listener; every
+ * screen follows `engineChoice` and loads it, ready to download.
  */
 export function ListenerStatusStrip({
   listener,
@@ -37,6 +47,7 @@ export function ListenerStatusStrip({
   const { colors, tokens } = useThemeTokens();
   const usable = isListenerUsable(listener);
   const downloading = listener.status === "downloading" || listener.status === "verifying";
+  const unavailable = listener.status === "failed" && listener.error === "model-unavailable";
 
   const tone = usable
     ? tokens.status.success
@@ -65,13 +76,15 @@ export function ListenerStatusStrip({
           done: formatBytes(listener.bytesDone),
           total: formatBytes(listener.bytesTotal),
         })
-      : listener.status === "failed"
-        ? `${t(PRACTICE_ERROR_COPY[listener.error ?? "unknown"])}. ${t("quranCompanion.listenerStatus.neededSub")}`
-        : listener.status === "unsupported"
-          ? t("quranCompanion.listenerStatus.neededSub")
-          : online
-            ? t("quranCompanion.listenerStatus.missingSub", { size: sizeMb })
-            : t("quranCompanion.listenerStatus.offlineSub");
+      : unavailable
+        ? `${t(PRACTICE_ERROR_COPY["model-unavailable"])}. ${t("quranCompanion.listenerStatus.unavailableSub")}`
+        : listener.status === "failed"
+          ? `${t(PRACTICE_ERROR_COPY[listener.error ?? "unknown"])}. ${t("quranCompanion.listenerStatus.neededSub")}`
+          : listener.status === "unsupported"
+            ? t("quranCompanion.listenerStatus.neededSub")
+            : online
+              ? t("quranCompanion.listenerStatus.missingSub", { size: sizeMb })
+              : t("quranCompanion.listenerStatus.offlineSub");
 
   const icon = usable
     ? ({ ios: "checkmark.seal.fill", android: "verified", web: "verified" } as const)
@@ -98,6 +111,14 @@ export function ListenerStatusStrip({
             variant="ghost"
             size="sm"
             onPress={onCancel}
+          />
+        ) : unavailable ? (
+          <Button
+            label={t("quranCompanion.listener.useOther")}
+            size="sm"
+            onPress={() =>
+              void updateCompanionPrefs({ engineChoice: otherListenerEngine(listener.engine) })
+            }
           />
         ) : !usable && listener.status !== "unsupported" && online ? (
           <Button

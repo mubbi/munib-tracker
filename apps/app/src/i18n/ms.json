@@ -6549,7 +6549,8 @@
       "detailsLine": "{{size}} MB pada peranti ini · {{engine}}",
       "switchBody": "Modul pendengar semasa akan dipadam dan modul yang satu lagi dimuat turun (kira-kira {{size}} MB). Latihan masih boleh memainkan bacaan sementara itu.",
       "switchConfirm": "Tukar",
-      "updateBody": "Memuat turun kira-kira {{size}} MB dan menggantikan modul pendengar semasa. Modul semasa terus berfungsi sehingga kemas kini selesai."
+      "updateBody": "Memuat turun kira-kira {{size}} MB dan menggantikan modul pendengar semasa. Modul semasa terus berfungsi sehingga kemas kini selesai.",
+      "useOther": "Guna pendengar yang satu lagi"
     },
     "privacy": {
       "title": "Privasi dan sumber",
@@ -6563,7 +6564,7 @@
       "deleteHistoryBody": "Ringkasan sesi dipadam. Tanda hafazan, jadual ulang kaji dan modul pendengar kekal.",
       "practiceAid": "Modul pendengar ialah alat bantu latihan. Ia tidak menggantikan guru.",
       "sources": "Fail modul pendengar dimuat turun daripada {{host}}. Dibina menggunakan projek Tilawa, teks Tanzil dan data perkataan Quran.com.",
-      "licence": "Modul pendengar yang disyorkan dikongsi di bawah lesen NPL-1.2: percuma, tidak sekali-kali dijual dan tidak sekali-kali disertai iklan."
+      "licence": "Modul pendengar yang disyorkan dikongsi di bawah lesen MIT. Latihan adalah percuma, tidak sekali-kali dijual dan tidak sekali-kali disertai iklan."
     },
     "offlineRow": {
       "title": "Modul pendengar al-Quran",
@@ -6589,7 +6590,8 @@
       "captureFailed": "Mikrofon tidak bermula",
       "interrupted": "Pendengaran terganggu",
       "listeningStopped": "Pendengaran terhenti",
-      "unknown": "Ada masalah berlaku"
+      "unknown": "Ada masalah berlaku",
+      "modelUnavailable": "Pendengar ini tidak dapat dimuat turun sekarang"
     },
     "pronunciation": {
       "title": "Modul pendengar sebutan",
@@ -6664,7 +6666,8 @@
       "missing": "Ikut suara anda",
       "missingSub": "Latihan memerlukan pendengar pada peranti ({{size}} MB). Muat turun sekali untuk bermula.",
       "offlineSub": "Sambung sekali untuk memuat turun pendengar. Latihan memerlukannya untuk mendengar anda.",
-      "neededSub": "Latihan memerlukan pendengar untuk mendengar bacaan anda."
+      "neededSub": "Latihan memerlukan pendengar untuk mendengar bacaan anda.",
+      "unavailableSub": "Failnya tidak lagi tersedia. Tukar kepada pendengar yang satu lagi untuk terus berlatih."
     },
     "picker": {
       "title": "Pilih apa yang hendak dilatih",

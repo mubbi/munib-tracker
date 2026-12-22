@@ -95,12 +95,12 @@ patchedDependencies:
   # Android build.gradle moved to expo-module-gradle-plugin (drops deprecated ExpoModulesCorePlugin.gradle
   # helpers) + consumer-rules.pro, Kotlin module tweak, iOS scene-delegate launch handling.
   expo-quick-actions@6.0.2: patches/expo-quick-actions@6.0.2.patch
+  # Applies to `@tilawa/core-legacy` (npm:@tilawa/core@0.4.0), which only the FastConformer
+  # listener still runs on (D92); Zipformer practice is on @tilawa/core 2.x, unpatched.
   # Drops JSON import attributes (`with { type: "json" }`) and closes long takes in blocks
   # during recording (yazinsai/tilawa#35) so `timing: "stop"` evaluation stays tractable.
-  # Adds `setAnchor` (session + engine): a practice take locks onto its known ayah at once instead of
-  # first searching the whole Qur'an for it (Follow mode showed words late or never on short ayahs).
-  # Adds `takeVerdicts` (session): the settled per-word verdicts of a take, kept across tracker resets,
-  # so practice can tell heard / not sure / said differently / not said (word_progress merges them).
+  # Also adds `setAnchor` / `takeVerdicts`, used by the old 0.4.0 Zipformer practice only; they go
+  # with the alias once FastConformer moves off 0.4.0.
   "@tilawa/core@0.4.0": patches/@tilawa__core@0.4.0.patch
   # Android: enable 16 KB pages for libonnxruntimejsi.so, pin AARs to 1.24.3 and replace
   # VersionNumber (removed in Gradle 9). iOS: resolve the JSI

@@ -6578,7 +6578,8 @@
       "detailsLine": "{{size}} MB na ovom uređaju · {{engine}}",
       "switchBody": "Trenutni slušalac se briše, a drugi se preuzima (oko {{size}} MB). Vježba u međuvremenu i dalje može puštati učenja.",
       "switchConfirm": "Promijeni",
-      "updateBody": "Preuzima oko {{size}} MB i zamjenjuje trenutnog slušaoca. Trenutni radi dok se ažuriranje ne završi."
+      "updateBody": "Preuzima oko {{size}} MB i zamjenjuje trenutnog slušaoca. Trenutni radi dok se ažuriranje ne završi.",
+      "useOther": "Koristi drugog slušaoca"
     },
     "privacy": {
       "title": "Privatnost i izvori",
@@ -6592,7 +6593,7 @@
       "deleteHistoryBody": "Brišu se sažeci sesija. Oznake hifza, raspored ponavljanja i slušalac ostaju.",
       "practiceAid": "Slušalac je pomoć pri vježbi. Ne zamjenjuje učitelja.",
       "sources": "Datoteka slušaoca preuzima se s {{host}}. Napravljeno uz projekat Tilawa, tekst Tanzil i podatke o riječima s Quran.com.",
-      "licence": "Preporučeni slušalac dijeli se pod licencom NPL-1.2: besplatan, nikad se ne prodaje i bez reklama."
+      "licence": "Preporučeni slušalac dijeli se pod licencom MIT. Vježbanje je besplatno, nikad se ne prodaje i bez reklama je."
     },
     "offlineRow": {
       "title": "Slušalac Kur'ana",
@@ -6619,7 +6620,8 @@
       "captureFailed": "Mikrofon se nije pokrenuo",
       "interrupted": "Slušanje je prekinuto",
       "listeningStopped": "Slušanje je prestalo",
-      "unknown": "Nešto nije u redu"
+      "unknown": "Nešto nije u redu",
+      "modelUnavailable": "Ovaj slušalac se trenutno ne može preuzeti"
     },
     "pronunciation": {
       "title": "Slušalac izgovora",
@@ -6694,7 +6696,8 @@
       "missing": "Neka prati vaš glas",
       "missingSub": "Za vježbu je potreban slušalac na uređaju ({{size}} MB). Preuzmite ga jednom da počnete.",
       "offlineSub": "Povežite se jednom da preuzmete slušaoca. Vježba ga treba da bi vas čula.",
-      "neededSub": "Vježba treba slušaoca da bi čula vaše učenje."
+      "neededSub": "Vježba treba slušaoca da bi čula vaše učenje.",
+      "unavailableSub": "Njegove datoteke više nisu dostupne. Pređite na drugog slušaoca da nastavite vježbu."
     },
     "picker": {
       "title": "Odaberite šta ćete vježbati",

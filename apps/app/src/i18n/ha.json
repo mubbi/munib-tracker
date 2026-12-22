@@ -6549,7 +6549,8 @@
       "detailsLine": "{{size}} MB a wannan na'ura · {{engine}}",
       "switchBody": "Za a goge mai sauraron na yanzu, a sauke ɗayan (kusan {{size}} MB). Kafin nan, atisaye zai ci gaba da kunna tilawa.",
       "switchConfirm": "Canja",
-      "updateBody": "Yana sauke kusan {{size}} MB kuma yana maye gurbin mai sauraron na yanzu. Na yanzu zai ci gaba da aiki har sai sabuntawar ta kammala."
+      "updateBody": "Yana sauke kusan {{size}} MB kuma yana maye gurbin mai sauraron na yanzu. Na yanzu zai ci gaba da aiki har sai sabuntawar ta kammala.",
+      "useOther": "Yi amfani da dayan mai sauraro"
     },
     "privacy": {
       "title": "Sirri da tushe",
@@ -6563,7 +6564,7 @@
       "deleteHistoryBody": "Za a goge taƙaitattun zama. Alamun hifzi, jadawalin maimaitawa da mai sauraro za su kasance.",
       "practiceAid": "Mai sauraron taimako ne na atisaye. Ba ya maye gurbin malami.",
       "sources": "Ana sauke fayil ɗin mai sauraro daga {{host}}. An gina shi da aikin Tilawa, rubutun Tanzil da bayanan kalmomi na Quran.com.",
-      "licence": "Ana raba mai sauraron da aka ba da shawara ƙarƙashin lasisin NPL-1.2: kyauta, ba a sayar da shi, kuma ba tare da talla ba."
+      "licence": "Ana raba mai sauraron da aka ba da shawara ƙarƙashin lasisin MIT. Atisaye kyauta ne, ba a sayar da shi, kuma ba tare da talla ba."
     },
     "offlineRow": {
       "title": "Mai sauraron Alƙur'ani",
@@ -6589,7 +6590,8 @@
       "captureFailed": "Makirufo bai fara ba",
       "interrupted": "An katse sauraro",
       "listeningStopped": "Sauraro ya tsaya",
-      "unknown": "An sami matsala"
+      "unknown": "An sami matsala",
+      "modelUnavailable": "Ba za a iya sauke wannan mai sauraro yanzu ba"
     },
     "pronunciation": {
       "title": "Mai sauraron furuci",
@@ -6664,7 +6666,8 @@
       "missing": "Bi muryarka",
       "missingSub": "Atisaye yana bukatar mai sauraro a na'ura ({{size}} MB). Sauke shi sau ɗaya don farawa.",
       "offlineSub": "Haɗa da intanet sau ɗaya don sauke mai sauraro. Atisaye yana bukatarsa don ya ji ka.",
-      "neededSub": "Atisaye yana bukatar mai sauraro don ya ji karatunka."
+      "neededSub": "Atisaye yana bukatar mai sauraro don ya ji karatunka.",
+      "unavailableSub": "Fayilolinsa ba su samuwa yanzu. Koma ga dayan mai sauraro don ci gaba da atisaye."
     },
     "picker": {
       "title": "Zaɓi abin da za ka yi atisaye",

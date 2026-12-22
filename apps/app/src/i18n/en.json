@@ -6601,7 +6601,8 @@
       "detailsLine": "{{size}} MB on this device · {{engine}}",
       "switchBody": "The current listener is deleted and the other one downloads (about {{size}} MB). Practice can still play recitations meanwhile.",
       "switchConfirm": "Switch",
-      "updateBody": "Downloads about {{size}} MB and replaces the current listener. The current one keeps working until the update finishes."
+      "updateBody": "Downloads about {{size}} MB and replaces the current listener. The current one keeps working until the update finishes.",
+      "useOther": "Use the other listener"
     },
     "privacy": {
       "title": "Privacy and sources",
@@ -6615,7 +6616,7 @@
       "deleteHistoryBody": "Session summaries are removed. Your hifz marks, revision schedule and the listener stay.",
       "practiceAid": "The listener is a practice aid. It does not replace a teacher.",
       "sources": "The listener file is downloaded from {{host}}. Built with the Tilawa project, Tanzil text, and Quran.com word data.",
-      "licence": "The recommended listener is shared under the NPL-1.2 license: free, never sold, and never behind ads."
+      "licence": "The recommended listener is shared under the MIT license. Practice is free, never sold, and never behind ads."
     },
     "offlineRow": {
       "title": "Qur'an listener",
@@ -6641,7 +6642,8 @@
       "captureFailed": "The microphone did not start",
       "interrupted": "Listening was interrupted",
       "listeningStopped": "Listening stopped",
-      "unknown": "Something went wrong"
+      "unknown": "Something went wrong",
+      "modelUnavailable": "This listener can't be downloaded right now"
     },
     "pronunciation": {
       "title": "Pronunciation listener",
@@ -6716,7 +6718,8 @@
       "missing": "Follow your voice",
       "missingSub": "Practice needs the on-device listener ({{size}} MB). Download it once to start.",
       "offlineSub": "Connect once to download the listener. Practice needs it to hear you.",
-      "neededSub": "Practice needs the listener to hear your recitation."
+      "neededSub": "Practice needs the listener to hear your recitation.",
+      "unavailableSub": "Its files are no longer available. Switch to the other listener to keep practicing."
     },
     "picker": {
       "title": "Choose what to practice",

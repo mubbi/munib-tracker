@@ -3,6 +3,7 @@ import {
   downloadPercent,
   initialListenerState,
   isListenerUsable,
+  isRunnable,
   listenerReducer,
 } from "./download-job";
 import type { RecitationModelManifest } from "./types";
@@ -14,6 +15,10 @@ const manifest: RecitationModelManifest = {
   files: spec.files.map(({ fileName, bytes, sha256, md5 }) => ({ fileName, bytes, sha256, md5 })),
   downloadedAt: "2026-11-17T00:00:00.000Z",
 };
+/** An older revision on the same `@tilawa/core` major: still runs until updated. */
+const OLDER_SAME_MAJOR = "2.4.0+tilawa-v3-lite-c16-l256-int8@1+ref-v3";
+/** The 0.4.0 Zipformer files (D92): cannot run on the 2.x engine. */
+const OTHER_MAJOR = "0.4.0+zipformer-a0w-ep1-a0.5+corpus-v0.3.0";
 
 describe("listener state machine (§9.5 Card 1)", () => {
   const start = initialListenerState("tilawa-zipformer");
@@ -44,7 +49,7 @@ describe("listener state machine (§9.5 Card 1)", () => {
   it("a failed update keeps the old file usable", () => {
     let s = listenerReducer(start, {
       type: "loaded",
-      manifest: { ...manifest, version: "old" },
+      manifest: { ...manifest, version: OLDER_SAME_MAJOR },
       present: true,
       engine: "tilawa-zipformer",
     });
@@ -65,12 +70,29 @@ describe("listener state machine (§9.5 Card 1)", () => {
     expect(s).toMatchObject({ status: "not-downloaded", error: null });
   });
 
-  it("pins every file to a release tag with checksums", () => {
+  it("files from another @tilawa/core major read as not downloaded and never run", () => {
+    const old = { ...manifest, version: OTHER_MAJOR };
+    expect(isRunnable(old)).toBe(false);
+    expect(isRunnable(manifest)).toBe(true);
+    expect(isRunnable({ ...manifest, version: OLDER_SAME_MAJOR })).toBe(true);
+    expect(isRunnable(null)).toBe(false);
+    const s = listenerReducer(start, {
+      type: "loaded",
+      manifest: old,
+      present: true,
+      engine: "tilawa-zipformer",
+    });
+    expect(s).toMatchObject({ status: "not-downloaded", manifest: null, error: null });
+    expect(isListenerUsable(s)).toBe(false);
+  });
+
+  it("pins every file to an immutable source with checksums", () => {
+    // A release tag, an exact npm version, or a versioned tilawa.dev/v3 path.
+    const pinned =
+      /^https:\/\/(github\.com\/yazinsai\/tilawa\/releases\/download\/[^/]+\/|(cdn\.jsdelivr\.net\/npm|unpkg\.com)\/@tilawa\/core@\d+\.\d+\.\d+\/|tilawa\.dev\/v3\/(models|reference)\/)/;
     for (const engine of Object.values(RECITATION_MODELS)) {
       for (const f of engine.files) {
-        expect(f.url).toMatch(
-          /^https:\/\/github\.com\/yazinsai\/tilawa\/releases\/download\/[^/]+\//,
-        );
+        expect(f.url).toMatch(pinned);
         expect(f.url).not.toMatch(/latest/);
         expect(f.sha256).toMatch(/^[0-9a-f]{64}$/);
         expect(f.md5).toMatch(/^[0-9a-f]{32}$/);
@@ -87,7 +109,7 @@ describe("listener state machine edge transitions", () => {
     present: true,
     engine: "tilawa-zipformer",
   });
-  const stale = { ...manifest, version: "old" };
+  const stale = { ...manifest, version: OLDER_SAME_MAJOR };
 
   it("marks platforms without a runtime unsupported", () => {
     expect(listenerReducer(start, { type: "unsupported" }).status).toBe("unsupported");

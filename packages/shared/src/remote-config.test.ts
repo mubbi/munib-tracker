@@ -3,9 +3,13 @@ import { APP_VERSION_PLATFORMS } from "./app-version-platforms";
 import {
   buildRemoteConfig,
   defaultRemoteConfig,
+  MODEL_SOURCES_MAX_FILES,
+  MODEL_SOURCES_MAX_URLS_PER_FILE,
+  parseModelSources,
   parseRemoteConfig,
   parseRemoteConfigBanner,
   REMOTE_CONFIG_BANNER_MAX_LENGTH,
+  REMOTE_CONFIG_MODEL_SOURCES_KEY,
   REMOTE_CONFIG_PLATFORMS,
   REMOTE_CONFIG_SWITCHES,
   remoteConfigBannerFor,
@@ -64,5 +68,64 @@ describe("remote config", () => {
     expect(remoteConfigBannerFor(config, "ios")?.id).toBe("b1");
     expect(remoteConfigBannerFor(config, "android")).toBeNull();
     expect(remoteConfigBannerFor(defaultRemoteConfig(), "ios")).toBeNull();
+  });
+
+  describe("model sources (D91)", () => {
+    const sha = "a".repeat(64);
+    const other = "b".repeat(64);
+
+    it("defaults to none", () => {
+      expect(defaultRemoteConfig().modelSources).toEqual({});
+    });
+
+    it("keeps https URLs keyed by a SHA-256 and drops everything else", () => {
+      expect(
+        parseModelSources({
+          [sha.toUpperCase()]: [
+            " https://cdn.example.org/m.onnx ",
+            "https://cdn.example.org/m.onnx",
+            "http://insecure.example.org/m.onnx",
+            "https://user:pw@example.org/m.onnx",
+            "ftp://example.org/m.onnx",
+            "not a url",
+            42,
+          ],
+          "not-a-sha": ["https://example.org/x"],
+          [other]: "https://example.org/x",
+          ["c".repeat(64)]: [],
+        }),
+      ).toEqual({ [sha]: ["https://cdn.example.org/m.onnx"] });
+      expect(parseModelSources(null)).toEqual({});
+      expect(parseModelSources(["https://example.org"])).toEqual({});
+    });
+
+    it("caps URLs per file and the number of files", () => {
+      const urls = Array.from({ length: 9 }, (_, i) => `https://m${i}.example.org/f`);
+      expect(parseModelSources({ [sha]: urls })[sha]).toHaveLength(MODEL_SOURCES_MAX_URLS_PER_FILE);
+      const many = Object.fromEntries(
+        Array.from({ length: MODEL_SOURCES_MAX_FILES + 3 }, (_, i) => [
+          i.toString(16).padStart(64, "0"),
+          ["https://example.org/f"],
+        ]),
+      );
+      expect(Object.keys(parseModelSources(many))).toHaveLength(MODEL_SOURCES_MAX_FILES);
+    });
+
+    it("reads the stored row and the served body", () => {
+      const stored = buildRemoteConfig([
+        {
+          key: REMOTE_CONFIG_MODEL_SOURCES_KEY,
+          value: { sources: { [sha]: ["https://a.example/f"] } },
+        },
+      ]);
+      expect(stored.modelSources).toEqual({ [sha]: ["https://a.example/f"] });
+      expect(
+        buildRemoteConfig([{ key: REMOTE_CONFIG_MODEL_SOURCES_KEY, value: "junk" }]).modelSources,
+      ).toEqual({});
+      expect(
+        parseRemoteConfig({ modelSources: { [sha]: ["https://a.example/f"] } }).modelSources,
+      ).toEqual({ [sha]: ["https://a.example/f"] });
+      expect(parseRemoteConfig({ modelSources: 5 }).modelSources).toEqual({});
+    });
   });
 });
