@@ -79,6 +79,9 @@ overrides:
   # babel-jest 29 (@react-native/jest-preset) -> babel-plugin-istanbul 6 -> test-exclude 6 -> glob 7.
   # test-exclude 7 keeps the constructor / shouldInstrument API (Jest 30 already uses it).
   "test-exclude@<7.0.0": ^7.0.2
+  # GHSA-wp8c-jm64-5g84 (jest-expo -> jest-environment-jsdom -> jsdom 26). Fixed only in 8.1.1;
+  # 8 is ESM-only (no top-level await), so jsdom's require("parse5") loads it via Node 24 require(esm).
+  "parse5@>=7.0.0 <8.1.1": ^8.1.1
   # bunyan (eas-cli -> @expo/logger) loads its optional `mv` in a try/catch; mv -> rimraf 2 -> glob 6.
   mv: "-"
   # drizzle-orm's optional `sqlite3` peer (unused: Postgres + better-sqlite3 only; its build is already
