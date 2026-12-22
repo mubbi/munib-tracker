@@ -62,6 +62,9 @@ overrides:
   "compression@<1.8.2": ^1.8.2
   "shell-quote@<1.11.0": ^1.11.0
   "semver@>=7.0.0 <7.8.6": ^7.8.6
+  # GHSA-rwwr-mcmf-whxp (xcode > simple-plist). 5.x is ESM-only; simple-plist's
+  # require("plist") loads it through Node 24's require(esm). Runs on the xmldom 0.8 pin.
+  "plist@<5.0.1": ^5.2.2
   "markdown-it@>=14.0.0 <14.3.3": ^14.3.3
   "body-parser@>=2.0.0 <2.4.0": ^2.4.0
   "cross-spawn@>=7.0.0 <7.1.0": ^7.1.2
