@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { KhatmCreateForm } from "@/components/circles/khatm/khatm-create-form";
 import i18n from "@/i18n";
 import { createCircle, createKhatm } from "@/lib/circles/api";
-import { useCircleMutation } from "@/lib/circles/hooks";
+import { useCircleAuth, useCircleMutation } from "@/lib/circles/hooks";
 import { useHomeMasjid } from "@/lib/masjid/home-masjid";
 import { makeCircleDetail, makeKhatmDetail } from "@/test-support/circles";
 import { mockToast } from "@/test-support/mocks/toast-provider";
@@ -19,7 +19,10 @@ jest.mock("@/lib/circles/api", () => ({
   createCircle: jest.fn(),
   createKhatm: jest.fn(),
 }));
-jest.mock("@/lib/circles/hooks", () => ({ useCircleMutation: jest.fn() }));
+jest.mock("@/lib/circles/hooks", () => ({
+  useCircleMutation: jest.fn(),
+  useCircleAuth: jest.fn(() => ({ isAccount: true })),
+}));
 jest.mock("@/lib/masjid/home-masjid", () => ({ useHomeMasjid: jest.fn(() => null) }));
 
 const t = (key: string, opts?: Record<string, unknown>) => i18n.t(key, opts);
@@ -35,6 +38,9 @@ beforeEach(() => {
   pending.khatm = false;
   mutationIndex = 0;
   jest.mocked(useHomeMasjid).mockReturnValue(null);
+  jest
+    .mocked(useCircleAuth)
+    .mockReturnValue({ isAccount: true } as ReturnType<typeof useCircleAuth>);
   jest.mocked(createCircle).mockResolvedValue(makeCircleDetail({ id: "c-new" }));
   jest.mocked(createKhatm).mockResolvedValue(makeKhatmDetail());
   jest.mocked(useCircleMutation).mockImplementation(((
@@ -233,5 +239,45 @@ describe("KhatmCreateForm", () => {
     await submit();
     expect(createCircle).not.toHaveBeenCalled();
     expect(onCreated).not.toHaveBeenCalled();
+  });
+
+  describe("public listing (D90)", () => {
+    const publicSwitch = () => screen.getByLabelText(t("khatmGroups.public.switchTitle"));
+
+    it("creates a private group by default and hides the join mode", async () => {
+      await renderForm();
+      expect(screen.queryByText(t("khatmGroups.public.joinModeLabel"))).toBeNull();
+      await submit();
+      await waitFor(() => expect(createCircle).toHaveBeenCalled());
+      expect(jest.mocked(createCircle).mock.calls[0][1]).not.toHaveProperty("visibility");
+    });
+
+    it("lists the new group publicly with the chosen join mode", async () => {
+      await renderForm();
+      await fireEvent(publicSwitch(), "valueChange", true);
+      await fireEvent.press(screen.getByText(t("khatmGroups.public.joinMode.approval")));
+      expect(screen.getByText(t("khatmGroups.public.joinModeHint.approval"))).toBeTruthy();
+      await submit();
+      await waitFor(() =>
+        expect(createCircle).toHaveBeenCalledWith(
+          "tok",
+          expect.objectContaining({ visibility: "public", joinMode: "approval" }),
+        ),
+      );
+    });
+
+    it("asks guests to sign in instead of listing publicly", async () => {
+      jest
+        .mocked(useCircleAuth)
+        .mockReturnValue({ isAccount: false } as ReturnType<typeof useCircleAuth>);
+      await renderForm();
+      expect(screen.getByText(t("khatmGroups.public.needsAccount"))).toBeTruthy();
+      expect(publicSwitch()).toBeDisabled();
+    });
+
+    it("is not offered when adding a khatm to an existing group", async () => {
+      await renderForm({ circleId: "c-k" });
+      expect(screen.queryByText(t("khatmGroups.public.switchTitle"))).toBeNull();
+    });
   });
 });

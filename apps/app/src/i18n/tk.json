@@ -10943,6 +10943,63 @@
     "session": {
       "title": "Topar hatymyna birikme gerek",
       "body": "Topar hatymy bir pare tablisasyny topardaky hemmeler bilen paýlaşýar, şonuň üçin serwere gysga birikme gerek. Hasap ýa-da giriş gerek däl."
+    },
+    "public": {
+      "switchTitle": "Bu topary hemmä açyk görkez",
+      "switchHint": "Munib Tracker-e giren islendik adam ony tapyp, toparyň adyny, hatymyň adyny, niýeti we öňe gidişligi görüp biler. Agzalaryň atlary toparyň içinde galýar.",
+      "joinModeLabel": "Adamlar nädip goşulýar",
+      "joinMode": {
+        "instant": "Derrew goşul",
+        "approval": "Goşulmak üçin haýyş"
+      },
+      "joinModeHint": {
+        "instant": "Topary tapan islendik adam derrew goşulyp biler.",
+        "approval": "Her haýyşy siz ýa-da dolandyryjy kabul edýär ýa-da ret edýär."
+      },
+      "cardTitle": "Bu topary kim tapyp biler",
+      "ownerOnly": "Topary diňe onuň eýesi hemmä açyk ýa-da ýapyk edip biler.",
+      "needsAccount": "Topary hemmä açyk görkezmek üçin hasaba giriň.",
+      "saved": "Saklandy",
+      "saveError": "Saklap bolmady. Täzeden synanyşyň.",
+      "badge": "Açyk"
+    },
+    "browse": {
+      "entry": "Açyk hatymlara serediň",
+      "title": "Açyk hatymlar",
+      "subtitle": "Goşulyp, bir bölegini okamak üçin topar hatymyny tapyň.",
+      "searchLabel": "Açyk hatymlary gözle",
+      "searchPlaceholder": "Toparyň ýa-da hatymyň ady",
+      "empty": "Entek açyk hatym ýok. Birini başlaň we hemmä açyk görkeziň.",
+      "emptySearch": "Bu gözlege laýyk açyk hatym ýok.",
+      "members": "Agzalar: {{count}}",
+      "join": "Goşul",
+      "ask": "Goşulmak üçin haýyş et",
+      "requested": "Haýyş iberildi",
+      "withdraw": "Haýyşy yzyna al",
+      "open": "Aç",
+      "full": "Bu topar doly",
+      "approvalNeeded": "Tassyklama gerek",
+      "joined": "Siz topara goşuldyňyz",
+      "requestSent": "Haýyş iberildi. Kabul edilenden soň topar sanawyňyzda peýda bolar.",
+      "withdrawn": "Haýyş yzyna alyndy",
+      "joinError": "Goşulyp bolmady. Täzeden synanyşyň.",
+      "joinSheetTitle": "{{name}} toparyna goşul",
+      "loadMore": "Köpräk görkez",
+      "loadError": "Açyk hatymlary ýükläp bolmady. Baglanyşygyňyzy barlaň we täzeden synanyşyň.",
+      "signInTitle": "Açyk hatymlara seretmek üçin hasaba giriň",
+      "signInBody": "Açyk hatymlar Munib Tracker hasaplary üçin açyk. Topar tapyp, oňa goşulmak üçin hasaba giriň.",
+      "signIn": "Girmek"
+    },
+    "requests": {
+      "title": "Goşulmak haýyşlary",
+      "empty": "Garaşýan haýyş ýok.",
+      "waiting": "Garaşýan haýyşlar: {{count}}",
+      "review": "Haýyşlara seret",
+      "accept": "Kabul et",
+      "decline": "Ret et",
+      "accepted": "Kabul edildi. Indi ol toparda.",
+      "declined": "Haýyş ret edildi",
+      "error": "Haýyşy täzeläp bolmady. Täzeden synanyşyň."
     }
   },
   "coach": {

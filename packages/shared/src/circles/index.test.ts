@@ -3,6 +3,8 @@ import {
   addDaysIso,
   applyKhatmDeal,
   approximateAge,
+  CIRCLE_TYPES,
+  canBePublic,
   childAgeBand,
   circleJoinPath,
   daysBetweenIso,
@@ -279,4 +281,10 @@ describe("khatmStaleAfterDays with a malformed deadline (PKG-20)", () => {
       expect(isKhatmPartStale({ status: "reading", updatedAt }, deadline, NOW)).toBe(true);
     },
   );
+});
+
+describe("canBePublic (D90)", () => {
+  it("lists only khatm groups publicly", () => {
+    expect(CIRCLE_TYPES.filter(canBePublic)).toEqual(["khatm_group"]);
+  });
 });

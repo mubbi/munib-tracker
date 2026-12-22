@@ -5,7 +5,9 @@
  * Cloud sync, authentication, and backend services for Munib Tracker. Track Your Journey Back to Allah.
  * OpenAPI spec version: 1.0
  */
+import type { UpdateCircleDtoJoinMode } from './updateCircleDtoJoinMode';
 import type { UpdateCircleDtoMasjidOsmRef } from './updateCircleDtoMasjidOsmRef';
+import type { UpdateCircleDtoVisibility } from './updateCircleDtoVisibility';
 
 export interface UpdateCircleDto {
   /** @maxLength 60 */
@@ -15,4 +17,8 @@ export interface UpdateCircleDto {
      * @nullable
      */
   masjidOsmRef?: UpdateCircleDtoMasjidOsmRef;
+  /** Khatm groups only, owner only (D90). Going private cancels open join requests */
+  visibility?: UpdateCircleDtoVisibility;
+  /** Khatm groups only (D90) */
+  joinMode?: UpdateCircleDtoJoinMode;
 }

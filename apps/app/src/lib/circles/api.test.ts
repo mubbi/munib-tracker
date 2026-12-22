@@ -8,7 +8,10 @@ jest.mock("@munib-tracker/api-client", () => {
   const actual = jest.requireActual("@munib-tracker/api-client");
   const out: Record<string, unknown> = { ...actual };
   for (const [name, value] of Object.entries(actual)) {
-    if (/^circle\w*Controller|^groupKhatmController/.test(name) && typeof value === "function") {
+    if (
+      /^circle\w*Controller|^groupKhatmController|^publicKhatmsController/.test(name) &&
+      typeof value === "function"
+    ) {
       out[name] = jest.fn();
     }
   }
@@ -357,6 +360,59 @@ describe("list calls unwrap `items` and default to an empty list", () => {
     endpoint("circleChildrenControllerList").mockResolvedValueOnce(undefined);
     await expect(api.listChildren(TOKEN, "c-1")).resolves.toEqual([]);
   });
+});
+
+describe("public khatms (D90)", () => {
+  it.each<[string, Parameters<typeof api.browsePublicKhatms>[1], unknown]>([
+    ["no query", undefined, {}],
+    ["the first page and a blank search", { q: "   ", page: 0 }, {}],
+    ["a trimmed search and a later page", { q: "  noor ", page: 2 }, { q: "noor", page: 2 }],
+  ])("browsePublicKhatms sends only what narrows the list: %s", async (_label, query, params) => {
+    const page = { items: [{ circleId: "c-1" }], nextPage: null };
+    endpoint("publicKhatmsControllerBrowse").mockResolvedValueOnce(page);
+    await expect(api.browsePublicKhatms(TOKEN, query)).resolves.toBe(page);
+    expect(endpoint("publicKhatmsControllerBrowse")).toHaveBeenCalledWith(params, AUTH);
+  });
+
+  it.each<[api.PublicJoinResult, { displayName?: string } | undefined, unknown]>([
+    ["joined", { displayName: "Umar" }, { displayName: "Umar" }],
+    ["requested", undefined, {}],
+  ])("joinPublicKhatm unwraps the %s result", async (result, input, body) => {
+    endpoint("publicKhatmsControllerJoin").mockResolvedValueOnce({ result });
+    await expect(api.joinPublicKhatm(TOKEN, "c-1", input)).resolves.toBe(result);
+    expect(endpoint("publicKhatmsControllerJoin")).toHaveBeenCalledWith("c-1", body, AUTH);
+  });
+
+  it("cancelJoinRequest withdraws my request", async () => {
+    await expect(api.cancelJoinRequest(TOKEN, "c-1")).resolves.toBeUndefined();
+    expect(endpoint("publicKhatmsControllerCancel")).toHaveBeenCalledWith("c-1", AUTH);
+  });
+
+  it("listJoinRequests unwraps `items` and defaults to an empty list", async () => {
+    endpoint("circleJoinRequestsControllerList").mockResolvedValueOnce({ items: [{ id: "r-1" }] });
+    await expect(api.listJoinRequests(TOKEN, "c-1")).resolves.toEqual([{ id: "r-1" }]);
+    expect(endpoint("circleJoinRequestsControllerList")).toHaveBeenCalledWith("c-1", AUTH);
+
+    endpoint("circleJoinRequestsControllerList").mockResolvedValueOnce(undefined);
+    await expect(api.listJoinRequests(TOKEN, "c-1")).resolves.toEqual([]);
+  });
+
+  it.each<[boolean, Endpoint]>([
+    [true, "circleJoinRequestsControllerAccept"],
+    [false, "circleJoinRequestsControllerDecline"],
+  ])(
+    "decideJoinRequest(accept: %p) → %s and returns the open requests left",
+    async (accept, name) => {
+      endpoint(name).mockResolvedValueOnce({ items: [{ id: "r-2" }] });
+      await expect(api.decideJoinRequest(TOKEN, "c-1", "r-1", accept)).resolves.toEqual([
+        { id: "r-2" },
+      ]);
+      expect(endpoint(name)).toHaveBeenCalledWith("c-1", "r-1", AUTH);
+
+      endpoint(name).mockResolvedValueOnce(undefined);
+      await expect(api.decideJoinRequest(TOKEN, "c-1", "r-1", accept)).resolves.toEqual([]);
+    },
+  );
 });
 
 describe("group khatm part transitions", () => {

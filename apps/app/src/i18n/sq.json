@@ -10943,6 +10943,63 @@
     "session": {
       "title": "Hatmja në grup kërkon lidhje",
       "body": "Hatmja në grup ndan një rrjetë xhuzesh me të gjithë anëtarët e grupit, ndaj kërkon një lidhje të shkurtër me serverin. Nuk ju duhet llogari as hyrje."
+    },
+    "public": {
+      "switchTitle": "Shfaqe këtë grup publikisht",
+      "switchHint": "Kushdo që ka hyrë në Munib Tracker mund ta gjejë dhe të shohë emrin e grupit, titullin e hatmes, nijetin dhe përparimin. Emrat e anëtarëve mbeten brenda grupit.",
+      "joinModeLabel": "Si bashkohen njerëzit",
+      "joinMode": {
+        "instant": "Bashkohu menjëherë",
+        "approval": "Kërko të bashkohesh"
+      },
+      "joinModeHint": {
+        "instant": "Kushdo që e gjen grupin mund të bashkohet menjëherë.",
+        "approval": "Ju ose një administrator e pranoni ose e refuzoni çdo kërkesë."
+      },
+      "cardTitle": "Kush mund ta gjejë këtë grup",
+      "ownerOnly": "Vetëm pronari i grupit mund ta shfaqë publikisht ose ta bëjë privat.",
+      "needsAccount": "Hyni me një llogari për ta shfaqur një grup publikisht.",
+      "saved": "U ruajt",
+      "saveError": "Nuk u ruajt dot. Ju lutemi provoni përsëri.",
+      "badge": "Publik"
+    },
+    "browse": {
+      "entry": "Shfletoni hatmet publike",
+      "title": "Hatmet publike",
+      "subtitle": "Gjeni një hatme në grup për t'u bashkuar dhe lexoni një pjesë.",
+      "searchLabel": "Kërkoni hatme publike",
+      "searchPlaceholder": "Emri i grupit ose i hatmes",
+      "empty": "Ende nuk ka hatme publike. Filloni një dhe shfaqeni publikisht.",
+      "emptySearch": "Asnjë hatme publike nuk përputhet me këtë kërkim.",
+      "members": "Anëtarët: {{count}}",
+      "join": "Bashkohuni",
+      "ask": "Kërko të bashkohesh",
+      "requested": "Kërkesa u dërgua",
+      "withdraw": "Tërhiq kërkesën",
+      "open": "Hap",
+      "full": "Ky grup është plot",
+      "approvalNeeded": "Kërkohet miratim",
+      "joined": "U bashkuat me grupin",
+      "requestSent": "Kërkesa u dërgua. Grupi shfaqet në listën tuaj sapo të pranohet.",
+      "withdrawn": "Kërkesa u tërhoq",
+      "joinError": "Nuk u bashkuat dot. Ju lutemi provoni përsëri.",
+      "joinSheetTitle": "Bashkohuni me {{name}}",
+      "loadMore": "Shfaq më shumë",
+      "loadError": "Hatmet publike nuk u ngarkuan dot. Kontrolloni lidhjen dhe provoni përsëri.",
+      "signInTitle": "Hyni për të shfletuar hatmet publike",
+      "signInBody": "Hatmet publike janë të hapura për llogaritë e Munib Tracker. Hyni për të gjetur një grup dhe për t'u bashkuar.",
+      "signIn": "Hyr"
+    },
+    "requests": {
+      "title": "Kërkesat për t'u bashkuar",
+      "empty": "Nuk ka kërkesa në pritje.",
+      "waiting": "Kërkesa në pritje: {{count}}",
+      "review": "Shqyrto kërkesat",
+      "accept": "Prano",
+      "decline": "Refuzo",
+      "accepted": "U pranua. Tani është në grup.",
+      "declined": "Kërkesa u refuzua",
+      "error": "Kërkesa nuk u përditësua dot. Ju lutemi provoni përsëri."
     }
   },
   "coach": {

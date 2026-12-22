@@ -10943,6 +10943,63 @@
     "session": {
       "title": "Khitma ya kikundi inahitaji muunganisho",
       "body": "Khitma ya kikundi hushiriki gridi moja ya juzuu na kila mtu kwenye kikundi, kwa hivyo inahitaji muunganisho mfupi na seva. Huhitaji akaunti wala kuingia."
+    },
+    "public": {
+      "switchTitle": "Orodhesha kikundi hiki hadharani",
+      "switchHint": "Yeyote aliyeingia kwenye Munib Tracker anaweza kukipata na kuona jina la kikundi, kichwa cha khitma, nia na maendeleo. Majina ya wanachama yanabaki ndani ya kikundi.",
+      "joinModeLabel": "Jinsi watu wanavyojiunga",
+      "joinMode": {
+        "instant": "Jiunge papo hapo",
+        "approval": "Omba kujiunga"
+      },
+      "joinModeHint": {
+        "instant": "Yeyote anayekipata kikundi anaweza kujiunga mara moja.",
+        "approval": "Wewe au msimamizi mnakubali au kukataa kila ombi."
+      },
+      "cardTitle": "Nani anaweza kukipata kikundi hiki",
+      "ownerOnly": "Mmiliki wa kikundi pekee ndiye anayeweza kukiorodhesha hadharani au kukifanya cha faragha.",
+      "needsAccount": "Ingia kwa akaunti ili kuorodhesha kikundi hadharani.",
+      "saved": "Imehifadhiwa",
+      "saveError": "Imeshindwa kuhifadhi. Tafadhali jaribu tena.",
+      "badge": "Ya umma"
+    },
+    "browse": {
+      "entry": "Vinjari khitma za umma",
+      "title": "Khitma za umma",
+      "subtitle": "Tafuta khitma ya kikundi ujiunge nayo na usome sehemu.",
+      "searchLabel": "Tafuta khitma za umma",
+      "searchPlaceholder": "Jina la kikundi au khitma",
+      "empty": "Bado hakuna khitma za umma. Anzisha moja na uiorodheshe hadharani.",
+      "emptySearch": "Hakuna khitma ya umma inayolingana na utafutaji huo.",
+      "members": "Wanachama: {{count}}",
+      "join": "Jiunge",
+      "ask": "Omba kujiunga",
+      "requested": "Ombi limetumwa",
+      "withdraw": "Ondoa ombi",
+      "open": "Fungua",
+      "full": "Kikundi hiki kimejaa",
+      "approvalNeeded": "Inahitaji idhini",
+      "joined": "Umejiunga na kikundi",
+      "requestSent": "Ombi limetumwa. Kikundi kitaonekana kwenye orodha yako likishakubaliwa.",
+      "withdrawn": "Ombi limeondolewa",
+      "joinError": "Imeshindwa kujiunga. Tafadhali jaribu tena.",
+      "joinSheetTitle": "Jiunge na {{name}}",
+      "loadMore": "Onyesha zaidi",
+      "loadError": "Imeshindwa kupakia khitma za umma. Angalia muunganisho wako ujaribu tena.",
+      "signInTitle": "Ingia ili kuvinjari khitma za umma",
+      "signInBody": "Khitma za umma ziko wazi kwa akaunti za Munib Tracker. Ingia ili kupata kikundi na kujiunga nacho.",
+      "signIn": "Ingia"
+    },
+    "requests": {
+      "title": "Maombi ya kujiunga",
+      "empty": "Hakuna maombi yanayosubiri.",
+      "waiting": "Maombi yanayosubiri: {{count}}",
+      "review": "Kagua maombi",
+      "accept": "Kubali",
+      "decline": "Kataa",
+      "accepted": "Imekubaliwa. Sasa wako kwenye kikundi.",
+      "declined": "Ombi limekataliwa",
+      "error": "Imeshindwa kusasisha ombi. Tafadhali jaribu tena."
     }
   },
   "coach": {

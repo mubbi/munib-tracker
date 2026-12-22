@@ -11000,6 +11000,63 @@
     "session": {
       "title": "Grupnoj hatmi je potrebna veza",
       "body": "Grupna hatma dijeli jednu tablicu džuzova sa svima u grupi, pa joj je potrebna kratka veza sa serverom. Ne trebate račun niti prijavu."
+    },
+    "public": {
+      "switchTitle": "Javno prikaži ovu grupu",
+      "switchHint": "Svako ko je prijavljen u Munib Tracker može je pronaći i vidjeti naziv grupe, naziv hatme, nijet i napredak. Imena članova ostaju unutar grupe.",
+      "joinModeLabel": "Kako se ljudi pridružuju",
+      "joinMode": {
+        "instant": "Pridruži se odmah",
+        "approval": "Zahtjev za pridruživanje"
+      },
+      "joinModeHint": {
+        "instant": "Svako ko pronađe grupu može joj se odmah pridružiti.",
+        "approval": "Vi ili upravitelj prihvatate ili odbijate svaki zahtjev."
+      },
+      "cardTitle": "Ko može pronaći ovu grupu",
+      "ownerOnly": "Samo vlasnik grupe može je javno prikazati ili učiniti privatnom.",
+      "needsAccount": "Prijavite se računom da biste javno prikazali grupu.",
+      "saved": "Sačuvano",
+      "saveError": "Čuvanje nije uspjelo. Pokušajte ponovo.",
+      "badge": "Javna"
+    },
+    "browse": {
+      "entry": "Pregledaj javne hatme",
+      "title": "Javne hatme",
+      "subtitle": "Pronađite grupnu hatmu, pridružite se i proučite jedan dio.",
+      "searchLabel": "Pretraži javne hatme",
+      "searchPlaceholder": "Naziv grupe ili hatme",
+      "empty": "Još nema javnih hatmi. Pokrenite jednu i prikažite je javno.",
+      "emptySearch": "Nijedna javna hatma ne odgovara ovoj pretrazi.",
+      "members": "Članovi: {{count}}",
+      "join": "Pridruži se",
+      "ask": "Zatraži pridruživanje",
+      "requested": "Zahtjev poslan",
+      "withdraw": "Povuci zahtjev",
+      "open": "Otvori",
+      "full": "Ova grupa je popunjena",
+      "approvalNeeded": "Potrebno odobrenje",
+      "joined": "Pridružili ste se grupi",
+      "requestSent": "Zahtjev je poslan. Grupa će se pojaviti na vašem spisku kad bude prihvaćen.",
+      "withdrawn": "Zahtjev povučen",
+      "joinError": "Pridruživanje nije uspjelo. Pokušajte ponovo.",
+      "joinSheetTitle": "Pridružite se grupi {{name}}",
+      "loadMore": "Prikaži više",
+      "loadError": "Javne hatme se nisu mogle učitati. Provjerite vezu i pokušajte ponovo.",
+      "signInTitle": "Prijavite se da pregledate javne hatme",
+      "signInBody": "Javne hatme su otvorene za Munib Tracker račune. Prijavite se da pronađete grupu i pridružite joj se.",
+      "signIn": "Prijava"
+    },
+    "requests": {
+      "title": "Zahtjevi za pridruživanje",
+      "empty": "Nema zahtjeva na čekanju.",
+      "waiting": "Zahtjevi na čekanju: {{count}}",
+      "review": "Pregledaj zahtjeve",
+      "accept": "Prihvati",
+      "decline": "Odbij",
+      "accepted": "Prihvaćeno. Osoba je sada u grupi.",
+      "declined": "Zahtjev odbijen",
+      "error": "Ažuriranje zahtjeva nije uspjelo. Pokušajte ponovo."
     }
   },
   "coach": {

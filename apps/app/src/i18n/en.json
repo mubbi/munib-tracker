@@ -10996,6 +10996,63 @@
     "session": {
       "title": "Group khatm needs a connection",
       "body": "A group khatm shares one part grid with everyone in the group, so it needs a short connection to the server. You don't need an account or to sign in."
+    },
+    "public": {
+      "switchTitle": "List this group publicly",
+      "switchHint": "Anyone signed in to Munib Tracker can find it and see the group name, khatm title, intention and progress. Member names stay inside the group.",
+      "joinModeLabel": "How people join",
+      "joinMode": {
+        "instant": "Join straight away",
+        "approval": "Ask to join"
+      },
+      "joinModeHint": {
+        "instant": "Anyone who finds the group can join right away.",
+        "approval": "You or an admin accept or decline each request."
+      },
+      "cardTitle": "Who can find this group",
+      "ownerOnly": "Only the group's owner can list it publicly or make it private.",
+      "needsAccount": "Sign in with an account to list a group publicly.",
+      "saved": "Saved",
+      "saveError": "Couldn't save. Please try again.",
+      "badge": "Public"
+    },
+    "browse": {
+      "entry": "Browse public khatms",
+      "title": "Public khatms",
+      "subtitle": "Find a group khatm to join and read a part.",
+      "searchLabel": "Search public khatms",
+      "searchPlaceholder": "Group or khatm name",
+      "empty": "No public khatms yet. Start one and list it publicly.",
+      "emptySearch": "No public khatm matches that search.",
+      "members": "Members: {{count}}",
+      "join": "Join",
+      "ask": "Ask to join",
+      "requested": "Request sent",
+      "withdraw": "Withdraw request",
+      "open": "Open",
+      "full": "This group is full",
+      "approvalNeeded": "Approval needed",
+      "joined": "You joined the group",
+      "requestSent": "Request sent. The group appears in your list once it's accepted.",
+      "withdrawn": "Request withdrawn",
+      "joinError": "Couldn't join. Please try again.",
+      "joinSheetTitle": "Join {{name}}",
+      "loadMore": "Show more",
+      "loadError": "Couldn't load public khatms. Check your connection and try again.",
+      "signInTitle": "Sign in to browse public khatms",
+      "signInBody": "Public khatms are open to Munib Tracker accounts. Sign in to find a group and join it.",
+      "signIn": "Sign in"
+    },
+    "requests": {
+      "title": "Requests to join",
+      "empty": "No requests waiting.",
+      "waiting": "Requests waiting: {{count}}",
+      "review": "Review requests",
+      "accept": "Accept",
+      "decline": "Decline",
+      "accepted": "Accepted. They're in the group now.",
+      "declined": "Request declined",
+      "error": "Couldn't update the request. Please try again."
     }
   },
   "coach": {

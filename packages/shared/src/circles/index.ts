@@ -70,6 +70,26 @@ export type KhatmPartStatus = (typeof KHATM_PART_STATUSES)[number];
 export const KHATM_STATUSES = ["active", "completed"] as const;
 export type KhatmStatus = (typeof KHATM_STATUSES)[number];
 
+/**
+ * Public group khatms (D90). `private` (default): join by invite / nearby only.
+ * `public`: listed for every signed-in account (never guests), with the group
+ * name, khatm title, intention and progress visible before joining.
+ */
+export const CIRCLE_VISIBILITIES = ["private", "public"] as const;
+export type CircleVisibility = (typeof CIRCLE_VISIBILITIES)[number];
+
+/** How a public khatm is joined: straight in, or a request a manager answers. */
+export const CIRCLE_JOIN_MODES = ["instant", "approval"] as const;
+export type CircleJoinMode = (typeof CIRCLE_JOIN_MODES)[number];
+
+export const JOIN_REQUEST_STATUSES = ["pending", "accepted", "declined", "cancelled"] as const;
+export type JoinRequestStatus = (typeof JOIN_REQUEST_STATUSES)[number];
+
+/** Only khatm groups may be public (family / partner circles hold private signals). */
+export function canBePublic(type: CircleType): boolean {
+  return type === "khatm_group";
+}
+
 export const CIRCLE_LIMITS = {
   nameMaxLength: 60,
   displayNameMaxLength: 32,
@@ -105,6 +125,16 @@ export const CIRCLE_LIMITS = {
    * deleted their account) are deleted if consent isn't re-confirmed in time.
    */
   childConsentTransferDays: 30,
+  /** Public khatms returned per browse page (D90). */
+  publicKhatmPageSize: 20,
+  /** Max length of the browse search text. */
+  publicKhatmQueryMaxLength: 60,
+  /** Open join requests one account may have at once (D90). */
+  maxPendingJoinRequestsPerUser: 10,
+  /** Open join requests one circle may hold at once (D90). */
+  maxPendingJoinRequestsPerCircle: 100,
+  /** Answered / cancelled join requests are deleted after this long. */
+  joinRequestRetentionDays: 30,
 } as const;
 
 /**

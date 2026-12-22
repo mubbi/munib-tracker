@@ -10943,6 +10943,63 @@
     "session": {
       "title": "Khatmiga kooxdu wuxuu u baahan yahay xiriir",
       "body": "Khatmiga kooxdu wuxuu shabakad juz oo keliya la wadaagaa qof kasta oo kooxda ku jira, sidaa darteed wuxuu u baahan yahay xiriir gaaban oo server-ka ah. Uma baahnid akoon ama gelid."
+    },
+    "public": {
+      "switchTitle": "Kooxdan si guud u soo bandhig",
+      "switchHint": "Qof kasta oo galay Munib Tracker wuu heli karaa oo arki karaa magaca kooxda, cinwaanka khatmiga, niyadda iyo horumarka. Magacyada xubnaha waxay ku jiraan kooxda gudaheeda.",
+      "joinModeLabel": "Sida dadku ugu biiraan",
+      "joinMode": {
+        "instant": "Isla markiiba ku biir",
+        "approval": "Codso inaad ku biirto"
+      },
+      "joinModeHint": {
+        "instant": "Qof kasta oo helo kooxda wuu ku biiri karaa isla markiiba.",
+        "approval": "Adiga ama maamule ayaa aqbala ama diida codsi kasta."
+      },
+      "cardTitle": "Yaa heli kara kooxdan",
+      "ownerOnly": "Milkiilaha kooxda oo kaliya ayaa si guud u soo bandhigi kara ama ka dhigi kara mid gaar ah.",
+      "needsAccount": "Ku gal akoon si aad koox si guud ugu soo bandhigto.",
+      "saved": "Waa la kaydiyay",
+      "saveError": "Lama kaydin karin. Fadlan isku day mar kale.",
+      "badge": "Guud"
+    },
+    "browse": {
+      "entry": "Daawo khatmiyada guud",
+      "title": "Khatmiyada guud",
+      "subtitle": "Hel khatmi koox oo aad ku biirto, kadibna akhri qayb.",
+      "searchLabel": "Raadi khatmiyada guud",
+      "searchPlaceholder": "Magaca kooxda ama khatmiga",
+      "empty": "Weli ma jiro khatmi guud. Bilow mid oo si guud u soo bandhig.",
+      "emptySearch": "Ma jiro khatmi guud oo ku habboon raadintaas.",
+      "members": "Xubnaha: {{count}}",
+      "join": "Ku biir",
+      "ask": "Codso inaad ku biirto",
+      "requested": "Codsiga waa la diray",
+      "withdraw": "Ka noqo codsiga",
+      "open": "Fur",
+      "full": "Kooxdani way buuxdaa",
+      "approvalNeeded": "Ogolaansho ayaa loo baahan yahay",
+      "joined": "Waad ku biirtay kooxda",
+      "requestSent": "Codsiga waa la diray. Kooxdu waxay ka muuqan doontaa liiskaaga marka la aqbalo.",
+      "withdrawn": "Codsiga waa laga noqday",
+      "joinError": "Lama ku biiri karin. Fadlan isku day mar kale.",
+      "joinSheetTitle": "Ku biir {{name}}",
+      "loadMore": "Muuji wax badan",
+      "loadError": "Khatmiyada guud lama soo rari karin. Hubi xiriirkaaga oo isku day mar kale.",
+      "signInTitle": "Gal si aad u daawato khatmiyada guud",
+      "signInBody": "Khatmiyada guud waxay u furan yihiin akoonnada Munib Tracker. Gal si aad u hesho koox oo aad ugu biirto.",
+      "signIn": "Gal"
+    },
+    "requests": {
+      "title": "Codsiyada ku biirista",
+      "empty": "Ma jiro codsi sugaya.",
+      "waiting": "Codsiyada sugaya: {{count}}",
+      "review": "Eeg codsiyada",
+      "accept": "Aqbal",
+      "decline": "Diid",
+      "accepted": "Waa la aqbalay. Hadda waxay ku jiraan kooxda.",
+      "declined": "Codsiga waa la diiday",
+      "error": "Codsiga lama cusboonaysiin karin. Fadlan isku day mar kale."
     }
   },
   "coach": {

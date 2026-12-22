@@ -23,6 +23,7 @@ this document covers the server.
 | `apps/api/src/circles/circle-push.service.ts`      | Expo + Web Push delivery, prefs gating, server-side localization       |
 | `apps/api/src/circles/family-digest.service.ts`    | D40 weekly family digest (inbox + push to parents, counts only)        |
 | `apps/api/src/circles/circle-nearby.*`             | NF-3.25 nearby join: BLE sessions, match code, host-approved requests  |
+| `apps/api/src/circles/circle-public.*`             | D90 public khatms: browse, join / ask to join, join-request review     |
 | `apps/api/src/database/entities/circles.ts`        | TypeORM entities (`CIRCLE_ENTITIES`)                                   |
 
 ## Tables
@@ -31,7 +32,8 @@ this document covers the server.
 `daily_signals` (PK `circleId, memberId, date, kind`), `group_khatms`, `khatm_parts`
 (PK `khatmId, partNo`), `circle_nudges`, `circle_nearby_sessions`, `circle_nearby_requests`
 (NF-3.25, see "Nearby join" below), `circle_ownership_transfers` (migration
-`1720000023000-CircleOwnershipTransfers`, see "Ownership transfer" below). Column names follow the existing camelCase convention.
+`1720000023000-CircleOwnershipTransfers`, see "Ownership transfer" below), `circle_join_requests`
+(migration `1720000084000-PublicKhatms`, see "Public khatms" below). Column names follow the existing camelCase convention.
 CHECK constraints (types, roles, kinds, units, statuses, part ranges) and RLS (enabled + forced,
 like every other table) are in the migration. Differences from the plan's sketch:
 
@@ -242,18 +244,20 @@ member.
 
 ## Rate limits & caps
 
-| What                  | Limit                                                                                           | Where                                                            |
-| --------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Invites               | 20 per user per rolling 24 h                                                                    | DB count                                                         |
-| Nudges                | 1 per kind per (sender, receiver) pair per circle per UTC day (D32: one `dua` + one `reminder`) | unique index `(circleId, fromMember, toMember, kind, day)` → 429 |
-| Join / invite preview | 30 per user per hour                                                                            | `durable-rate-limit` (Redis)                                     |
-| Child-link redeem     | 20 per IP per 15 min                                                                            | `durable-rate-limit`                                             |
-| Nearby sessions       | 30 per host per rolling 24 h; one live session per host per circle                              | DB count → 429                                                   |
-| Nearby preview        | 120 per client IP per 15 min (a crowded masjid shares one IP)                                   | `durable-rate-limit`                                             |
-| Nearby requests       | 60 per client IP per 15 min; ≤ 20 pending per session; child-link: ≤ 2 per IP per session       | `durable-rate-limit` + DB count → 429                            |
-| Nearby status polls   | 450 per request per 15 min (3 s polling for 10 min, with headroom)                              | `durable-rate-limit`                                             |
-| Members               | partner 2–5, khatm group 200, family 24 (≤ 12 children)                                         | service                                                          |
-| Circles               | 30 active memberships per user                                                                  | service                                                          |
+| What                  | Limit                                                                                                | Where                                                            |
+| --------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Invites               | 20 per user per rolling 24 h                                                                         | DB count                                                         |
+| Nudges                | 1 per kind per (sender, receiver) pair per circle per UTC day (D32: one `dua` + one `reminder`)      | unique index `(circleId, fromMember, toMember, kind, day)` → 429 |
+| Join / invite preview | 30 per user per hour                                                                                 | `durable-rate-limit` (Redis)                                     |
+| Child-link redeem     | 20 per IP per 15 min                                                                                 | `durable-rate-limit`                                             |
+| Nearby sessions       | 30 per host per rolling 24 h; one live session per host per circle                                   | DB count → 429                                                   |
+| Nearby preview        | 120 per client IP per 15 min (a crowded masjid shares one IP)                                        | `durable-rate-limit`                                             |
+| Nearby requests       | 60 per client IP per 15 min; ≤ 20 pending per session; child-link: ≤ 2 per IP per session            | `durable-rate-limit` + DB count → 429                            |
+| Nearby status polls   | 450 per request per 15 min (3 s polling for 10 min, with headroom)                                   | `durable-rate-limit`                                             |
+| Public khatm browse   | 240 pages per account per hour (the app debounces search by 300 ms)                                  | `durable-rate-limit` → 429                                       |
+| Public khatm join     | 30 join / ask-to-join attempts per account per hour; ≤ 10 open requests per account; ≤ 100 per group | `durable-rate-limit` + DB count → 429 / 409                      |
+| Members               | partner 2–5, khatm group 200, family 24 (≤ 12 children)                                              | service                                                          |
+| Circles               | 30 active memberships per user                                                                       | service                                                          |
 
 Invite `max_uses` defaults to 1 (family/partner) or 200 (khatm). Expiry defaults to 7 days
 (max 30). A **parent** invite grants access to the children's data, so it is locked down
@@ -333,6 +337,7 @@ can deal them out again.
 | Daily signals                               | Purged after 90 days (data minimisation)                                                                                                                                                                                                                                                                                                                                  |
 | Nudges                                      | Purged after 30 days                                                                                                                                                                                                                                                                                                                                                      |
 | Nearby sessions + requests                  | Purged 1 day after the session expired; deleted with the circle, the child profile (link sessions) and the host's / requester's account (NF-3.25)                                                                                                                                                                                                                         |
+| Join requests (D90)                         | Answered / withdrawn rows purged 30 days after the decision (`joinRequestRetentionDays`); open requests cancelled when the group goes private; deleted with the circle and the requester's account                                                                                                                                                                        |
 | Expired / revoked invites                   | Purged 30 days after expiry / revocation                                                                                                                                                                                                                                                                                                                                  |
 
 ### Child profiles when the consenting parent leaves, is removed or demoted, or deletes their account (D34)
@@ -379,6 +384,56 @@ var. It runs even when that tick's push dispatch fails (independent `finally`), 
 once an hour per instance, never fails the dispatch, and is idempotent (deletes by cut-off only),
 so overlapping instances are harmless. It never runs inside a user's request (`GET /circles` has
 no lazy call).
+
+## Public khatms (D90)
+
+A **khatm group** can be listed publicly so any signed-in Munib Tracker account can find it and
+contribute. Family and partner circles are always private (`canBePublic` in
+`@munib-tracker/shared/circles`, plus the `circles_public_khatm_only_check` CHECK).
+
+**Columns.** `circles.visibility` (`private` | `public`, default `private`) and
+`circles.joinMode` (`instant` | `approval`, default `instant`). Every circle created before the
+migration stays private.
+
+**Who sets what.**
+
+- Only the **owner** can change `visibility` (`PATCH /circles/:id`, 403 for admins), and going
+  public needs a linked account (guests get 403 from `requireLinkedAccount`). A new khatm group
+  can be created public in the same call (`POST /circles` with `visibility` / `joinMode`).
+- Any **manager** (owner or admin) can change `joinMode`.
+- Going back to private hides the group from the list and **cancels every open request**.
+  Existing members stay.
+
+**Browse.** `GET /public-khatms?q=&page=` (linked accounts only) lists public khatm groups that
+have an **active** khatm, newest khatm first, `publicKhatmPageSize` (20) per page. `q` (≤ 60
+chars) matches the group name or khatm title, case-insensitive, with `%` / `_` / `\` taken
+literally. Each row shows the group name, member count, khatm title, **intention**, unit,
+part count, done count, deadline, round, whether the group is full, the join mode and the
+caller's state (`member` / `requested` / `none`). Member names, part holders and invite codes
+are never listed.
+
+**Join.** `POST /public-khatms/:circleId/join` `{ displayName? }`:
+
+- `instant` → the caller joins as a `member` through `admitMember` (the same path as an invite,
+  so round-robin dealing and membership events run as usual) → `{ result: "joined" }`.
+- `approval` → one `pending` row in `circle_join_requests` (partial unique index per circle +
+  requester, so a repeat ask is idempotent) → `{ result: "requested" }`.
+- 404 when the group is gone or no longer public, 409 when the group is full or a request cap
+  is hit, 429 when rate limited. `DELETE /public-khatms/:circleId/join` withdraws an open request.
+
+**Review.** Managers list open requests with `GET /circles/:id/join-requests` (oldest first;
+the request id and chosen display name only — never the requester's account id) and answer
+with `POST …/join-requests/:requestId/accept` (→ member via `admitMember`, which applies the
+usual member caps) or `…/decline`. A request already answered by another manager or withdrawn
+is a 404. The circle summary carries `pendingJoinRequests` for
+managers, which drives the app's "requests waiting" banner.
+
+**Moderation.** None for now (product decision, 2026-12-22): owners choose the join mode and can
+remove members as usual. Revisit with reports if public groups are abused.
+
+**App.** Browse at `/khatm-groups/discover` (`PublicKhatmBrowser`); the "List this group publicly" switch
+and join-mode control are in the create form and in Manage (`ManagePublicSection`), and
+requests are reviewed in Manage (`ManageJoinRequestsSection`). TV is read-only (no join).
 
 ## Nearby join (NF-3.25, D41–D44)
 

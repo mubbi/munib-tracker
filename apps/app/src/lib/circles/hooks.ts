@@ -9,7 +9,13 @@
  *   has a handful of rows) so lists, details and signals stay consistent.
  */
 import type { FardPrayer, FardStatusValue } from "@munib-tracker/shared/circles";
-import { type QueryKey, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryKey,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
 import {
@@ -43,6 +49,12 @@ export const circleKeys = {
     [...circleKeys.root(userId), "khatm", circleId, khatmId] as const,
   invitePreview: (userId: string | undefined, code: string) =>
     [...circleKeys.root(userId), "invite-preview", code] as const,
+  /** D90 browse list, per search text (under `root`, so any join refreshes it). */
+  publicKhatms: (userId: string | undefined, q: string) =>
+    [...circleKeys.root(userId), "public-khatms", q] as const,
+  /** D90 manager inbox of "Ask to join" requests. */
+  joinRequests: (userId: string | undefined, circleId: string) =>
+    [...circleKeys.root(userId), "join-requests", circleId] as const,
   /** Mutation key shared by a burst of fard-status writes (see `useFardStatusLog`). */
   fardLog: (userId: string | undefined, circleId: string) =>
     [...circleKeys.root(userId), "fard-log", circleId] as const,
@@ -212,6 +224,33 @@ export function useInvitePreview(code: string | undefined, opts?: QueryOpts) {
     circleKeys.invitePreview(userId, code ?? ""),
     (token) => api.previewInvite(token, code as string),
     requireIds({ poll: false, ...opts }, code),
+  );
+}
+
+/**
+ * D90 public khatm browse list, newest first, paged ("Show more" →
+ * `fetchNextPage`). Linked accounts only: guests get nothing (the screen asks
+ * them to sign in). Not polled; pull-to-refresh / a join refreshes it.
+ */
+export function usePublicKhatms(q: string) {
+  const auth = useCircleAuth();
+  return useInfiniteQuery({
+    queryKey: circleKeys.publicKhatms(auth.userId, q),
+    queryFn: ({ pageParam }) => api.browsePublicKhatms(auth.token, { q, page: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (last) => last.nextPage ?? undefined,
+    enabled: auth.isAccount,
+    staleTime: 30_000,
+    retry: shouldRetryCircleQuery,
+  });
+}
+
+export function useJoinRequests(circleId: string | undefined, opts?: QueryOpts) {
+  const { userId } = useCircleAuth();
+  return useCircleQuery(
+    circleKeys.joinRequests(userId, circleId ?? ""),
+    (token) => api.listJoinRequests(token, circleId as string),
+    requireIds(opts, circleId),
   );
 }
 

@@ -1,13 +1,17 @@
 import {
+  CIRCLE_JOIN_MODES,
   CIRCLE_LIMITS,
   CIRCLE_NUDGE_KINDS,
   CIRCLE_ROLES,
   CIRCLE_SIGNAL_KINDS,
   CIRCLE_TYPES,
+  CIRCLE_VISIBILITIES,
+  type CircleJoinMode,
   type CircleNudgeKind,
   type CircleRole,
   type CircleSignalKind,
   type CircleType,
+  type CircleVisibility,
   KHATM_ASSIGNMENT_MODES,
   KHATM_PART_STATUSES,
   KHATM_STATUSES,
@@ -65,6 +69,8 @@ const MaxParentInviteTtl = (): PropertyDecorator => (target, propertyName) =>
   });
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** Browse pages beyond this are refused (the list is newest-first; search instead). */
+export const PUBLIC_KHATM_MAX_PAGE = 49;
 const OSM_REF = /^(node|way|relation)\/\d{1,15}$/;
 
 // ---------------------------------------------------------------------------
@@ -101,6 +107,24 @@ export class CreateCircleDto {
   @IsOptional()
   @Matches(OSM_REF)
   masjidOsmRef?: string;
+
+  @ApiPropertyOptional({
+    enum: CIRCLE_VISIBILITIES,
+    default: "private",
+    description: "Khatm groups only (D90): `public` lists the group for every signed-in account",
+  })
+  @IsOptional()
+  @IsIn(CIRCLE_VISIBILITIES)
+  visibility?: CircleVisibility;
+
+  @ApiPropertyOptional({
+    enum: CIRCLE_JOIN_MODES,
+    default: "instant",
+    description: "Khatm groups only (D90): how a public khatm is joined from the browse list",
+  })
+  @IsOptional()
+  @IsIn(CIRCLE_JOIN_MODES)
+  joinMode?: CircleJoinMode;
 }
 
 export class UpdateCircleDto {
@@ -116,6 +140,19 @@ export class UpdateCircleDto {
   @IsOptional()
   @Matches(OSM_REF)
   masjidOsmRef?: string | null;
+
+  @ApiPropertyOptional({
+    enum: CIRCLE_VISIBILITIES,
+    description: "Khatm groups only, owner only (D90). Going private cancels open join requests",
+  })
+  @IsOptional()
+  @IsIn(CIRCLE_VISIBILITIES)
+  visibility?: CircleVisibility;
+
+  @ApiPropertyOptional({ enum: CIRCLE_JOIN_MODES, description: "Khatm groups only (D90)" })
+  @IsOptional()
+  @IsIn(CIRCLE_JOIN_MODES)
+  joinMode?: CircleJoinMode;
 }
 
 export class UpdateMyMembershipDto {
@@ -232,6 +269,12 @@ export class CircleSummaryDto {
   @ApiPropertyOptional({ nullable: true })
   masjidOsmRef!: string | null;
 
+  @ApiProperty({ enum: CIRCLE_VISIBILITIES, description: "D90: only khatm groups can be public" })
+  visibility!: CircleVisibility;
+
+  @ApiProperty({ enum: CIRCLE_JOIN_MODES })
+  joinMode!: CircleJoinMode;
+
   @ApiProperty({ type: String, format: "date-time" })
   createdAt!: string;
 }
@@ -261,6 +304,11 @@ export class CircleDetailDto extends CircleSummaryDto {
       "Present only for the owner and the member offered ownership, while an unexpired offer is pending",
   })
   pendingOwnershipTransfer?: PendingOwnershipTransferDto;
+
+  @ApiPropertyOptional({
+    description: "Managers only (D90): open join requests waiting for an answer",
+  })
+  pendingJoinRequests?: number;
 }
 
 export class CreateOwnershipTransferDto {
@@ -863,4 +911,126 @@ export class KhatmDetailDto extends KhatmDto {
 export class KhatmListDto {
   @ApiProperty({ type: [KhatmDto] })
   items!: KhatmDto[];
+}
+
+// ---------------------------------------------------------------------------
+// Public khatms (D90)
+// ---------------------------------------------------------------------------
+
+export class PublicKhatmQueryDto {
+  @ApiPropertyOptional({
+    maxLength: CIRCLE_LIMITS.publicKhatmQueryMaxLength,
+    description: "Matches the group name or the khatm title (case-insensitive)",
+  })
+  @IsOptional()
+  @CleanText()
+  @IsString()
+  @MaxLength(CIRCLE_LIMITS.publicKhatmQueryMaxLength)
+  q?: string;
+
+  @ApiPropertyOptional({ minimum: 0, default: 0, description: "Zero-based page" })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(PUBLIC_KHATM_MAX_PAGE)
+  page?: number;
+}
+
+export const PUBLIC_JOIN_STATES = ["none", "member", "requested"] as const;
+export type PublicJoinState = (typeof PUBLIC_JOIN_STATES)[number];
+
+export class PublicKhatmDto {
+  @ApiProperty({ format: "uuid" })
+  circleId!: string;
+
+  @ApiProperty()
+  circleName!: string;
+
+  @ApiProperty()
+  memberCount!: number;
+
+  @ApiProperty({ description: "The group is at its member cap" })
+  full!: boolean;
+
+  @ApiProperty({ enum: CIRCLE_JOIN_MODES })
+  joinMode!: CircleJoinMode;
+
+  @ApiPropertyOptional({ nullable: true })
+  masjidOsmRef!: string | null;
+
+  @ApiProperty({ enum: PUBLIC_JOIN_STATES, description: "Where the caller stands" })
+  myState!: PublicJoinState;
+
+  @ApiProperty({ format: "uuid" })
+  khatmId!: string;
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  intention!: string | null;
+
+  @ApiProperty({ enum: KHATM_UNITS })
+  unit!: KhatmUnit;
+
+  @ApiProperty()
+  partCount!: number;
+
+  @ApiProperty()
+  doneCount!: number;
+
+  @ApiPropertyOptional({ nullable: true, example: "2026-12-31" })
+  deadline!: string | null;
+
+  @ApiProperty()
+  round!: number;
+}
+
+export class PublicKhatmListDto {
+  @ApiProperty({ type: [PublicKhatmDto] })
+  items!: PublicKhatmDto[];
+
+  @ApiPropertyOptional({ nullable: true, description: "Next page, or null at the end" })
+  nextPage!: number | null;
+}
+
+export class PublicJoinDto {
+  @ApiPropertyOptional({
+    maxLength: CIRCLE_LIMITS.displayNameMaxLength,
+    description: "Your name inside this group (never your account name)",
+  })
+  @IsOptional()
+  @CleanText()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(CIRCLE_LIMITS.displayNameMaxLength)
+  displayName?: string;
+}
+
+export const PUBLIC_JOIN_RESULTS = ["joined", "requested"] as const;
+export type PublicJoinResult = (typeof PUBLIC_JOIN_RESULTS)[number];
+
+export class PublicJoinResultDto {
+  @ApiProperty({
+    enum: PUBLIC_JOIN_RESULTS,
+    description: "`joined` (instant, or already a member) or `requested` (waiting for a manager)",
+  })
+  result!: PublicJoinResult;
+}
+
+export class JoinRequestDto {
+  @ApiProperty({ format: "uuid" })
+  id!: string;
+
+  @ApiPropertyOptional({ nullable: true, description: "Name the requester chose for this group" })
+  displayName!: string | null;
+
+  @ApiProperty({ type: String, format: "date-time" })
+  createdAt!: string;
+}
+
+export class JoinRequestListDto {
+  @ApiProperty({ type: [JoinRequestDto] })
+  items!: JoinRequestDto[];
 }

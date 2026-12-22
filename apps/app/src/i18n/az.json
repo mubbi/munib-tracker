@@ -10943,6 +10943,63 @@
     "session": {
       "title": "Qrup xətmi üçün bağlantı lazımdır",
       "body": "Qrup xətmi bir cüz cədvəlini qrupdakı hər kəslə paylaşır, ona görə serverə qısa bağlantı lazımdır. Hesab və ya giriş tələb olunmur."
+    },
+    "public": {
+      "switchTitle": "Bu qrupu hamıya açıq göstər",
+      "switchHint": "Munib Tracker-ə daxil olmuş hər kəs onu tapa, qrupun adını, xətmin adını, niyyəti və irəliləyişi görə bilər. Üzvlərin adları qrup daxilində qalır.",
+      "joinModeLabel": "Necə qoşulurlar",
+      "joinMode": {
+        "instant": "Dərhal qoşul",
+        "approval": "Qoşulmaq üçün sorğu"
+      },
+      "joinModeHint": {
+        "instant": "Qrupu tapan hər kəs dərhal qoşula bilər.",
+        "approval": "Hər sorğunu siz və ya idarəçi qəbul və ya rədd edir."
+      },
+      "cardTitle": "Bu qrupu kim tapa bilər",
+      "ownerOnly": "Qrupu yalnız sahibi hamıya açıq və ya gizli edə bilər.",
+      "needsAccount": "Qrupu hamıya açıq göstərmək üçün hesabla daxil olun.",
+      "saved": "Saxlanıldı",
+      "saveError": "Saxlamaq alınmadı. Zəhmət olmasa yenidən cəhd edin.",
+      "badge": "Hamıya açıq"
+    },
+    "browse": {
+      "entry": "Açıq xətmlərə bax",
+      "title": "Açıq xətmlər",
+      "subtitle": "Qoşulub bir hissə oxumaq üçün qrup xətmi tapın.",
+      "searchLabel": "Açıq xətmlərdə axtar",
+      "searchPlaceholder": "Qrup və ya xətm adı",
+      "empty": "Hələ açıq xətm yoxdur. Birini başladın və hamıya açıq göstərin.",
+      "emptySearch": "Bu axtarışa uyğun açıq xətm yoxdur.",
+      "members": "Üzvlər: {{count}}",
+      "join": "Qoşul",
+      "ask": "Qoşulmaq üçün sorğu göndər",
+      "requested": "Sorğu göndərildi",
+      "withdraw": "Sorğunu geri götür",
+      "open": "Aç",
+      "full": "Bu qrup doludur",
+      "approvalNeeded": "Təsdiq lazımdır",
+      "joined": "Qrupa qoşuldunuz",
+      "requestSent": "Sorğu göndərildi. Qəbul edildikdən sonra qrup siyahınızda görünəcək.",
+      "withdrawn": "Sorğu geri götürüldü",
+      "joinError": "Qoşulmaq alınmadı. Zəhmət olmasa yenidən cəhd edin.",
+      "joinSheetTitle": "{{name}} qrupuna qoşul",
+      "loadMore": "Daha çox göstər",
+      "loadError": "Açıq xətmlər yüklənə bilmədi. Bağlantınızı yoxlayın və yenidən cəhd edin.",
+      "signInTitle": "Açıq xətmlərə baxmaq üçün daxil olun",
+      "signInBody": "Açıq xətmlər Munib Tracker hesabları üçündür. Qrup tapıb ona qoşulmaq üçün daxil olun.",
+      "signIn": "Daxil ol"
+    },
+    "requests": {
+      "title": "Qoşulma sorğuları",
+      "empty": "Gözləyən sorğu yoxdur.",
+      "waiting": "Gözləyən sorğular: {{count}}",
+      "review": "Sorğulara bax",
+      "accept": "Qəbul et",
+      "decline": "Rədd et",
+      "accepted": "Qəbul edildi. Artıq qrupdadırlar.",
+      "declined": "Sorğu rədd edildi",
+      "error": "Sorğunu yeniləmək alınmadı. Zəhmət olmasa yenidən cəhd edin."
     }
   },
   "coach": {

@@ -15,6 +15,7 @@ export {
   formatAyahShare,
   formatGuideShare,
   formatHadithShare,
+  formatKhatmShare,
   formatReadingShare,
   formatScheduleShare,
 } from "@/hooks/use-share-content-card";

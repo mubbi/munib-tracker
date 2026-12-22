@@ -10943,6 +10943,63 @@
     "session": {
       "title": "Khatam berkumpulan memerlukan sambungan",
       "body": "Khatam berkumpulan berkongsi satu grid juzuk dengan semua ahli kumpulan, jadi sambungan singkat ke pelayan diperlukan. Anda tidak perlu akaun atau log masuk."
+    },
+    "public": {
+      "switchTitle": "Senaraikan kumpulan ini secara umum",
+      "switchHint": "Sesiapa yang log masuk ke Munib Tracker boleh menemuinya dan melihat nama kumpulan, tajuk khatam, niat dan kemajuannya. Nama ahli kekal dalam kumpulan.",
+      "joinModeLabel": "Cara menyertai",
+      "joinMode": {
+        "instant": "Sertai terus",
+        "approval": "Mohon untuk menyertai"
+      },
+      "joinModeHint": {
+        "instant": "Sesiapa yang menemui kumpulan ini boleh menyertainya serta-merta.",
+        "approval": "Anda atau pentadbir menerima atau menolak setiap permohonan."
+      },
+      "cardTitle": "Siapa yang boleh menemui kumpulan ini",
+      "ownerOnly": "Hanya pemilik kumpulan boleh menyenaraikannya secara umum atau menjadikannya peribadi.",
+      "needsAccount": "Log masuk dengan akaun untuk menyenaraikan kumpulan secara umum.",
+      "saved": "Disimpan",
+      "saveError": "Tidak dapat menyimpan. Sila cuba lagi.",
+      "badge": "Umum"
+    },
+    "browse": {
+      "entry": "Layari khatam umum",
+      "title": "Khatam umum",
+      "subtitle": "Cari khatam berkumpulan untuk disertai dan baca satu bahagian.",
+      "searchLabel": "Cari khatam umum",
+      "searchPlaceholder": "Nama kumpulan atau khatam",
+      "empty": "Belum ada khatam umum. Mulakan satu dan senaraikannya secara umum.",
+      "emptySearch": "Tiada khatam umum yang sepadan dengan carian itu.",
+      "members": "Ahli: {{count}}",
+      "join": "Sertai",
+      "ask": "Mohon untuk menyertai",
+      "requested": "Permohonan dihantar",
+      "withdraw": "Tarik balik permohonan",
+      "open": "Buka",
+      "full": "Kumpulan ini sudah penuh",
+      "approvalNeeded": "Perlu kelulusan",
+      "joined": "Anda telah menyertai kumpulan",
+      "requestSent": "Permohonan dihantar. Kumpulan akan dipaparkan dalam senarai anda setelah diterima.",
+      "withdrawn": "Permohonan ditarik balik",
+      "joinError": "Tidak dapat menyertai. Sila cuba lagi.",
+      "joinSheetTitle": "Sertai {{name}}",
+      "loadMore": "Tunjukkan lagi",
+      "loadError": "Tidak dapat memuatkan khatam umum. Semak sambungan anda dan cuba lagi.",
+      "signInTitle": "Log masuk untuk melayari khatam umum",
+      "signInBody": "Khatam umum terbuka kepada akaun Munib Tracker. Log masuk untuk mencari kumpulan dan menyertainya.",
+      "signIn": "Log masuk"
+    },
+    "requests": {
+      "title": "Permohonan untuk menyertai",
+      "empty": "Tiada permohonan yang menunggu.",
+      "waiting": "Permohonan menunggu: {{count}}",
+      "review": "Semak permohonan",
+      "accept": "Terima",
+      "decline": "Tolak",
+      "accepted": "Diterima. Mereka kini dalam kumpulan.",
+      "declined": "Permohonan ditolak",
+      "error": "Tidak dapat mengemas kini permohonan. Sila cuba lagi."
     }
   },
   "coach": {

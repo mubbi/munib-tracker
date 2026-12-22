@@ -11,11 +11,11 @@ import { isTV } from "@/lib/platform/is-tv";
  * Family and partner circles need a linked account (guests can only join a
  * khatm group). Shown instead of the create / manage controls for guests.
  */
-export function CircleAccountGate({ message }: { message?: string }) {
+export function CircleAccountGate({ title, message }: { title?: string; message?: string }) {
   const { t } = useTranslation();
   return (
     <Card style={styles.card}>
-      <ThemedText type="subtitle">{t("circles.gate.title")}</ThemedText>
+      <ThemedText type="subtitle">{title ?? t("circles.gate.title")}</ThemedText>
       <ThemedText type="small" themeColor="mutedForeground">
         {message ?? t("circles.gate.body")}
       </ThemedText>

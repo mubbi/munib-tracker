@@ -10943,6 +10943,63 @@
     "session": {
       "title": "Grup hatmi için bağlantı gerekiyor",
       "body": "Grup hatmi tek bir cüz tablosunu gruptaki herkesle paylaşır; bu yüzden sunucuya kısa bir bağlantı gerekir. Hesap ya da giriş gerekmez."
+    },
+    "public": {
+      "switchTitle": "Bu grubu herkese açık listele",
+      "switchHint": "Munib Tracker'a giriş yapmış herkes grubu bulabilir; grup adını, hatim başlığını, niyeti ve ilerlemeyi görebilir. Üye adları grup içinde kalır.",
+      "joinModeLabel": "Nasıl katılınır",
+      "joinMode": {
+        "instant": "Hemen katıl",
+        "approval": "Katılma isteği"
+      },
+      "joinModeHint": {
+        "instant": "Grubu bulan herkes hemen katılabilir.",
+        "approval": "Her isteği siz veya bir yönetici kabul eder ya da reddeder."
+      },
+      "cardTitle": "Bu grubu kimler bulabilir",
+      "ownerOnly": "Grubu yalnızca grup sahibi herkese açık ya da gizli yapabilir.",
+      "needsAccount": "Bir grubu herkese açık listelemek için bir hesapla giriş yapın.",
+      "saved": "Kaydedildi",
+      "saveError": "Kaydedilemedi. Lütfen tekrar deneyin.",
+      "badge": "Herkese açık"
+    },
+    "browse": {
+      "entry": "Herkese açık hatimlere göz at",
+      "title": "Herkese açık hatimler",
+      "subtitle": "Katılıp bir bölüm okuyacağınız bir grup hatmi bulun.",
+      "searchLabel": "Herkese açık hatimlerde ara",
+      "searchPlaceholder": "Grup veya hatim adı",
+      "empty": "Henüz herkese açık hatim yok. Bir tane başlatın ve herkese açık listeleyin.",
+      "emptySearch": "Bu aramayla eşleşen herkese açık hatim yok.",
+      "members": "Üyeler: {{count}}",
+      "join": "Katıl",
+      "ask": "Katılma isteği gönder",
+      "requested": "İstek gönderildi",
+      "withdraw": "İsteği geri çek",
+      "open": "Aç",
+      "full": "Bu grup dolu",
+      "approvalNeeded": "Onay gerekli",
+      "joined": "Gruba katıldınız",
+      "requestSent": "İstek gönderildi. Kabul edildiğinde grup listenizde görünür.",
+      "withdrawn": "İstek geri çekildi",
+      "joinError": "Katılınamadı. Lütfen tekrar deneyin.",
+      "joinSheetTitle": "{{name}} grubuna katıl",
+      "loadMore": "Daha fazla göster",
+      "loadError": "Herkese açık hatimler yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.",
+      "signInTitle": "Herkese açık hatimlere göz atmak için giriş yapın",
+      "signInBody": "Herkese açık hatimler Munib Tracker hesaplarına açıktır. Bir grup bulup katılmak için giriş yapın.",
+      "signIn": "Giriş yap"
+    },
+    "requests": {
+      "title": "Katılma istekleri",
+      "empty": "Bekleyen istek yok.",
+      "waiting": "Bekleyen istekler: {{count}}",
+      "review": "İstekleri incele",
+      "accept": "Kabul et",
+      "decline": "Reddet",
+      "accepted": "Kabul edildi. Artık grupta.",
+      "declined": "İstek reddedildi",
+      "error": "İstek güncellenemedi. Lütfen tekrar deneyin."
     }
   },
   "coach": {

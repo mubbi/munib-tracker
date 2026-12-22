@@ -10943,6 +10943,63 @@
     "session": {
       "title": "Khatam bersama memerlukan koneksi",
       "body": "Khatam bersama membagikan satu kisi juz kepada semua anggota grup, jadi perlu koneksi singkat ke server. Anda tidak perlu akun atau masuk."
+    },
+    "public": {
+      "switchTitle": "Tampilkan grup ini secara publik",
+      "switchHint": "Siapa pun yang masuk ke Munib Tracker dapat menemukannya dan melihat nama grup, judul khatam, niat, dan progresnya. Nama anggota tetap di dalam grup.",
+      "joinModeLabel": "Cara bergabung",
+      "joinMode": {
+        "instant": "Langsung bergabung",
+        "approval": "Minta bergabung"
+      },
+      "joinModeHint": {
+        "instant": "Siapa pun yang menemukan grup ini dapat langsung bergabung.",
+        "approval": "Anda atau pengelola menerima atau menolak setiap permintaan."
+      },
+      "cardTitle": "Siapa yang dapat menemukan grup ini",
+      "ownerOnly": "Hanya pemilik grup yang dapat menampilkannya secara publik atau menjadikannya privat.",
+      "needsAccount": "Masuk dengan akun untuk menampilkan grup secara publik.",
+      "saved": "Tersimpan",
+      "saveError": "Gagal menyimpan. Silakan coba lagi.",
+      "badge": "Publik"
+    },
+    "browse": {
+      "entry": "Jelajahi khatam publik",
+      "title": "Khatam publik",
+      "subtitle": "Temukan khatam bersama untuk diikuti, lalu bacalah satu bagian.",
+      "searchLabel": "Cari khatam publik",
+      "searchPlaceholder": "Nama grup atau khatam",
+      "empty": "Belum ada khatam publik. Mulai satu dan tampilkan secara publik.",
+      "emptySearch": "Tidak ada khatam publik yang cocok dengan pencarian itu.",
+      "members": "Anggota: {{count}}",
+      "join": "Bergabung",
+      "ask": "Minta bergabung",
+      "requested": "Permintaan terkirim",
+      "withdraw": "Tarik permintaan",
+      "open": "Buka",
+      "full": "Grup ini sudah penuh",
+      "approvalNeeded": "Perlu persetujuan",
+      "joined": "Anda telah bergabung dengan grup",
+      "requestSent": "Permintaan terkirim. Grup akan muncul di daftar Anda setelah diterima.",
+      "withdrawn": "Permintaan ditarik",
+      "joinError": "Gagal bergabung. Silakan coba lagi.",
+      "joinSheetTitle": "Bergabung dengan {{name}}",
+      "loadMore": "Tampilkan lebih banyak",
+      "loadError": "Tidak dapat memuat khatam publik. Periksa koneksi Anda dan coba lagi.",
+      "signInTitle": "Masuk untuk menjelajahi khatam publik",
+      "signInBody": "Khatam publik terbuka untuk akun Munib Tracker. Masuk untuk menemukan grup dan bergabung.",
+      "signIn": "Masuk"
+    },
+    "requests": {
+      "title": "Permintaan bergabung",
+      "empty": "Tidak ada permintaan yang menunggu.",
+      "waiting": "Permintaan menunggu: {{count}}",
+      "review": "Tinjau permintaan",
+      "accept": "Terima",
+      "decline": "Tolak",
+      "accepted": "Diterima. Mereka kini ada di grup.",
+      "declined": "Permintaan ditolak",
+      "error": "Gagal memperbarui permintaan. Silakan coba lagi."
     }
   },
   "coach": {

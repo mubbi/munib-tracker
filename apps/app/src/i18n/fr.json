@@ -10959,6 +10959,63 @@
     "session": {
       "title": "Le khatm collectif nécessite une connexion",
       "body": "Un khatm collectif partage une seule grille de parties avec tout le groupe : il lui faut donc une courte connexion au serveur. Aucun compte ni connexion n'est requis."
+    },
+    "public": {
+      "switchTitle": "Rendre ce groupe public",
+      "switchHint": "Toute personne connectée à Munib Tracker peut le trouver et voir le nom du groupe, le titre du khatm, l'intention et la progression. Les noms des membres restent au sein du groupe.",
+      "joinModeLabel": "Comment rejoindre le groupe",
+      "joinMode": {
+        "instant": "Rejoindre directement",
+        "approval": "Demander à rejoindre"
+      },
+      "joinModeHint": {
+        "instant": "Toute personne qui trouve le groupe peut le rejoindre immédiatement.",
+        "approval": "Vous ou un administrateur acceptez ou refusez chaque demande."
+      },
+      "cardTitle": "Qui peut trouver ce groupe",
+      "ownerOnly": "Seul le propriétaire du groupe peut le rendre public ou privé.",
+      "needsAccount": "Connectez-vous avec un compte pour rendre un groupe public.",
+      "saved": "Enregistré",
+      "saveError": "Impossible d'enregistrer. Veuillez réessayer.",
+      "badge": "Public"
+    },
+    "browse": {
+      "entry": "Parcourir les khatms publics",
+      "title": "Khatms publics",
+      "subtitle": "Trouvez un khatm collectif à rejoindre et lisez-en une partie.",
+      "searchLabel": "Rechercher des khatms publics",
+      "searchPlaceholder": "Nom du groupe ou du khatm",
+      "empty": "Aucun khatm public pour l'instant. Lancez-en un et rendez-le public.",
+      "emptySearch": "Aucun khatm public ne correspond à cette recherche.",
+      "members": "Membres : {{count}}",
+      "join": "Rejoindre",
+      "ask": "Demander à rejoindre",
+      "requested": "Demande envoyée",
+      "withdraw": "Retirer la demande",
+      "open": "Ouvrir",
+      "full": "Ce groupe est complet",
+      "approvalNeeded": "Validation requise",
+      "joined": "Vous avez rejoint le groupe",
+      "requestSent": "Demande envoyée. Le groupe apparaîtra dans votre liste une fois la demande acceptée.",
+      "withdrawn": "Demande retirée",
+      "joinError": "Impossible de rejoindre le groupe. Veuillez réessayer.",
+      "joinSheetTitle": "Rejoindre {{name}}",
+      "loadMore": "Afficher plus",
+      "loadError": "Impossible de charger les khatms publics. Vérifiez votre connexion et réessayez.",
+      "signInTitle": "Connectez-vous pour parcourir les khatms publics",
+      "signInBody": "Les khatms publics sont ouverts aux comptes Munib Tracker. Connectez-vous pour trouver un groupe et le rejoindre.",
+      "signIn": "Se connecter"
+    },
+    "requests": {
+      "title": "Demandes d'adhésion",
+      "empty": "Aucune demande en attente.",
+      "waiting": "Demandes en attente : {{count}}",
+      "review": "Examiner les demandes",
+      "accept": "Accepter",
+      "decline": "Refuser",
+      "accepted": "Demande acceptée. La personne fait maintenant partie du groupe.",
+      "declined": "Demande refusée",
+      "error": "Impossible de mettre à jour la demande. Veuillez réessayer."
     }
   },
   "coach": {

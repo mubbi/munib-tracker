@@ -112,6 +112,12 @@ export default function KhatmGroupsScreen() {
               onPress={() => router.push("/khatm-groups/new" as Href)}
             />
             <Button
+              variant="secondary"
+              label={t("khatmGroups.browse.entry")}
+              icon={{ ios: "globe", android: "public", web: "public" }}
+              onPress={() => router.push("/khatm-groups/discover" as Href)}
+            />
+            <Button
               variant="ghost"
               label={t("khatmGroups.haveInvite")}
               onPress={() => router.push("/circles")}

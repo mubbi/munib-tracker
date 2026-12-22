@@ -10,6 +10,7 @@ import type { CircleActor } from "../circles/circle-auth";
 import { CircleActorService } from "../circles/circle-auth";
 import { CircleEventsService } from "../circles/circle-events.service";
 import { CircleNearbyService } from "../circles/circle-nearby.service";
+import { CirclePublicService } from "../circles/circle-public.service";
 import {
   CIRCLE_PUSH_SENDERS,
   type CirclePushSenders,
@@ -84,6 +85,7 @@ export async function createCirclesTestBed(
       FamilyDigestService,
       CircleRetentionService,
       CircleNearbyService,
+      CirclePublicService,
     ],
     options.controllers,
   );
@@ -110,6 +112,7 @@ export async function createCirclesTestBed(
     familyDigest: module.get(FamilyDigestService),
     retention: module.get(CircleRetentionService),
     nearby: module.get(CircleNearbyService),
+    publicKhatms: module.get(CirclePublicService),
     pushSends,
     close: () => module.close(),
   };

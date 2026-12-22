@@ -10943,6 +10943,63 @@
     "session": {
       "title": "Saukar rukuni tana buƙatar haɗi",
       "body": "Saukar rukuni tana raba jadawalin izifi ɗaya da kowa a rukunin, don haka tana buƙatar ɗan haɗi da sabar. Ba ku buƙatar asusu ko shiga ba."
+    },
+    "public": {
+      "switchTitle": "Nuna wannan rukunin ga jama'a",
+      "switchHint": "Duk wanda ya shiga Munib Tracker zai iya samunsa ya ga sunan rukunin, taken sauka, niyya da ci gaba. Sunayen mambobi suna zama cikin rukunin kawai.",
+      "joinModeLabel": "Yadda mutane ke shiga",
+      "joinMode": {
+        "instant": "Shiga nan take",
+        "approval": "Nemi izinin shiga"
+      },
+      "joinModeHint": {
+        "instant": "Duk wanda ya sami rukunin zai iya shiga nan take.",
+        "approval": "Kai ko mai kula ne ke karɓa ko ƙin kowace buƙata."
+      },
+      "cardTitle": "Wa zai iya samun wannan rukunin",
+      "ownerOnly": "Mai rukunin ne kawai zai iya nuna shi ga jama'a ko mayar da shi na sirri.",
+      "needsAccount": "Shiga da asusu don nuna rukuni ga jama'a.",
+      "saved": "An ajiye",
+      "saveError": "Ba a iya ajiyewa ba. Da fatan a sake gwadawa.",
+      "badge": "Na jama'a"
+    },
+    "browse": {
+      "entry": "Duba saukar jama'a",
+      "title": "Saukar jama'a",
+      "subtitle": "Nemo saukar rukuni don ka shiga ka karanta sashe.",
+      "searchLabel": "Bincika saukar jama'a",
+      "searchPlaceholder": "Sunan rukuni ko na sauka",
+      "empty": "Babu saukar jama'a tukuna. Fara ɗaya ka nuna shi ga jama'a.",
+      "emptySearch": "Babu saukar jama'a da ta dace da wannan binciken.",
+      "members": "Mambobi: {{count}}",
+      "join": "Shiga",
+      "ask": "Nemi izinin shiga",
+      "requested": "An aika buƙata",
+      "withdraw": "Janye buƙata",
+      "open": "Buɗe",
+      "full": "Wannan rukunin ya cika",
+      "approvalNeeded": "Ana buƙatar amincewa",
+      "joined": "Ka shiga rukunin",
+      "requestSent": "An aika buƙata. Rukunin zai bayyana a jerinka da zarar an karɓe ta.",
+      "withdrawn": "An janye buƙata",
+      "joinError": "Ba a iya shiga ba. Da fatan a sake gwadawa.",
+      "joinSheetTitle": "Shiga {{name}}",
+      "loadMore": "Nuna ƙari",
+      "loadError": "Ba a iya loda saukar jama'a ba. Ka duba haɗinka ka sake gwadawa.",
+      "signInTitle": "Shiga don duba saukar jama'a",
+      "signInBody": "Saukar jama'a a buɗe take ga masu asusun Munib Tracker. Shiga don nemo rukuni ka shiga.",
+      "signIn": "Shiga"
+    },
+    "requests": {
+      "title": "Buƙatun shiga",
+      "empty": "Babu buƙatar da ke jira.",
+      "waiting": "Buƙatun da ke jira: {{count}}",
+      "review": "Duba buƙatu",
+      "accept": "Karɓa",
+      "decline": "Ƙi",
+      "accepted": "An karɓa. Yanzu suna cikin rukunin.",
+      "declined": "An ƙi buƙata",
+      "error": "Ba a iya sabunta buƙatar ba. Da fatan a sake gwadawa."
     }
   },
   "coach": {

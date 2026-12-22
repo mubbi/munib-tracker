@@ -6,10 +6,13 @@
  * OpenAPI spec version: 1.0
  */
 import type { RemoteConfigBannerDto } from './remoteConfigBannerDto';
+import type { RemoteConfigResponseDtoModelSources } from './remoteConfigResponseDtoModelSources';
 import type { RemoteConfigSwitchesDto } from './remoteConfigSwitchesDto';
 
 export interface RemoteConfigResponseDto {
   switches: RemoteConfigSwitchesDto;
   /** @nullable */
   banner: RemoteConfigBannerDto | null;
+  /** Extra download sources (D91): pinned file SHA-256 → https URLs, tried before the app's bundled sources. The app checks every download against the pinned digest. */
+  modelSources: RemoteConfigResponseDtoModelSources;
 }

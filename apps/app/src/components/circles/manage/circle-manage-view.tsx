@@ -26,13 +26,16 @@ import { isTV } from "@/lib/platform/is-tv";
 import { useToast } from "@/providers/toast-provider";
 
 import { ManageInvitesSection } from "./manage-invites-section";
+import { ManageJoinRequestsSection } from "./manage-join-requests-section";
 import { ManageKhatmsSection } from "./manage-khatms-section";
 import { ManageMembersSection } from "./manage-members-section";
 import { ManageOwnershipSection } from "./manage-ownership-section";
+import { ManagePublicSection } from "./manage-public-section";
 
 /**
  * "Manage circle" body: rename, members (role / remove), pending invites and —
- * for group khatm circles — delete a khatm. Only managers get here
+ * for group khatm circles — who can find the group, requests to join (D90) and
+ * delete a khatm. Only managers get here
  * (`manageCapabilities`); everyone else sees a calm "only managers" state.
  * Phone / tablet / web only: on TV circles stay read-only (like invites,
  * membership and khatm actions on the circle screens).
@@ -111,6 +114,12 @@ export function CircleManageView({
         </Callout>
       ) : null}
       {caps.canRename ? <RenameCircleCard circle={detail} disabled={!online} /> : null}
+      {caps.canSetJoinMode ? <ManagePublicSection circle={detail} disabled={!online} /> : null}
+      {/* Shown while the group is public, or while requests from a public spell still wait. */}
+      {caps.canReviewJoinRequests &&
+      (detail.visibility === "public" || (detail.pendingJoinRequests ?? 0) > 0) ? (
+        <ManageJoinRequestsSection circleId={detail.id} disabled={!online} />
+      ) : null}
       <ManageMembersSection circle={detail} disabled={!online} />
       {caps.canManageInvites ? (
         <ManageInvitesSection circleId={detail.id} disabled={!online} />

@@ -10943,6 +10943,63 @@
     "session": {
       "title": "Guruh xatmi uchun ulanish kerak",
       "body": "Guruh xatmi bitta pora jadvalini guruhdagi hamma bilan baham ko'radi, shuning uchun serverga qisqa ulanish kerak. Hisob yoki kirish kerak emas."
+    },
+    "public": {
+      "switchTitle": "Bu guruhni hammaga ochiq ko'rsatish",
+      "switchHint": "Munib Tracker'ga kirgan har kim uni topib, guruh nomi, xatm nomi, niyat va jarayonni ko'ra oladi. A'zolarning ismlari guruh ichida qoladi.",
+      "joinModeLabel": "Qanday qo'shiladi",
+      "joinMode": {
+        "instant": "Darhol qo'shilish",
+        "approval": "Qo'shilish so'rovi"
+      },
+      "joinModeHint": {
+        "instant": "Guruhni topgan har kim darhol qo'shila oladi.",
+        "approval": "Har bir so'rovni siz yoki boshqaruvchi qabul qiladi yoki rad etadi."
+      },
+      "cardTitle": "Bu guruhni kim topa oladi",
+      "ownerOnly": "Guruhni faqat uning egasi hammaga ochiq yoki yopiq qila oladi.",
+      "needsAccount": "Guruhni hammaga ochiq ko'rsatish uchun hisob bilan kiring.",
+      "saved": "Saqlandi",
+      "saveError": "Saqlab bo'lmadi. Iltimos, qayta urinib ko'ring.",
+      "badge": "Ochiq"
+    },
+    "browse": {
+      "entry": "Ochiq xatmlarni ko'rish",
+      "title": "Ochiq xatmlar",
+      "subtitle": "Qo'shilib, bir qismini o'qish uchun guruh xatmini toping.",
+      "searchLabel": "Ochiq xatmlardan qidirish",
+      "searchPlaceholder": "Guruh yoki xatm nomi",
+      "empty": "Hozircha ochiq xatm yo'q. Birini boshlang va hammaga ochiq ko'rsating.",
+      "emptySearch": "Bu qidiruvga mos ochiq xatm yo'q.",
+      "members": "A'zolar: {{count}}",
+      "join": "Qo'shilish",
+      "ask": "Qo'shilish uchun so'rov yuborish",
+      "requested": "So'rov yuborildi",
+      "withdraw": "So'rovni qaytarib olish",
+      "open": "Ochish",
+      "full": "Bu guruh to'lgan",
+      "approvalNeeded": "Tasdiq kerak",
+      "joined": "Siz guruhga qo'shildingiz",
+      "requestSent": "So'rov yuborildi. Qabul qilingach, guruh ro'yxatingizda paydo bo'ladi.",
+      "withdrawn": "So'rov qaytarib olindi",
+      "joinError": "Qo'shilib bo'lmadi. Iltimos, qayta urinib ko'ring.",
+      "joinSheetTitle": "{{name}} guruhiga qo'shilish",
+      "loadMore": "Ko'proq ko'rsatish",
+      "loadError": "Ochiq xatmlarni yuklab bo'lmadi. Ulanishingizni tekshiring va qayta urinib ko'ring.",
+      "signInTitle": "Ochiq xatmlarni ko'rish uchun kiring",
+      "signInBody": "Ochiq xatmlar Munib Tracker hisoblari uchun ochiq. Guruh topib, unga qo'shilish uchun kiring.",
+      "signIn": "Kirish"
+    },
+    "requests": {
+      "title": "Qo'shilish so'rovlari",
+      "empty": "Kutilayotgan so'rov yo'q.",
+      "waiting": "Kutilayotgan so'rovlar: {{count}}",
+      "review": "So'rovlarni ko'rish",
+      "accept": "Qabul qilish",
+      "decline": "Rad etish",
+      "accepted": "Qabul qilindi. Endi u guruhda.",
+      "declined": "So'rov rad etildi",
+      "error": "So'rovni yangilab bo'lmadi. Iltimos, qayta urinib ko'ring."
     }
   },
   "coach": {
