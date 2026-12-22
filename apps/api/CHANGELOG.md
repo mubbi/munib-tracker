@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.6.0](https://github.com/mubbi/munib-tracker/compare/api-v1.5.1...api-v1.6.0) (2026-12-22)
+
+
+### Features
+
+* **api:** add guest cleanup, session version stamps, remote config and cron log ([166ebe3](https://github.com/mubbi/munib-tracker/commit/166ebe3f8603e2366f4e1f04fece329804572270))
+* move the practice listener to @tilawa/core 2.5.1 with managed sources (D91, D92) ([bca2339](https://github.com/mubbi/munib-tracker/commit/bca23395e08095a2afaf3d59445fd060af1c41e1))
+* public group khatms with browse, join modes and join requests (D90) ([dfc6960](https://github.com/mubbi/munib-tracker/commit/dfc6960c717c0388336957a9ccab17a6648b13a5))
+
+
+### Bug Fixes
+
+* **api:** harden remote config, TV session stamps and guest cleanup ([29edf1b](https://github.com/mubbi/munib-tracker/commit/29edf1b5d1f40e04f8c3b8be94c2929a79a2ef6a))
+
 ## [1.5.1](https://github.com/mubbi/munib-tracker/compare/api-v1.5.0...api-v1.5.1) (2026-12-21)
 
 
