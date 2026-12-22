@@ -11,7 +11,10 @@ import {
   getOrCreateAppleOAuthExchange,
   shouldSkipAppleAuthorizationCodeExchange,
 } from "@/lib/oauth/apple-oauth-exchange-guard";
-import { exchangeGoogleCodeAndClearPending } from "@/lib/oauth/complete-google-oauth";
+import {
+  exchangeGoogleCodeAndClearPending,
+  GOOGLE_DISCOVERY,
+} from "@/lib/oauth/complete-google-oauth";
 import { clearGoogleAuthorizationCodeExchangeGuard } from "@/lib/oauth/google-oauth-exchange-guard";
 import {
   clearAppleOAuthPendingSession,
@@ -24,7 +27,7 @@ import {
 import { parseAppleOAuthReturnUrl, parseOAuthReturnUrl } from "@/lib/oauth/parse-oauth-return-url";
 import { setPlatform } from "@/test-support/platform";
 
-import { OAUTH_CANCELLED, useSocialAuth } from "./use-social-auth";
+import { APPLE_DISCOVERY, OAUTH_CANCELLED, useSocialAuth } from "./use-social-auth";
 
 type Kind = "google" | "apple" | "facebook";
 type Request = { codeVerifier?: string; state?: string; makeAuthUrlAsync?: jest.Mock } | null;
@@ -33,6 +36,7 @@ type Response = { type: string; params?: Record<string, string> } | null;
 const mockRequests: Record<Kind, Request> = { google: null, apple: null, facebook: null };
 const mockResponses: Record<Kind, Response> = { google: null, apple: null, facebook: null };
 const mockAuthRequestConfigs: Partial<Record<Kind, { clientId: string }>> = {};
+const mockDiscoveries: Partial<Record<Kind, unknown>> = {};
 const mockPrompts: Record<Kind, jest.Mock> = {
   google: jest.fn(),
   apple: jest.fn(),
@@ -47,10 +51,11 @@ function mockKindOf(config: { scopes: string[] }): Kind {
 
 jest.mock("expo-auth-session", () => ({
   ResponseType: { Code: "code" },
-  useAutoDiscovery: (issuer: string) => (mockConfig.noDiscovery ? null : { issuer }),
-  useAuthRequest: (config: { scopes: string[]; clientId: string }) => {
+  // No `useAutoDiscovery`: the hook must not fetch discovery documents on mount.
+  useAuthRequest: (config: { scopes: string[]; clientId: string }, discovery: unknown) => {
     const kind = mockKindOf(config);
     mockAuthRequestConfigs[kind] = config;
+    mockDiscoveries[kind] = discovery;
     return [mockRequests[kind], mockResponses[kind], mockPrompts[kind]];
   },
 }));
@@ -94,6 +99,7 @@ jest.mock("@/lib/oauth/apple-oauth-exchange-guard", () => ({
 
 jest.mock("@/lib/oauth/complete-google-oauth", () => ({
   exchangeGoogleCodeAndClearPending: jest.fn(async () => "access-token"),
+  GOOGLE_DISCOVERY: { authorizationEndpoint: "https://google.example/auth" },
 }));
 
 jest.mock("@/lib/oauth/google-oauth-exchange-guard", () => ({
@@ -125,7 +131,6 @@ let mockConfig: {
   appleServicesId: string;
   googleClientId?: string;
   facebookAppId?: string;
-  noDiscovery?: boolean;
 };
 let mockAuth: {
   isGuest: boolean;
@@ -226,6 +231,14 @@ describe("useSocialAuth — setup", () => {
     expect(result.current.facebookConfigured).toBe(true);
     expect(isAppleConfigured).toHaveBeenCalledWith(true);
     expect(isAppleConfigured).toHaveBeenLastCalledWith(false);
+    await unmount();
+  });
+
+  it("uses static discovery documents so mounting offline makes no discovery fetch", async () => {
+    const { unmount } = await setup();
+    expect(mockDiscoveries.google).toBe(GOOGLE_DISCOVERY);
+    expect(mockDiscoveries.apple).toBe(APPLE_DISCOVERY);
+    expect(APPLE_DISCOVERY.authorizationEndpoint).toBe("https://appleid.apple.com/auth/authorize");
     await unmount();
   });
 
@@ -1001,9 +1014,8 @@ describe("useSocialAuth — edge cases", () => {
     expect(mockAuth.applySessionDto).not.toHaveBeenCalled();
   });
 
-  it("starts web Apple without state or discovery, and without a window to navigate", async () => {
+  it("starts web Apple without state, and without a window to navigate", async () => {
     setOS("web");
-    mockConfig.noDiscovery = true;
     const makeAuthUrlAsync = jest.fn(async () => "https://appleid.apple.com/auth");
     mockRequests.apple = { codeVerifier: "av", state: "  ", makeAuthUrlAsync };
     installWindow(undefined);
@@ -1016,7 +1028,7 @@ describe("useSocialAuth — edge cases", () => {
       redirectUri: "https://api.example/apple/callback",
       returnUrl: "https://app.example/return",
     });
-    expect(makeAuthUrlAsync).toHaveBeenCalledWith({});
+    expect(makeAuthUrlAsync).toHaveBeenCalledWith(APPLE_DISCOVERY);
     expect(result.current.busy).toBeNull();
     await unmount();
   });
