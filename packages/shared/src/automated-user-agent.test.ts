@@ -40,6 +40,21 @@ describe("isAutomatedUserAgent", () => {
     expect(isAutomatedUserAgent(ua)).toBe(false);
   });
 
+  it("reads a (compatible; …) declaration up to its closing paren only", () => {
+    expect(isAutomatedUserAgent("Mozilla/5.0 (compatible; Acme Fetchbot")).toBe(true);
+    expect(isAutomatedUserAgent("Mozilla/5.0 (compatible; Acme) CUBOT X30")).toBe(false);
+    expect(isAutomatedUserAgent("Mozilla/5.0 (compatible; Acme) (compatible; Fetchbot)")).toBe(
+      true,
+    );
+  });
+
+  it("stays linear on a hostile User-Agent of repeated unclosed declarations", () => {
+    const hostile = "(compatible;".repeat(50_000);
+    const started = performance.now();
+    expect(isAutomatedUserAgent(hostile)).toBe(false);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
   it("treats a missing header as not automated", () => {
     expect(isAutomatedUserAgent(undefined)).toBe(false);
     expect(isAutomatedUserAgent(null)).toBe(false);

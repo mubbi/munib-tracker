@@ -35,7 +35,7 @@ describe("Redis key layout (mirrors the API)", () => {
   });
 
   it("never lets one limiter's pattern match another (guest vs guest-create)", () => {
-    const guest = authLimiterPattern(NS, "guest").replace("*", "");
+    const guest = authLimiterPattern(NS, "guest").replaceAll("*", "");
     expect("mt:production:rl:auth:guest-create:ip:1.2.3.4".startsWith(guest)).toBe(false);
   });
 
@@ -124,9 +124,8 @@ describe("shapeCdnProbe", () => {
   });
 
   it("probes jsDelivr and its GitHub raw mirror for both datasets over https", () => {
-    expect(CDN_PROBE_TARGETS.every((t) => t.url.startsWith("https://"))).toBe(true);
-    expect(
-      CDN_PROBE_TARGETS.filter((t) => t.url.includes("raw.githubusercontent.com")),
-    ).toHaveLength(2);
+    const urls = CDN_PROBE_TARGETS.map((t) => new URL(t.url));
+    expect(urls.every((u) => u.protocol === "https:")).toBe(true);
+    expect(urls.filter((u) => u.hostname === "raw.githubusercontent.com")).toHaveLength(2);
   });
 });

@@ -18,14 +18,40 @@ const NAMED_AUTOMATION =
 
 /**
  * Self-identified crawlers that are not in the named list: a versioned
- * "<name>bot/1.0" product token, a "(compatible; …bot…)" declaration, or
- * "crawler" / "spider" / "scraper". Device models such as "CUBOT_X19" or
- * "CUBOT X30" are neither, so they stay browsers.
+ * "<name>bot/1.0" product token, or "crawler" / "spider" / "scraper". Device
+ * models such as "CUBOT_X19" or "CUBOT X30" are neither, so they stay browsers.
  */
-const GENERIC_AUTOMATION = /[a-z]bot\/\d|\(compatible;[^)]*bot|\b(?:crawler|spider|scraper)\b/i;
+const GENERIC_AUTOMATION = /[a-z]bot\/\d|\b(?:crawler|spider|scraper)\b/i;
+
+const COMPATIBLE_OPEN = "(compatible;";
+
+/**
+ * A "(compatible; …bot…)" declaration. Scanned by hand rather than with
+ * `/\(compatible;[^)]*bot/i`: the User-Agent is client-controlled, and that
+ * regex backtracks quadratically on "(compatible;" repeated without a ")".
+ * Each character is visited at most once here.
+ */
+function declaresCompatibleBot(userAgent: string): boolean {
+  const ua = userAgent.toLowerCase();
+  let from = 0;
+  while (from < ua.length) {
+    const open = ua.indexOf(COMPATIBLE_OPEN, from);
+    if (open === -1) return false;
+    const start = open + COMPATIBLE_OPEN.length;
+    const close = ua.indexOf(")", start);
+    const end = close === -1 ? ua.length : close;
+    if (ua.slice(start, end).includes("bot")) return true;
+    from = end + 1;
+  }
+  return false;
+}
 
 /** True when the User-Agent belongs to a crawler, auditing tool or headless browser. */
 export function isAutomatedUserAgent(userAgent: string | null | undefined): boolean {
   if (!userAgent) return false;
-  return NAMED_AUTOMATION.test(userAgent) || GENERIC_AUTOMATION.test(userAgent);
+  return (
+    NAMED_AUTOMATION.test(userAgent) ||
+    GENERIC_AUTOMATION.test(userAgent) ||
+    declaresCompatibleBot(userAgent)
+  );
 }
