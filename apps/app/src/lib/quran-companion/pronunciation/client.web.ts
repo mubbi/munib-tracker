@@ -10,7 +10,7 @@ import {
 } from "./types";
 
 /**
- * Web: `@quran-lab/tajweedformer` 4.x (D66). The npm package is a thin wrapper
+ * Web: `@quran-lab/tajweedformer` 4.1.2 (D66). The npm package is a thin wrapper
  * that loads Quran Lab's hosted loader (`web.quranlab.ai/4/loader.js`, with
  * backup hosts); the engine, the protected model and its lease run in Quran
  * Lab's hidden frame + Worker, so nothing is self-hosted any more and the

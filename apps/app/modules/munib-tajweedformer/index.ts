@@ -3,11 +3,11 @@ import { requireOptionalNativeModule } from "expo";
 /**
  * Native bridge to the Quran Lab TajweedFormer SDKs (pronunciation drills, SDK 4.x — D66).
  *
- * - Android: `ai.quranlab:tajweedformer:4.0.5` (Maven Central), API 26+; phones with an
+ * - Android: `ai.quranlab:tajweedformer:4.1.2` (Maven Central), API 26+; phones with an
  *   unlocked bootloader are refused a lease by Quran Lab (`server_rejected`).
- * - iOS: SwiftPM `Quran-Lab/tajweedformer-apple` from 4.0.5, product `TajweedFormer`
+ * - iOS: SwiftPM `Quran-Lab/tajweedformer-apple` 4.1.x (from 4.1.1), product `TajweedFormer`
  *   (+ the closed `QuranLabCore.xcframework`), iOS 15+, App Attest entitlement.
- * - Web uses the npm package `@quran-lab/tajweedformer` 4.x (hosted loader) directly.
+ * - Web uses the npm package `@quran-lab/tajweedformer` 4.1.2 (hosted loader) directly.
  * - TV: excluded from autolinking (`plugins/withTvExpoModuleExcludes.cjs`), so this is `null`.
  *
  * SDK 4 keeps anonymous analytics and error reports always on, and asks every learner
