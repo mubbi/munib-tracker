@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/mubbi/munib-tracker/compare/marketing-web-v1.5.0...marketing-web-v1.6.0) (2026-12-22)
+
+
+### Features
+
+* **app:** add Indo-Pak and Imla'i scripts and more Mushaf prints ([e0b509d](https://github.com/mubbi/munib-tracker/commit/e0b509d387484288dc5ca1f0068a914e79f44ff1))
+
 ## [1.5.0](https://github.com/mubbi/munib-tracker/compare/marketing-web-v1.4.0...marketing-web-v1.5.0) (2026-11-30)
 
 
