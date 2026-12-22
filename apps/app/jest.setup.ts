@@ -12,6 +12,14 @@ process.env.RNTL_SKIP_DEPS_CHECK = "1";
   require("./src/test-support/no-network") as typeof import("./src/test-support/no-network")
 ).installNoNetworkGuard();
 
+// Jest maps react-native-quick-crypto to node:crypto (`react-native-quick-crypto/jest`),
+// so there is no Nitro TurboModule to probe: report it ready. The probe's own
+// test (`nitro-ready.test.ts`) unmocks it.
+jest.mock("@/lib/crypto/nitro-ready", () => ({
+  isNitroReady: () => true,
+  resetNitroReadyForTests: () => {},
+}));
+
 // `runWhenIdle` polyfills `requestIdleCallback` with `setTimeout`, which defers
 // work off the current tick. In tests that lets deferred state updates (e.g. the
 // Qur'an ayah search in the search screen) fire after the test has finished,
