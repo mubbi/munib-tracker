@@ -124,6 +124,13 @@ describe("formatBroadcastSchedule", () => {
       ),
     ).toEqual({ label: "Each user's local time", detail: "2026-01-02 07:00 local" });
   });
+
+  it("humanises an unknown stored mode without a detail", () => {
+    expect(formatBroadcastSchedule(row({ scheduleMode: "legacy_batch_mode" }))).toEqual({
+      label: "legacy batch mode",
+      detail: null,
+    });
+  });
 });
 
 describe("broadcastShortfall / percentOf", () => {
@@ -172,5 +179,9 @@ describe("broadcastDuplicateDraft", () => {
     expect(
       broadcastDuplicateDraft({ ...source, routeData: { href: "/admin" } }).internalScreen,
     ).toBe("/");
+  });
+
+  it("starts from no targeting when the source had no filters", () => {
+    expect(broadcastDuplicateDraft({ ...source, filters: null }).filters).toEqual({});
   });
 });

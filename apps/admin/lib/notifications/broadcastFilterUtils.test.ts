@@ -46,6 +46,12 @@ describe("formatBroadcastFilterSummary", () => {
       "Inactive for 60+ days",
     ]);
   });
+
+  it("shows an unlabelled stored platform as-is", () => {
+    expect(formatBroadcastFilterSummary({ platforms: ["ios", "tvos" as never] })).toEqual([
+      "Platforms: iOS, tvos",
+    ]);
+  });
 });
 
 describe("pushTokenFilterValues", () => {
