@@ -25,7 +25,8 @@ const AR: Readonly<Record<string, string>> = {
   "60 adhkar with source hadith, guided sessions": "60 ذكرًا مع الحديث المصدر، وجلسات موجَّهة",
   "33/99/100/unlimited/custom": "33/99/100/بلا حد/مخصص",
   [`${DUA_COUNT} duas from Hisnul Muslim`]: `${DUA_COUNT} دعاءً من حصن المسلم`,
-  "Surah, juz, 604-page mushaf": "بالسورة والجزء، ومصحف من 604 صفحات",
+  "Surah, juz, Madani and Indo-Pak mushafs; three scripts":
+    "بالسورة والجزء، والمصحف المدني والهندي الباكستاني؛ وثلاثة أنواع من الرسم",
   "25 editions, side by side": "25 ترجمة، جنبًا إلى جنب",
   "On demand": "عند الطلب",
   "Text bundled; audio and extras downloadable": "النص مضمَّن؛ والصوت والإضافات قابلة للتنزيل",

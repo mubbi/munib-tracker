@@ -908,7 +908,8 @@
     "updateButton": "Hadda cusbooneysii",
     "webReloadButton": "Dib u soo rar",
     "webSoftRefreshHint": "Dib u soo rar si aad u hesho nooca ugu dambeeyay. Xogtaadu waxay ku jirtaa qalabkan.",
-    "webHardRefreshHint": "Taabo Dib u soo rar kore. Haddii fariintan sii muuqato, si xoog leh u cusbooneysii bogga: Ctrl+Shift+R Windows/Linux, ama Cmd+Shift+R macOS."
+    "webHardRefreshHint": "Taabo Dib u soo rar kore. Haddii fariintan sii muuqato, si xoog leh u cusbooneysii bogga: Ctrl+Shift+R Windows/Linux, ama Cmd+Shift+R macOS.",
+    "notNow": "Hadda maya"
   },
   "reviews": {
     "starLabel": "{{count}} xiddig",
@@ -1322,7 +1323,8 @@
       "acceptanceHourBodyMid": "Weli waxaa jira waqti ka hor Maqrib — buuxi daqiiqadahan ducada daacad ah.",
       "whiteDaysTitle": "Soonka Maalmaha Cad",
       "whiteDaysBody": "Xusuusin subaxeed 13aad, 14aad iyo 15aad bil kasta oo Hijri ah",
-      "prayerTitleEstimated": "Waqtiga {{prayer}} (qiyaas)"
+      "prayerTitleEstimated": "Waqtiga {{prayer}} (qiyaas)",
+      "zikrListBody": "Waa wakhtigii liiska adkaartaada."
     },
     "items": {
       "prayer": {
@@ -1990,7 +1992,29 @@
       "openFullSurah": "Ku fur suuradda oo dhan",
       "openFullSurahHint": "Waxay akhriyaha ku furtaa {{name}} aayadda {{n}}"
     },
-    "continueShort": "Sii wad"
+    "continueShort": "Sii wad",
+    "script": {
+      "title": "Qoraalka Qur'aanka",
+      "hint": "Qoraalka Carabiga ee muuqaalka aayadda iyo bogga. Imlaa'i wuxuu raacaa higaadda Carabiga casriga ah. Indo-Pak iyo Imlaa'i hal mar ayay soo degayaan, kadibna khadka la'aan ayay ku shaqeeyaan.",
+      "uthmani": "Cusmaani",
+      "indopak": "Indo-Pak",
+      "imlaei": "Imlaa'i"
+    },
+    "mushafLayout": {
+      "title": "Qaabka Mus-hafka",
+      "hint": "Mus-hafka daabacan ee muuqaalka Mus-hafku raaco, bog bog iyo sadar sadar.",
+      "madani15": "Madani · 15 sadar",
+      "indopak13": "Indo-Pak · Taj · 13 sadar",
+      "indopak15": "Indo-Pak · 15 sadar",
+      "indopak16": "Indo-Pak · 16 sadar",
+      "madaniV1": "Madani · 1405 H · 15 sadar",
+      "madaniV4Tajweed": "Madani · Tajwiid · 15 sadar",
+      "indopak13Qudratullah": "Indo-Pak · Qudratullah · 13 sadar",
+      "indopak9": "Indo-Pak · Gaba · 9 sadar"
+    },
+    "indopak": {
+      "failed": "Lama soo dejin karo Mus-hafka Indo-Pak. Hubi xiriirkaaga oo isku day mar kale."
+    }
   },
   "hadith": {
     "eyebrow": "Dhaqanka nabiga",
@@ -3103,7 +3127,9 @@
       "quran_last_read": "Qur'aankii ugu dambeeyay ee la akhriyay",
       "hadith_bookmarks": "Calaamadaha xadiiska",
       "custom_tasbeeh": "Tasbiixyada gaarka ah"
-    }
+    },
+    "uploadPaused": "Soo gelinta hadda waa la hakiyay. Isbeddelladaadu way ku badbaadsan yihiin qalabkan, si toos ahna mar dambe ayaa loo soo gelin doonaa.",
+    "uploadPausedDone": "Waa la cusbooneysiiyay — soo gelinta hadda waa la hakiyay"
   },
   "language": {
     "title": "Luqd",
@@ -4498,7 +4524,8 @@
     "note": "Ka saarista waxyaabaha la soo dejiyey waxay tirtirtaa oo keliya nuqullada loo kaydiyey akhriska khadka la'aanta — diiwaannadaada, calaamadahaaga iyo waxyaabaha aad kaydisay weligood saameyn kuma yeeshaan. Waxyaabaha mar kale ayaa la soo dejiyaa marka xiga ee khadka laga furo.",
     "quranRoots": "Xididdada erayada Qur'aanka",
     "measuring": "Waxaa la cabbirayaa waxyaabaha la soo dejiyey…",
-    "measureFailed": "Lama cabbiri karo waxyaabaha la soo dejiyey. Isku day mar kale."
+    "measureFailed": "Lama cabbiri karo waxyaabaha la soo dejiyey. Isku day mar kale.",
+    "quranScripts": "Qoraallada Qur'aanka iyo qaab-dhismeedka Mushafka"
   },
   "events": {
     "eyebrow": "Kalandarka Islaamka",
@@ -4974,7 +5001,9 @@
       "arabic": "Qoraal Carabi (ikhtiyaari)",
       "transliteration": "Qoraal-dhawaaq (ikhtiyaari)",
       "translation": "Macnaha (ikhtiyaari)",
-      "reference": "Tixraac (ikhtiyaari)"
+      "reference": "Tixraac (ikhtiyaari)",
+      "targetCount": "Imisa jeer la akhriyo (ikhtiyaari)",
+      "targetCountHint": "Banaan ka tag si hal mar loo akhriyo."
     },
     "images": {
       "label": "Sawirro (ikhtiyaar)",
@@ -5678,7 +5707,11 @@
     "pickFailed": "Sawirkaas lama dari karin. Isku day sawir kale.",
     "descriptionMinHint": "Ugu yaraan {{min}} xaraf ayaa loo baahan yahay",
     "cardA11y": "{{title}}, {{status}}. Wuxuu furaa warbixinta oo dhan.",
-    "resolvedOn": "Waa la xalliyey {{date}}"
+    "resolvedOn": "Waa la xalliyey {{date}}",
+    "replyBadge": "Kooxdu way ka jawaabtay",
+    "replyTitle": "Jawaab ka timid kooxda",
+    "repliedOn": "Waa laga jawaabay {{date}}",
+    "cardA11yReplied": "{{title}}, {{status}}, kooxdu way ka jawaabtay. Wuxuu furayaa warbixinta oo dhan."
   },
   "externalCommands": {
     "titleIos": "Siri iyo gaaggaabyada codka",
@@ -6516,7 +6549,8 @@
       "detailsLine": "{{size}} MB qalabkan · {{engine}}",
       "switchBody": "Dhagaystaha hadda waa la tirtirayaa kan kalena waa la soo dejinayaa (qiyaastii {{size}} MB). Inta lagu jiro, tababarku wuu daari karaa akhrisyada.",
       "switchConfirm": "Beddel",
-      "updateBody": "Waxay soo dejisaa qiyaastii {{size}} MB waxayna beddeshaa dhagaystaha hadda. Kan hadda wuu shaqeynayaa ilaa cusboonaysiintu dhammaato."
+      "updateBody": "Waxay soo dejisaa qiyaastii {{size}} MB waxayna beddeshaa dhagaystaha hadda. Kan hadda wuu shaqeynayaa ilaa cusboonaysiintu dhammaato.",
+      "useOther": "Isticmaal dhegeystaha kale"
     },
     "privacy": {
       "title": "Asturnaanta iyo ilaha",
@@ -6530,7 +6564,7 @@
       "deleteHistoryBody": "Soo koobidda kulamada waa la tirtirayaa. Calaamadaha xifdiga, jadwalka muraajacada iyo dhegeystaha way sii jiraan.",
       "practiceAid": "Dhegeystuhu waa caawiye tababar. Ma beddelo macallinka.",
       "sources": "Faylka dhegeystaha waxaa laga soo dejiyaa {{host}}. Waxaa lagu dhisay mashruuca Tilawa, qoraalka Tanzil iyo xogta erayada Quran.com.",
-      "licence": "Dhegeystaha la soo jeediyay waxaa lagu wadaagaa shatiga NPL-1.2: bilaash, weligiis lama iibiyo, xayeysiisna ma leh."
+      "licence": "Dhegeystaha la soo jeediyay waxaa lagu wadaagaa shatiga MIT. Tababarku waa bilaash, weligiis lama iibiyo, xayeysiisna ma leh."
     },
     "offlineRow": {
       "title": "Dhegeystaha Qur'aanka",
@@ -6556,7 +6590,8 @@
       "captureFailed": "Makarafoonku ma bilaaban",
       "interrupted": "Dhegeysiga waa la go'ay",
       "listeningStopped": "Dhegeysigu wuu joogsaday",
-      "unknown": "Dhibaato ayaa dhacday"
+      "unknown": "Dhibaato ayaa dhacday",
+      "modelUnavailable": "Dhegeystahan hadda lama soo dejin karo"
     },
     "pronunciation": {
       "title": "Dhegeystaha dhawaaqa",
@@ -6631,7 +6666,8 @@
       "missing": "Raac codkaaga",
       "missingSub": "Tababarku wuxuu u baahan yahay dhegeystaha qalabka ({{size}} MB). Hal mar soo deji si aad u bilowdo.",
       "offlineSub": "Hal mar ku xidh internetka si aad u soo dejiso dhegeystaha. Tababarku wuu u baahan yahay si uu kuu maqlo.",
-      "neededSub": "Tababarku wuxuu u baahan yahay dhegeystaha si uu u maqlo akhriskaaga."
+      "neededSub": "Tababarku wuxuu u baahan yahay dhegeystaha si uu u maqlo akhriskaaga.",
+      "unavailableSub": "Faylashiisu hadda lama heli karo. U beddel dhegeystaha kale si aad tababarka u sii wadato."
     },
     "picker": {
       "title": "Dooro waxaad ku tababaranayso",
@@ -7680,7 +7716,8 @@
       "readingDisplay": "tarjumaad, qoraal-dhawaaq, macne, qari tarjumaadda",
       "masjidFinder": "masjid, masaajid, masjidkayga, iqaamo, jamaaco, jimce, jumuah, u dhow, jihada, waqtiga socodka, hadda bax",
       "tvFinanceTools": "sakada, sadaqo, fidyo, dhaxal, maaliyad, lacag, xisaabiye",
-      "polar": "cirif, qorraxda saqda dhexe, habeenka cirifka, Arktik, loolka sare, qiyaas, Noorway, Iswiidhan, Finland, Aysland"
+      "polar": "cirif, qorraxda saqda dhexe, habeenka cirifka, Arktik, loolka sare, qiyaas, Noorway, Iswiidhan, Finland, Aysland",
+      "quranScript": "qoraal, Indo-Pak, Cusmaani, Nastaliq, Madani, 13 sadar, 15 sadar, 16 sadar, mus-haf"
     },
     "listenerModelsSub": "Moodellada dhegeysiga tilaawada ee la soo dejiyay",
     "liveActivitySub": "Tirinta Salaadda xigta ee shaashadda qufulka",
@@ -10097,7 +10134,9 @@
     "mapHint": "Taabo calaamad si aad u aragto masaajidka oo aad u hesho tilmaamaha.",
     "mapYou": "Goobtaada",
     "mapA11y": "Khariidadda masaajidda u dhow",
-    "mapUnavailable": "Khariidadda lama soo rari karin. Liisku weli wuu shaqeynayaa."
+    "mapUnavailable": "Khariidadda lama soo rari karin. Liisku weli wuu shaqeynayaa.",
+    "pausedTitle": "Raadinta masaajidda waa la hakiyay",
+    "pausedBody": "Raadinta masaajidda si ku meel gaar ah looma heli karo. Fadlan dib u eeg mar dambe."
   },
   "focusLock": {
     "title": "Qufulka diiradda salaadda",
@@ -10907,6 +10946,63 @@
     "session": {
       "title": "Khatmiga kooxdu wuxuu u baahan yahay xiriir",
       "body": "Khatmiga kooxdu wuxuu shabakad juz oo keliya la wadaagaa qof kasta oo kooxda ku jira, sidaa darteed wuxuu u baahan yahay xiriir gaaban oo server-ka ah. Uma baahnid akoon ama gelid."
+    },
+    "public": {
+      "switchTitle": "Kooxdan si guud u soo bandhig",
+      "switchHint": "Qof kasta oo galay Munib Tracker wuu heli karaa oo arki karaa magaca kooxda, cinwaanka khatmiga, niyadda iyo horumarka. Magacyada xubnaha waxay ku jiraan kooxda gudaheeda.",
+      "joinModeLabel": "Sida dadku ugu biiraan",
+      "joinMode": {
+        "instant": "Isla markiiba ku biir",
+        "approval": "Codso inaad ku biirto"
+      },
+      "joinModeHint": {
+        "instant": "Qof kasta oo helo kooxda wuu ku biiri karaa isla markiiba.",
+        "approval": "Adiga ama maamule ayaa aqbala ama diida codsi kasta."
+      },
+      "cardTitle": "Yaa heli kara kooxdan",
+      "ownerOnly": "Milkiilaha kooxda oo kaliya ayaa si guud u soo bandhigi kara ama ka dhigi kara mid gaar ah.",
+      "needsAccount": "Ku gal akoon si aad koox si guud ugu soo bandhigto.",
+      "saved": "Waa la kaydiyay",
+      "saveError": "Lama kaydin karin. Fadlan isku day mar kale.",
+      "badge": "Guud"
+    },
+    "browse": {
+      "entry": "Daawo khatmiyada guud",
+      "title": "Khatmiyada guud",
+      "subtitle": "Hel khatmi koox oo aad ku biirto, kadibna akhri qayb.",
+      "searchLabel": "Raadi khatmiyada guud",
+      "searchPlaceholder": "Magaca kooxda ama khatmiga",
+      "empty": "Weli ma jiro khatmi guud. Bilow mid oo si guud u soo bandhig.",
+      "emptySearch": "Ma jiro khatmi guud oo ku habboon raadintaas.",
+      "members": "Xubnaha: {{count}}",
+      "join": "Ku biir",
+      "ask": "Codso inaad ku biirto",
+      "requested": "Codsiga waa la diray",
+      "withdraw": "Ka noqo codsiga",
+      "open": "Fur",
+      "full": "Kooxdani way buuxdaa",
+      "approvalNeeded": "Ogolaansho ayaa loo baahan yahay",
+      "joined": "Waad ku biirtay kooxda",
+      "requestSent": "Codsiga waa la diray. Kooxdu waxay ka muuqan doontaa liiskaaga marka la aqbalo.",
+      "withdrawn": "Codsiga waa laga noqday",
+      "joinError": "Lama ku biiri karin. Fadlan isku day mar kale.",
+      "joinSheetTitle": "Ku biir {{name}}",
+      "loadMore": "Muuji wax badan",
+      "loadError": "Khatmiyada guud lama soo rari karin. Hubi xiriirkaaga oo isku day mar kale.",
+      "signInTitle": "Gal si aad u daawato khatmiyada guud",
+      "signInBody": "Khatmiyada guud waxay u furan yihiin akoonnada Munib Tracker. Gal si aad u hesho koox oo aad ugu biirto.",
+      "signIn": "Gal"
+    },
+    "requests": {
+      "title": "Codsiyada ku biirista",
+      "empty": "Ma jiro codsi sugaya.",
+      "waiting": "Codsiyada sugaya: {{count}}",
+      "review": "Eeg codsiyada",
+      "accept": "Aqbal",
+      "decline": "Diid",
+      "accepted": "Waa la aqbalay. Hadda waxay ku jiraan kooxda.",
+      "declined": "Codsiga waa la diiday",
+      "error": "Codsiga lama cusboonaysiin karin. Fadlan isku day mar kale."
     }
   },
   "coach": {
@@ -12385,5 +12481,76 @@
       }
     },
     "basedOnEstimate": "Waxay ku salaysan tahay waqti Salaad oo qiyaas ah."
+  },
+  "zikrLists": {
+    "myLists": "Liisaskayga",
+    "newList": "Liis cusub",
+    "newListTitle": "Liis cusub oo adkaar ah",
+    "create": "Samee liis",
+    "emptyHint": "Isku soo ururi adkaarta aad wada akhrido, sida qaybtaada gaarka ah ee Salaadda kadib, mid walba tiradiisa.",
+    "nameLabel": "Magaca liiska",
+    "namePlaceholder": "tusaale: Adkaartayda Salaadda kadib",
+    "nameRequired": "Liiskaaga magac sii.",
+    "addAdhkar": "Ku dar adkaar",
+    "resetList": "Ku celi asalka",
+    "editList": "Wax ka beddel liiska",
+    "doneEditing": "La sameeyay",
+    "editHint": "Ku habee fallaarta, deji inta jeer ee xus kasta la akhrinayo, oo qari waxaadan akhrin. Qoraalka ilaha leh sidiisa ayuu ahaanayaa.",
+    "emptyListTitle": "Weli xus kuma jiro liiskan",
+    "emptyListDesc": "Adkaar ka soo dar maktabadda, Adkaartayda, ama qor mid cusub.",
+    "hiddenTag": "Qarsoon",
+    "tagAdded": "La daray",
+    "tagMine": "Xuskayga",
+    "targetLabel": "Imisa jeer la akhriyo {{title}}",
+    "moveUpLabel": "Kor u qaad {{title}}",
+    "moveDownLabel": "Hoos u dhig {{title}}",
+    "hideLabel": "Qari {{title}}",
+    "showLabel": "Muuji {{title}}",
+    "removeLabel": "Ka saar {{title}}",
+    "duplicateLabel": "Nuqul gaar ah ka samee {{title}}",
+    "duplicatedToast": "Waxaa loo koobiyeeyay Adkaartayda: {{title}}",
+    "removedToast": "{{title}} waa la saaray",
+    "resetConfirmTitle": "Liiskan ma lagu celiyaa asalka?",
+    "resetConfirmMessage": "{{set}} waxay ku noqonaysaa adkaarteedii, habkeedii iyo tiradeedii asalka. Adkaartaada gaarka ah waxay ku jiraan Adkaartayda.",
+    "tabLibrary": "Maktabadda",
+    "tabMine": "Adkaartayda",
+    "tabNew": "Cusub",
+    "mineEmptyDesc": "Mid ku qor qaybta Cusub.",
+    "saveAndAdd": "Kaydi oo ku dar",
+    "addedToast": "{{title}} waa lagu daray",
+    "add": "Ku dar",
+    "added": "La daray",
+    "addHint": "{{title}} wuxuu ku darayaa liiskan",
+    "alreadyAddedHint": "{{title}} horey ayuu ugu jiray liiskan",
+    "listFallbackTitle": "Liiska adkaarta",
+    "notFoundTitle": "Liiska lama helin",
+    "notFoundDesc": "Liiskan waa la tirtiray ama weli laguma waafajin qalabkan.",
+    "rename": "Magac beddel",
+    "renameTitle": "Beddel magaca liiska",
+    "deleteList": "Tirtir liiska",
+    "deleteConfirmTitle": "Liiskan ma la tirtiraa?",
+    "deleteConfirmMessage": "{{title}} waa la tirtiri doonaa. Adkaartaada gaarka ah waxay ku jiraan Adkaartayda.",
+    "deletedToast": "{{title}} waa la tirtiray",
+    "placement": {
+      "title": "Ku muuji",
+      "hint": "Dooro liis kasta oo dhikrigan ka tirsan yahay. Hal mar ayaa la keydiyaa, markaa wax ka beddel kasta wuu ka muuqdaa dhammaan.",
+      "afterSalahTitle": "Salaaddee kadib",
+      "afterSalahHint": "Haddii aan waxba la dooran: salaad kasta oo fard ah kadib.",
+      "myLists": "Liisaskayga"
+    },
+    "reminder": {
+      "title": "Xasuusin maalinle ah",
+      "hint": "Xasuusin wakhtigan maalin kasta. Liiska sidoo kale wuxuu ka muuqdaa widget-ka Adkaarta wakhtigaas ilaa Subax.",
+      "timeLabel": "Wakhtiga xasuusinta"
+    }
+  },
+  "remoteConfig": {
+    "banner": {
+      "title": {
+        "info": "Ogeysiis",
+        "warning": "Fiiro gaar ah",
+        "critical": "Digniin adeeg"
+      }
+    }
   }
 }

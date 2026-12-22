@@ -12,6 +12,7 @@ import {
   buildHadithSharePayload,
   formatAchievementShare,
   formatGuideShare,
+  formatKhatmShare,
   formatReadingShare,
   formatScheduleShare,
   type ShareContentBody,
@@ -31,6 +32,7 @@ jest.mock("@/components/share/share-achievement-content", () =>
 jest.mock("@/components/share/share-ayah-content", () => mockShareBody("ShareAyahContent"));
 jest.mock("@/components/share/share-guide-content", () => mockShareBody("ShareGuideContent"));
 jest.mock("@/components/share/share-hadith-content", () => mockShareBody("ShareHadithContent"));
+jest.mock("@/components/share/share-khatm-content", () => mockShareBody("ShareKhatmContent"));
 jest.mock("@/components/share/share-reading-content", () => mockShareBody("ShareReadingContent"));
 jest.mock("@/components/share/share-schedule-content", () => mockShareBody("ShareScheduleContent"));
 jest.mock("@/components/share/share-content-snapshot", () => {
@@ -196,6 +198,30 @@ describe("share text formatters", () => {
     expect(text).toContain("Asr  16:00\n");
     expect(text).not.toContain("Lahore");
   });
+
+  it("formats a group khatm with its intention and status", () => {
+    const text = formatKhatmShare({
+      intro: "Together",
+      title: "Ramadan",
+      circleName: "Family",
+      intentionLine: "Intention: Grandma",
+      progressLabel: "3 of 30 done",
+      statusLine: "2 days left",
+    });
+    expect(text).toMatch(
+      /^Together\n\nRamadan · Family\nIntention: Grandma\n\n3 of 30 done\n2 days left\n\n/,
+    );
+  });
+
+  it("formats a group khatm without the optional lines", () => {
+    const text = formatKhatmShare({
+      intro: "Together",
+      title: "Ramadan",
+      circleName: "Family",
+      progressLabel: "0 of 30 done",
+    });
+    expect(text).toMatch(/^Together\n\nRamadan · Family\n\n0 of 30 done\n\n/);
+  });
 });
 
 describe("share payload builders", () => {
@@ -248,8 +274,9 @@ describe("share payload builders", () => {
 describe("useShareContentCard — native", () => {
   it("captures the snapshot and shares it with the message", async () => {
     const { result } = await setup();
+    let ok: boolean | undefined;
     await act(async () => {
-      await result.current.share(
+      ok = await result.current.share(
         payloadFor(
           { kind: "hadith", arabic: "A", english: "E", reference: "R" },
           {
@@ -259,8 +286,9 @@ describe("useShareContentCard — native", () => {
       );
     });
     const options = shareSnapshotMock.mock.calls[0][1] as SnapshotOptions;
+    expect(ok).toBe(true);
     expect(options.message).toBe("msg");
-    expect(options.filename).toContain("hadith");
+    expect(options.filename).toMatch(/hadith-[0-9a-f]+\.png$/);
     expect(result.current.activeShareKey).toBeNull();
     expect(result.current.SnapshotHost).not.toBeNull();
   });
@@ -268,7 +296,7 @@ describe("useShareContentCard — native", () => {
   it("runs the QR gate before capture and hides the host afterwards", async () => {
     const pending = deferSnapshot();
     const { result } = await setup();
-    let done!: Promise<void>;
+    let done!: Promise<boolean>;
     await act(async () => {
       done = result.current.share(
         payloadFor(
@@ -294,7 +322,7 @@ describe("useShareContentCard — native", () => {
   it("ignores taps while another share is in flight", async () => {
     const pending = deferSnapshot();
     const { result } = await setup();
-    let done!: Promise<void>;
+    let done!: Promise<boolean>;
     await act(async () => {
       done = result.current.share(
         payloadFor({ kind: "hadith", arabic: "A", english: "E", reference: "R" }),
@@ -316,7 +344,7 @@ describe("useShareContentCard — native", () => {
     waitForViewRefMock.mockResolvedValueOnce(false);
     const pending = deferSnapshot();
     const { result } = await setup();
-    let done!: Promise<void>;
+    let done!: Promise<boolean>;
     await act(async () => {
       done = result.current.share(
         payloadFor({ kind: "hadith", arabic: "A", english: "E", reference: "R" }),
@@ -326,6 +354,7 @@ describe("useShareContentCard — native", () => {
       pending.finish();
       await done;
     });
+    await expect(done).resolves.toBe(false);
     expect(console.warn).toHaveBeenCalledWith("Share failed", new Error("SHARE_SNAPSHOT_NO_VIEW"));
     expect(result.current.SnapshotHost).toBeNull();
     expect(result.current.activeShareKey).toBeNull();
@@ -352,13 +381,23 @@ describe("useShareContentCard — native", () => {
     ],
     ["ShareGuideContent", { kind: "guide", title: "T", summary: "S", url: "https://x" }],
     [
+      "ShareKhatmContent",
+      {
+        kind: "khatm",
+        title: "T",
+        circleName: "C",
+        fraction: 0.5,
+        progressLabel: "15 of 30 done",
+      },
+    ],
+    [
       "ShareScheduleContent",
       { kind: "schedule", dateLabel: "Mon", items: SCHEDULE_ITEMS, nextScheduleId: null },
     ],
   ])("renders %s in the off-screen snapshot host", async (component, content) => {
     const pending = deferSnapshot();
     const { result } = await setup();
-    let done!: Promise<void>;
+    let done!: Promise<boolean>;
     await act(async () => {
       done = result.current.share(payloadFor(content, { sectionTitle: "Sec" }));
     });
@@ -423,9 +462,11 @@ describe("useShareContentCard — web", () => {
   it("warns when sharing the prepared file fails", async () => {
     sharePreparedMock.mockRejectedValueOnce(new Error("denied"));
     const { result } = await setupWithPendingGesture();
+    let ok: boolean | undefined;
     await act(async () => {
-      await result.current.share(payloadFor(body, { shareKey: "k" }));
+      ok = await result.current.share(payloadFor(body, { shareKey: "k" }));
     });
+    expect(ok).toBe(false);
     expect(console.warn).toHaveBeenCalledWith("Share failed", new Error("denied"));
     expect(result.current.gesturePendingKey).toBeNull();
   });

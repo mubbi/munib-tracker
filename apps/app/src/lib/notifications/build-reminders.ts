@@ -138,6 +138,8 @@ const PRIORITY = {
   morningZikr: priorityForKind("salahZikr", 76),
   eveningZikr: priorityForKind("salahZikr", 77),
   beforeSleep: priorityForKind("salahZikr", 78),
+  /** The user's own adhkar lists (one daily slot each), after the built-in adhkar nudges. */
+  zikrList: priorityForKind("salahZikr", 79),
   qaza: priorityForKind("qaza", 70),
   dailyContent: priorityForKind("dailyNudge", 80),
   /** NF-3.7 family-ties weekly digest + parent nudge (§11 tier 5). */
@@ -217,7 +219,12 @@ export function isQazaReminderId(id: string): boolean {
   return id === "qaza" || id.startsWith("qaza:");
 }
 
+/** An own adhkar list with a daily reminder time (`CustomZikrList.reminderTime`). */
+export type ZikrListReminderInput = { id: string; title: string; time: string };
+
 export type BuildRemindersOptions = {
+  /** Own adhkar lists that have a daily reminder time. */
+  zikrListReminders?: ZikrListReminderInput[];
   /** Qur'an practice: the revision reminder toggle (lives in practice prefs, not UserPreferences). */
   revisionReminderEnabled?: boolean;
   /** Qur'an practice: local day key (YYYY-MM-DD) → ayahs due on or before that day. */
@@ -336,6 +343,24 @@ export function buildReminders(
   ];
   for (const [enabled, spec] of daily) {
     if (enabled) reminders.push(dailyReminder(spec(), location, now));
+  }
+  // Own adhkar lists: the list's daily time is its switch (set it to get one).
+  for (const list of options.zikrListReminders ?? []) {
+    reminders.push(
+      dailyReminder(
+        {
+          id: `zikrList:${list.id}`,
+          time: list.time,
+          title: list.title || i18n.t("zikrLists.listFallbackTitle"),
+          body: i18n.t("notif.reminders.zikrListBody"),
+          channelId: "zikr",
+          route: `/zikr/session/anytime?list=${encodeURIComponent(list.id)}`,
+          priority: PRIORITY.zikrList,
+        },
+        location,
+        now,
+      ),
+    );
   }
 
   // Jumu'ah nudge — next Friday only; refreshed on reschedule.

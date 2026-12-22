@@ -1,6 +1,7 @@
 import type { Href } from "expo-router";
 
 import { getSurahByNumber } from "@/lib/quran-meta";
+import { contentZikrId } from "@/lib/zikr-lists";
 
 /**
  * Full-surah zikr remembrances — open the Qur'an surah reader (full tooling).
@@ -36,7 +37,8 @@ const ZIKR_QURAN_RANGES: Record<string, ZikrQuranRange[]> = {
 /** Ayah spans for an embedded Qur'an card view, or `null`. */
 export function zikrQuranRanges(zikrId: string | undefined | null): ZikrQuranRange[] | null {
   if (!zikrId) return null;
-  return ZIKR_QURAN_RANGES[zikrId] ?? null;
+  // A built-in zikr added to another list keeps its Qur'an span.
+  return ZIKR_QURAN_RANGES[contentZikrId(zikrId)] ?? null;
 }
 
 /**
@@ -47,7 +49,7 @@ export function zikrQuranRanges(zikrId: string | undefined | null): ZikrQuranRan
 export function zikrRecitationRanges(zikrId: string | undefined | null): ZikrQuranRange[] | null {
   const ranges = zikrQuranRanges(zikrId);
   if (ranges) return ranges;
-  const surah = zikrId ? ZIKR_QURAN_FULL_SURAHS[zikrId] : undefined;
+  const surah = zikrId ? ZIKR_QURAN_FULL_SURAHS[contentZikrId(zikrId)] : undefined;
   return surah == null ? null : [fullSurahRange(surah)];
 }
 
@@ -56,7 +58,7 @@ export function zikrQuranDestination(
   zikrId: string | undefined | null,
 ): { surah: number; ayah?: number } | null {
   if (!zikrId) return null;
-  const surah = ZIKR_QURAN_FULL_SURAHS[zikrId];
+  const surah = ZIKR_QURAN_FULL_SURAHS[contentZikrId(zikrId)];
   if (surah == null) return null;
   return { surah };
 }

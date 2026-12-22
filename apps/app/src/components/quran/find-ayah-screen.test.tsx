@@ -111,6 +111,13 @@ const HIT: VerseDetectionHit = {
   popularName: "Ayat al-Kursi",
 };
 
+/**
+ * Waits that sit behind the screen's real-timer pipeline — the 300 ms typing
+ * debounce, then the idle-callback lookup. `waitFor`'s 1 s default left ~700 ms
+ * of headroom, which a loaded CI runner overran; 5 s still fails fast on a bug.
+ */
+const LOOKUP_WAIT = { timeout: 5_000 };
+
 beforeEach(() => {
   resetExpoRouterMock();
 });
@@ -182,7 +189,7 @@ describe("Verse detector paste box", () => {
         field,
         "Allah! There is no deity save Him,\nthe Alive, the Eternal",
       );
-      await waitFor(() => expect(detectQuranVerses).toHaveBeenCalled(), { timeout: 3000 });
+      await waitFor(() => expect(detectQuranVerses).toHaveBeenCalled(), LOOKUP_WAIT);
       const [query] = detectQuranVerses.mock.calls.at(-1) as [string];
       expect(query).toContain("\n");
       // The real detector is still running: await it in act so the screen's
@@ -272,12 +279,17 @@ describe("Find an ayah — failed lookups", () => {
         await renderWithTheme(<FindAyahScreen entry={entry} />);
         await fireEvent.changeText(screen.getByPlaceholderText(t(key)), "kursi");
 
-        expect(await screen.findByText(t("uiFeedback.needsInternet"))).toBeTruthy();
+        expect(
+          await screen.findByText(t("uiFeedback.needsInternet"), {}, LOOKUP_WAIT),
+        ).toBeTruthy();
         expect(screen.queryByText(t("quran.noResults"))).toBeNull();
 
         await fireEvent.press(screen.getByText(t("common.tryAgain")));
-        await waitFor(() => expect(detectQuranVerses).toHaveBeenCalledTimes(2));
-        await waitFor(() => expect(screen.queryByText(t("uiFeedback.needsInternet"))).toBeNull());
+        await waitFor(() => expect(detectQuranVerses).toHaveBeenCalledTimes(2), LOOKUP_WAIT);
+        await waitFor(
+          () => expect(screen.queryByText(t("uiFeedback.needsInternet"))).toBeNull(),
+          LOOKUP_WAIT,
+        );
         expect(detectQuranVerses.mock.calls[1][0]).toBe("kursi");
       } finally {
         detectQuranVerses.mockReset();
@@ -330,8 +342,14 @@ function resetFindMocks() {
 /** Types a query and waits for the (real-timer) debounce + idle lookup to finish. */
 async function search(placeholderKey: string, query: string) {
   await fireEvent.changeText(screen.getByPlaceholderText(t(placeholderKey)), query);
-  await waitFor(() => expect(detector()).toHaveBeenCalledWith(query.trim(), expect.anything()));
-  await waitFor(() => expect(screen.queryByLabelText(t("quran.searching"))).toBeNull());
+  await waitFor(
+    () => expect(detector()).toHaveBeenCalledWith(query.trim(), expect.anything()),
+    LOOKUP_WAIT,
+  );
+  await waitFor(
+    () => expect(screen.queryByLabelText(t("quran.searching"))).toBeNull(),
+    LOOKUP_WAIT,
+  );
 }
 
 const SEARCH_PLACEHOLDER = "quran.searchPlaceholder";
@@ -500,11 +518,13 @@ describe("Find an ayah — Qur'an search entry", () => {
       mockStt.listening = listening;
       await fireEvent.press(screen.getByText(t("quran.detector.exampleFatiha")));
       expect(mockStt.abort).toHaveBeenCalledTimes(listening ? 1 : 0);
-      await waitFor(() =>
-        expect(detector()).toHaveBeenLastCalledWith(
-          "بسم الله الرحمن الرحيم",
-          expect.objectContaining({ lang: "ar" }),
-        ),
+      await waitFor(
+        () =>
+          expect(detector()).toHaveBeenLastCalledWith(
+            "بسم الله الرحمن الرحيم",
+            expect.objectContaining({ lang: "ar" }),
+          ),
+        LOOKUP_WAIT,
       );
     },
   );
@@ -543,7 +563,7 @@ describe("Find an ayah — Qur'an search entry", () => {
     await renderWithTheme(<FindAyahScreen entry="search" />);
     const field = screen.getByPlaceholderText(t(SEARCH_PLACEHOLDER));
     await fireEvent.changeText(field, "first");
-    await waitFor(() => expect(detector()).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(detector()).toHaveBeenCalledTimes(1), LOOKUP_WAIT);
     await search(SEARCH_PLACEHOLDER, "second");
     await act(async () => {
       settle(stale);
@@ -633,8 +653,13 @@ describe("Find an ayah — verse detector entry", () => {
     await fireEvent.press(screen.getByText(t("quran.detector.exampleIkhlas")));
     expect(mockStt.abort).toHaveBeenCalledTimes(listening ? 1 : 0);
     expect(screen.getByPlaceholderText(t(DETECTOR_PLACEHOLDER)).props.value).toBe("Al-Ikhlas");
-    await waitFor(() =>
-      expect(detector()).toHaveBeenCalledWith("Al-Ikhlas", expect.objectContaining({ lang: "en" })),
+    await waitFor(
+      () =>
+        expect(detector()).toHaveBeenCalledWith(
+          "Al-Ikhlas",
+          expect.objectContaining({ lang: "en" }),
+        ),
+      LOOKUP_WAIT,
     );
   });
 

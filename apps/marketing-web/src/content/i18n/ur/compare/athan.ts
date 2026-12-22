@@ -20,7 +20,7 @@ export const vsAthanUr: ComparePage = {
   keywords: ["munib tracker بمقابلہ athan", "athan ایپ کا متبادل", "islamicfinder athan کا متبادل"],
   cluster: "comparison",
   published: "2026-11-23",
-  updated: "2026-11-23",
+  updated: "2026-12-22",
   eyebrow: "موازنہ",
   intro: [
     "IslamicFinder کی Athan نماز کے اوقات کی سب سے مقبول ایپس میں سے ایک ہے، جسے Google Play پر 300,000 سے زیادہ ریٹنگز سے 4.8 کی درجہ بندی ملی ہے۔ اوقات اور اذان کے علاوہ یہ تسلسل اور روزانہ اہداف کے ساتھ آپ کی پانچوں نمازوں کا ریکارڈ رکھتی ہے، اور اس میں ماہواری موڈ، دعائیں اور قرآن ریڈر بھی شامل ہیں۔",

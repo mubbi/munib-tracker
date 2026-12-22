@@ -3,6 +3,8 @@ import {
   addDaysIso,
   applyKhatmDeal,
   approximateAge,
+  CIRCLE_TYPES,
+  canBePublic,
   childAgeBand,
   circleJoinPath,
   daysBetweenIso,
@@ -108,6 +110,11 @@ describe.concurrent("signal dates", () => {
     expect(isSignalDateWritable("2026-11-25", NOW)).toBe(false);
     expect(isSignalDateWritable("2026-11-09", NOW)).toBe(true);
     expect(isSignalDateWritable("2026-11-08", NOW)).toBe(false);
+  });
+
+  it("rejects a malformed signal date before any arithmetic", () => {
+    expect(isSignalDateWritable("2026-11-2", NOW)).toBe(false);
+    expect(isSignalDateWritable("not a date", NOW)).toBe(false);
   });
 });
 
@@ -247,6 +254,14 @@ describe.concurrent("planKhatmDeal (round-robin re-deal)", () => {
     expect(after.filter((p) => p.dealt === true).map((p) => p.partNo)).toEqual([3, 4, 5, 6]);
     expect(planKhatmDeal(after, ["a", "b"])).toEqual([]);
   });
+
+  it("re-deals an assigned part that lost its assignee (legacy row) as if it were open", () => {
+    const parts: KhatmDealPart[] = [
+      { partNo: 1, status: "assigned", assigneeMemberId: "a" },
+      { partNo: 2, status: "assigned" },
+    ];
+    expect(planKhatmDeal(parts, ["a", "b"])).toEqual([{ partNo: 2, from: null, to: "b" }]);
+  });
 });
 
 describe("nudgeLimitDay (D32)", () => {
@@ -266,4 +281,10 @@ describe("khatmStaleAfterDays with a malformed deadline (PKG-20)", () => {
       expect(isKhatmPartStale({ status: "reading", updatedAt }, deadline, NOW)).toBe(true);
     },
   );
+});
+
+describe("canBePublic (D90)", () => {
+  it("lists only khatm groups publicly", () => {
+    expect(CIRCLE_TYPES.filter(canBePublic)).toEqual(["khatm_group"]);
+  });
 });

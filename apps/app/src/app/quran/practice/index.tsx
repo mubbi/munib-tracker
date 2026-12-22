@@ -4,6 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import {
+  ListenerEngineChoice,
+  shouldOfferListenerChoice,
+} from "@/components/quran/listener-engine-choice";
 import { ListenerStatusStrip } from "@/components/quran/listener-status-strip";
 import { PracticePassagePicker } from "@/components/quran/practice-passage-picker";
 import { type PracticePillOption, PracticePills } from "@/components/quran/practice-pills";
@@ -283,14 +287,26 @@ export default function PracticeHubScreen() {
       params: { from: "hub" },
     } as unknown as Href);
 
+  // Before a download, both listeners are offered here too, not only in Settings.
   const statusStrip = (
-    <ListenerStatusStrip
-      listener={listener}
-      online={online}
-      sizeMb={sizeMb}
-      onDownload={() => void download.request()}
-      onCancel={download.cancel}
-    />
+    <View style={styles.listenerBlock}>
+      <ListenerStatusStrip
+        listener={listener}
+        online={online}
+        sizeMb={sizeMb}
+        onDownload={() => void download.request()}
+        onCancel={download.cancel}
+      />
+      {shouldOfferListenerChoice(listener) ? (
+        <Card>
+          <ListenerEngineChoice
+            title={t("quranCompanion.listener.title")}
+            value={prefs.engineChoice}
+            onChange={(engine) => void update({ engineChoice: engine })}
+          />
+        </Card>
+      ) : null}
+    </View>
   );
   const reviseCard =
     sitting.items.length > 0 ? (
@@ -640,6 +656,7 @@ const styles = StyleSheet.create({
   wideRow: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.four, width: "100%" },
   wideMain: { flex: 1, minWidth: 0, maxWidth: 720 },
   wideAside: { flex: 1, minWidth: 300, maxWidth: 400, gap: Spacing.three },
+  listenerBlock: { gap: Spacing.three },
   flex: { flex: 1, minWidth: 0 },
   sectionLabel: {
     flexDirection: "row",

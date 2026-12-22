@@ -1,6 +1,8 @@
+import { isAutomatedUserAgent } from "@munib-tracker/shared/automated-user-agent";
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Headers,
   HttpCode,
@@ -14,6 +16,7 @@ import {
   ApiBearerAuth,
   ApiBody,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiGoneResponse,
   ApiNoContentResponse,
   ApiOkResponse,
@@ -64,11 +67,19 @@ export class AuthController {
   @ApiBody({ type: GuestSessionDto })
   @ApiCreatedResponse({ type: AuthSessionResponseDto })
   @ApiOkResponse({ type: WebAuthSessionResponseDto })
+  @ApiForbiddenResponse({ description: "Crawlers and headless browsers get no guest account" })
   async createGuestSession(
     @LenientBody() dto: GuestSessionDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthSessionResponseDto | WebAuthSessionResponseDto> {
+    // Crawlers that run JavaScript (Googlebot, Lighthouse, AI crawlers, headless
+    // renderers) load the web app with a fresh profile on every visit, and each
+    // load used to mint a new guest row. They never need a session, and keeping
+    // them out keeps `users` (and every guest metric) to real people.
+    if (isAutomatedUserAgent(req.headers["user-agent"])) {
+      throw new ForbiddenException("Automated clients cannot create guest sessions");
+    }
     const session = await this.authService.createGuestSession(dto, clientIp(req));
     // Web guests that ask for it get HttpOnly cookies, like every other web
     // session - never tokens the page could read or store. Opt-in (not the web

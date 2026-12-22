@@ -5,6 +5,7 @@ import type {
   AdminBroadcastLinkType,
   AdminBroadcastScheduleMode,
 } from "@munib-tracker/shared";
+import { INTERNAL_SCREEN_LABELS } from "@/lib/notifications/internalScreens";
 import type { BroadcastSendInput } from "./use-broadcast-send";
 
 export const WIZARD_STEPS = [
@@ -66,7 +67,7 @@ export function deliverySummary(
 export function tapActionSummary(state: WizardState): string {
   if (state.linkType === "none") return "Dashboard (default)";
   if (state.linkType === "external") return state.externalUrl.trim() || "External URL required";
-  return state.internalScreen;
+  return `${INTERNAL_SCREEN_LABELS[state.internalScreen] ?? state.internalScreen} (${state.internalScreen})`;
 }
 
 export function validateWizardStep(state: WizardState, index: number): string | null {

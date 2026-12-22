@@ -7,9 +7,11 @@ import type {
   CircleDetail,
   CircleMember,
   CircleSignal,
+  JoinRequest,
   KhatmDetail,
   KhatmPart,
   Nudge,
+  PublicKhatm,
 } from "@/lib/circles/api";
 
 export function makeCircleMember(overrides: Partial<CircleMember> = {}): CircleMember {
@@ -145,5 +147,37 @@ export function makeRestDaySignal(memberId: string, date: string): CircleSignal 
     kind: "rest_day",
     value: { rest: true },
     updatedAt: `${date}T08:00:00.000Z`,
+  };
+}
+
+/** One row of the D90 public khatm browse list (no member names, ever). */
+export function makePublicKhatm(overrides: Partial<PublicKhatm> = {}): PublicKhatm {
+  return {
+    circleId: "c-pub",
+    circleName: "Masjid Noor readers",
+    memberCount: 4,
+    full: false,
+    joinMode: "instant",
+    masjidOsmRef: null,
+    myState: "none",
+    khatmId: "k-pub",
+    title: "Ramadan khatm",
+    intention: "For our parents",
+    unit: "juz",
+    partCount: 30,
+    doneCount: 6,
+    deadline: null,
+    round: 1,
+    ...overrides,
+  };
+}
+
+/** A D90 "Ask to join" request as managers see it. */
+export function makeJoinRequest(overrides: Partial<JoinRequest> = {}): JoinRequest {
+  return {
+    id: "r-1",
+    displayName: "Yusuf",
+    createdAt: "2026-12-20T10:00:00.000Z",
+    ...overrides,
   };
 }

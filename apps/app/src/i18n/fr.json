@@ -908,7 +908,8 @@
     "updateButton": "Mettre à jour",
     "webReloadButton": "Recharger",
     "webSoftRefreshHint": "Rechargez pour obtenir la dernière version. Vos données restent sur cet appareil.",
-    "webHardRefreshHint": "Appuyez sur Recharger ci-dessus. Si ce message persiste, forcez l'actualisation : Ctrl+Shift+R sur Windows/Linux, ou Cmd+Shift+R sur macOS."
+    "webHardRefreshHint": "Appuyez sur Recharger ci-dessus. Si ce message persiste, forcez l'actualisation : Ctrl+Shift+R sur Windows/Linux, ou Cmd+Shift+R sur macOS.",
+    "notNow": "Plus tard"
   },
   "reviews": {
     "starLabel": "{{count}} étoile",
@@ -1322,7 +1323,8 @@
       "acceptanceHourBodyMid": "Il reste du temps avant Maghrib — remplissez ces minutes d'une dua sincère.",
       "whiteDaysTitle": "Jeûne des Jours blancs",
       "whiteDaysBody": "Aujourd'hui est un jour d'Ayyām al-Bīḍ. Formez l'intention de jeûner pour Allah.",
-      "prayerTitleEstimated": "Heure de {{prayer}} (estimée)"
+      "prayerTitleEstimated": "Heure de {{prayer}} (estimée)",
+      "zikrListBody": "C'est l'heure de votre liste d'adhkar."
     },
     "items": {
       "prayer": {
@@ -1990,7 +1992,29 @@
       "openFullSurah": "Ouvrir la sourate entière",
       "openFullSurahHint": "Ouvre {{name}} au verset {{n}} dans le lecteur"
     },
-    "continueShort": "Continuer"
+    "continueShort": "Continuer",
+    "script": {
+      "title": "Écriture du Coran",
+      "hint": "L'écriture arabe des vues par ayah et par page. L'imla'i suit l'orthographe arabe moderne. L'indo-pakistanaise et l'imla'i se téléchargent une fois, puis fonctionnent hors ligne.",
+      "uthmani": "Uthmani",
+      "indopak": "Indo-pakistanaise",
+      "imlaei": "Imla'i"
+    },
+    "mushafLayout": {
+      "title": "Mise en page du mushaf",
+      "hint": "Le mushaf imprimé que suit la vue Mushaf, page par page et ligne par ligne.",
+      "madani15": "Médine · 15 lignes",
+      "indopak13": "Indo-pakistanais · Taj · 13 lignes",
+      "indopak15": "Indo-pakistanais · 15 lignes",
+      "indopak16": "Indo-pakistanais · 16 lignes",
+      "madaniV1": "Médine · 1405 H · 15 lignes",
+      "madaniV4Tajweed": "Médine · Tajweed · 15 lignes",
+      "indopak13Qudratullah": "Indo-pakistanais · Qudratullah · 13 lignes",
+      "indopak9": "Indo-pakistanais · Gaba · 9 lignes"
+    },
+    "indopak": {
+      "failed": "Impossible de télécharger le mushaf indo-pakistanais. Vérifiez votre connexion et réessayez."
+    }
   },
   "hadith": {
     "eyebrow": "Tradition prophétique",
@@ -3103,7 +3127,9 @@
       "quran_last_read": "Dernière lecture du Coran",
       "hadith_bookmarks": "Signets de hadith",
       "custom_tasbeeh": "Tasbeeh personnalisés"
-    }
+    },
+    "uploadPaused": "L’envoi est en pause pour le moment. Vos modifications sont conservées sur cet appareil et seront envoyées automatiquement plus tard.",
+    "uploadPausedDone": "À jour — l’envoi est en pause pour le moment"
   },
   "language": {
     "title": "Langue",
@@ -4498,7 +4524,8 @@
     "note": "Supprimer les téléchargements efface seulement les copies enregistrées pour la lecture hors ligne — vos journaux, signets et éléments enregistrés ne sont jamais touchés. Le contenu se télécharge à nouveau à la prochaine ouverture en ligne.",
     "quranRoots": "Racines des mots du Coran",
     "measuring": "Mesure du contenu téléchargé…",
-    "measureFailed": "Impossible de mesurer le contenu téléchargé. Réessayez."
+    "measureFailed": "Impossible de mesurer le contenu téléchargé. Réessayez.",
+    "quranScripts": "Écritures du Coran et mises en page du mushaf"
   },
   "events": {
     "eyebrow": "Calendrier islamique",
@@ -4974,7 +5001,9 @@
       "arabic": "Texte arabe (facultatif)",
       "transliteration": "Translittération (facultatif)",
       "translation": "Signification (facultatif)",
-      "reference": "Référence (facultatif)"
+      "reference": "Référence (facultatif)",
+      "targetCount": "Nombre de récitations (facultatif)",
+      "targetCountHint": "Laissez vide pour réciter une fois."
     },
     "images": {
       "label": "Photos (facultatif)",
@@ -5678,7 +5707,11 @@
     "pickFailed": "Impossible d'ajouter cette photo. Essayez une autre image.",
     "descriptionMinHint": "Minimum {{min}} caractères requis",
     "cardA11y": "{{title}}, {{status}}. Ouvre le signalement complet.",
-    "resolvedOn": "Résolu le {{date}}"
+    "resolvedOn": "Résolu le {{date}}",
+    "replyBadge": "L’équipe a répondu",
+    "replyTitle": "Réponse de l’équipe",
+    "repliedOn": "Réponse le {{date}}",
+    "cardA11yReplied": "{{title}}, {{status}}, l’équipe a répondu. Ouvre le signalement complet."
   },
   "externalCommands": {
     "titleIos": "Siri et raccourcis vocaux",
@@ -6518,7 +6551,8 @@
       "detailsLine": "{{size}} Mo sur cet appareil · {{engine}}",
       "switchBody": "Le module d'écoute actuel est supprimé et l'autre est téléchargé (environ {{size}} Mo). L'exercice peut toujours lire les récitations entre-temps.",
       "switchConfirm": "Changer",
-      "updateBody": "Télécharge environ {{size}} Mo et remplace le module d'écoute actuel. Celui-ci continue de fonctionner jusqu'à la fin de la mise à jour."
+      "updateBody": "Télécharge environ {{size}} Mo et remplace le module d'écoute actuel. Celui-ci continue de fonctionner jusqu'à la fin de la mise à jour.",
+      "useOther": "Utiliser l'autre module d'écoute"
     },
     "privacy": {
       "title": "Confidentialité et sources",
@@ -6532,7 +6566,7 @@
       "deleteHistoryBody": "Les résumés de séance sont supprimés. Vos marques de hifz, le calendrier de révision et le module d'écoute restent.",
       "practiceAid": "Le module d'écoute est une aide à l'exercice. Il ne remplace pas un enseignant.",
       "sources": "Le fichier du module d'écoute est téléchargé depuis {{host}}. Conçu avec le projet Tilawa, le texte Tanzil et les données de mots de Quran.com.",
-      "licence": "Le module recommandé est partagé sous licence NPL-1.2 : gratuit, jamais vendu, jamais accompagné de publicité."
+      "licence": "Le module recommandé est partagé sous licence MIT. L’entraînement est gratuit, jamais vendu, jamais accompagné de publicité."
     },
     "offlineRow": {
       "title": "Module d'écoute du Coran",
@@ -6558,7 +6592,8 @@
       "captureFailed": "Le micro n'a pas démarré",
       "interrupted": "L'écoute a été interrompue",
       "listeningStopped": "L'écoute s'est arrêtée",
-      "unknown": "Un problème est survenu"
+      "unknown": "Un problème est survenu",
+      "modelUnavailable": "Ce module d'écoute ne peut pas être téléchargé pour le moment"
     },
     "pronunciation": {
       "title": "Module d'écoute de la prononciation",
@@ -6633,7 +6668,8 @@
       "missing": "Suivre votre voix",
       "missingSub": "L'exercice nécessite le module d'écoute sur l'appareil ({{size}} Mo). Téléchargez-le une fois pour commencer.",
       "offlineSub": "Connectez-vous une fois pour télécharger le module d'écoute. L'exercice en a besoin pour vous entendre.",
-      "neededSub": "L'exercice a besoin du module d'écoute pour entendre votre récitation."
+      "neededSub": "L'exercice a besoin du module d'écoute pour entendre votre récitation.",
+      "unavailableSub": "Ses fichiers ne sont plus disponibles. Passez à l'autre module d'écoute pour continuer l'exercice."
     },
     "picker": {
       "title": "Choisissez ce que vous voulez pratiquer",
@@ -7685,7 +7721,8 @@
       "readingDisplay": "traduction, translittération, sens, phonétique, masquer la traduction",
       "masjidFinder": "masjid, mosquée, masjid habituel, iqamah, jamaat, assemblée, prière en groupe, jumuah, à proximité, itinéraire, temps de marche, partir maintenant",
       "tvFinanceTools": "zakat, zakât, sadaqah, fidyah, mirath, héritage, finance, argent, calculatrice",
-      "polar": "polaire, soleil de minuit, nuit polaire, arctique, haute latitude, estimation, Norvège, Suède, Finlande, Islande"
+      "polar": "polaire, soleil de minuit, nuit polaire, arctique, haute latitude, estimation, Norvège, Suède, Finlande, Islande",
+      "quranScript": "écriture, indo-pakistanaise, uthmani, nastaliq, Médine, 13 lignes, 15 lignes, 16 lignes, mushaf"
     },
     "listenerModelsSub": "Modèles d'écoute de récitation téléchargés",
     "liveActivitySub": "Compte à rebours jusqu'à la prochaine Salah sur l'écran verrouillé",
@@ -10113,7 +10150,9 @@
     "mapHint": "Touchez un repère pour voir le masjid et obtenir l'itinéraire.",
     "mapYou": "Votre position",
     "mapA11y": "Carte des masjids à proximité",
-    "mapUnavailable": "La carte n'a pas pu se charger. La liste fonctionne toujours."
+    "mapUnavailable": "La carte n'a pas pu se charger. La liste fonctionne toujours.",
+    "pausedTitle": "La recherche de masjids est en pause",
+    "pausedBody": "La recherche de masjids est temporairement indisponible. Revenez plus tard."
   },
   "focusLock": {
     "title": "Verrou de concentration Salah",
@@ -10923,6 +10962,63 @@
     "session": {
       "title": "Le khatm collectif nécessite une connexion",
       "body": "Un khatm collectif partage une seule grille de parties avec tout le groupe : il lui faut donc une courte connexion au serveur. Aucun compte ni connexion n'est requis."
+    },
+    "public": {
+      "switchTitle": "Rendre ce groupe public",
+      "switchHint": "Toute personne connectée à Munib Tracker peut le trouver et voir le nom du groupe, le titre du khatm, l'intention et la progression. Les noms des membres restent au sein du groupe.",
+      "joinModeLabel": "Comment rejoindre le groupe",
+      "joinMode": {
+        "instant": "Rejoindre directement",
+        "approval": "Demander à rejoindre"
+      },
+      "joinModeHint": {
+        "instant": "Toute personne qui trouve le groupe peut le rejoindre immédiatement.",
+        "approval": "Vous ou un administrateur acceptez ou refusez chaque demande."
+      },
+      "cardTitle": "Qui peut trouver ce groupe",
+      "ownerOnly": "Seul le propriétaire du groupe peut le rendre public ou privé.",
+      "needsAccount": "Connectez-vous avec un compte pour rendre un groupe public.",
+      "saved": "Enregistré",
+      "saveError": "Impossible d'enregistrer. Veuillez réessayer.",
+      "badge": "Public"
+    },
+    "browse": {
+      "entry": "Parcourir les khatms publics",
+      "title": "Khatms publics",
+      "subtitle": "Trouvez un khatm collectif à rejoindre et lisez-en une partie.",
+      "searchLabel": "Rechercher des khatms publics",
+      "searchPlaceholder": "Nom du groupe ou du khatm",
+      "empty": "Aucun khatm public pour l'instant. Lancez-en un et rendez-le public.",
+      "emptySearch": "Aucun khatm public ne correspond à cette recherche.",
+      "members": "Membres : {{count}}",
+      "join": "Rejoindre",
+      "ask": "Demander à rejoindre",
+      "requested": "Demande envoyée",
+      "withdraw": "Retirer la demande",
+      "open": "Ouvrir",
+      "full": "Ce groupe est complet",
+      "approvalNeeded": "Validation requise",
+      "joined": "Vous avez rejoint le groupe",
+      "requestSent": "Demande envoyée. Le groupe apparaîtra dans votre liste une fois la demande acceptée.",
+      "withdrawn": "Demande retirée",
+      "joinError": "Impossible de rejoindre le groupe. Veuillez réessayer.",
+      "joinSheetTitle": "Rejoindre {{name}}",
+      "loadMore": "Afficher plus",
+      "loadError": "Impossible de charger les khatms publics. Vérifiez votre connexion et réessayez.",
+      "signInTitle": "Connectez-vous pour parcourir les khatms publics",
+      "signInBody": "Les khatms publics sont ouverts aux comptes Munib Tracker. Connectez-vous pour trouver un groupe et le rejoindre.",
+      "signIn": "Se connecter"
+    },
+    "requests": {
+      "title": "Demandes d'adhésion",
+      "empty": "Aucune demande en attente.",
+      "waiting": "Demandes en attente : {{count}}",
+      "review": "Examiner les demandes",
+      "accept": "Accepter",
+      "decline": "Refuser",
+      "accepted": "Demande acceptée. La personne fait maintenant partie du groupe.",
+      "declined": "Demande refusée",
+      "error": "Impossible de mettre à jour la demande. Veuillez réessayer."
     }
   },
   "coach": {
@@ -12401,5 +12497,76 @@
       }
     },
     "basedOnEstimate": "D'après une heure de Salah estimée."
+  },
+  "zikrLists": {
+    "myLists": "Mes listes",
+    "newList": "Nouvelle liste",
+    "newListTitle": "Nouvelle liste d'adhkar",
+    "create": "Créer la liste",
+    "emptyHint": "Rassemblez les adhkar que vous récitez ensemble, comme votre propre série après la Salah, chacun avec son nombre.",
+    "nameLabel": "Nom de la liste",
+    "namePlaceholder": "ex. Mes adhkar après la Salah",
+    "nameRequired": "Donnez un nom à votre liste.",
+    "addAdhkar": "Ajouter des adhkar",
+    "resetList": "Rétablir par défaut",
+    "editList": "Modifier la liste",
+    "doneEditing": "Terminé",
+    "editHint": "Réordonnez avec les flèches, choisissez combien de fois réciter chaque zikr et masquez ce que vous ne récitez pas. Le texte sourcé reste inchangé.",
+    "emptyListTitle": "Aucun adhkar dans cette liste",
+    "emptyListDesc": "Ajoutez des adhkar depuis la bibliothèque, depuis Mes adhkar, ou écrivez-en un nouveau.",
+    "hiddenTag": "Masqué",
+    "tagAdded": "Ajouté",
+    "tagMine": "Mon zikr",
+    "targetLabel": "Nombre de récitations de {{title}}",
+    "moveUpLabel": "Monter {{title}}",
+    "moveDownLabel": "Descendre {{title}}",
+    "hideLabel": "Masquer {{title}}",
+    "showLabel": "Afficher {{title}}",
+    "removeLabel": "Retirer {{title}}",
+    "duplicateLabel": "Dupliquer {{title}} comme le mien",
+    "duplicatedToast": "Copié dans Mes adhkar : {{title}}",
+    "removedToast": "{{title}} retiré",
+    "resetConfirmTitle": "Rétablir cette liste ?",
+    "resetConfirmMessage": "{{set}} retrouve ses adhkar, son ordre et ses nombres par défaut. Vos propres adhkar restent dans Mes adhkar.",
+    "tabLibrary": "Bibliothèque",
+    "tabMine": "Mes adhkar",
+    "tabNew": "Nouveau",
+    "mineEmptyDesc": "Écrivez-en un dans l'onglet Nouveau.",
+    "saveAndAdd": "Enregistrer et ajouter",
+    "addedToast": "{{title}} ajouté",
+    "add": "Ajouter",
+    "added": "Ajouté",
+    "addHint": "Ajoute {{title}} à cette liste",
+    "alreadyAddedHint": "{{title}} est déjà dans cette liste",
+    "listFallbackTitle": "Liste d'adhkar",
+    "notFoundTitle": "Liste introuvable",
+    "notFoundDesc": "Cette liste a été supprimée ou n'est pas encore synchronisée sur cet appareil.",
+    "rename": "Renommer",
+    "renameTitle": "Renommer la liste",
+    "deleteList": "Supprimer la liste",
+    "deleteConfirmTitle": "Supprimer cette liste ?",
+    "deleteConfirmMessage": "{{title}} sera supprimée. Vos propres adhkar restent dans Mes adhkar.",
+    "deletedToast": "{{title}} supprimée",
+    "placement": {
+      "title": "Afficher dans",
+      "hint": "Choisissez chaque liste à laquelle ce zikr appartient. Il est enregistré une seule fois : une modification apparaît partout.",
+      "afterSalahTitle": "Après quelle salah",
+      "afterSalahHint": "Aucune choisie : après chaque salah obligatoire.",
+      "myLists": "Mes listes"
+    },
+    "reminder": {
+      "title": "Rappel quotidien",
+      "hint": "Un rappel à cette heure chaque jour. La liste apparaît aussi sur le widget Adhkar de cette heure jusqu'à Fajr.",
+      "timeLabel": "Heure du rappel"
+    }
+  },
+  "remoteConfig": {
+    "banner": {
+      "title": {
+        "info": "Information",
+        "warning": "Attention",
+        "critical": "Alerte de service"
+      }
+    }
   }
 }

@@ -122,6 +122,7 @@ describe("key coverage", () => {
       DB_KEYS.khatm,
       DB_KEYS.hifz,
       DB_KEYS.customAdhkar,
+      DB_KEYS.zikrLists,
       DB_KEYS.khushuJournal,
       DB_KEYS.hajjChecklist,
       DB_KEYS.umrahChecklist,

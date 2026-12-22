@@ -253,7 +253,7 @@ export async function buildQuran() {
   writtenFiles.push(metaPath);
 
   // Mushaf line layout (604 pages).
-  const mushaf = await buildMushafLayout({ pageStarts });
+  const mushaf = await buildMushafLayout({ pageStarts, surahs });
 
   // Generate the static require-map loader (literal requires — Metro cannot
   // resolve variable require paths).

@@ -20,7 +20,7 @@ export const ACTION_ERROR_MESSAGES = {
   invalid_role: "Invalid admin role.",
   self_change: "You cannot change your own role or disable your own account.",
   last_super_admin: "Cannot demote or disable the last active super_admin.",
-  invalid_platform: "Platform must be ios, android, or web.",
+  invalid_platform: "Choose a supported platform.",
   invalid_version: "Versions must be in x.y.z format (e.g. 1.2.0).",
   invalid_version_order: "Versions must satisfy minimum hard ≤ minimum soft ≤ latest.",
   invalid_store_url: "Store URL must start with https://.",
@@ -30,6 +30,18 @@ export const ACTION_ERROR_MESSAGES = {
   slug_exists: "That slug is already used by another canned reply.",
   test_push_throttled: "A test push was sent to this user in the last minute — please wait.",
   no_push_tokens: "This user has no push tokens registered.",
+  invalid_message:
+    "Enter a title (up to 50 characters) and a message (up to 500), and pick a link from the list.",
+  account_closed: "This account was closed — it can't receive messages.",
+  invalid_reply: "Write a reply (up to 1,000 characters) with a title of up to 50 characters.",
+  invalid_banner:
+    "Write a banner message (up to 280 characters) and pick a severity and valid platforms.",
+  invalid_switch: "Unknown kill switch.",
+  invalid_model_file: "That model file isn't in the app's pinned catalog.",
+  invalid_model_sources:
+    "Enter up to 5 https URLs, one per line, with no username or password in them.",
+  model_source_unverified:
+    "A new source didn't serve the exact pinned file (size and SHA-256 checked), or couldn't be reached. Nothing was saved — use Check sources to see which one.",
   unexpected: "Something went wrong. Please try again.",
 } as const;
 

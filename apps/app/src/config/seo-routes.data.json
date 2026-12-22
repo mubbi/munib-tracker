@@ -334,6 +334,11 @@
     "description": "Finish the Qur'an together: split 30 juz (or 60 hizb or 114 surahs) across a group, claim a part, read it and mark it done.",
     "index": false
   },
+  "/khatm-groups/discover": {
+    "title": "Public Khatms",
+    "description": "Find a public group khatm to join: see each khatm's title, intention and progress, then join or ask to join and read a part.",
+    "index": false
+  },
   "/khatm-groups/new": {
     "title": "Start a Group Khatm",
     "description": "Start a group khatm with a title, an optional intention and deadline, and choose how parts are shared out.",

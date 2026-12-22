@@ -103,8 +103,8 @@ function seed(entries: Record<string, AyahAnnotation>) {
   });
 }
 
-async function hook(page: MushafPageLayout, enabled = true) {
-  const { result } = await renderHook(() => useMushafAnnotations(1, page, enabled), {
+async function hook(page: MushafPageLayout, enabled = true, wordMap?: PageWordMap) {
+  const { result } = await renderHook(() => useMushafAnnotations(1, page, enabled, wordMap), {
     wrapper: ThemeWrapper,
   });
   return result.current;
@@ -170,6 +170,14 @@ describe("useMushafAnnotations", () => {
     seed({ "1:9": annotation({ color: "gold" }) });
     expect(await hook(layout([text("1:9")]))).not.toBeNull();
     expect(mockResolve).toHaveBeenCalledWith(expect.anything(), 9, "");
+  });
+
+  it("maps notes through a word map the caller passes (another print's page)", async () => {
+    seed({ "1:2": annotation({ color: "rose" }) });
+    // The Madani map says word-exact; the given map (another print) falls back to line tints.
+    const render = await hook(layout([text("1:2")]), true, { lines: {}, wordExact: false });
+    expect(render?.lineLevelNotes).toBe(true);
+    expect(render?.lineTint(0)).toBe(annotationTint("rose", false));
   });
 
   describe("fallback page (D24)", () => {

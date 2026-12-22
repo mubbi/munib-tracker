@@ -13,6 +13,7 @@ export const ReportOssContentDownloadFailureDtoContentKind = {
   quran_edition: 'quran_edition',
   hadith_collection: 'hadith_collection',
   qcf_font: 'qcf_font',
+  indopak_mushaf: 'indopak_mushaf',
   quran_audio: 'quran_audio',
   adhan_audio: 'adhan_audio',
   content_audio: 'content_audio',

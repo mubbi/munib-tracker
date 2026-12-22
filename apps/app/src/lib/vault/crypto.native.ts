@@ -1,3 +1,4 @@
+import { isNitroReady } from "@/lib/crypto/nitro-ready";
 import {
   deleteSecureItem,
   getSecureItem,
@@ -56,6 +57,8 @@ let quickCrypto: QuickCrypto | null = null;
 
 function qc(): QuickCrypto {
   if (quickCrypto) return quickCrypto;
+  // A `try` can't stop Metro reporting a throwing module init as fatal: probe first.
+  if (!isNitroReady()) throw new VaultError("vault-unavailable");
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy native module
     quickCrypto = require("react-native-quick-crypto") as unknown as QuickCrypto;

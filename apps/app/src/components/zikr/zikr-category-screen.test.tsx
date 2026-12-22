@@ -4,13 +4,14 @@ import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import ZikrCategoryScreen from "@/app/zikr/[category]";
 import { loadZikrItemsSyncForTests } from "@/lib/search-corpora-test-loader";
 import { __setZikrItemsForTests } from "@/lib/zikr";
+import { zikrListsStore } from "@/stores/zikr-lists-store";
 import {
   mockRouter,
   resetExpoRouterMock,
   setMockSearchParams,
 } from "@/test-support/mocks/expo-router";
 import { renderWithProviders } from "@/test-support/render";
-import { resetTrackerStore } from "@/test-support/store";
+import { resetTrackerStore, resetZikrListsStores } from "@/test-support/store";
 
 jest.mock("expo-router", () => require("@/test-support/mocks/expo-router").expoRouterMock);
 
@@ -39,6 +40,7 @@ beforeEach(async () => {
   __setZikrItemsForTests(ITEMS);
   resetExpoRouterMock();
   await resetTrackerStore();
+  await resetZikrListsStores();
   setMockSearchParams({ category: "morning" });
 });
 
@@ -100,5 +102,59 @@ describe("Zikr category screen (WP3 Issue B)", () => {
     expect(await screen.findByText("Morning one")).toBeTruthy();
     expect(screen.getByLabelText("Play recitation: Morning one")).toBeTruthy();
     expect(screen.queryByLabelText("Play recitation: Morning two")).toBeNull();
+  });
+});
+
+describe("editing a built-in list", () => {
+  const rowTitles = () =>
+    ["Morning one", "Morning two", "Morning three"].filter((title) => screen.queryByText(title));
+
+  async function openEditor() {
+    await renderWithProviders(<ZikrCategoryScreen />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Edit list" }));
+    expect(await screen.findByTestId("zikr-list-editor-row-m-1")).toBeTruthy();
+  }
+
+  const done = () => fireEvent.press(screen.getByRole("button", { name: "Done" }));
+
+  it("hides a zikr from the list but keeps it in the editor", async () => {
+    await openEditor();
+    await fireEvent.press(screen.getByLabelText("Hide Morning two"));
+    expect(screen.getByLabelText("Show Morning two")).toBeTruthy();
+
+    await done();
+
+    expect(await screen.findByText("Morning one")).toBeTruthy();
+    expect(rowTitles()).toEqual(["Morning one", "Morning three"]);
+    expect(zikrListsStore.getState().customizations.morning?.hidden).toEqual(["m-2"]);
+  });
+
+  it("reorders with the arrow buttons", async () => {
+    await openEditor();
+    await fireEvent.press(screen.getByLabelText("Move Morning three up"));
+    await done();
+
+    const list = screen.getByTestId("zikr-category-list");
+    const order = within(list)
+      .getAllByText(/^Morning (one|two|three)$/)
+      .map((node) => node.props.children);
+    expect(order).toEqual(["Morning one", "Morning three", "Morning two"]);
+  });
+
+  it("resets a customized list after confirming", async () => {
+    await act(async () => {
+      await zikrListsStore.getState().editCategory("morning", (draft) => ({
+        ...draft,
+        hidden: ["m-1"],
+      }));
+    });
+    await openEditor();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Reset to default" }));
+    const buttons = screen.getAllByRole("button", { name: "Reset to default" });
+    await fireEvent.press(buttons.at(-1) as never);
+
+    expect(zikrListsStore.getState().customizations.morning).toBeUndefined();
+    expect(screen.getByLabelText("Hide Morning one")).toBeTruthy();
   });
 });

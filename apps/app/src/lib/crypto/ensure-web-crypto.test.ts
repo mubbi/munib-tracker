@@ -2,6 +2,8 @@ import { usePlatform } from "@/test-support/platform";
 
 const mockInstall = jest.fn();
 jest.mock("react-native-quick-crypto", () => ({ install: () => mockInstall() }), { virtual: true });
+const mockNitroReady = jest.fn(() => true);
+jest.mock("@/lib/crypto/nitro-ready", () => ({ isNitroReady: () => mockNitroReady() }));
 
 /** Fresh module state (`installed` flag) per test. */
 function load(): () => void {
@@ -15,7 +17,10 @@ function load(): () => void {
 const g = globalThis as { crypto?: unknown };
 const realCrypto = g.crypto;
 
-beforeEach(() => mockInstall.mockReset());
+beforeEach(() => {
+  mockInstall.mockReset();
+  mockNitroReady.mockReset().mockReturnValue(true);
+});
 afterEach(() => {
   Object.defineProperty(globalThis, "crypto", {
     configurable: true,
@@ -49,6 +54,16 @@ describe("ensureWebCrypto", () => {
       throw new Error("no native module");
     });
     expect(() => load()()).not.toThrow();
+  });
+
+  it("skips the polyfill without requiring it when Nitro can't load", () => {
+    setCrypto(undefined);
+    mockNitroReady.mockReturnValue(false);
+    const ensure = load();
+    ensure();
+    ensure();
+    expect(mockInstall).not.toHaveBeenCalled();
+    expect(mockNitroReady).toHaveBeenCalledTimes(1);
   });
 
   describe("on web", () => {

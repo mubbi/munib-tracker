@@ -24,7 +24,10 @@ import {
   getOrCreateAppleOAuthExchange,
   shouldSkipAppleAuthorizationCodeExchange,
 } from "@/lib/oauth/apple-oauth-exchange-guard";
-import { exchangeGoogleCodeAndClearPending } from "@/lib/oauth/complete-google-oauth";
+import {
+  exchangeGoogleCodeAndClearPending,
+  GOOGLE_DISCOVERY,
+} from "@/lib/oauth/complete-google-oauth";
 import { clearGoogleAuthorizationCodeExchangeGuard } from "@/lib/oauth/google-oauth-exchange-guard";
 import {
   clearAppleOAuthPendingSession,
@@ -43,7 +46,16 @@ export const OAUTH_CANCELLED = "cancelled";
 /** Module-level loader: an `import()` inside the hook stops the React Compiler. */
 const loadEndpoints = () => import("@/api/endpoints");
 
-const APPLE_DISCOVERY_URL = "https://appleid.apple.com/.well-known/openid-configuration";
+/**
+ * Static discovery documents — `AuthSession.useAutoDiscovery` fetches the issuer's
+ * openid-configuration on mount with no rejection handler, so opening Account offline
+ * raised an unhandled "fetch failed: Unable to resolve host" (Sentry REACT-NATIVE-W).
+ */
+export const APPLE_DISCOVERY: AuthSession.DiscoveryDocument = {
+  authorizationEndpoint: "https://appleid.apple.com/auth/authorize",
+  tokenEndpoint: "https://appleid.apple.com/auth/token",
+  revocationEndpoint: "https://appleid.apple.com/auth/revoke",
+};
 
 const FACEBOOK_DISCOVERY: AuthSession.DiscoveryDocument = {
   authorizationEndpoint: "https://www.facebook.com/v18.0/dialog/oauth",
@@ -86,9 +98,6 @@ export function useSocialAuth() {
   const facebookAppId = useMemo(() => getFacebookAppId(), []);
   const facebookRedirectUri = useMemo(() => getFacebookRedirectUri(), []);
 
-  const googleDiscovery = AuthSession.useAutoDiscovery("https://accounts.google.com");
-  const appleDiscovery = AuthSession.useAutoDiscovery(APPLE_DISCOVERY_URL);
-
   const [googleRequest, googleResponse, googlePromptAsync] = AuthSession.useAuthRequest(
     {
       clientId: googleClientId || "__missing_google_client__",
@@ -97,7 +106,7 @@ export function useSocialAuth() {
       responseType: AuthSession.ResponseType.Code,
       usePKCE: true,
     },
-    googleDiscovery,
+    GOOGLE_DISCOVERY,
   );
 
   /** Expense Trail pattern: resolve sign-in from auth-session response, not only `promptAsync`. */
@@ -137,7 +146,7 @@ export function useSocialAuth() {
 
   const [appleRequest, appleResponse, applePromptAsync] = AuthSession.useAuthRequest(
     appleAuthRequestConfig,
-    appleDiscovery,
+    APPLE_DISCOVERY,
   );
 
   const [facebookRequest, , facebookPromptAsync] = AuthSession.useAuthRequest(
@@ -495,7 +504,7 @@ export function useSocialAuth() {
           // the `state` Apple echoes in its form_post.
           ...(state ? { state } : {}),
         });
-        const authUrl = await appleRequest.makeAuthUrlAsync(appleDiscovery ?? {});
+        const authUrl = await appleRequest.makeAuthUrlAsync(APPLE_DISCOVERY);
         if (typeof window !== "undefined") {
           window.location.assign(authUrl);
         }
@@ -523,7 +532,6 @@ export function useSocialAuth() {
     },
     [
       appleConfigured,
-      appleDiscovery,
       appleNativeAvailable,
       applePromptAsync,
       appleRedirectUri,

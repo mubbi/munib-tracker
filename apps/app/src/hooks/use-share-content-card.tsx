@@ -6,6 +6,7 @@ import { ShareAyahContent } from "@/components/share/share-ayah-content";
 import { ShareContentSnapshot } from "@/components/share/share-content-snapshot";
 import { ShareGuideContent } from "@/components/share/share-guide-content";
 import { ShareHadithContent } from "@/components/share/share-hadith-content";
+import { ShareKhatmContent } from "@/components/share/share-khatm-content";
 import { ShareReadingContent } from "@/components/share/share-reading-content";
 import {
   ShareScheduleContent,
@@ -51,6 +52,15 @@ export type ShareContentBody =
   | { kind: "hadith"; arabic: string; english: string; reference: string }
   | { kind: "achievement"; title: string; description: string; trackLabel: string; level: number }
   | { kind: "guide"; title: string; summary: string; excerpt?: string; url: string }
+  | {
+      kind: "khatm";
+      title: string;
+      circleName: string;
+      intentionLine?: string;
+      fraction: number;
+      progressLabel: string;
+      statusLine?: string;
+    }
   | {
       kind: "schedule";
       dateLabel: string;
@@ -152,6 +162,29 @@ export function formatAchievementShare(title: string, description: string): stri
   return appendShareBranding(i18n.t("achievements.shareMessage", { title, description }));
 }
 
+/** Formats a group khatm's progress for the native share sheet. */
+export function formatKhatmShare({
+  intro,
+  title,
+  circleName,
+  intentionLine,
+  progressLabel,
+  statusLine,
+}: {
+  intro: string;
+  title: string;
+  circleName: string;
+  intentionLine?: string;
+  progressLabel: string;
+  statusLine?: string;
+}): string {
+  const lines = [intro, "", `${title} · ${circleName}`];
+  if (intentionLine) lines.push(intentionLine);
+  lines.push("", progressLabel);
+  if (statusLine) lines.push(statusLine);
+  return appendShareBranding(lines.join("\n"));
+}
+
 /** Formats a learn-section guide page for the native share sheet. */
 export function formatGuideShare({
   title,
@@ -251,6 +284,17 @@ function renderShareBody(content: ShareContentBody) {
           url={content.url}
         />
       );
+    case "khatm":
+      return (
+        <ShareKhatmContent
+          title={content.title}
+          circleName={content.circleName}
+          intentionLine={content.intentionLine}
+          fraction={content.fraction}
+          progressLabel={content.progressLabel}
+          statusLine={content.statusLine}
+        />
+      );
     case "schedule":
       return (
         <ShareScheduleContent
@@ -264,7 +308,11 @@ function renderShareBody(content: ShareContentBody) {
   }
 }
 
-/** Hook for branded image + text sharing with lazy off-screen snapshot capture. */
+/**
+ * Hook for branded image + text sharing with lazy off-screen snapshot capture.
+ * `share()` resolves `false` only when preparing or sharing the card failed (not on cancel,
+ * a busy sibling, or a web re-tap prompt) so callers can explain the failure.
+ */
 export function useShareContentCard() {
   const { t } = useTranslation();
   const snapshotWidth = useShareSnapshotWidth();
@@ -285,7 +333,7 @@ export function useShareContentCard() {
   const [gesturePendingKey, setGesturePendingKey] = useState<string | null>(null);
 
   const share = useCallback(
-    async (next: ShareContentPayload) => {
+    async (next: ShareContentPayload): Promise<boolean> => {
       const shareKey = next.shareKey ?? "default";
 
       // Web: image is already prepared — re-tap shares instantly inside a fresh gesture.
@@ -306,10 +354,10 @@ export function useShareContentCard() {
         if (!retried.ok && __DEV__) console.warn("Share failed", retried.error);
         activeShareKeyRef.current = null;
         setActiveShareKey(null);
-        return;
+        return retried.ok;
       }
 
-      if (activeShareKeyRef.current != null) return;
+      if (activeShareKeyRef.current != null) return true;
 
       activeShareKeyRef.current = shareKey;
       setActiveShareKey(shareKey);
@@ -348,6 +396,7 @@ export function useShareContentCard() {
       }
       activeShareKeyRef.current = null;
       setActiveShareKey(null);
+      return shared.ok;
     },
     [resetQrReadyGate, t, waitForQrCodes],
   );

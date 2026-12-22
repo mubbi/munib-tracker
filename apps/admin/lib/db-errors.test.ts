@@ -6,6 +6,7 @@ import {
   extractPgError,
   identifyAdminDatabaseError,
   isAdminDatabaseError,
+  isUniqueViolation,
   sanitizeDatabaseErrorDetail,
 } from "./db-errors";
 
@@ -216,5 +217,21 @@ describe("db-errors branch edge cases", () => {
 
   it("stringifies a non-Error detail without a pg code", () => {
     expect(sanitizeDatabaseErrorDetail("pool exhausted")).toBe("pool exhausted");
+  });
+});
+
+describe("isUniqueViolation", () => {
+  it("detects 23505 through a Drizzle wrapper", () => {
+    const pg = { code: "23505", message: "duplicate key value violates unique constraint" };
+    expect(isUniqueViolation(new DrizzleQueryError("insert …", [], pg as unknown as Error))).toBe(
+      true,
+    );
+    expect(isUniqueViolation(pg)).toBe(true);
+  });
+
+  it("ignores other errors", () => {
+    expect(isUniqueViolation({ code: "23503", message: "fk" })).toBe(false);
+    expect(isUniqueViolation(new Error("boom"))).toBe(false);
+    expect(isUniqueViolation(null)).toBe(false);
   });
 });

@@ -35,6 +35,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Crawlers and headless browsers get no guest account"
           }
         },
         "summary": "Create or resume a guest session",
@@ -1104,12 +1107,15 @@
             "name": "platform",
             "required": false,
             "in": "query",
+            "description": "Version platform. TV builds send tvos / android-tv so they are gated apart from phones.",
             "schema": {
               "type": "string",
               "enum": [
-                "web",
                 "ios",
-                "android"
+                "android",
+                "web",
+                "tvos",
+                "android-tv"
               ]
             }
           },
@@ -1138,6 +1144,28 @@
         "summary": "Compare client semver with platform update policy",
         "tags": [
           "version"
+        ]
+      }
+    },
+    "/api/v1/remote-config": {
+      "get": {
+        "operationId": "RemoteConfigController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteConfigResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Kill switches and in-app banner (public; fails open to everything on, no banner)",
+        "tags": [
+          "remote-config"
         ]
       }
     },
@@ -4132,6 +4160,267 @@
         ]
       }
     },
+    "/api/v1/public-khatms": {
+      "get": {
+        "operationId": "PublicKhatmsController_browse",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Matches the group name or the khatm title (case-insensitive)",
+            "schema": {
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Zero-based page",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicKhatmListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Guest session: sign in with a linked account"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Public khatm groups with an active khatm, newest first (linked accounts only)",
+        "tags": [
+          "circles"
+        ]
+      }
+    },
+    "/api/v1/public-khatms/{circleId}/join": {
+      "post": {
+        "operationId": "PublicKhatmsController_join",
+        "parameters": [
+          {
+            "name": "circleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicJoinDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicJoinResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such public group (or it went private)"
+          },
+          "409": {
+            "description": "Group full, too many circles or too many open requests"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Join a public khatm (instant mode) or ask to join (approval mode)",
+        "tags": [
+          "circles"
+        ]
+      },
+      "delete": {
+        "operationId": "PublicKhatmsController_cancel",
+        "parameters": [
+          {
+            "name": "circleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Withdraw my open request to join",
+        "tags": [
+          "circles"
+        ]
+      }
+    },
+    "/api/v1/circles/{circleId}/join-requests": {
+      "get": {
+        "operationId": "CircleJoinRequestsController_list",
+        "parameters": [
+          {
+            "name": "circleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinRequestListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Open requests to join, oldest first (managers)",
+        "tags": [
+          "circles"
+        ]
+      }
+    },
+    "/api/v1/circles/{circleId}/join-requests/{requestId}/accept": {
+      "post": {
+        "operationId": "CircleJoinRequestsController_accept",
+        "parameters": [
+          {
+            "name": "circleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinRequestListDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Already answered or withdrawn"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept a request: the requester joins as a member",
+        "tags": [
+          "circles"
+        ]
+      }
+    },
+    "/api/v1/circles/{circleId}/join-requests/{requestId}/decline": {
+      "post": {
+        "operationId": "CircleJoinRequestsController_decline",
+        "parameters": [
+          {
+            "name": "circleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinRequestListDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Already answered or withdrawn"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Decline a request (the requester is not told who declined)",
+        "tags": [
+          "circles"
+        ]
+      }
+    },
     "/": {
       "get": {
         "operationId": "RootController_getRoot",
@@ -4647,6 +4936,7 @@
               "khatm",
               "hifz",
               "custom_adhkar",
+              "zikr_lists",
               "hajj_checklist",
               "umrah_checklist",
               "friday_checklist",
@@ -4898,6 +5188,14 @@
             "type": "object",
             "nullable": true
           },
+          "adminReply": {
+            "type": "object",
+            "nullable": true
+          },
+          "repliedAt": {
+            "type": "object",
+            "nullable": true
+          },
           "suggestedCorrection": {
             "type": "object",
             "nullable": true
@@ -4972,6 +5270,14 @@
             "type": "string"
           },
           "resolvedAt": {
+            "type": "object",
+            "nullable": true
+          },
+          "adminReply": {
+            "type": "object",
+            "nullable": true
+          },
+          "repliedAt": {
             "type": "object",
             "nullable": true
           }
@@ -5076,6 +5382,7 @@
               "quran_edition",
               "hadith_collection",
               "qcf_font",
+              "indopak_mushaf",
               "quran_audio",
               "adhan_audio",
               "content_audio"
@@ -5189,6 +5496,117 @@
           "latestVersion",
           "minSoftVersion",
           "minHardVersion"
+        ]
+      },
+      "RemoteConfigSwitchesDto": {
+        "type": "object",
+        "properties": {
+          "masjid_finder": {
+            "type": "boolean",
+            "description": "Masjid finder search"
+          },
+          "nearby_join": {
+            "type": "boolean",
+            "description": "Joining a circle by Bluetooth nearby"
+          },
+          "cloud_sync_upload": {
+            "type": "boolean",
+            "description": "Uploading cloud sync changes"
+          },
+          "oauth_google": {
+            "type": "boolean",
+            "description": "Sign in with Google"
+          },
+          "oauth_apple": {
+            "type": "boolean",
+            "description": "Sign in with Apple"
+          },
+          "oauth_facebook": {
+            "type": "boolean",
+            "description": "Sign in with Facebook"
+          }
+        },
+        "required": [
+          "masjid_finder",
+          "nearby_join",
+          "cloud_sync_upload",
+          "oauth_google",
+          "oauth_apple",
+          "oauth_facebook"
+        ]
+      },
+      "RemoteConfigBannerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Changes on every edit; a dismissed banner shows again once changed"
+          },
+          "message": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "critical"
+            ]
+          },
+          "platforms": {
+            "type": "array",
+            "nullable": true,
+            "description": "Platforms that show the banner; null = every platform",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ios",
+                "android",
+                "web",
+                "tvos",
+                "android-tv"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "message",
+          "severity",
+          "platforms"
+        ]
+      },
+      "RemoteConfigResponseDto": {
+        "type": "object",
+        "properties": {
+          "switches": {
+            "$ref": "#/components/schemas/RemoteConfigSwitchesDto"
+          },
+          "banner": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RemoteConfigBannerDto"
+              }
+            ]
+          },
+          "modelSources": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Extra download sources (D91): pinned file SHA-256 → https URLs, tried before the app's bundled sources. The app checks every download against the pinned digest.",
+            "example": {}
+          }
+        },
+        "required": [
+          "switches",
+          "banner",
+          "modelSources"
         ]
       },
       "VapidPublicKeyResponseDto": {
@@ -5976,6 +6394,21 @@
             "type": "object",
             "nullable": true
           },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "public"
+            ],
+            "description": "D90: only khatm groups can be public"
+          },
+          "joinMode": {
+            "type": "string",
+            "enum": [
+              "instant",
+              "approval"
+            ]
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -5988,6 +6421,8 @@
           "myRole",
           "myMemberId",
           "memberCount",
+          "visibility",
+          "joinMode",
           "createdAt"
         ]
       },
@@ -6029,6 +6464,24 @@
             "type": "string",
             "description": "Khatm groups only: display-only OpenStreetMap ref, e.g. node/123",
             "example": "node/123456"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "public"
+            ],
+            "default": "private",
+            "description": "Khatm groups only (D90): `public` lists the group for every signed-in account"
+          },
+          "joinMode": {
+            "type": "string",
+            "enum": [
+              "instant",
+              "approval"
+            ],
+            "default": "instant",
+            "description": "Khatm groups only (D90): how a public khatm is joined from the browse list"
           }
         },
         "required": [
@@ -6196,6 +6649,21 @@
             "type": "object",
             "nullable": true
           },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "public"
+            ],
+            "description": "D90: only khatm groups can be public"
+          },
+          "joinMode": {
+            "type": "string",
+            "enum": [
+              "instant",
+              "approval"
+            ]
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -6213,6 +6681,10 @@
                 "$ref": "#/components/schemas/PendingOwnershipTransferDto"
               }
             ]
+          },
+          "pendingJoinRequests": {
+            "type": "number",
+            "description": "Managers only (D90): open join requests waiting for an answer"
           }
         },
         "required": [
@@ -6222,6 +6694,8 @@
           "myRole",
           "myMemberId",
           "memberCount",
+          "visibility",
+          "joinMode",
           "createdAt",
           "members"
         ]
@@ -6298,6 +6772,22 @@
             "type": "object",
             "nullable": true,
             "description": "Khatm groups only; null clears"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "public"
+            ],
+            "description": "Khatm groups only, owner only (D90). Going private cancels open join requests"
+          },
+          "joinMode": {
+            "type": "string",
+            "enum": [
+              "instant",
+              "approval"
+            ],
+            "description": "Khatm groups only (D90)"
           }
         }
       },
@@ -7507,6 +7997,173 @@
           "status",
           "circleType",
           "circleId"
+        ]
+      },
+      "PublicKhatmDto": {
+        "type": "object",
+        "properties": {
+          "circleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "circleName": {
+            "type": "string"
+          },
+          "memberCount": {
+            "type": "number"
+          },
+          "full": {
+            "type": "boolean",
+            "description": "The group is at its member cap"
+          },
+          "joinMode": {
+            "type": "string",
+            "enum": [
+              "instant",
+              "approval"
+            ]
+          },
+          "masjidOsmRef": {
+            "type": "object",
+            "nullable": true
+          },
+          "myState": {
+            "type": "string",
+            "enum": [
+              "none",
+              "member",
+              "requested"
+            ],
+            "description": "Where the caller stands"
+          },
+          "khatmId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "intention": {
+            "type": "object",
+            "nullable": true
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "juz",
+              "hizb",
+              "surah"
+            ]
+          },
+          "partCount": {
+            "type": "number"
+          },
+          "doneCount": {
+            "type": "number"
+          },
+          "deadline": {
+            "type": "object",
+            "nullable": true,
+            "example": "2026-12-31"
+          },
+          "round": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "circleId",
+          "circleName",
+          "memberCount",
+          "full",
+          "joinMode",
+          "myState",
+          "khatmId",
+          "title",
+          "unit",
+          "partCount",
+          "doneCount",
+          "round"
+        ]
+      },
+      "PublicKhatmListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicKhatmDto"
+            }
+          },
+          "nextPage": {
+            "type": "object",
+            "nullable": true,
+            "description": "Next page, or null at the end"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "PublicJoinDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "Your name inside this group (never your account name)"
+          }
+        }
+      },
+      "PublicJoinResultDto": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "joined",
+              "requested"
+            ],
+            "description": "`joined` (instant, or already a member) or `requested` (waiting for a manager)"
+          }
+        },
+        "required": [
+          "result"
+        ]
+      },
+      "JoinRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "object",
+            "nullable": true,
+            "description": "Name the requester chose for this group"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt"
+        ]
+      },
+      "JoinRequestListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JoinRequestDto"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       }
     }

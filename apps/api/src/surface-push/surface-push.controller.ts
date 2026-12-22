@@ -18,12 +18,15 @@ import {
 import { ConfigService } from "@nestjs/config";
 import { ApiBearerAuth, ApiBody, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { Request } from "express";
+import { GuestRetentionService } from "../auth/guest-retention.service";
 import { resolveAccessToken } from "../auth/resolve-access-token";
 import { CirclePushService } from "../circles/circle-push.service";
 import { CircleRetentionService } from "../circles/circle-retention.service";
 import { FamilyDigestService } from "../circles/family-digest.service";
 import { assertCronSecret } from "../common/cron-secret";
 import type { EnvironmentVariables } from "../config/env.schema";
+import { CronRunRecorder, recordCronRun } from "../cron-runs/cron-run-recorder.service";
+import { InboxRetentionService } from "../notifications/inbox-retention.service";
 import {
   DispatchSurfaceJobDto,
   SurfacePushDispatchResponseDto,
@@ -57,6 +60,9 @@ export class SurfacePushController {
     @Optional() private readonly familyDigest?: FamilyDigestService,
     @Optional() private readonly circleRetention?: CircleRetentionService,
     @Optional() private readonly circlePush?: CirclePushService,
+    @Optional() private readonly guestRetention?: GuestRetentionService,
+    @Optional() private readonly inboxRetention?: InboxRetentionService,
+    @Optional() private readonly cronRuns?: CronRunRecorder,
   ) {}
 
   @Put()
@@ -129,7 +135,10 @@ export class SurfacePushController {
   ): Promise<SurfacePushDispatchResponseDto> {
     this.assertInternalSecret(authorization);
     try {
-      return await this.surfacePushService.dispatchDue();
+      // D86: one `cron_runs` row per authenticated tick (sub-jobs log their own).
+      return await recordCronRun(this.cronRuns, "api:surface-push-dispatch", () =>
+        this.surfacePushService.dispatchDue(),
+      );
     } finally {
       // Independent of the dispatch: a failed push run must not skip them.
       // D40: the same 1–5 min cron drives the weekly family digest (throttled,
@@ -138,6 +147,12 @@ export class SurfacePushController {
       // A4: circles retention (30-day deletions, D34 lapsed consent) runs here
       // too, so it never depends on circle traffic (throttled, idempotent).
       await this.circleRetention?.maybeRun();
+      // Unverified guests (crawler renders / one-off bounces with no data) are
+      // deleted 30 days after sign-up (throttled hourly, bounded, idempotent).
+      await this.guestRetention?.maybeRun();
+      // D81: read inbox rows after 90 days, all after 180; old cron_runs after
+      // 30 (throttled hourly, bounded, idempotent, never throws).
+      await this.inboxRetention?.maybeRun();
       // JOB-6: Expo receipts for circle / digest pushes prune dead push tokens
       // (bounded batch, never throws).
       await this.circlePush?.checkReceipts();

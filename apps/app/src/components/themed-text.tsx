@@ -12,6 +12,7 @@ import { Fonts, type ThemeColor } from "@/constants/theme";
 import { TV_DENSITY } from "@/constants/tv-density";
 import { TvType } from "@/constants/tv-layout";
 import { useTheme } from "@/hooks/use-theme";
+import { useArabicFaceOverride } from "@/lib/indopak/arabic-face";
 import { isTV } from "@/lib/platform/is-tv";
 import {
   DEFAULT_ARABIC_SIZE,
@@ -175,6 +176,8 @@ export function ThemedText({
   // node app-wide. Subscribing to just the family string keeps re-renders to the
   // rare moment the setting actually changes.
   const arabicFamily = useStore(preferencesStore, (s) => s.prefs.fontPrefs.arabic.family);
+  // A reader showing another script (Indo-Pak) supplies that script's face.
+  const faceOverride = useArabicFaceOverride();
   // Subscribe to layout direction so React Compiler cannot keep a stale LTR
   // textAlign after the user switches to ar/ur/fa/ps/ku (see useUiTextStyle).
   const rtl = useIsRTL();
@@ -205,7 +208,12 @@ export function ThemedText({
       : null;
   const arabicMetrics =
     type === "arabic" && arabicFontSize != null
-      ? { lineHeight: resolveArabicLineHeight(arabicFontSize, arabicFamily) * fontScale }
+      ? {
+          lineHeight:
+            (faceOverride
+              ? Math.round(arabicFontSize * faceOverride.lineHeightRatio)
+              : resolveArabicLineHeight(arabicFontSize, arabicFamily)) * fontScale,
+        }
       : null;
   // Honorific ligatures / U+06DD hang iOS TextKit under font fallback — see
   // sanitizeArabicText. Walk string children so `{arabic}{marker}` still sanitizes.
@@ -228,7 +236,9 @@ export function ThemedText({
     type === "linkPrimary" && styles.linkPrimary,
     type === "code" && styles.code,
     type === "arabic" && styles.arabic,
-    type === "arabic" && { fontFamily: resolveArabicFontFamily(arabicFamily) },
+    type === "arabic" && {
+      fontFamily: faceOverride?.fontFamily ?? resolveArabicFontFamily(arabicFamily),
+    },
     tvRamp ? { fontSize: tvRamp.fontSize } : null,
     // Scripture never takes a synthetic weight.
     weight && type !== "arabic" ? { fontWeight: FONT_WEIGHTS[weight] } : null,

@@ -14,6 +14,9 @@
  * | Promote parent  | Owner only; the confirmation names the children whose Salah they'll see and needs their typed name |
  * | Invites         | `listInvites` (managers see every live invite) / `revokeInvite` (creator or manager)                |
  * | Delete khatm    | `GroupKhatmService.remove` → `requireKhatmManager` (owner / admin)                                 |
+ * | Public / private| `CirclesService.update`: khatm groups only; changing `visibility` is owner-only (403), and going  |
+ * |                 | public needs a linked account (D90). `joinMode`: any manager                                       |
+ * | Join requests   | `CirclePublicService.listRequests` / `decide` → `requireManager` (khatm owner / admin, D90)        |
  *
  * Child sessions can't reach any of these (`requireUserActor`); the manage
  * screen is an account / guest-session screen only.
@@ -54,6 +57,12 @@ export type ManageCapabilities = {
   canDeleteKhatms: boolean;
   /** Owner only (`POST …/ownership-transfer`). */
   canTransferOwnership: boolean;
+  /** D90: list the group publicly or make it private — khatm group owner only. */
+  canSetVisibility: boolean;
+  /** D90: instant join vs ask to join — any khatm group manager. */
+  canSetJoinMode: boolean;
+  /** D90: accept / decline "Ask to join" requests — any khatm group manager. */
+  canReviewJoinRequests: boolean;
 };
 
 const NONE: ManageCapabilities = {
@@ -64,6 +73,9 @@ const NONE: ManageCapabilities = {
   canManageInvites: false,
   canDeleteKhatms: false,
   canTransferOwnership: false,
+  canSetVisibility: false,
+  canSetJoinMode: false,
+  canReviewJoinRequests: false,
 };
 
 /** What `myRole` may manage in a circle of `type` (server: `MANAGER_ROLES` + owner-only roles). */
@@ -78,6 +90,9 @@ export function manageCapabilities(type: CircleType, myRole: CircleRole): Manage
     canManageInvites: true,
     canDeleteKhatms: type === "khatm_group",
     canTransferOwnership: myRole === "owner",
+    canSetVisibility: type === "khatm_group" && myRole === "owner",
+    canSetJoinMode: type === "khatm_group",
+    canReviewJoinRequests: type === "khatm_group",
   };
 }
 

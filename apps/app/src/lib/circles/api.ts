@@ -24,6 +24,7 @@ import {
   type GraduateChildDto,
   type JoinCircleDto,
   type PendingOwnershipTransferDto,
+  type PublicJoinDto,
   type UpdateChildProfileDto,
   type UpdateCircleDto,
   type UpdateKhatmDto,
@@ -32,10 +33,12 @@ import {
 } from "@munib-tracker/api-client";
 import type {
   ChildAgeBand,
+  CircleJoinMode,
   CircleNudgeKind,
   CircleRole,
   CircleSignalKind,
   CircleType,
+  CircleVisibility,
   FardStatusValue,
   KhatmAssignmentMode,
   KhatmPartStatus,
@@ -88,6 +91,10 @@ export type CircleSummary = {
   myMemberId: string;
   memberCount: number;
   masjidOsmRef: string | null;
+  /** D90. Absent from servers before public khatms: read as `private`. */
+  visibility?: CircleVisibility;
+  /** D90. Absent from servers before public khatms: read as `instant`. */
+  joinMode?: CircleJoinMode;
   createdAt: string;
 };
 
@@ -101,6 +108,8 @@ export type PendingOwnershipTransfer = PendingOwnershipTransferDto;
 export type CircleDetail = CircleSummary & {
   members: CircleMember[];
   pendingOwnershipTransfer?: PendingOwnershipTransfer | null;
+  /** D90, managers only: open "Ask to join" requests. */
+  pendingJoinRequests?: number;
 };
 
 export type CreateCircleInput = {
@@ -108,9 +117,41 @@ export type CreateCircleInput = {
   name: string;
   displayName?: string;
   masjidOsmRef?: string;
+  visibility?: CircleVisibility;
+  joinMode?: CircleJoinMode;
 };
 
-export type UpdateCircleInput = { name?: string; masjidOsmRef?: string | null };
+export type UpdateCircleInput = {
+  name?: string;
+  masjidOsmRef?: string | null;
+  visibility?: CircleVisibility;
+  joinMode?: CircleJoinMode;
+};
+
+/** D90: one public khatm in the browse list (no member names, ever). */
+export type PublicKhatm = {
+  circleId: string;
+  circleName: string;
+  memberCount: number;
+  full: boolean;
+  joinMode: CircleJoinMode;
+  masjidOsmRef: string | null;
+  myState: "none" | "member" | "requested";
+  khatmId: string;
+  title: string;
+  intention: string | null;
+  unit: KhatmUnit;
+  partCount: number;
+  doneCount: number;
+  deadline: string | null;
+  round: number;
+};
+
+export type PublicKhatmPage = { items: PublicKhatm[]; nextPage: number | null };
+
+export type PublicJoinResult = "joined" | "requested";
+
+export type JoinRequest = { id: string; displayName: string | null; createdAt: string };
 
 export type UpdateMyMembershipInput = {
   displayName?: string | null;
@@ -445,6 +486,56 @@ export async function joinCircle(
   input: JoinCircleInput,
 ): Promise<CircleDetail> {
   return as(await gen.circlesControllerJoin(as<JoinCircleDto>(input), auth(token)));
+}
+
+// ---------------------------------------------------------------------------
+// Public khatms (D90) — linked accounts only
+// ---------------------------------------------------------------------------
+
+export async function browsePublicKhatms(
+  token: CircleToken,
+  query: { q?: string; page?: number } = {},
+): Promise<PublicKhatmPage> {
+  const q = query.q?.trim();
+  return as(
+    await gen.publicKhatmsControllerBrowse(
+      { ...(q ? { q } : {}), ...(query.page ? { page: query.page } : {}) },
+      auth(token),
+    ),
+  );
+}
+
+export async function joinPublicKhatm(
+  token: CircleToken,
+  circleId: string,
+  input: { displayName?: string } = {},
+): Promise<PublicJoinResult> {
+  const res = await gen.publicKhatmsControllerJoin(circleId, as<PublicJoinDto>(input), auth(token));
+  return as<{ result: PublicJoinResult }>(res).result;
+}
+
+export async function cancelJoinRequest(token: CircleToken, circleId: string): Promise<void> {
+  await gen.publicKhatmsControllerCancel(circleId, auth(token));
+}
+
+export async function listJoinRequests(
+  token: CircleToken,
+  circleId: string,
+): Promise<JoinRequest[]> {
+  const res = await gen.circleJoinRequestsControllerList(circleId, auth(token));
+  return as<JoinRequest[]>(res?.items ?? []);
+}
+
+export async function decideJoinRequest(
+  token: CircleToken,
+  circleId: string,
+  requestId: string,
+  accept: boolean,
+): Promise<JoinRequest[]> {
+  const res = accept
+    ? await gen.circleJoinRequestsControllerAccept(circleId, requestId, auth(token))
+    : await gen.circleJoinRequestsControllerDecline(circleId, requestId, auth(token));
+  return as<JoinRequest[]>(res?.items ?? []);
 }
 
 // ---------------------------------------------------------------------------

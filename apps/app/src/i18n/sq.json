@@ -908,7 +908,8 @@
     "updateButton": "Përditëso tani",
     "webReloadButton": "Ringarko",
     "webSoftRefreshHint": "Ringarkoni për versionin më të fundit. Të dhënat tuaja mbeten në këtë pajisje.",
-    "webHardRefreshHint": "Prekni Ringarko më sipër. Nëse mesazhi vazhdon, rifreskoni me forcë faqen: Ctrl+Shift+R në Windows/Linux, ose Cmd+Shift+R në macOS."
+    "webHardRefreshHint": "Prekni Ringarko më sipër. Nëse mesazhi vazhdon, rifreskoni me forcë faqen: Ctrl+Shift+R në Windows/Linux, ose Cmd+Shift+R në macOS.",
+    "notNow": "Jo tani"
   },
   "reviews": {
     "starLabel": "{{count}} yll",
@@ -1322,7 +1323,8 @@
       "acceptanceHourBodyMid": "Ka ende kohë para akshamit — mbushini këto minuta me dua të sinqertë.",
       "whiteDaysTitle": "Agjërimi i Ditëve të Bardha",
       "whiteDaysBody": "Sot është një nga Ditët e Bardha (Ejjamul-Bid) — agjërimi më 13, 14 ose 15 të muajit është sunet i dashur.",
-      "prayerTitleEstimated": "{{prayer}}: erdhi koha (e vlerësuar)"
+      "prayerTitleEstimated": "{{prayer}}: erdhi koha (e vlerësuar)",
+      "zikrListBody": "Është koha për listën tuaj të adhkarëve."
     },
     "items": {
       "prayer": {
@@ -1990,7 +1992,29 @@
       "openFullSurah": "Hape në suren e plotë",
       "openFullSurahHint": "Hap {{name}} te ajeti {{n}} në lexues"
     },
-    "continueShort": "Vazhdo"
+    "continueShort": "Vazhdo",
+    "script": {
+      "title": "Shkrimi i Kuranit",
+      "hint": "Shkrimi arab i pamjeve sipas ajetit dhe faqes. Imlai ndjek drejtshkrimin e sotëm arab. Indo-pakistanezi dhe imlai shkarkohen një herë, pastaj punojnë pa internet.",
+      "uthmani": "Osmani",
+      "indopak": "Indo-pakistanez",
+      "imlaei": "Imlai"
+    },
+    "mushafLayout": {
+      "title": "Paraqitja e mushafit",
+      "hint": "Mushafi i shtypur që pamja Mushaf ndjek faqe pas faqeje dhe rresht pas rreshti.",
+      "madani15": "Medina · 15 rreshta",
+      "indopak13": "Indo-pakistanez · Taj · 13 rreshta",
+      "indopak15": "Indo-pakistanez · 15 rreshta",
+      "indopak16": "Indo-pakistanez · 16 rreshta",
+      "madaniV1": "Medina · 1405 H · 15 rreshta",
+      "madaniV4Tajweed": "Medina · Texhvid · 15 rreshta",
+      "indopak13Qudratullah": "Indo-pakistanez · Qudratullah · 13 rreshta",
+      "indopak9": "Indo-pakistanez · Gaba · 9 rreshta"
+    },
+    "indopak": {
+      "failed": "Mushafi indo-pakistanez nuk u shkarkua. Kontrolloni lidhjen dhe provoni sërish."
+    }
   },
   "hadith": {
     "eyebrow": "Tradita profetike",
@@ -3103,7 +3127,9 @@
       "quran_last_read": "Leximi i fundit i Kur'anit",
       "hadith_bookmarks": "Faqeshënuesit e hadithit",
       "custom_tasbeeh": "Tesbih i personalizuar"
-    }
+    },
+    "uploadPaused": "Ngarkimi është pezulluar për momentin. Ndryshimet tuaja janë të sigurta në këtë pajisje dhe do të ngarkohen automatikisht më vonë.",
+    "uploadPausedDone": "I përditësuar — ngarkimi është pezulluar për momentin"
   },
   "language": {
     "title": "Gjuha",
@@ -4498,7 +4524,8 @@
     "note": "Heqja e shkarkimeve fshin vetëm kopjet e ruajtura për lexim jashtë linje — regjistrimet, faqeshënuesit dhe artikujt e ruajtur nuk preken kurrë. Përmbajtja shkarkohet sërish kur ta hapni herën tjetër në linjë.",
     "quranRoots": "Rrënjët e fjalëve të Kur'anit",
     "measuring": "Po matet përmbajtja e shkarkuar…",
-    "measureFailed": "Përmbajtja e shkarkuar nuk u mat dot. Provoni përsëri."
+    "measureFailed": "Përmbajtja e shkarkuar nuk u mat dot. Provoni përsëri.",
+    "quranScripts": "Shkrimet e Kuranit dhe faqosjet e mushafit"
   },
   "events": {
     "eyebrow": "Kalendari islam",
@@ -4974,7 +5001,9 @@
       "arabic": "Teksti arab (opsionale)",
       "transliteration": "Transliterimi (opsionale)",
       "translation": "Kuptimi (opsionale)",
-      "reference": "Burimi (opsionale)"
+      "reference": "Burimi (opsionale)",
+      "targetCount": "Sa herë të lexohet (opsionale)",
+      "targetCountHint": "Lëreni bosh për ta lexuar një herë."
     },
     "images": {
       "label": "Fotografitë (opsionale)",
@@ -5678,7 +5707,11 @@
     "pickFailed": "Kjo foto nuk u shtua dot. Provoni një imazh tjetër.",
     "descriptionMinHint": "Kërkohen të paktën {{min}} karaktere",
     "cardA11y": "{{title}}, {{status}}. Hap raportin e plotë.",
-    "resolvedOn": "U zgjidh më {{date}}"
+    "resolvedOn": "U zgjidh më {{date}}",
+    "replyBadge": "Ekipi u përgjigj",
+    "replyTitle": "Përgjigje nga ekipi",
+    "repliedOn": "U përgjigj më {{date}}",
+    "cardA11yReplied": "{{title}}, {{status}}, ekipi u përgjigj. Hap raportin e plotë."
   },
   "externalCommands": {
     "titleIos": "Siri dhe shkurtoret zanore",
@@ -6516,7 +6549,8 @@
       "detailsLine": "{{size}} MB në këtë pajisje · {{engine}}",
       "switchBody": "Dëgjuesi aktual fshihet dhe tjetri shkarkohet (rreth {{size}} MB). Ndërkohë ushtrimi mund të luajë ende recitimet.",
       "switchConfirm": "Ndërro",
-      "updateBody": "Shkarkon rreth {{size}} MB dhe zëvendëson dëgjuesin aktual. Ai aktual vazhdon të punojë derisa të mbarojë përditësimi."
+      "updateBody": "Shkarkon rreth {{size}} MB dhe zëvendëson dëgjuesin aktual. Ai aktual vazhdon të punojë derisa të mbarojë përditësimi.",
+      "useOther": "Përdor dëgjuesin tjetër"
     },
     "privacy": {
       "title": "Privatësia dhe burimet",
@@ -6530,7 +6564,7 @@
       "deleteHistoryBody": "Përmbledhjet e seancave fshihen. Shenjat e hifzit, orari i përsëritjes dhe dëgjuesi mbeten.",
       "practiceAid": "Dëgjuesi është ndihmës ushtrimi. Nuk zëvendëson mësuesin.",
       "sources": "Skedari i dëgjuesit shkarkohet nga {{host}}. Ndërtuar me projektin Tilawa, tekstin Tanzil dhe të dhënat e fjalëve nga Quran.com.",
-      "licence": "Dëgjuesi i rekomanduar ndahet me licencën NPL-1.2: falas, nuk shitet kurrë dhe pa reklama."
+      "licence": "Dëgjuesi i rekomanduar ndahet me licencën MIT. Ushtrimi është falas, nuk shitet kurrë dhe është pa reklama."
     },
     "offlineRow": {
       "title": "Dëgjuesi i Kur'anit",
@@ -6556,7 +6590,8 @@
       "captureFailed": "Mikrofoni nuk nisi",
       "interrupted": "Dëgjimi u ndërpre",
       "listeningStopped": "Dëgjimi u ndal",
-      "unknown": "Ndodhi një problem"
+      "unknown": "Ndodhi një problem",
+      "modelUnavailable": "Ky dëgjues nuk mund të shkarkohet tani"
     },
     "pronunciation": {
       "title": "Dëgjuesi i shqiptimit",
@@ -6631,7 +6666,8 @@
       "missing": "Ndjekja e zërit tuaj",
       "missingSub": "Ushtrimi ka nevojë për dëgjuesin në pajisje ({{size}} MB). Shkarkojeni një herë për të filluar.",
       "offlineSub": "Lidhuni një herë për të shkarkuar dëgjuesin. Ushtrimi ka nevojë për të që t'ju dëgjojë.",
-      "neededSub": "Ushtrimi ka nevojë për dëgjuesin që të dëgjojë leximin tuaj."
+      "neededSub": "Ushtrimi ka nevojë për dëgjuesin që të dëgjojë leximin tuaj.",
+      "unavailableSub": "Skedarët e tij nuk janë më të disponueshëm. Kalo te dëgjuesi tjetër për të vazhduar ushtrimin."
     },
     "picker": {
       "title": "Zgjidhni çfarë të ushtroni",
@@ -7680,7 +7716,8 @@
       "readingDisplay": "përkthim, transliterim, kuptim, fshih përkthimin",
       "masjidFinder": "xhami, mosque, masjid, xhamia kryesore, ikamet, iqamah, xhemat, xhuma, aty pranë, drejtime, kohë ecjeje, nisuni tani",
       "tvFinanceTools": "zekat, sadaka, fidje, mirath, trashëgimi, financë, para, kalkulator",
-      "polar": "polar, dielli i mesnatës, natë polare, Arktik, gjerësi e lartë gjeografike, vlerësim, Norvegji, Suedi, Finlandë, Islandë"
+      "polar": "polar, dielli i mesnatës, natë polare, Arktik, gjerësi e lartë gjeografike, vlerësim, Norvegji, Suedi, Finlandë, Islandë",
+      "quranScript": "shkrim, indo-pakistanez, osmani, nastalik, Medina, 13 rreshta, 15 rreshta, 16 rreshta, mushaf"
     },
     "listenerModelsSub": "Modelet e shkarkuara të dëgjuesit të recitimit",
     "liveActivitySub": "Numërimi mbrapsht deri te namazi i radhës në ekranin e kyçjes",
@@ -10097,7 +10134,9 @@
     "mapHint": "Prekni një shenjë për të parë xhaminë dhe për të marrë udhëzime.",
     "mapYou": "Vendndodhja juaj",
     "mapA11y": "Harta e xhamive aty pranë",
-    "mapUnavailable": "Harta nuk u ngarkua. Lista vazhdon të funksionojë."
+    "mapUnavailable": "Harta nuk u ngarkua. Lista vazhdon të funksionojë.",
+    "pausedTitle": "Gjetësi i xhamive është pezulluar",
+    "pausedBody": "Kërkimi i xhamive nuk është i disponueshëm përkohësisht. Ju lutemi kontrolloni më vonë."
   },
   "focusLock": {
     "title": "Kyçja e fokusit për namaz",
@@ -10907,6 +10946,63 @@
     "session": {
       "title": "Hatmja në grup kërkon lidhje",
       "body": "Hatmja në grup ndan një rrjetë xhuzesh me të gjithë anëtarët e grupit, ndaj kërkon një lidhje të shkurtër me serverin. Nuk ju duhet llogari as hyrje."
+    },
+    "public": {
+      "switchTitle": "Shfaqe këtë grup publikisht",
+      "switchHint": "Kushdo që ka hyrë në Munib Tracker mund ta gjejë dhe të shohë emrin e grupit, titullin e hatmes, nijetin dhe përparimin. Emrat e anëtarëve mbeten brenda grupit.",
+      "joinModeLabel": "Si bashkohen njerëzit",
+      "joinMode": {
+        "instant": "Bashkohu menjëherë",
+        "approval": "Kërko të bashkohesh"
+      },
+      "joinModeHint": {
+        "instant": "Kushdo që e gjen grupin mund të bashkohet menjëherë.",
+        "approval": "Ju ose një administrator e pranoni ose e refuzoni çdo kërkesë."
+      },
+      "cardTitle": "Kush mund ta gjejë këtë grup",
+      "ownerOnly": "Vetëm pronari i grupit mund ta shfaqë publikisht ose ta bëjë privat.",
+      "needsAccount": "Hyni me një llogari për ta shfaqur një grup publikisht.",
+      "saved": "U ruajt",
+      "saveError": "Nuk u ruajt dot. Ju lutemi provoni përsëri.",
+      "badge": "Publik"
+    },
+    "browse": {
+      "entry": "Shfletoni hatmet publike",
+      "title": "Hatmet publike",
+      "subtitle": "Gjeni një hatme në grup për t'u bashkuar dhe lexoni një pjesë.",
+      "searchLabel": "Kërkoni hatme publike",
+      "searchPlaceholder": "Emri i grupit ose i hatmes",
+      "empty": "Ende nuk ka hatme publike. Filloni një dhe shfaqeni publikisht.",
+      "emptySearch": "Asnjë hatme publike nuk përputhet me këtë kërkim.",
+      "members": "Anëtarët: {{count}}",
+      "join": "Bashkohuni",
+      "ask": "Kërko të bashkohesh",
+      "requested": "Kërkesa u dërgua",
+      "withdraw": "Tërhiq kërkesën",
+      "open": "Hap",
+      "full": "Ky grup është plot",
+      "approvalNeeded": "Kërkohet miratim",
+      "joined": "U bashkuat me grupin",
+      "requestSent": "Kërkesa u dërgua. Grupi shfaqet në listën tuaj sapo të pranohet.",
+      "withdrawn": "Kërkesa u tërhoq",
+      "joinError": "Nuk u bashkuat dot. Ju lutemi provoni përsëri.",
+      "joinSheetTitle": "Bashkohuni me {{name}}",
+      "loadMore": "Shfaq më shumë",
+      "loadError": "Hatmet publike nuk u ngarkuan dot. Kontrolloni lidhjen dhe provoni përsëri.",
+      "signInTitle": "Hyni për të shfletuar hatmet publike",
+      "signInBody": "Hatmet publike janë të hapura për llogaritë e Munib Tracker. Hyni për të gjetur një grup dhe për t'u bashkuar.",
+      "signIn": "Hyr"
+    },
+    "requests": {
+      "title": "Kërkesat për t'u bashkuar",
+      "empty": "Nuk ka kërkesa në pritje.",
+      "waiting": "Kërkesa në pritje: {{count}}",
+      "review": "Shqyrto kërkesat",
+      "accept": "Prano",
+      "decline": "Refuzo",
+      "accepted": "U pranua. Tani është në grup.",
+      "declined": "Kërkesa u refuzua",
+      "error": "Kërkesa nuk u përditësua dot. Ju lutemi provoni përsëri."
     }
   },
   "coach": {
@@ -12385,5 +12481,76 @@
       }
     },
     "basedOnEstimate": "Bazuar në një kohë të vlerësuar të namazit."
+  },
+  "zikrLists": {
+    "myLists": "Listat e mia",
+    "newList": "Listë e re",
+    "newListTitle": "Listë e re ezkaresh",
+    "create": "Krijo listën",
+    "emptyHint": "Mblidhni ezkaret që i lexoni bashkë, si grupi juaj pas namazit, secili me numrin e vet.",
+    "nameLabel": "Emri i listës",
+    "namePlaceholder": "p.sh. Ezkaret e mia pas namazit",
+    "nameRequired": "Jepini listës një emër.",
+    "addAdhkar": "Shto ezkare",
+    "resetList": "Rikthe parazgjedhjen",
+    "editList": "Ndrysho listën",
+    "doneEditing": "U krye",
+    "editHint": "Rendisni me shigjetat, caktoni sa herë të lexohet çdo dhikr dhe fshihni atë që nuk e lexoni. Teksti nga burimi mbetet i pandryshuar.",
+    "emptyListTitle": "Ende s'ka dhikr në këtë listë",
+    "emptyListDesc": "Shtoni ezkare nga biblioteka, nga Ezkaret e mia, ose shkruani një të ri.",
+    "hiddenTag": "I fshehur",
+    "tagAdded": "I shtuar",
+    "tagMine": "Dhikri im",
+    "targetLabel": "Sa herë të lexohet {{title}}",
+    "moveUpLabel": "Lëviz lart {{title}}",
+    "moveDownLabel": "Lëviz poshtë {{title}}",
+    "hideLabel": "Fshih {{title}}",
+    "showLabel": "Shfaq {{title}}",
+    "removeLabel": "Hiq {{title}}",
+    "duplicateLabel": "Dyfisho {{title}} si timin",
+    "duplicatedToast": "U kopjua te Ezkaret e mia: {{title}}",
+    "removedToast": "U hoq {{title}}",
+    "resetConfirmTitle": "Të rikthehet kjo listë?",
+    "resetConfirmMessage": "{{set}} kthehet te ezkaret, renditja dhe numrat e parazgjedhur. Ezkaret tuaja mbeten te Ezkaret e mia.",
+    "tabLibrary": "Biblioteka",
+    "tabMine": "Ezkaret e mia",
+    "tabNew": "I ri",
+    "mineEmptyDesc": "Shkruani një te skeda I ri.",
+    "saveAndAdd": "Ruaj dhe shto",
+    "addedToast": "U shtua {{title}}",
+    "add": "Shto",
+    "added": "U shtua",
+    "addHint": "Shton {{title}} në këtë listë",
+    "alreadyAddedHint": "{{title}} është tashmë në këtë listë",
+    "listFallbackTitle": "Listë ezkaresh",
+    "notFoundTitle": "Lista nuk u gjet",
+    "notFoundDesc": "Kjo listë është fshirë ose ende nuk është sinkronizuar në këtë pajisje.",
+    "rename": "Riemërto",
+    "renameTitle": "Riemërto listën",
+    "deleteList": "Fshi listën",
+    "deleteConfirmTitle": "Të fshihet kjo listë?",
+    "deleteConfirmMessage": "{{title}} do të fshihet. Ezkaret tuaja mbeten te Ezkaret e mia.",
+    "deletedToast": "U fshi {{title}}",
+    "placement": {
+      "title": "Shfaq te",
+      "hint": "Zgjidhni çdo listë ku bën pjesë ky dhikër. Ruhet një herë, ndaj një ndryshim shfaqet në të gjitha.",
+      "afterSalahTitle": "Pas cilit namaz",
+      "afterSalahHint": "Nëse nuk zgjidhet asnjë: pas çdo namazi farz.",
+      "myLists": "Listat e mia"
+    },
+    "reminder": {
+      "title": "Kujtesë e përditshme",
+      "hint": "Një kujtesë në këtë orë çdo ditë. Lista shfaqet edhe në widget-in e Adhkarëve nga ajo orë deri në sabah.",
+      "timeLabel": "Ora e kujtesës"
+    }
+  },
+  "remoteConfig": {
+    "banner": {
+      "title": {
+        "info": "Njoftim",
+        "warning": "Kujdes",
+        "critical": "Sinjalizim shërbimi"
+      }
+    }
   }
 }

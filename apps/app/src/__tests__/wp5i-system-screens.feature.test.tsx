@@ -37,9 +37,11 @@ jest.mock("@/components/ui/sheet", () => require("@/test-support/mocks/sheet").s
 
 // ── Offline data ──────────────────────────────────────────────────────────────
 const mockCacheSummary = jest.fn();
+const mockClearScriptPack = jest.fn(async () => undefined);
 jest.mock("@/lib/cache-manager", () => ({
   ...jest.requireActual("@/lib/cache-manager"),
   getCacheSummary: () => mockCacheSummary(),
+  clearDownloadedScriptPack: () => mockClearScriptPack(),
   getRecitationListenerBytes: async () => 0,
 }));
 
@@ -138,6 +140,27 @@ describe("offline data (D-39, F-07)", () => {
     expect(await screen.findByText(/Total:/)).toBeTruthy();
     expect(screen.getByText("Downloaded content")).toBeTruthy();
     expect(screen.queryByText(/cache/i)).toBeNull();
+  });
+
+  it("removes the downloaded Qur'an script pack after one confirm", async () => {
+    const pack = {
+      id: "quranScripts",
+      labelKey: "offlineData.quranScripts",
+      keys: [],
+      bytes: 4096,
+    };
+    mockCacheSummary.mockResolvedValue([pack]);
+    await renderWithTheme(<OfflineDataScreen />);
+    const name = i18n.t("offlineData.quranScripts");
+    expect(await screen.findByText(name)).toBeTruthy();
+    await fireEvent.press(
+      screen.getByRole("button", { name: i18n.t("offlineData.clearOne", { name }) }),
+    );
+    expect(mockClearScriptPack).not.toHaveBeenCalled();
+    await fireEvent.press(
+      screen.getByRole("button", { name: i18n.t("offlineData.confirmClearAction") }),
+    );
+    await waitFor(() => expect(mockClearScriptPack).toHaveBeenCalledTimes(1));
   });
 
   it("offers Try again when measuring fails", async () => {

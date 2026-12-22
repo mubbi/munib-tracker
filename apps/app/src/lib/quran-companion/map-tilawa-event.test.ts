@@ -1,285 +1,417 @@
-import events from "./__fixtures__/tilawa-events.json";
-import { mapTilawaEvent, type TilawaMessage } from "./map-tilawa-event";
+import type { EngineEvent } from "@tilawa/core";
 
-const ON = { confirmedMismatchEnabled: true };
-const OFF = { confirmedMismatchEnabled: false };
+import recorded from "./__fixtures__/tilawa-v1-events.json";
+import {
+  createFreeMapper,
+  createTakeMapper,
+  MAX_FREE_CANDIDATES,
+  ONE_WORD_ACQUIRING_CONFIDENCE,
+  type TakeMapperOptions,
+} from "./map-tilawa-event";
+import type { CompanionEvent, WordVerdictKind } from "./types";
 
-function mapAll(list: unknown[], options = ON) {
-  return (list as TilawaMessage[]).map((m) => mapTilawaEvent(m, options)).filter(Boolean);
+type FixtureName = Exclude<keyof typeof recorded, "source">;
+const events = (name: FixtureName) => recorded[name] as unknown as EngineEvent[];
+
+/** Words per ayah, as `ref-v3` has them (only the ayahs these tests use). */
+const REF_WORDS: Record<string, number> = {
+  "1:1": 4,
+  "1:2": 4,
+  "1:3": 2,
+  "1:4": 3,
+  "1:5": 4,
+  "1:6": 3,
+  "1:7": 9,
+  "2:1": 1,
+  "2:255": 50,
+  "3:8": 15,
+  "24:35": 48,
+  "112:1": 4,
+};
+const wordsIn = (surah: number, ayah: number) => REF_WORDS[`${surah}:${ayah}`] ?? 0;
+
+function take(surah: number, ayah: number, flags = true): TakeMapperOptions {
+  return { surah, ayah, totalWords: wordsIn(surah, ayah), confirmedMismatchEnabled: flags };
 }
 
-describe("mapTilawaEvent (recorded engine output)", () => {
-  it("correct Al-Fatiha produces positions and no mismatch", () => {
-    const mapped = mapAll(events.fatihaCorrect);
-    expect(mapped.some((e) => e?.type === "position")).toBe(true);
-    expect(mapped.some((e) => e?.type === "confirmedMismatch")).toBe(false);
-  });
+function replay(list: EngineEvent[], options: TakeMapperOptions): CompanionEvent[] {
+  const mapper = createTakeMapper(options);
+  return list.flatMap((e) => mapper.push(e));
+}
 
-  it("correct Ayat al-Kursi produces no mismatch", () => {
-    const mapped = mapAll(events.ayatAlKursiCorrect);
-    expect(mapped.some((e) => e?.type === "confirmedMismatch")).toBe(false);
-  });
+/** The last verdict sent per engine word. */
+function finalVerdicts(out: CompanionEvent[]): Map<number, WordVerdictKind> {
+  const verdicts = new Map<number, WordVerdictKind>();
+  for (const e of out) {
+    if (e.type === "verdicts") for (const w of e.words) verdicts.set(w.engineWord, w.verdict);
+  }
+  return verdicts;
+}
 
-  it("a skipped ayah becomes a confirmed mismatch covering the ayah", () => {
-    const mapped = mapAll(events.skippedAyah3);
-    const miss = mapped.find((e) => e?.type === "confirmedMismatch");
-    expect(miss).toMatchObject({
-      type: "confirmedMismatch",
-      surah: 1,
-      ayah: 3,
-      reason: "skipped-ayah",
-    });
-    expect(miss && "words" in miss ? miss.words : 0).toBeGreaterThan(0);
-  });
-
-  it("a cut word raises no issue — the gap is only in matched indexes", () => {
-    const mapped = mapAll(events.wordCut12);
-    expect(mapped.some((e) => e?.type === "confirmedMismatch")).toBe(false);
-    const last = [...mapped].reverse().find((e) => e?.type === "position");
-    expect(last && "matched" in last ? last.matched.length : 0).toBeLessThan(4);
-  });
-
-  it("degrades issues to uncertain when the build has no proven mismatch events", () => {
-    const mapped = mapAll(events.skippedAyah3, OFF);
-    expect(mapped.some((e) => e?.type === "confirmedMismatch")).toBe(false);
-    expect(mapped.some((e) => e?.type === "uncertain")).toBe(true);
-  });
-});
-
-describe("mapTilawaEvent (shapes)", () => {
-  it("ignores unknown and display-only messages", () => {
-    expect(mapTilawaEvent({ type: "verse_match" } as TilawaMessage, ON)).toBeNull();
-    expect(mapTilawaEvent({ type: "raw_transcript" } as TilawaMessage, ON)).toBeNull();
-    expect(mapTilawaEvent({ type: "something_new" } as TilawaMessage, ON)).toBeNull();
-  });
-
-  it("never invents a mismatch from a short matched list", () => {
-    const e = mapTilawaEvent(
+const position = (
+  state: "locked" | "acquiring" | "ambiguous" | "lost",
+  word: [number, number, number],
+  extra: Record<string, unknown> = {},
+): EngineEvent =>
+  ({
+    type: "position",
+    v: 1,
+    timeMs: 0,
+    referenceVersion: "ref-v3",
+    expected: null,
+    state,
+    observed: [
       {
-        type: "word_progress",
-        surah: 1,
-        ayah: 2,
-        word_index: 3,
-        total_words: 4,
-        matched_indices: [0],
+        word: { surah: word[0], ayah: word[1], word: word[2] },
+        span: {
+          start: { surah: word[0], ayah: word[1], word: 1 },
+          end: { surah: word[0], ayah: word[1], word: word[2] },
+        },
+        confidence: 1,
+        cost: 0,
+        per: 0,
       },
-      ON,
-    );
-    expect(e).toEqual({
+    ],
+    ...extra,
+  }) as unknown as EngineEvent;
+
+const checker = (
+  id: string,
+  state: "suspected" | "confirmed" | "resolved" | "uncertain",
+  errorClass: string,
+  word: [number, number, number],
+  extra: Record<string, unknown> = {},
+): EngineEvent =>
+  ({
+    type: "checker",
+    v: 1,
+    id,
+    timeMs: 0,
+    state,
+    errorClass,
+    location: { surah: word[0], ayah: word[1], word: word[2] },
+    confidence: 0.9,
+    ...extra,
+  }) as unknown as EngineEvent;
+
+describe("createTakeMapper (recorded @tilawa/core 2.5.1 events)", () => {
+  it("correct 1:2: every word heard, the cursor on the last word, nothing flagged", () => {
+    const out = replay(events("takeCorrect_1_2"), take(1, 2));
+    expect([...finalVerdicts(out)]).toEqual([
+      [0, "heard"],
+      [1, "heard"],
+      [2, "heard"],
+      [3, "heard"],
+    ]);
+    const last = out.filter((e) => e.type === "position").at(-1);
+    expect(last).toEqual({
       type: "position",
       surah: 1,
       ayah: 2,
       engineWord: 3,
       totalWords: 4,
-      matched: [0],
+      matched: [0, 1, 2, 3],
     });
   });
 
-  it("maps repetition notes to extra words, not mismatches", () => {
-    const e = mapTilawaEvent(
-      {
-        type: "correction_note",
-        issue: { surah: 1, ayah: 2, word: 1, kind: "possible_repetition" },
-      },
-      ON,
-    );
-    expect(e).toEqual({ type: "extra", surah: 1, ayah: 2, engineWord: 1 });
+  it("correct Ayat al-Kursi: all 50 words heard, no flag", () => {
+    const verdicts = finalVerdicts(replay(events("takeCorrect_2_255"), take(2, 255)));
+    expect(verdicts.size).toBe(50);
+    expect([...verdicts.values()].every((v) => v === "heard")).toBe(true);
   });
 
-  it("maps unclear_ayah to not sure", () => {
-    const e = mapTilawaEvent(
-      {
-        type: "correction",
-        totalWords: 4,
-        state: {
-          phase: "error",
-          issue: { surah: 1, ayah: 3, word: 0, wordIndex: 8, kind: "unclear_ayah", words: 2 },
+  it("a cut word is shown as owed once read past (due), then not said when confirmed", () => {
+    const out = replay(events("takeWordCut_24_35_w12"), take(24, 35));
+    const word11 = out
+      .filter((e): e is Extract<CompanionEvent, { type: "verdicts" }> => e.type === "verdicts")
+      .flatMap((e) => e.words)
+      .filter((w) => w.engineWord === 11)
+      .map((w) => w.verdict);
+    // The locked span first carried over the cut word; the checker then shows it as
+    // owed once `due`, and confirmation keeps it "not said".
+    expect(word11.at(-1)).toBe("skipped");
+    expect(word11.filter((v) => v === "skipped")).toHaveLength(1);
+    const verdicts = finalVerdicts(out);
+    expect([...verdicts].filter(([, v]) => v !== "heard")).toEqual([[11, "skipped"]]);
+    expect(verdicts.size).toBe(48);
+  });
+
+  it("a replaced word ends not said; an uncertain suspicion leaves its word not sure", () => {
+    const verdicts = finalVerdicts(replay(events("takeWordReplaced_3_8_w4"), take(3, 8)));
+    expect(verdicts.get(3)).toBe("skipped");
+    expect(verdicts.get(11)).toBe("unsure");
+    expect([...verdicts].filter(([, v]) => v !== "heard")).toEqual([
+      [3, "skipped"],
+      [11, "unsure"],
+    ]);
+  });
+
+  it("keeps flags as 'not sure' until the build's D11 proof allows 'try again'", () => {
+    const verdicts = finalVerdicts(replay(events("takeWordCut_24_35_w12"), take(24, 35, false)));
+    expect(verdicts.get(11)).toBe("unsure");
+    expect([...verdicts.values()].filter((v) => v === "skipped" || v === "wrong")).toEqual([]);
+  });
+
+  it("a last word never said stays unreached (no verdict), the rest heard", () => {
+    const verdicts = finalVerdicts(replay(events("takeLastWordUnsaid_112_1"), take(112, 1)));
+    expect([...verdicts]).toEqual([
+      [0, "heard"],
+      [1, "heard"],
+      [2, "heard"],
+    ]);
+  });
+});
+
+describe("createTakeMapper (rules)", () => {
+  it("ignores positions and checks outside the take's ayah, and non-locked positions", () => {
+    const mapper = createTakeMapper(take(1, 2));
+    expect(mapper.push(position("locked", [112, 1, 4]))).toEqual([]);
+    expect(mapper.push(position("ambiguous", [1, 2, 2]))).toEqual([]);
+    expect(mapper.push(position("acquiring", [1, 2, 1]))).toEqual([]);
+    expect(mapper.push(position("lost", [1, 2, 1]))).toEqual([]);
+    expect(mapper.push(checker("x", "confirmed", "wrong_word", [1, 3, 1]))).toEqual([]);
+    expect(mapper.push({ type: "capabilities" } as unknown as EngineEvent)).toEqual([]);
+    expect(mapper.push(undefined as unknown as EngineEvent)).toEqual([]);
+  });
+
+  it("a one-word ayah counts a sure acquiring position (it never locks)", () => {
+    const mapper = createTakeMapper(take(2, 1));
+    const sure = position("acquiring", [2, 1, 1]);
+    expect(mapper.push(sure)).toEqual([
+      { type: "verdicts", surah: 2, ayah: 1, words: [{ engineWord: 0, verdict: "heard" }] },
+      { type: "position", surah: 2, ayah: 1, engineWord: 0, totalWords: 1, matched: [0] },
+    ]);
+    const unsure = createTakeMapper(take(2, 1));
+    const weak = position("acquiring", [2, 1, 1], {
+      observed: [
+        {
+          word: { surah: 2, ayah: 1, word: 1 },
+          span: {},
+          confidence: ONE_WORD_ACQUIRING_CONFIDENCE - 0.1,
         },
-      },
-      ON,
-    );
-    expect(e).toMatchObject({ type: "uncertain", ayah: 3, words: 2 });
-  });
-
-  it("ignores a correction event that is not in the error phase", () => {
-    expect(
-      mapTilawaEvent(
-        { type: "correction", totalWords: 4, state: { phase: "idle", issue: null } },
-        ON,
-      ),
-    ).toBeNull();
-  });
-});
-
-describe("mapTilawaEvent (free recitation verse events)", () => {
-  const FREE = { confirmedMismatchEnabled: false, verseEvents: true };
-
-  it("drops verse-level messages unless verse events are on (practice)", () => {
-    const match = {
-      type: "verse_match",
-      surah: 2,
-      ayah: 255,
-      confidence: 0.9,
-    } as TilawaMessage;
-    expect(mapTilawaEvent(match, ON)).toBeNull();
-    expect(mapTilawaEvent(match, FREE)).toEqual({
-      type: "verseMatch",
-      surah: 2,
-      ayah: 255,
-      confidence: 0.9,
-    });
-  });
-
-  it("maps ranked candidates, clamps confidence and keeps a multi-ayah span", () => {
-    const e = mapTilawaEvent(
-      {
-        type: "verse_candidate",
-        candidates: [
-          { surah: 1, ayah: 1, ayah_end: 3, confidence: 1.4, rank: 0 },
-          { surah: 112, ayah: 1, ayah_end: null, confidence: 0.4, rank: 1 },
-          { surah: 0, ayah: 1, confidence: 0.9 },
-          { surah: 115, ayah: 1, confidence: 0.9 },
-        ],
-        stable: true,
-        final_flush: false,
-      },
-      FREE,
-    );
-    expect(e).toEqual({
-      type: "verseCandidates",
-      candidates: [
-        { surah: 1, ayah: 1, ayahEnd: 3, confidence: 1 },
-        { surah: 112, ayah: 1, confidence: 0.4 },
       ],
-      stable: true,
-      final: false,
+    });
+    expect(unsure.push(weak)).toEqual([]);
+  });
+
+  it("a confirmed wrong word is said differently; resolved takes it back to heard", () => {
+    const mapper = createTakeMapper(take(1, 2));
+    mapper.push(position("locked", [1, 2, 3]));
+    expect(mapper.push(checker("w", "suspected", "wrong_word", [1, 2, 2]))).toEqual([]);
+    expect(mapper.push(checker("w", "confirmed", "wrong_word", [1, 2, 2]))).toEqual([
+      { type: "verdicts", surah: 1, ayah: 2, words: [{ engineWord: 1, verdict: "wrong" }] },
+    ]);
+    // The cursor's matched list leaves the flagged word out.
+    const [pos] = mapper.push(position("locked", [1, 2, 4]));
+    expect(pos).toMatchObject({ type: "verdicts" });
+    const after = mapper.push(position("locked", [1, 2, 4]));
+    expect(after).toEqual([
+      { type: "position", surah: 1, ayah: 2, engineWord: 3, totalWords: 4, matched: [0, 2, 3] },
+    ]);
+    expect(mapper.push(checker("w", "resolved", "wrong_word", [1, 2, 2]))).toEqual([
+      { type: "verdicts", surah: 1, ayah: 2, words: [{ engineWord: 1, verdict: "heard" }] },
+    ]);
+  });
+
+  it("an omission is only shown once due; a later uncertain takes it down to not sure", () => {
+    const mapper = createTakeMapper(take(1, 2));
+    expect(mapper.push(checker("o", "suspected", "omitted_word", [1, 2, 2]))).toEqual([]);
+    expect(
+      mapper.push(checker("o", "suspected", "omitted_word", [1, 2, 2], { due: true })),
+    ).toEqual([
+      { type: "verdicts", surah: 1, ayah: 2, words: [{ engineWord: 1, verdict: "skipped" }] },
+    ]);
+    expect(mapper.push(checker("o", "uncertain", "omitted_word", [1, 2, 2]))).toEqual([
+      { type: "verdicts", surah: 1, ayah: 2, words: [{ engineWord: 1, verdict: "unsure" }] },
+    ]);
+  });
+
+  it("a skipped passage marks its first word not said; a due wrong word is not shown", () => {
+    const mapper = createTakeMapper(take(1, 7));
+    expect(mapper.push(checker("w", "suspected", "wrong_word", [1, 7, 1], { due: true }))).toEqual(
+      [],
+    );
+    expect(mapper.push(checker("s", "confirmed", "skipped_passage", [1, 7, 3]))).toEqual([
+      { type: "verdicts", surah: 1, ayah: 7, words: [{ engineWord: 2, verdict: "skipped" }] },
+    ]);
+  });
+
+  it("an added word becomes one extra, on confirmation only", () => {
+    const mapper = createTakeMapper(take(1, 2));
+    expect(mapper.push(checker("a", "suspected", "added_word", [1, 2, 2]))).toEqual([]);
+    expect(mapper.push(checker("a", "confirmed", "added_word", [1, 2, 2]))).toEqual([
+      { type: "extra", surah: 1, ayah: 2, engineWord: 1 },
+    ]);
+    expect(mapper.push(checker("a", "confirmed", "added_word", [1, 2, 2]))).toEqual([]);
+  });
+
+  it("ignores pronunciation classes, unknown states and malformed checks", () => {
+    const mapper = createTakeMapper(take(1, 2));
+    expect(mapper.push(checker("p", "confirmed", "missing_shadda", [1, 2, 2]))).toEqual([]);
+    expect(mapper.push(checker("q", "odd" as "confirmed", "wrong_word", [1, 2, 2]))).toEqual([]);
+    expect(mapper.push(checker("r", "confirmed", "wrong_word", [1, 2, 0]))).toEqual([]);
+    const noId = checker("", "confirmed", "wrong_word", [1, 2, 2]) as unknown as { id?: string };
+    delete noId.id;
+    expect(mapper.push(noId as unknown as EngineEvent)).toEqual([]);
+  });
+
+  it("withdrawn words go back to unheard; a later lock shows them again", () => {
+    const mapper = createTakeMapper(take(1, 2));
+    mapper.push(position("locked", [1, 2, 2]));
+    const withdrawn = position("ambiguous", [1, 1, 1], {
+      withdrawn: [
+        { surah: 1, ayah: 2, word: 1 },
+        { surah: 1, ayah: 2, word: 2 },
+        { surah: 9, ayah: 9, word: 1 },
+      ],
+    });
+    expect(mapper.push(withdrawn)).toEqual([
+      {
+        type: "verdicts",
+        surah: 1,
+        ayah: 2,
+        words: [
+          { engineWord: 0, verdict: "unheard" },
+          { engineWord: 1, verdict: "unheard" },
+        ],
+      },
+    ]);
+    expect(mapper.push(position("locked", [1, 2, 1]))[0]).toEqual({
+      type: "verdicts",
+      surah: 1,
+      ayah: 2,
+      words: [{ engineWord: 0, verdict: "heard" }],
     });
   });
 
-  it("drops a candidate list with no valid ayah", () => {
-    expect(
-      mapTilawaEvent(
-        { type: "verse_candidate", candidates: [], stable: false, final_flush: true },
-        FREE,
-      ),
-    ).toBeNull();
-  });
-
-  it("maps the recorded final sequence", () => {
-    const fatiha = (events.fatihaCorrect as TilawaMessage[]).find(
-      (m) => m.type === "final_sequence",
-    ) as TilawaMessage;
-    const e = mapTilawaEvent(fatiha, FREE);
-    expect(e?.type).toBe("verseSequence");
-    expect(e && "verses" in e ? e.verses.map((v) => v.ayah) : []).toEqual([1, 2, 3, 4, 5, 6, 7]);
-  });
-
-  it("still maps word progress and issues the same way", () => {
-    const mapped = mapAll(events.fatihaCorrect, FREE);
-    expect(mapped.filter((e) => e?.type === "position").length).toBe(80);
+  it("a span entering from an earlier ayah covers the take's words from the first", () => {
+    const mapper = createTakeMapper(take(1, 2));
+    const crossing = position("locked", [1, 2, 2], {
+      observed: [
+        {
+          word: { surah: 1, ayah: 2, word: 2 },
+          span: { start: { surah: 1, ayah: 1, word: 3 } },
+          confidence: 1,
+        },
+      ],
+    });
+    const out = mapper.push(crossing);
+    expect(out.at(-1)).toMatchObject({ type: "position", matched: [0, 1] });
   });
 });
 
-describe("mapTilawaEvent (malformed fields)", () => {
-  const FREE = { confirmedMismatchEnabled: false, verseEvents: true };
+describe("createFreeMapper (recorded free recitation)", () => {
+  function replayFree(name: FixtureName) {
+    const mapper = createFreeMapper(wordsIn);
+    const list = events(name);
+    return { out: list.flatMap((e) => mapper.push(e)), mapper };
+  }
 
-  it("drops word progress without a numeric word index", () => {
-    expect(
-      mapTilawaEvent({ type: "word_progress", surah: 1, ayah: 2 } as TilawaMessage, ON),
-    ).toBeNull();
-  });
-
-  it("defaults missing totals and matched indexes, dropping non-numeric indexes", () => {
-    expect(
-      mapTilawaEvent(
-        { type: "word_progress", surah: 1, ayah: 2, word_index: 1 } as TilawaMessage,
-        ON,
-      ),
-    ).toMatchObject({ totalWords: 0, matched: [] });
-    expect(
-      mapTilawaEvent(
-        {
-          type: "word_progress",
-          surah: 1,
-          ayah: 2,
-          word_index: 1,
-          matched_indices: [0, "1", 2],
-        } as unknown as TilawaMessage,
-        ON,
-      ),
-    ).toMatchObject({ matched: [0, 2] });
-  });
-
-  it("drops a correction whose issue lacks a word", () => {
-    expect(
-      mapTilawaEvent(
-        {
-          type: "correction",
-          totalWords: 4,
-          state: { phase: "error", issue: { surah: 1, ayah: 3, kind: "skipped_ayah" } },
-        } as unknown as TilawaMessage,
-        ON,
-      ),
-    ).toBeNull();
-  });
-
-  it("covers one word when the issue span is missing or zero, and maps repetitions to extras", () => {
-    const correction = (issue: Record<string, unknown>) =>
-      mapTilawaEvent(
-        { type: "correction", totalWords: 4, state: { phase: "error", issue } } as TilawaMessage,
-        ON,
-      );
-    expect(
-      correction({ surah: 1, ayah: 3, word: 0, kind: "unclear_ayah", words: 0 }),
-    ).toMatchObject({ type: "uncertain", words: 1 });
-    expect(correction({ surah: 1, ayah: 3, word: 2, kind: "possible_repetition" })).toEqual({
-      type: "extra",
+  it("Al-Fatiha: guesses first, then follows and confirms each ayah once its last word is reached", () => {
+    const { out, mapper } = replayFree("freeFatiha");
+    const candidates = out.filter((e) => e.type === "verseCandidates");
+    expect(candidates.length).toBeGreaterThan(0);
+    for (const c of candidates) {
+      if (c.type !== "verseCandidates") continue;
+      expect(c.candidates.length).toBeLessThanOrEqual(MAX_FREE_CANDIDATES);
+      expect(c).toMatchObject({ stable: false, final: false });
+    }
+    const confirmed = out
+      .filter((e): e is Extract<CompanionEvent, { type: "verseMatch" }> => e.type === "verseMatch")
+      .map((e) => `${e.surah}:${e.ayah}`);
+    // 1:2 (shared with 10:10 / 39:75 / 40:65) is confirmed when the span that locks 1:3 covers it.
+    expect(confirmed).toEqual(["1:2", "1:3", "1:4", "1:5", "1:6", "1:7"]);
+    const sequence = mapper.finish([
+      { surah: 1, ayah: 2 },
+      { surah: 1, ayah: 3 },
+      { surah: 9, ayah: 0 },
+    ]);
+    expect(sequence).toEqual([
+      {
+        type: "verseSequence",
+        verses: [
+          { surah: 1, ayah: 2, confidence: expect.any(Number) },
+          { surah: 1, ayah: 3, confidence: expect.any(Number) },
+        ],
+      },
+    ]);
+    const positions = out.filter((e) => e.type === "position");
+    expect(positions.at(-1)).toEqual({
+      type: "position",
       surah: 1,
-      ayah: 3,
-      engineWord: 2,
+      ayah: 7,
+      engineWord: 8,
+      totalWords: 9,
+      matched: [0, 1, 2, 3, 4, 5, 6, 7, 8],
     });
   });
 
-  it("drops correction notes that are malformed or not a repetition", () => {
-    expect(mapTilawaEvent({ type: "correction_note" } as TilawaMessage, ON)).toBeNull();
-    expect(
-      mapTilawaEvent(
-        {
-          type: "correction_note",
-          issue: { surah: 1, ayah: 2, kind: "possible_repetition" },
-        } as never,
-        ON,
-      ),
-    ).toBeNull();
-    expect(
-      mapTilawaEvent(
-        { type: "correction_note", issue: { surah: 1, ayah: 2, word: 1, kind: "skipped_ayah" } },
-        ON,
-      ),
-    ).toBeNull();
+  it("ignores checker events and lost positions; an empty candidate list says nothing", () => {
+    const mapper = createFreeMapper(wordsIn);
+    expect(mapper.push(checker("x", "confirmed", "omitted_word", [1, 3, 1]))).toEqual([]);
+    expect(mapper.push(position("lost", [1, 1, 1]))).toEqual([]);
+    const empty = position("ambiguous", [1, 1, 1], { observed: [] });
+    expect(mapper.push(empty)).toEqual([]);
+    const broken = position("locked", [1, 1, 1], { observed: [{ word: null }] });
+    expect(mapper.push(broken)).toEqual([]);
   });
 
-  it("drops an invalid verse match and treats a missing confidence as zero", () => {
-    expect(
-      mapTilawaEvent({ type: "verse_match", surah: 1, ayah: 0 } as TilawaMessage, FREE),
-    ).toBeNull();
-    expect(
-      mapTilawaEvent({ type: "verse_match", surah: 1, ayah: 1 } as TilawaMessage, FREE),
-    ).toEqual({ type: "verseMatch", surah: 1, ayah: 1, confidence: 0 });
-  });
-
-  it("drops verse candidates and sequences unless verse events are on", () => {
-    expect(
-      mapTilawaEvent({ type: "verse_candidate", candidates: [{ surah: 1, ayah: 1 }] } as never, ON),
-    ).toBeNull();
-    expect(mapTilawaEvent({ type: "final_sequence", verses: [] } as never, ON)).toBeNull();
-  });
-
-  it("treats a missing candidate list or verse list as empty", () => {
-    expect(mapTilawaEvent({ type: "verse_candidate" } as TilawaMessage, FREE)).toBeNull();
-    expect(mapTilawaEvent({ type: "final_sequence" } as TilawaMessage, FREE)).toEqual({
-      type: "verseSequence",
-      verses: [],
+  it("lists distinct guesses from observed then hypotheses, clamping confidence", () => {
+    const mapper = createFreeMapper(wordsIn);
+    const hyp = (s: number, a: number, confidence: number) => ({
+      word: { surah: s, ayah: a, word: 1 },
+      span: {},
+      confidence,
     });
+    const out = mapper.push({
+      type: "position",
+      state: "ambiguous",
+      observed: [hyp(2, 1, 1.4), hyp(2, 1, 0.3)],
+      hypotheses: [
+        hyp(3, 1, -1),
+        hyp(7, 1, 0.5),
+        hyp(19, 1, 0.5),
+        hyp(20, 1, 0.5),
+        hyp(26, 1, 0.5),
+      ],
+    } as unknown as EngineEvent);
+    expect(out).toEqual([
+      {
+        type: "verseCandidates",
+        candidates: [
+          { surah: 2, ayah: 1, confidence: 1 },
+          { surah: 3, ayah: 1, confidence: 0 },
+          { surah: 7, ayah: 1, confidence: 0.5 },
+          { surah: 19, ayah: 1, confidence: 0.5 },
+          { surah: 20, ayah: 1, confidence: 0.5 },
+        ],
+        stable: false,
+        final: false,
+      },
+    ]);
+  });
+
+  it("confirms an ayah once; the sequence carries its best confidence", () => {
+    const mapper = createFreeMapper(wordsIn);
+    const lockAt = (confidence: number) =>
+      mapper.push(
+        position("locked", [1, 3, 2], {
+          observed: [
+            {
+              word: { surah: 1, ayah: 3, word: 2 },
+              span: { start: { surah: 1, ayah: 3, word: 1 } },
+              confidence,
+            },
+          ],
+        }),
+      );
+    expect(lockAt(0.6).filter((e) => e.type === "verseMatch")).toEqual([
+      { type: "verseMatch", surah: 1, ayah: 3, confidence: 0.6 },
+    ]);
+    expect(lockAt(0.9).filter((e) => e.type === "verseMatch")).toEqual([]);
+    expect(lockAt(0.5).filter((e) => e.type === "verseMatch")).toEqual([]);
+    expect(mapper.finish([{ surah: 1, ayah: 3 }])).toEqual([
+      { type: "verseSequence", verses: [{ surah: 1, ayah: 3, confidence: 0.9 }] },
+    ]);
   });
 });

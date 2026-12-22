@@ -1,5 +1,7 @@
 import {
   CIRCLE_LIMITS,
+  type CircleJoinMode,
+  type CircleVisibility,
   type KhatmAssignmentMode,
   type KhatmUnit,
 } from "@munib-tracker/shared/circles";
@@ -9,6 +11,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
+import { KhatmVisibilityFields } from "@/components/circles/khatm/khatm-visibility-fields";
 import { LabeledInput } from "@/components/records/labeled-input";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
@@ -24,7 +27,7 @@ import {
   createKhatm,
   type KhatmDetail,
 } from "@/lib/circles/api";
-import { useCircleMutation } from "@/lib/circles/hooks";
+import { useCircleAuth, useCircleMutation } from "@/lib/circles/hooks";
 import { assignmentModeHintKey, classifyKhatmError, khatmErrorKey } from "@/lib/circles/khatm";
 import { useHomeMasjid } from "@/lib/masjid/home-masjid";
 import { useToast } from "@/providers/toast-provider";
@@ -35,7 +38,8 @@ type DeadlineChoice = "none" | "7" | "14" | "30";
  * Start a group khatm (NF-3.18). Without `circleId` it also creates the khatm
  * group (guests may do this). Unit defaults to 30 juz (locked); 60 hizb and
  * 114 surahs are optional. Assignment: self-pick (default), round-robin, or
- * creator assigns. A home masjid may be tagged — display only.
+ * creator assigns. A home masjid may be tagged — display only. A new group can
+ * be listed publicly (D90, accounts only) with instant or ask-to-join entry.
  */
 export function KhatmCreateForm({
   circleId,
@@ -55,6 +59,9 @@ export function KhatmCreateForm({
   const [mode, setMode] = useState<KhatmAssignmentMode>("self_pick");
   const [deadline, setDeadline] = useState<DeadlineChoice>("none");
   const [tagMasjid, setTagMasjid] = useState(false);
+  const [visibility, setVisibility] = useState<CircleVisibility>("private");
+  const [joinMode, setJoinMode] = useState<CircleJoinMode>("instant");
+  const { isAccount } = useCircleAuth();
 
   const makeCircle = useCircleMutation((token, input: Parameters<typeof createCircle>[1]) =>
     createCircle(token, input),
@@ -75,6 +82,7 @@ export function KhatmCreateForm({
           name: groupName.trim() || khatmTitle,
           ...(displayName.trim() ? { displayName: displayName.trim() } : {}),
           ...(tagMasjid && home ? { masjidOsmRef: masjidKey(home) } : {}),
+          ...(visibility === "public" && isAccount ? { visibility, joinMode } : {}),
         });
         target = created.id;
       }
@@ -177,6 +185,20 @@ export function KhatmCreateForm({
           />
         ) : null}
       </Card>
+
+      {!circleId ? (
+        <Card style={styles.gap}>
+          <KhatmVisibilityFields
+            visibility={visibility}
+            joinMode={joinMode}
+            onVisibilityChange={setVisibility}
+            onJoinModeChange={setJoinMode}
+            canSetVisibility
+            canSetJoinMode
+            isAccount={isAccount}
+          />
+        </Card>
+      ) : null}
 
       <Card style={styles.gap}>
         <ThemedText type="small" themeColor="mutedForeground">

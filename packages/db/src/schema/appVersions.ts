@@ -1,9 +1,10 @@
+import type { AppVersionPlatform } from "@munib-tracker/shared/app-version-platforms";
 import { pgTable, text } from "drizzle-orm/pg-core";
 import { timestampNow } from "./columnHelpers";
 
 /** Mirrors TypeORM `AppVersionEntity` — camelCase columns. */
 export const appVersionsTable = pgTable("app_versions", {
-  platform: text("platform").primaryKey().$type<"web" | "android" | "ios">(),
+  platform: text("platform").primaryKey().$type<AppVersionPlatform>(),
   latestVersion: text("latestVersion").notNull(),
   minSoftVersion: text("minSoftVersion").notNull(),
   minHardVersion: text("minHardVersion").notNull(),

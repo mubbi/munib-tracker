@@ -51,6 +51,13 @@ describe("hasActiveFilters", () => {
     expect(hasActiveFilters(undefined, "  ", "active")).toBe(true);
     expect(hasActiveFilters(undefined, "", undefined)).toBe(false);
   });
+
+  it("reads a repeated param (?q=a&q=b) instead of throwing", () => {
+    expect(cleanParam([" first ", "second"])).toBe("first");
+    expect(cleanParam([])).toBeUndefined();
+    expect(hasActiveFilters(["", "x"], undefined)).toBe(false);
+    expect(hasActiveFilters(undefined, ["x"])).toBe(true);
+  });
 });
 
 describe("parseOptionalInt", () => {
@@ -102,10 +109,16 @@ describe("resolveDateRange", () => {
   });
 
   it("prefers explicit from/to over period preset", () => {
-    const range = resolveDateRange("30d", "2024-01-01", "2024-01-31");
+    const range = resolveDateRange("custom", "2024-01-01", "2024-01-31");
     expect(range.preset).toBe("custom");
     expect(range.from?.getFullYear()).toBe(2024);
     expect(range.to?.getFullYear()).toBe(2024);
+  });
+
+  it("lets a rolling preset win over leftover custom dates", () => {
+    const range = resolveDateRange("30d", "2024-01-01", "2024-01-31");
+    expect(range.preset).toBe("30d");
+    expect(range.to?.toISOString()).toBe("2024-06-15T12:00:00.000Z");
   });
 
   it("defaults to now when only from is set", () => {

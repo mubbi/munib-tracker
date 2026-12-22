@@ -101,7 +101,7 @@
       "countItem": "{duaCount, number} duas across 16 categories, sourced from Hisnul Muslim",
       "items": [
         "60 adhkar in seven categories (morning, evening, after-Salah, before sleep, and more)",
-        "Custom adhkar builder — add your own with Arabic, transliteration, translation, and speech-to-text",
+        "Custom adhkar builder with speech-to-text, plus your own adhkar lists and built-in sets you can reorder, trim and re-count",
         "Seven durood (salawat) wordings with their sources, and the 99 Names of Allah with meanings and audio",
         "Favorites, per-category search, and a tactile tasbeeh with custom targets and an after-Salah 33 · 33 · 34 sequence",
         "Eight tasbeeh designs: Ring, sliding beads, digital clicker, Focus / Night, date pits, finger counting, geometric rosette and night sky, with optional sound and haptics",
@@ -168,11 +168,11 @@
     "quran": {
       "title": "Qur'an",
       "items": [
-        "All 114 surahs, juz browser, and Madani 604-page mushaf layout",
+        "All 114 surahs, juz browser, and the Madani 604-page or Indo-Pak 13-, 15- and 16-line mushafs",
         "Arabic, transliteration toggle, two bundled translations, and 23 more editions on demand",
         "Word-by-word reader, tajweed coloring, and 123 tafsir editions fetched on demand",
         "Eight reciters with per-ayah and surah audio; ayah / page / mushaf layouts",
-        "Ayah bookmarks, khatm and hifz tracking, Arabic font picker, and offline search",
+        "Ayah bookmarks, khatm and hifz tracking, Uthmani, Indo-Pak or Imla'i script with a font picker, and offline search",
         "Your own ayah notes, highlights and tags, plus Arabic root-word search",
         "Group khatm with family or friends, split into 30 juz, 60 hizb or 114 surahs",
         "Verse Detector and Recite to find: find the surah and ayah from typed Arabic or English, or from a few recited words"

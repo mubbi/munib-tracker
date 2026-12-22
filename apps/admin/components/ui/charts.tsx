@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +23,25 @@ export function chartColor(index: number): string {
   return CHART_COLORS[slot] ?? CHART_COLORS[0];
 }
 
+/**
+ * Stable React keys for display labels that may repeat (two raw values mapped
+ * to the same name): "Other", "Other#2", … — never the array index.
+ */
+export function uniqueLabelKeys(labels: readonly string[]): string[] {
+  const seen = new Map<string, number>();
+  return labels.map((label) => {
+    const n = (seen.get(label) ?? 0) + 1;
+    seen.set(label, n);
+    return n === 1 ? label : `${label}#${n}`;
+  });
+}
+
+/** `items` paired with their {@link uniqueLabelKeys} key. */
+function withLabelKeys<T extends { label: string }>(items: readonly T[]): (T & { key: string })[] {
+  const keys = uniqueLabelKeys(items.map((item) => item.label));
+  return items.map((item, i) => ({ ...item, key: keys[i] ?? item.label }));
+}
+
 function defaultFormat(n: number): string {
   return new Intl.NumberFormat("en-US").format(n);
 }
@@ -42,7 +62,13 @@ function Bar({ pct, color }: { pct: number; color: string }) {
 /* BarList — horizontal, ranked bars with inline values                       */
 /* -------------------------------------------------------------------------- */
 
-export type BarDatum = { label: string; value: number; hint?: string };
+export type BarDatum = {
+  label: string;
+  value: number;
+  hint?: string;
+  /** Optional drill-down link for the row (e.g. a filtered list). */
+  href?: string;
+};
 
 type BarListProps = {
   data: BarDatum[];
@@ -65,7 +91,7 @@ export function BarList({
   className,
   maxRows,
 }: BarListProps) {
-  const rows = maxRows ? data.slice(0, maxRows) : data;
+  const rows = withLabelKeys(maxRows ? data.slice(0, maxRows) : data);
   if (rows.length === 0) {
     return <EmptyChart message={emptyMessage} />;
   }
@@ -76,11 +102,21 @@ export function BarList({
       {rows.map((row, i) => {
         const pct = Math.max((row.value / max) * 100, row.value > 0 ? 2 : 0);
         return (
-          <div key={row.label} className="group">
+          <div key={row.key} className="group">
             <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-              <span className="truncate text-fg-muted" title={row.hint ?? row.label}>
-                {row.label}
-              </span>
+              {row.href ? (
+                <Link
+                  href={row.href}
+                  className="truncate text-fg-muted underline-offset-2 hover:text-fg hover:underline"
+                  title={row.hint ?? row.label}
+                >
+                  {row.label}
+                </Link>
+              ) : (
+                <span className="truncate text-fg-muted" title={row.hint ?? row.label}>
+                  {row.label}
+                </span>
+              )}
               <span className="shrink-0 font-mono text-[13px] tabular-nums text-fg">
                 {valueFormatter(row.value)}
               </span>
@@ -134,10 +170,11 @@ export function DonutChart({
   const fractions = data.map((d) => d.value / total);
   // Cumulative fraction *before* each segment, computed without mutation.
   const startFraction = (i: number) => fractions.slice(0, i).reduce((sum, f) => sum + f, 0);
+  const keyed = withLabelKeys(data);
   const segments = fractions.map((fraction, i) => {
     const len = Math.max(fraction * circumference - gap, 0);
     return {
-      label: data[i]?.label ?? `segment-${i}`,
+      key: keyed[i]?.key ?? String(fraction),
       color: chartColor(i),
       dasharray: `${len} ${circumference - len}`,
       dashoffset: -startFraction(i) * circumference,
@@ -169,7 +206,7 @@ export function DonutChart({
           />
           {segments.map((seg) => (
             <circle
-              key={seg.label}
+              key={seg.key}
               cx={center}
               cy={center}
               r={radius}
@@ -194,8 +231,8 @@ export function DonutChart({
         </div>
       </div>
       <ul className="min-w-0 flex-1 space-y-2">
-        {data.map((d, i) => (
-          <li key={d.label} className="flex items-center gap-2.5 text-sm">
+        {keyed.map((d, i) => (
+          <li key={d.key} className="flex items-center gap-2.5 text-sm">
             <span
               className="h-2.5 w-2.5 shrink-0 rounded-full"
               style={{ background: chartColor(i) }}
@@ -379,10 +416,137 @@ export function RadialGauge({
 
 /* -------------------------------------------------------------------------- */
 
-function EmptyChart({ message }: { message: string }) {
+/** Dashed placeholder shown by every chart with no data (also usable on its own). */
+export function EmptyChart({ message }: { message: string }) {
   return (
     <div className="flex min-h-[120px] items-center justify-center rounded-xl border border-dashed border-line px-6 py-8 text-center text-sm text-fg-subtle">
       {message}
     </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* StackedColumns — per-period stacked bars (e.g. daily sign-ups by kind)     */
+/* -------------------------------------------------------------------------- */
+
+export type StackedSeries = { key: string; label: string; color: string };
+export type StackedColumn = { label: string; values: Record<string, number> };
+
+type StackedColumnsProps = {
+  columns: StackedColumn[];
+  series: StackedSeries[];
+  /** Accessible summary of the chart (the bars themselves are decorative). */
+  title: string;
+  /** Header for the column labels in the screen-reader table (default "Day"). */
+  columnHeader?: string;
+  valueFormatter?: (n: number) => string;
+  emptyMessage?: string;
+  height?: number;
+  className?: string;
+};
+
+/**
+ * Server-rendered stacked columns with a legend. Each column carries a native
+ * tooltip (`title`) with the per-series breakdown, and the totals per series
+ * are in the legend so the numbers stay readable without hovering.
+ */
+export function StackedColumns({
+  columns,
+  series,
+  title,
+  columnHeader = "Day",
+  valueFormatter = defaultFormat,
+  emptyMessage = "No data",
+  height = 160,
+  className,
+}: StackedColumnsProps) {
+  const totals = columns.map((c) => series.reduce((sum, s) => sum + (c.values[s.key] ?? 0), 0));
+  const columnKeys = uniqueLabelKeys(columns.map((c) => c.label));
+  const max = Math.max(0, ...totals);
+  if (columns.length === 0 || max === 0) return <EmptyChart message={emptyMessage} />;
+  const seriesTotals = series.map((s) =>
+    columns.reduce((sum, c) => sum + (c.values[s.key] ?? 0), 0),
+  );
+  const first = columns[0]?.label;
+  const middle = columns.length > 2 ? columns[Math.floor((columns.length - 1) / 2)]?.label : null;
+  const last = columns[columns.length - 1]?.label;
+
+  return (
+    <figure className={cn("min-w-0", className)}>
+      <div className="flex items-end gap-[3px]" style={{ height }} aria-hidden="true">
+        {columns.map((column, i) => {
+          const total = totals[i] ?? 0;
+          const tooltip = [
+            `${column.label}: ${valueFormatter(total)}`,
+            ...series.map((s) => `${s.label}: ${valueFormatter(column.values[s.key] ?? 0)}`),
+          ].join("\n");
+          return (
+            <div
+              key={columnKeys[i]}
+              title={tooltip}
+              className="group/col flex h-full min-w-0 flex-1 flex-col justify-end"
+            >
+              <div
+                className="flex w-full flex-col-reverse overflow-hidden rounded-t-[3px] transition-opacity group-hover/col:opacity-80"
+                style={{ height: `${(total / max) * 100}%`, minHeight: total > 0 ? 2 : 0 }}
+              >
+                {series.map((s) => {
+                  const value = column.values[s.key] ?? 0;
+                  return value > 0 ? (
+                    <div
+                      key={s.key}
+                      className="w-full shrink-0"
+                      style={{ height: `${(value / total) * 100}%`, background: s.color }}
+                    />
+                  ) : null;
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-2 flex justify-between text-[11px] text-fg-faint" aria-hidden="true">
+        <span>{first}</span>
+        {middle ? <span>{middle}</span> : null}
+        <span>{last}</span>
+      </div>
+      {/* The bars are decorative — screen readers get the numbers as a table. */}
+      <table className="sr-only">
+        <caption>{title}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{columnHeader}</th>
+            {series.map((s) => (
+              <th key={s.key} scope="col">
+                {s.label}
+              </th>
+            ))}
+            <th scope="col">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {columns.map((column, i) => (
+            <tr key={columnKeys[i]}>
+              <th scope="row">{column.label}</th>
+              {series.map((s) => (
+                <td key={s.key}>{valueFormatter(column.values[s.key] ?? 0)}</td>
+              ))}
+              <td>{valueFormatter(totals[i] ?? 0)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        {series.map((s, i) => (
+          <li key={s.key} className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: s.color }} />
+            <span className="text-fg-muted">{s.label}</span>
+            <span className="font-semibold tabular-nums text-fg">
+              {valueFormatter(seriesTotals[i] ?? 0)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </figure>
   );
 }

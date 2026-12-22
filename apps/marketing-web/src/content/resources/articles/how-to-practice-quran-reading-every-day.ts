@@ -17,7 +17,7 @@ export const article: Article = {
   ],
   cluster: "quran-reading",
   published: "2026-11-23",
-  updated: "2026-11-23",
+  updated: "2026-12-22",
   takeaways: [
     "Tie your reading to a fixed time, such as straight after Fajr or another Salah you rarely miss.",
     "Start with a portion small enough that you can keep it on your busiest day.",
@@ -135,7 +135,7 @@ export const article: Article = {
     {
       type: "note",
       tone: "app",
-      text: "Munib Tracker includes the full [Qur'an](/features/quran) offline, with a 604-page mushaf view, translations, bookmarks, and a khatm reading plan that shows a daily target.",
+      text: "Munib Tracker includes the full [Qur'an](/features/quran) offline, with a page view of the Madani 604-page mushaf or an Indo-Pak 13-, 15- or 16-line mushaf, translations, bookmarks, and a khatm reading plan that shows a daily target.",
     },
     { type: "h2", text: "Missed a few days? Catch up without guilt" },
     {

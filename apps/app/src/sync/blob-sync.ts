@@ -63,6 +63,7 @@ import { trackerStore } from "@/stores/tracker-store";
 import { umrahChecklistStore } from "@/stores/umrah-checklist-store";
 import { umrahSessionStore } from "@/stores/umrah-session-store";
 import { voluntaryFastingStore } from "@/stores/voluntary-fasting-store";
+import { zikrListsStore } from "@/stores/zikr-lists-store";
 import {
   clearBlobHold,
   type HeldMerge,
@@ -234,6 +235,11 @@ export const BLOB_ENTITIES: BlobEntity[] = [
     entity: "custom_adhkar",
     storageKey: DB_KEYS.customAdhkar,
     reload: reloadIfReady(customAdhkarStore),
+  },
+  {
+    entity: "zikr_lists",
+    storageKey: DB_KEYS.zikrLists,
+    reload: reloadIfReady(zikrListsStore),
   },
   // Retired (the API ignores them, see RETIRED_SYNC_ENTITIES in sync.dto.ts):
   // `khushu_journal` (D46, syncs only as `vault_khushu`), `white_days_checklist`
@@ -839,6 +845,12 @@ const ITEM_MERGE_DEPTH = new Map<string, ItemDepth>([
   ["prophets_progress", 1],
   ["learn_dua_progress", 1],
   ["tours_seen", 1],
+  // Keyed collections (record id → record): a record edited on one device and
+  // another record on a second device both survive; the newer edit of the same
+  // record wins, and a delete is a tombstone. Lists reference personal adhkar by
+  // id, so both merge per record (a lost adhkar would leave dangling list refs).
+  ["custom_adhkar", 1],
+  ["zikr_lists", 1],
   ["quran_guide_progress", 2],
   ["last_day_progress", 2],
   ["jannah_intentions", 2],

@@ -5,9 +5,11 @@
  * Cloud sync, authentication, and backend services for Munib Tracker. Track Your Journey Back to Allah.
  * OpenAPI spec version: 1.0
  */
+import type { CircleDetailDtoJoinMode } from './circleDetailDtoJoinMode';
 import type { CircleDetailDtoMasjidOsmRef } from './circleDetailDtoMasjidOsmRef';
 import type { CircleDetailDtoMyRole } from './circleDetailDtoMyRole';
 import type { CircleDetailDtoType } from './circleDetailDtoType';
+import type { CircleDetailDtoVisibility } from './circleDetailDtoVisibility';
 import type { CircleMemberDto } from './circleMemberDto';
 import type { PendingOwnershipTransferDto } from './pendingOwnershipTransferDto';
 
@@ -21,8 +23,13 @@ export interface CircleDetailDto {
   memberCount: number;
   /** @nullable */
   masjidOsmRef?: CircleDetailDtoMasjidOsmRef;
+  /** D90: only khatm groups can be public */
+  visibility: CircleDetailDtoVisibility;
+  joinMode: CircleDetailDtoJoinMode;
   createdAt: string;
   members: CircleMemberDto[];
   /** Present only for the owner and the member offered ownership, while an unexpired offer is pending */
   pendingOwnershipTransfer?: PendingOwnershipTransferDto;
+  /** Managers only (D90): open join requests waiting for an answer */
+  pendingJoinRequests?: number;
 }

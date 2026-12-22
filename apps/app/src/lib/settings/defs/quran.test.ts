@@ -1,3 +1,5 @@
+import { MUSHAF_LAYOUT_IDS } from "@munib-tracker/shared/constants";
+
 import { DEFAULT_QURAN_PREFS } from "@/db/repositories/quran-repository";
 import { DEFAULT_RECITER_DIR } from "@/lib/quran-audio";
 import { DEFAULT_COMPANION_PREFS } from "@/lib/quran-companion/prefs";
@@ -77,6 +79,61 @@ describe("Qur'an reading settings", () => {
     expect(quranPrefs()[field]).toBe(true);
     expect(toggle.summary?.(true, t)).toBe("common.on");
   });
+
+  describe("Indo-Pak script and mushaf layout", () => {
+    const PACK_URL = process.env.EXPO_PUBLIC_INDOPAK_PACK_URL;
+    afterEach(() => {
+      if (PACK_URL === undefined) delete process.env.EXPO_PUBLIC_INDOPAK_PACK_URL;
+      else process.env.EXPO_PUBLIC_INDOPAK_PACK_URL = PACK_URL;
+    });
+
+    it.each(["quran.reader.script", "quran.reader.mushafLayout"])(
+      "%s is offered only in builds that host the pack",
+      (id) => {
+        delete process.env.EXPO_PUBLIC_INDOPAK_PACK_URL;
+        expect(def(id).available?.({} as never)).toBe(false);
+        process.env.EXPO_PUBLIC_INDOPAK_PACK_URL = "https://cdn.jsdelivr.net/gh/o/r@v1/";
+        expect(def(id).available?.({} as never)).toBe(true);
+      },
+    );
+
+    it("script reads Uthmani when unset, writes and summarizes each value", async () => {
+      const script = def("quran.reader.script");
+      expect(script.read(snap({}))).toBe("uthmani");
+      await script.write("indopak");
+      expect(quranPrefs().arabicScript).toBe("indopak");
+      expect(script.summary?.("indopak", t)).toBe("quran.script.indopak");
+      expect(script.summary?.("uthmani", t)).toBe("quran.script.uthmani");
+      expect(script.summary?.("imlaei", t)).toBe("quran.script.imlaei");
+    });
+
+    it("mushaf layout reads Madani 15 when unset, writes and summarizes each layout", async () => {
+      process.env.EXPO_PUBLIC_INDOPAK_PACK_URL = "https://cdn.jsdelivr.net/gh/o/r@v1";
+      const layout = def("quran.reader.mushafLayout");
+      expect(layout.read(snap({}))).toBe("madani-15");
+      expect(layout.read(snap({ mushafLayout: "indopak-9" }))).toBe("indopak-9");
+      await layout.write("indopak-13");
+      expect(quranPrefs().mushafLayout).toBe("indopak-13");
+      expect(layout.summary?.("indopak-16", t)).toBe("quran.mushafLayout.indopak16");
+      expect(layout.summary?.("unknown", t)).toBe("quran.mushafLayout.madani15");
+    });
+
+    it("mushaf layout offers only the prints this build and device can draw", () => {
+      const values = () => {
+        const { control, read } = def("quran.reader.mushafLayout");
+        if (control.kind !== "choice") throw new Error("expected a choice control");
+        return { ids: control.options.map((o) => o.value), read };
+      };
+      delete process.env.EXPO_PUBLIC_INDOPAK_PACK_URL;
+      expect(values().ids).toEqual(["madani-15"]);
+      // A synced print this build can't open reads as Madani.
+      expect(values().read(snap({ mushafLayout: "indopak-15" }))).toBe("madani-15");
+
+      // Jest runs as iOS, which draws the OpenType-SVG tajweed print: every print is offered.
+      process.env.EXPO_PUBLIC_INDOPAK_PACK_URL = "https://cdn.jsdelivr.net/gh/o/r@v1";
+      expect(values().ids).toEqual(MUSHAF_LAYOUT_IDS);
+    });
+  });
 });
 
 describe("Qur'an recitation settings", () => {
@@ -89,7 +146,7 @@ describe("Qur'an recitation settings", () => {
     expect(reciter.defaultValue).toBe(DEFAULT_RECITER_DIR);
   });
 
-  it("translation audio reads off by default, writes and summarises both values", async () => {
+  it("translation audio reads off by default, writes and summarizes both values", async () => {
     const audio = def("quran.recitation.translationAudio");
     expect(audio.read(snap({}))).toBe("off");
     await audio.write("after");
@@ -123,7 +180,7 @@ describe("Qur'an recitation settings", () => {
 });
 
 describe("Qur'an practice settings", () => {
-  it("practice view writes and summarises each layout", async () => {
+  it("practice view writes and summarizes each layout", async () => {
     const view = def("quran.practice.practiceView");
     await view.write("mushaf");
     expect(companionPrefs().practiceView).toBe("mushaf");

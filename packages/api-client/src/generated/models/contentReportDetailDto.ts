@@ -5,9 +5,11 @@
  * Cloud sync, authentication, and backend services for Munib Tracker. Track Your Journey Back to Allah.
  * OpenAPI spec version: 1.0
  */
+import type { ContentReportDetailDtoAdminReply } from './contentReportDetailDtoAdminReply';
 import type { ContentReportDetailDtoAppVersion } from './contentReportDetailDtoAppVersion';
 import type { ContentReportDetailDtoIssueType } from './contentReportDetailDtoIssueType';
 import type { ContentReportDetailDtoPlatform } from './contentReportDetailDtoPlatform';
+import type { ContentReportDetailDtoRepliedAt } from './contentReportDetailDtoRepliedAt';
 import type { ContentReportDetailDtoResolvedAt } from './contentReportDetailDtoResolvedAt';
 import type { ContentReportDetailDtoStatus } from './contentReportDetailDtoStatus';
 import type { ContentReportDetailDtoSuggestedCorrection } from './contentReportDetailDtoSuggestedCorrection';
@@ -25,6 +27,10 @@ export interface ContentReportDetailDto {
   updatedAt: string;
   /** @nullable */
   resolvedAt?: ContentReportDetailDtoResolvedAt;
+  /** @nullable */
+  adminReply?: ContentReportDetailDtoAdminReply;
+  /** @nullable */
+  repliedAt?: ContentReportDetailDtoRepliedAt;
   /** @nullable */
   suggestedCorrection?: ContentReportDetailDtoSuggestedCorrection;
   /** @nullable */

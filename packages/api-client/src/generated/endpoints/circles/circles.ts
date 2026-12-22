@@ -50,6 +50,7 @@ import type {
   InviteListDto,
   InvitePreviewDto,
   JoinCircleDto,
+  JoinRequestListDto,
   KhatmDetailDto,
   KhatmListDto,
   NearbyRequestCreatedDto,
@@ -61,6 +62,10 @@ import type {
   NearbySessionPreviewDto,
   NudgeDto,
   NudgeListDto,
+  PublicJoinDto,
+  PublicJoinResultDto,
+  PublicKhatmListDto,
+  PublicKhatmsControllerBrowseParams,
   RedeemChildLinkDto,
   RestDaySignalDto,
   SignalDto,
@@ -4105,4 +4110,448 @@ export const useCircleNearbyJoinControllerCancel = <TError = unknown,
         TContext
       > => {
       return useMutation(getCircleNearbyJoinControllerCancelMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Public khatm groups with an active khatm, newest first (linked accounts only)
+ */
+export const publicKhatmsControllerBrowse = (
+    params?: PublicKhatmsControllerBrowseParams,
+ options?: SecondParameter<typeof apiFetch>,signal?: AbortSignal
+) => {
+
+
+      return apiFetch<PublicKhatmListDto>(
+      {url: `/api/v1/public-khatms`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPublicKhatmsControllerBrowseQueryKey = (params?: PublicKhatmsControllerBrowseParams,) => {
+    const queryKey = [
+    `/api/v1/public-khatms`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>, void>;
+    }
+
+
+export const getPublicKhatmsControllerBrowseQueryOptions = <TData = Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>, TError = void>(params?: PublicKhatmsControllerBrowseParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPublicKhatmsControllerBrowseQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>> = ({ signal }) => publicKhatmsControllerBrowse(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>, TError> }
+}
+
+export type PublicKhatmsControllerBrowseQueryResult = NonNullable<Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>>
+export type PublicKhatmsControllerBrowseQueryError = void
+
+
+/** @summary Public khatm groups with an active khatm, newest first (linked accounts only) */
+export function usePublicKhatmsControllerBrowse<TData = Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>, TError = void>(
+ params: undefined |  PublicKhatmsControllerBrowseParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>,
+          TError,
+          Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>, TError> }
+/** @summary Public khatm groups with an active khatm, newest first (linked accounts only) */
+export function usePublicKhatmsControllerBrowse<TData = Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>, TError = void>(
+ params?: PublicKhatmsControllerBrowseParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>,
+          TError,
+          Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>, TError> }
+/** @summary Public khatm groups with an active khatm, newest first (linked accounts only) */
+export function usePublicKhatmsControllerBrowse<TData = Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>, TError = void>(
+ params?: PublicKhatmsControllerBrowseParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>, TError> }
+/** @summary Public khatm groups with an active khatm, newest first (linked accounts only) */
+export function usePublicKhatmsControllerBrowse<TData = Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>, TError = void>(
+ params?: PublicKhatmsControllerBrowseParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>, TError> } {
+
+  const queryOptions = getPublicKhatmsControllerBrowseQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof publicKhatmsControllerBrowse>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Join a public khatm (instant mode) or ask to join (approval mode)
+ */
+export const publicKhatmsControllerJoin = (
+    circleId: string,
+    publicJoinDto: PublicJoinDto,
+ options?: SecondParameter<typeof apiFetch>,signal?: AbortSignal
+) => {
+
+
+      return apiFetch<PublicJoinResultDto>(
+      {url: `/api/v1/public-khatms/${circleId}/join`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: publicJoinDto, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPublicKhatmsControllerJoinMutationKey = () => ['publicKhatmsControllerJoin'] as const;
+
+export const getPublicKhatmsControllerJoinMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publicKhatmsControllerJoin>>, TError,PublicKhatmsControllerJoinMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publicKhatmsControllerJoin>>, TError,PublicKhatmsControllerJoinMutationVariables, TContext> => {
+
+const mutationKey = getPublicKhatmsControllerJoinMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publicKhatmsControllerJoin>>, PublicKhatmsControllerJoinMutationVariables> = (props) => {
+          const {circleId,data} = props ?? {};
+
+          return  publicKhatmsControllerJoin(circleId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PublicKhatmsControllerJoinMutationResult = NonNullable<Awaited<ReturnType<typeof publicKhatmsControllerJoin>>>
+    export type PublicKhatmsControllerJoinMutationBody = PublicJoinDto
+    export type PublicKhatmsControllerJoinMutationError = void
+    export type PublicKhatmsControllerJoinMutationVariables = {circleId: string;data: PublicJoinDto}
+
+    /** @summary Join a public khatm (instant mode) or ask to join (approval mode) */
+export const usePublicKhatmsControllerJoin = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publicKhatmsControllerJoin>>, TError,PublicKhatmsControllerJoinMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof publicKhatmsControllerJoin>>,
+        TError,
+        PublicKhatmsControllerJoinMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPublicKhatmsControllerJoinMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Withdraw my open request to join
+ */
+export const publicKhatmsControllerCancel = (
+    circleId: string,
+ options?: SecondParameter<typeof apiFetch>,signal?: AbortSignal
+) => {
+
+
+      return apiFetch<void>(
+      {url: `/api/v1/public-khatms/${circleId}/join`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getPublicKhatmsControllerCancelMutationKey = () => ['publicKhatmsControllerCancel'] as const;
+
+export const getPublicKhatmsControllerCancelMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publicKhatmsControllerCancel>>, TError,PublicKhatmsControllerCancelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publicKhatmsControllerCancel>>, TError,PublicKhatmsControllerCancelMutationVariables, TContext> => {
+
+const mutationKey = getPublicKhatmsControllerCancelMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publicKhatmsControllerCancel>>, PublicKhatmsControllerCancelMutationVariables> = (props) => {
+          const {circleId} = props ?? {};
+
+          return  publicKhatmsControllerCancel(circleId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PublicKhatmsControllerCancelMutationResult = NonNullable<Awaited<ReturnType<typeof publicKhatmsControllerCancel>>>
+
+    export type PublicKhatmsControllerCancelMutationError = unknown
+    export type PublicKhatmsControllerCancelMutationVariables = {circleId: string}
+
+    /** @summary Withdraw my open request to join */
+export const usePublicKhatmsControllerCancel = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publicKhatmsControllerCancel>>, TError,PublicKhatmsControllerCancelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof publicKhatmsControllerCancel>>,
+        TError,
+        PublicKhatmsControllerCancelMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPublicKhatmsControllerCancelMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Open requests to join, oldest first (managers)
+ */
+export const circleJoinRequestsControllerList = (
+    circleId: string,
+ options?: SecondParameter<typeof apiFetch>,signal?: AbortSignal
+) => {
+
+
+      return apiFetch<JoinRequestListDto>(
+      {url: `/api/v1/circles/${circleId}/join-requests`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getCircleJoinRequestsControllerListQueryKey = (circleId: string,) => {
+    const queryKey = [
+    `/api/v1/circles/${circleId}/join-requests`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof circleJoinRequestsControllerList>>, unknown>;
+    }
+
+
+export const getCircleJoinRequestsControllerListQueryOptions = <TData = Awaited<ReturnType<typeof circleJoinRequestsControllerList>>, TError = unknown>(circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleJoinRequestsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCircleJoinRequestsControllerListQueryKey(circleId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof circleJoinRequestsControllerList>>> = ({ signal }) => circleJoinRequestsControllerList(circleId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: circleId !== null && circleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof circleJoinRequestsControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleJoinRequestsControllerList>>, TError> }
+}
+
+export type CircleJoinRequestsControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof circleJoinRequestsControllerList>>>
+export type CircleJoinRequestsControllerListQueryError = unknown
+
+
+/** @summary Open requests to join, oldest first (managers) */
+export function useCircleJoinRequestsControllerList<TData = Awaited<ReturnType<typeof circleJoinRequestsControllerList>>, TError = unknown>(
+ circleId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleJoinRequestsControllerList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof circleJoinRequestsControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof circleJoinRequestsControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleJoinRequestsControllerList>>, TError> }
+/** @summary Open requests to join, oldest first (managers) */
+export function useCircleJoinRequestsControllerList<TData = Awaited<ReturnType<typeof circleJoinRequestsControllerList>>, TError = unknown>(
+ circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleJoinRequestsControllerList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof circleJoinRequestsControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof circleJoinRequestsControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleJoinRequestsControllerList>>, TError> }
+/** @summary Open requests to join, oldest first (managers) */
+export function useCircleJoinRequestsControllerList<TData = Awaited<ReturnType<typeof circleJoinRequestsControllerList>>, TError = unknown>(
+ circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleJoinRequestsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleJoinRequestsControllerList>>, TError> }
+/** @summary Open requests to join, oldest first (managers) */
+export function useCircleJoinRequestsControllerList<TData = Awaited<ReturnType<typeof circleJoinRequestsControllerList>>, TError = unknown>(
+ circleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof circleJoinRequestsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleJoinRequestsControllerList>>, TError> } {
+
+  const queryOptions = getCircleJoinRequestsControllerListQueryOptions(circleId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof circleJoinRequestsControllerList>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Accept a request: the requester joins as a member
+ */
+export const circleJoinRequestsControllerAccept = (
+    circleId: string,
+    requestId: string,
+ options?: SecondParameter<typeof apiFetch>,signal?: AbortSignal
+) => {
+
+
+      return apiFetch<JoinRequestListDto>(
+      {url: `/api/v1/circles/${circleId}/join-requests/${requestId}/accept`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getCircleJoinRequestsControllerAcceptMutationKey = () => ['circleJoinRequestsControllerAccept'] as const;
+
+export const getCircleJoinRequestsControllerAcceptMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof circleJoinRequestsControllerAccept>>, TError,CircleJoinRequestsControllerAcceptMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof circleJoinRequestsControllerAccept>>, TError,CircleJoinRequestsControllerAcceptMutationVariables, TContext> => {
+
+const mutationKey = getCircleJoinRequestsControllerAcceptMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof circleJoinRequestsControllerAccept>>, CircleJoinRequestsControllerAcceptMutationVariables> = (props) => {
+          const {circleId,requestId} = props ?? {};
+
+          return  circleJoinRequestsControllerAccept(circleId,requestId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CircleJoinRequestsControllerAcceptMutationResult = NonNullable<Awaited<ReturnType<typeof circleJoinRequestsControllerAccept>>>
+
+    export type CircleJoinRequestsControllerAcceptMutationError = void
+    export type CircleJoinRequestsControllerAcceptMutationVariables = {circleId: string;requestId: string}
+
+    /** @summary Accept a request: the requester joins as a member */
+export const useCircleJoinRequestsControllerAccept = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof circleJoinRequestsControllerAccept>>, TError,CircleJoinRequestsControllerAcceptMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof circleJoinRequestsControllerAccept>>,
+        TError,
+        CircleJoinRequestsControllerAcceptMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCircleJoinRequestsControllerAcceptMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Decline a request (the requester is not told who declined)
+ */
+export const circleJoinRequestsControllerDecline = (
+    circleId: string,
+    requestId: string,
+ options?: SecondParameter<typeof apiFetch>,signal?: AbortSignal
+) => {
+
+
+      return apiFetch<JoinRequestListDto>(
+      {url: `/api/v1/circles/${circleId}/join-requests/${requestId}/decline`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getCircleJoinRequestsControllerDeclineMutationKey = () => ['circleJoinRequestsControllerDecline'] as const;
+
+export const getCircleJoinRequestsControllerDeclineMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof circleJoinRequestsControllerDecline>>, TError,CircleJoinRequestsControllerDeclineMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof circleJoinRequestsControllerDecline>>, TError,CircleJoinRequestsControllerDeclineMutationVariables, TContext> => {
+
+const mutationKey = getCircleJoinRequestsControllerDeclineMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof circleJoinRequestsControllerDecline>>, CircleJoinRequestsControllerDeclineMutationVariables> = (props) => {
+          const {circleId,requestId} = props ?? {};
+
+          return  circleJoinRequestsControllerDecline(circleId,requestId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CircleJoinRequestsControllerDeclineMutationResult = NonNullable<Awaited<ReturnType<typeof circleJoinRequestsControllerDecline>>>
+
+    export type CircleJoinRequestsControllerDeclineMutationError = void
+    export type CircleJoinRequestsControllerDeclineMutationVariables = {circleId: string;requestId: string}
+
+    /** @summary Decline a request (the requester is not told who declined) */
+export const useCircleJoinRequestsControllerDecline = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof circleJoinRequestsControllerDecline>>, TError,CircleJoinRequestsControllerDeclineMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof circleJoinRequestsControllerDecline>>,
+        TError,
+        CircleJoinRequestsControllerDeclineMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCircleJoinRequestsControllerDeclineMutationOptions(options), queryClient);
     }

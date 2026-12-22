@@ -77,6 +77,11 @@ jest.mock("@/stores/continue-store", () => ({
   },
 }));
 
+const mockRetention = jest.fn(async () => 0);
+jest.mock("@/lib/muhasabah/retention-on-start", () => ({
+  runMuhasabahRetentionOnStart: () => mockRetention(),
+}));
+
 const mockBot = { value: false };
 jest.mock("@/lib/seo/is-indexing-bot", () => ({ isIndexingBot: () => mockBot.value }));
 
@@ -177,6 +182,35 @@ describe("AppProviders", () => {
 
     await unmount();
     expect(removeAppState).toHaveBeenCalled();
+  });
+
+  it("runs muhasabah retention once the app is idle, and tolerates it failing", async () => {
+    mockRetention.mockRejectedValueOnce(new Error("vault locked"));
+    const { unmount } = await render(
+      <AppProviders>
+        <Text>ready</Text>
+      </AppProviders>,
+    );
+    await act(async () => {});
+    expect(mockRetention).toHaveBeenCalledTimes(1);
+    await unmount();
+  });
+
+  it("stops the midnight rollover and resume refreshes once unmounted", async () => {
+    const { unmount } = await render(
+      <AppProviders>
+        <Text>ready</Text>
+      </AppProviders>,
+    );
+    await unmount();
+    mockStores.trackerLoad.mockClear();
+
+    await act(() => {
+      jest.advanceTimersByTime(25);
+    });
+    expect(mockStores.trackerLoad).not.toHaveBeenCalled();
+    expect(mockStores.locationListeners.size).toBe(0);
+    expect(removeAppState).toHaveBeenCalledTimes(1);
   });
 
   it("warms the stores for web crawlers that skip onboarding", async () => {

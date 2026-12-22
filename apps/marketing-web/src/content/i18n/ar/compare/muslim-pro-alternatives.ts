@@ -27,7 +27,7 @@ export const muslimProAlternativesAr: ComparePage = {
   ],
   cluster: "comparison",
   published: "2026-11-27",
-  updated: "2026-11-27",
+  updated: "2026-12-22",
   eyebrow: "جولة مقارنة",
   intro: [
     "يُعد Muslim Pro من شركة Bitsmedia من أشهر التطبيقات الإسلامية، إذ تجاوزت تنزيلاته 100 مليون على Google Play. ومن يبحث عن بديل له يذكر في الغالب أحد ثلاثة أسباب: الإعلانات في النسخة المجانية، أو اشتراك Premium، أو الخصوصية.",

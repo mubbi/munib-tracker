@@ -1,10 +1,13 @@
 import { addDays } from "@munib-tracker/shared/utils";
 import { type Href, useRouter } from "expo-router";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View, type ViewInstance } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { InvitePanel } from "@/components/circles/invite-panel";
-import { ManageCircleEntry } from "@/components/circles/manage/manage-circle-entry";
+import {
+  ManageCircleEntry,
+  manageCircleHref,
+} from "@/components/circles/manage/manage-circle-entry";
 import { CircleDetailError } from "@/components/circles/membership-states";
 import { MyMembershipCard } from "@/components/circles/my-membership-card";
 import { OwnershipOfferCard } from "@/components/circles/ownership/ownership-offer-card";
@@ -15,9 +18,11 @@ import { ReciteAlongButton } from "@/components/quran/recite-along-button";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Pill } from "@/components/ui/pill";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Spacing } from "@/constants/theme";
+import { useShareContentCard } from "@/hooks/use-share-content-card";
 import { useToday } from "@/hooks/use-today";
 import {
   type CircleMember,
@@ -51,7 +56,7 @@ import { useKhatmDealMutation, useKhatmPartMutation } from "@/lib/circles/khatm-
 import { isTV } from "@/lib/platform/is-tv";
 import { JUZ_STARTS } from "@/lib/quran-meta";
 import { partPassage } from "@/lib/quran-ref-parse";
-import { shareViewSnapshot } from "@/lib/share/shareViewSnapshot";
+import { formatKhatmShare } from "@/lib/share";
 import { useToast } from "@/providers/toast-provider";
 
 import { KhatmGrid, KhatmLegend } from "./khatm-grid";
@@ -63,6 +68,7 @@ export const KHATM_COMPLETION_DUA_ID = "quranic-taqabbal";
 
 const EXTEND_DAYS = 7;
 const NO_MEMBERS: readonly CircleMember[] = [];
+const SHARE_KEY = "group-khatm";
 
 /** NF-3.18 one khatm group: summary, my parts, the grid, rounds, deadline and settings. */
 export function KhatmGroupView({
@@ -92,7 +98,7 @@ export function KhatmGroupView({
   // Group-wide actions affect every member: each asks first.
   const [confirming, setConfirming] = useState<"nextRound" | "openRemaining" | "deal" | null>(null);
   const recite = useReciteAlongLauncher();
-  const shareRef = useRef<ViewInstance | null>(null);
+  const { share, isSharing, isGesturePending, SnapshotHost } = useShareContentCard();
   const today = useToday();
 
   const patch = useCircleMutation((token, input: UpdateKhatmInput) =>
@@ -211,16 +217,47 @@ export function KhatmGroupView({
     }
   };
 
+  const deadline = detail ? deadlineState(detail.deadline, today) : { kind: "none" as const };
+  const statusLine = detail
+    ? [
+        detail.round > 1 ? t("khatmGroups.round", { round: detail.round }) : null,
+        deadline.kind === "upcoming"
+          ? t("khatmGroups.deadline.daysLeft", { count: deadline.daysLeft })
+          : deadline.kind === "today"
+            ? t("khatmGroups.deadline.today")
+            : deadline.kind === "passed"
+              ? t("khatmGroups.deadline.passed")
+              : t("khatmGroups.deadline.none"),
+        circle.data.masjidOsmRef ? t("khatmGroups.masjidTagged") : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+
+  // The branded snapshot (title, group, progress, deadline + app QR) and a text body with
+  // the same data — not a capture of the on-screen card, which carries no branding.
   const shareCard = async () => {
-    try {
-      await shareViewSnapshot(shareRef, {
-        filename: "group-khatm",
-        dialogTitle: t("khatmGroups.share.dialogTitle"),
-        message: t("khatmGroups.share.message"),
-      });
-    } catch {
-      toast.error(t("khatmGroups.share.error"));
-    }
+    if (!detail || !progress) return;
+    const intentionLine = detail.intention
+      ? t("khatmGroups.intentionLine", { intention: detail.intention })
+      : undefined;
+    const progressLabel = t("khatmGroups.progress", { done: progress.done, total: progress.total });
+    const fields = {
+      title: detail.title,
+      circleName: circle.data.name,
+      intentionLine,
+      progressLabel,
+      statusLine: statusLine || undefined,
+    };
+    const ok = await share({
+      message: formatKhatmShare({ intro: t("khatmGroups.share.message"), ...fields }),
+      sectionTitle: t("khatmGroups.title"),
+      contentLabel: detail.title,
+      filenameSlug: "group-khatm",
+      shareKey: SHARE_KEY,
+      content: { kind: "khatm", fraction: progress.fraction, ...fields },
+    });
+    if (!ok) toast.error(t("khatmGroups.share.error"));
   };
 
   const dealParts = async () => {
@@ -229,7 +266,6 @@ export function KhatmGroupView({
     else toast.error(t(khatmErrorKey(result.error)));
   };
 
-  const deadline = detail ? deadlineState(detail.deadline, today) : { kind: "none" as const };
   const deal = detail
     ? khatmDealState(detail, members, { isManager: manager, readOnly: tv })
     : { kind: "none" as const };
@@ -238,40 +274,46 @@ export function KhatmGroupView({
   return (
     <View style={styles.stack}>
       {circle.data.pendingOwnershipTransfer ? <OwnershipOfferCard circle={circle.data} /> : null}
+      {manager && !tv && (circle.data.pendingJoinRequests ?? 0) > 0 ? (
+        <Card style={styles.gap} testID="khatm-join-requests-banner">
+          <ThemedText type="smallBold">
+            {t("khatmGroups.requests.waiting", { count: circle.data.pendingJoinRequests })}
+          </ThemedText>
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={{ ios: "person.badge.plus", android: "person_add", web: "person_add" }}
+            label={t("khatmGroups.requests.review")}
+            onPress={() => router.push(manageCircleHref(circleId))}
+          />
+        </Card>
+      ) : null}
+      {SnapshotHost}
       {detail && progress ? (
-        <View ref={shareRef} collapsable={false}>
-          <Card style={styles.gap}>
-            <SectionHeader
-              title={detail.title}
-              subtitle={circle.data.name}
-              icon={{ ios: "book.fill", android: "menu_book", web: "menu_book" }}
-            />
-            {detail.intention ? (
-              <ThemedText type="small" themeColor="mutedForeground" testID="khatm-intention">
-                {t("khatmGroups.intentionLine", { intention: detail.intention })}
-              </ThemedText>
-            ) : null}
-            <ProgressBar value={progress.fraction} accessibilityLabel={t("a11yProgress.khatm")} />
-            <ThemedText type="small" testID="khatm-progress">
-              {t("khatmGroups.progress", { done: progress.done, total: progress.total })}
+        <Card style={styles.gap}>
+          <SectionHeader
+            title={detail.title}
+            subtitle={circle.data.name}
+            icon={{ ios: "book.fill", android: "menu_book", web: "menu_book" }}
+          />
+          {circle.data.visibility === "public" ? (
+            <View style={styles.badges}>
+              <Pill compact tone="accent" label={t("khatmGroups.public.badge")} />
+            </View>
+          ) : null}
+          {detail.intention ? (
+            <ThemedText type="small" themeColor="mutedForeground" testID="khatm-intention">
+              {t("khatmGroups.intentionLine", { intention: detail.intention })}
             </ThemedText>
-            <ThemedText type="caption" themeColor="mutedForeground">
-              {[
-                detail.round > 1 ? t("khatmGroups.round", { round: detail.round }) : null,
-                deadline.kind === "upcoming"
-                  ? t("khatmGroups.deadline.daysLeft", { count: deadline.daysLeft })
-                  : deadline.kind === "today"
-                    ? t("khatmGroups.deadline.today")
-                    : deadline.kind === "passed"
-                      ? t("khatmGroups.deadline.passed")
-                      : t("khatmGroups.deadline.none"),
-                circle.data.masjidOsmRef ? t("khatmGroups.masjidTagged") : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </ThemedText>
-          </Card>
-        </View>
+          ) : null}
+          <ProgressBar value={progress.fraction} accessibilityLabel={t("a11yProgress.khatm")} />
+          <ThemedText type="small" testID="khatm-progress">
+            {t("khatmGroups.progress", { done: progress.done, total: progress.total })}
+          </ThemedText>
+          <ThemedText type="caption" themeColor="mutedForeground">
+            {statusLine}
+          </ThemedText>
+        </Card>
       ) : null}
 
       {detail?.status === "completed" ? (
@@ -413,7 +455,10 @@ export function KhatmGroupView({
         <Button
           variant="ghost"
           icon={{ ios: "square.and.arrow.up", android: "share", web: "share" }}
-          label={t("khatmGroups.share.button")}
+          label={
+            isGesturePending(SHARE_KEY) ? t("share.tapToShare") : t("khatmGroups.share.button")
+          }
+          loading={isSharing(SHARE_KEY)}
           onPress={() => void shareCard()}
         />
       ) : null}
@@ -486,4 +531,5 @@ const styles = StyleSheet.create({
   gap: { gap: Spacing.two },
   myPart: { gap: Spacing.one },
   row: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },
+  badges: { flexDirection: "row" },
 });

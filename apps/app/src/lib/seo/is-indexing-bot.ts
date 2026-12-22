@@ -1,3 +1,4 @@
+import { isAutomatedUserAgent } from "@munib-tracker/shared/automated-user-agent";
 import { Platform } from "react-native";
 
 /**
@@ -13,6 +14,18 @@ const INDEXING_BOT_RE =
 export function isIndexingBot(userAgent = getWebUserAgent()): boolean {
   if (Platform.OS !== "web" || !userAgent) return false;
   return INDEXING_BOT_RE.test(userAgent);
+}
+
+/**
+ * A web visit driven by a crawler, auditing tool or browser automation rather
+ * than a person: the shared crawler list (`@munib-tracker/shared`), plus
+ * `navigator.webdriver`, which Puppeteer / Playwright / Selenium set even when
+ * they spoof a desktop User-Agent. Such visits never get a guest account —
+ * every fresh-profile render used to mint one (see `AuthProvider`).
+ */
+export function isAutomatedWebClient(): boolean {
+  if (Platform.OS !== "web" || typeof navigator === "undefined") return false;
+  return navigator.webdriver === true || isAutomatedUserAgent(navigator.userAgent);
 }
 
 function getWebUserAgent(): string {

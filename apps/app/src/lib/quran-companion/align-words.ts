@@ -6,7 +6,8 @@ import { normalize } from "@/lib/search-fuse";
  * same strings. This maps engine word indexes onto the study words the session
  * actually shows.
  *
- * Measured against the pinned engine corpus (`zipformer_quran.json`, v0.3.0):
+ * Measured against the pinned engine reference (`ref-v3.json`, `@tilawa/core` 2.5.1,
+ * 2026-12-22 — the same result as the 0.3.0 corpus it replaced):
  * 6,230 of 6,236 ayahs split into the same number of words as the bundled text,
  * and every one of those words matches after {@link normalize} folding. The six
  * that differ are joins/splits such as 15:7 `لَّوۡمَا` vs `لَّوْ` + `مَا`, and

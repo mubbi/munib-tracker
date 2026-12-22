@@ -9,8 +9,10 @@ import {
   type CustomAdhkar,
   type CustomAdhkarImage,
   customAdhkarStore,
+  useCustomAdhkar,
   useCustomAdhkarActions,
   useCustomAdhkarList,
+  useCustomAdhkarReady,
   useEnsureCustomAdhkarLoaded,
 } from "./custom-adhkar-store";
 
@@ -94,6 +96,17 @@ describe("update", () => {
     expect(next).toMatchObject({ arabic: "a", images: undefined });
     expect(state().items[0]?.images).toBeUndefined();
   });
+
+  it("keeps the repetition target unless one is passed, and drops a target of one", async () => {
+    await seed(buildCustomAdhkar({ targetCount: 33 }));
+    expect((await state().update("adhkar-1", { title: "t" }))?.targetCount).toBe(33);
+    expect((await state().update("adhkar-1", { title: "t", targetCount: 99.7 }))?.targetCount).toBe(
+      99,
+    );
+    expect(
+      (await state().update("adhkar-1", { title: "t", targetCount: 1 }))?.targetCount,
+    ).toBeUndefined();
+  });
 });
 
 describe("remove", () => {
@@ -160,5 +173,35 @@ describe("hooks", () => {
       await result.current.actions.load();
     });
     expect(result.current.list).toEqual([]);
+  });
+
+  it("finds one entry by id once loaded (undefined without an id or when it is gone)", async () => {
+    await writeJSON(DB_KEYS.customAdhkar, { a: buildCustomAdhkar({ id: "a", title: "Mine" }) });
+    const { result } = await renderHook(() => {
+      useEnsureCustomAdhkarLoaded();
+      return {
+        ready: useCustomAdhkarReady(),
+        found: useCustomAdhkar("a"),
+        none: useCustomAdhkar(undefined),
+        missing: useCustomAdhkar("zz"),
+      };
+    });
+
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    expect(result.current.found?.title).toBe("Mine");
+    expect(result.current.none).toBeUndefined();
+    expect(result.current.missing).toBeUndefined();
+  });
+
+  it("restores a removed entry through the actions", async () => {
+    customAdhkarStore.setState({ isReady: true });
+    const removed = buildCustomAdhkar({ id: "gone", title: "Back again" });
+    const { result } = await setup();
+
+    await act(async () => {
+      await result.current.actions.restore(removed);
+    });
+
+    expect(result.current.list.map((i) => [i.id, i.title])).toEqual([["gone", "Back again"]]);
   });
 });

@@ -6,15 +6,10 @@ import {
   type BroadcastProgress,
   canConfirmSend,
   driveBroadcastBatches,
-  readProcessResponse,
+  postBroadcastProcess,
 } from "@/lib/notifications/broadcastSendLoop";
 
 const GENERIC_ERROR = "Could not start broadcast. Check Broadcast history before retrying.";
-
-async function postProcess(broadcastId: number) {
-  const res = await fetch(`/api/broadcasts/${broadcastId}/process`, { method: "POST" });
-  return readProcessResponse(res);
-}
 
 export type BroadcastSendInput = Omit<CreateBroadcastInput, "requestId">;
 
@@ -35,12 +30,23 @@ export function useBroadcastSend() {
   const [sent, setSent] = useState(false);
   const [progress, setProgress] = useState<BroadcastProgress | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
+  /**
+   * Set when the server returned a broadcast an earlier submit of this session
+   * already created (the first response was lost). Edits made since were NOT
+   * applied — the wizard says so instead of reporting a fresh send.
+   */
+  const [replayedId, setReplayedId] = useState<number | null>(null);
   const inFlight = useRef(false);
 
   const send = useCallback(
     (
       input: BroadcastSendInput,
-      handlers: { onScheduled: () => void; onDone: () => void; onFailed?: () => void },
+      handlers: {
+        /** `replayed`: an earlier submit already created it (later edits not applied). */
+        onScheduled: (replayed: boolean) => void;
+        onDone: () => void;
+        onFailed?: () => void;
+      },
     ) => {
       if (inFlight.current || !canConfirmSend({ isSending, isRunning, sent })) return;
       inFlight.current = true;
@@ -54,8 +60,9 @@ export function useBroadcastSend() {
             return;
           }
           setSent(true);
+          setReplayedId(result.data.replayed ? result.data.broadcastId : null);
           if (result.data.scheduled) {
-            handlers.onScheduled();
+            handlers.onScheduled(result.data.replayed);
             return;
           }
           setIsRunning(true);
@@ -63,7 +70,7 @@ export function useBroadcastSend() {
             await driveBroadcastBatches(
               result.data.broadcastId,
               result.data.totalUsers,
-              postProcess,
+              postBroadcastProcess,
               setProgress,
             );
           } catch (err) {
@@ -88,6 +95,7 @@ export function useBroadcastSend() {
     setSent(false);
     setProgress(null);
     setSendError(null);
+    setReplayedId(null);
   }, []);
 
   return {
@@ -100,6 +108,7 @@ export function useBroadcastSend() {
     canConfirm: canConfirmSend({ isSending, isRunning, sent }),
     progress,
     sendError,
+    replayedId,
     clearSendError: () => setSendError(null),
   };
 }

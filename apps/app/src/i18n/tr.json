@@ -908,7 +908,8 @@
     "updateButton": "Şimdi güncelle",
     "webReloadButton": "Yeniden yükle",
     "webSoftRefreshHint": "En son sürümü almak için yeniden yükleyin. Verileriniz bu cihazda kalır.",
-    "webHardRefreshHint": "Yukarıdaki Yeniden yükle'ye dokunun. Bu mesaj sürekli görünüyorsa sayfayı zorla yenileyin: Windows/Linux'ta Ctrl+Shift+R veya macOS'ta Cmd+Shift+R."
+    "webHardRefreshHint": "Yukarıdaki Yeniden yükle'ye dokunun. Bu mesaj sürekli görünüyorsa sayfayı zorla yenileyin: Windows/Linux'ta Ctrl+Shift+R veya macOS'ta Cmd+Shift+R.",
+    "notNow": "Şimdi değil"
   },
   "reviews": {
     "starLabel": "{{count}} yıldız",
@@ -1322,7 +1323,8 @@
       "acceptanceHourBodyMid": "Akşama kadar hâlâ vakit var — bu dakikaları samimi duayla değerlendirin.",
       "whiteDaysTitle": "Eyyâm-ı Bîd hatırlatıcısı",
       "whiteDaysBody": "Bugün Eyyâm-ı Bîd günlerinden biri — ayın 13, 14 veya 15. günü oruç tutmak sevilen bir sünnettir.",
-      "prayerTitleEstimated": "{{prayer}} vakti (tahminî)"
+      "prayerTitleEstimated": "{{prayer}} vakti (tahminî)",
+      "zikrListBody": "Ezkâr listenizin vakti geldi."
     },
     "items": {
       "prayer": {
@@ -1990,7 +1992,29 @@
       "openFullSurah": "Surenin tamamında aç",
       "openFullSurahHint": "{{name}} suresini okuyucuda {{n}}. ayetten açar"
     },
-    "continueShort": "Sürdür"
+    "continueShort": "Sürdür",
+    "script": {
+      "title": "Kur'an yazısı",
+      "hint": "Ayet ve sayfa görünümlerinin Arap yazısı. İmlâî, günümüz Arap imlasını kullanır. Hint-Pakistan ve İmlâî yazısı bir kez indirilir, sonra çevrimdışı çalışır.",
+      "uthmani": "Osmanî",
+      "indopak": "Hint-Pakistan",
+      "imlaei": "İmlâî"
+    },
+    "mushafLayout": {
+      "title": "Mushaf düzeni",
+      "hint": "Mushaf görünümünün sayfa sayfa ve satır satır takip ettiği basılı mushaf.",
+      "madani15": "Medine · 15 satır",
+      "indopak13": "Hint-Pakistan · Taj · 13 satır",
+      "indopak15": "Hint-Pakistan · 15 satır",
+      "indopak16": "Hint-Pakistan · 16 satır",
+      "madaniV1": "Medine · 1405 H. · 15 satır",
+      "madaniV4Tajweed": "Medine · Tecvid · 15 satır",
+      "indopak13Qudratullah": "Hint-Pakistan · Kudretullah · 13 satır",
+      "indopak9": "Hint-Pakistan · Gaba · 9 satır"
+    },
+    "indopak": {
+      "failed": "Hint-Pakistan mushafı indirilemedi. Bağlantınızı kontrol edip tekrar deneyin."
+    }
   },
   "hadith": {
     "eyebrow": "Nebevi sünnet",
@@ -3103,7 +3127,9 @@
       "quran_last_read": "Kur'an'da son okunan yer",
       "hadith_bookmarks": "Kaydedilen hadisler",
       "custom_tasbeeh": "Özel tesbih"
-    }
+    },
+    "uploadPaused": "Yükleme şimdilik duraklatıldı. Değişiklikleriniz bu cihazda güvende ve daha sonra otomatik olarak yüklenecek.",
+    "uploadPausedDone": "Güncel — yükleme şimdilik duraklatıldı"
   },
   "language": {
     "title": "Dil",
@@ -4498,7 +4524,8 @@
     "note": "İndirilenleri kaldırmak yalnızca çevrimdışı okuma için saklanan kopyaları siler — kayıtlarınız ve kaydettiğiniz öğeler asla etkilenmez. İçerik, bir sonraki çevrimiçi açılışınızda yeniden indirilir.",
     "quranRoots": "Kur'an kelime kökleri",
     "measuring": "İndirilen içerik ölçülüyor…",
-    "measureFailed": "İndirilen içerik ölçülemedi. Tekrar deneyin."
+    "measureFailed": "İndirilen içerik ölçülemedi. Tekrar deneyin.",
+    "quranScripts": "Kur'an yazıları ve mushaf sayfa düzenleri"
   },
   "events": {
     "eyebrow": "Hicri takvim",
@@ -4974,7 +5001,9 @@
       "arabic": "Arapça metin (isteğe bağlı)",
       "transliteration": "Okunuş (isteğe bağlı)",
       "translation": "Anlamı (isteğe bağlı)",
-      "reference": "Kaynak (isteğe bağlı)"
+      "reference": "Kaynak (isteğe bağlı)",
+      "targetCount": "Okuma sayısı (isteğe bağlı)",
+      "targetCountHint": "Bir kez okumak için boş bırakın."
     },
     "images": {
       "label": "Resimler (isteğe bağlı)",
@@ -5678,7 +5707,11 @@
     "pickFailed": "Bu fotoğraf eklenemedi. Başka bir görsel deneyin.",
     "descriptionMinHint": "En az {{min}} karakter gerekli",
     "cardA11y": "{{title}}, {{status}}. Tam raporu açar.",
-    "resolvedOn": "{{date}} tarihinde çözüldü"
+    "resolvedOn": "{{date}} tarihinde çözüldü",
+    "replyBadge": "Ekip yanıtladı",
+    "replyTitle": "Ekipten yanıt",
+    "repliedOn": "{{date}} tarihinde yanıtlandı",
+    "cardA11yReplied": "{{title}}, {{status}}, ekip yanıtladı. Raporun tamamını açar."
   },
   "externalCommands": {
     "titleIos": "Siri & sesli kısayollar",
@@ -6516,7 +6549,8 @@
       "detailsLine": "Bu cihazda {{size}} MB · {{engine}}",
       "switchBody": "Mevcut dinleyici silinir ve diğeri indirilir (yaklaşık {{size}} MB). Bu arada alıştırma kıraatleri çalmaya devam edebilir.",
       "switchConfirm": "Değiştir",
-      "updateBody": "Yaklaşık {{size}} MB indirir ve mevcut dinleyicinin yerini alır. Mevcut olan, güncelleme bitene kadar çalışmaya devam eder."
+      "updateBody": "Yaklaşık {{size}} MB indirir ve mevcut dinleyicinin yerini alır. Mevcut olan, güncelleme bitene kadar çalışmaya devam eder.",
+      "useOther": "Diğer dinleyiciyi kullan"
     },
     "privacy": {
       "title": "Gizlilik ve kaynaklar",
@@ -6530,7 +6564,7 @@
       "deleteHistoryBody": "Oturum özetleri silinir. Hıfz işaretleriniz, tekrar takviminiz ve dinleyici kalır.",
       "practiceAid": "Dinleyici bir alıştırma yardımcısıdır. Bir öğretmenin yerini tutmaz.",
       "sources": "Dinleyici dosyası {{host}} adresinden indirilir. Tilawa projesi, Tanzil metni ve Quran.com kelime verileriyle hazırlandı.",
-      "licence": "Önerilen dinleyici NPL-1.2 lisansıyla paylaşılır: ücretsizdir, asla satılmaz ve reklam içermez."
+      "licence": "Önerilen dinleyici MIT lisansıyla paylaşılır. Alıştırma ücretsizdir, asla satılmaz ve reklam içermez."
     },
     "offlineRow": {
       "title": "Kur'an dinleyicisi",
@@ -6556,7 +6590,8 @@
       "captureFailed": "Mikrofon başlamadı",
       "interrupted": "Dinleme kesildi",
       "listeningStopped": "Dinleme durdu",
-      "unknown": "Bir sorun oluştu"
+      "unknown": "Bir sorun oluştu",
+      "modelUnavailable": "Bu dinleyici şu anda indirilemiyor"
     },
     "pronunciation": {
       "title": "Telaffuz dinleyicisi",
@@ -6631,7 +6666,8 @@
       "missing": "Sesinizi takip etsin",
       "missingSub": "Alıştırma için cihazdaki dinleyici gerekir ({{size}} MB). Başlamak için bir kez indirin.",
       "offlineSub": "Dinleyiciyi indirmek için bir kez bağlanın. Alıştırma sizi duymak için ona ihtiyaç duyar.",
-      "neededSub": "Alıştırma, tilavetinizi duymak için dinleyiciye ihtiyaç duyar."
+      "neededSub": "Alıştırma, tilavetinizi duymak için dinleyiciye ihtiyaç duyar.",
+      "unavailableSub": "Dosyaları artık mevcut değil. Alıştırmaya devam etmek için diğer dinleyiciye geçin."
     },
     "picker": {
       "title": "Ne üzerinde çalışacağınızı seçin",
@@ -7680,7 +7716,8 @@
       "readingDisplay": "meal, çeviri, okunuş, transliterasyon, anlam, latin, meali gizle",
       "masjidFinder": "cami, mescit, mescid, kendi camim, kamet, cemaat, cuma, yakındaki, yol tarifi, yürüme süresi, şimdi çık",
       "tvFinanceTools": "zekât, zekât, sadaka, fidye, miras, finans, para, hesap makinesi",
-      "polar": "kutup, gece yarısı güneşi, kutup gecesi, arktik, yüksek enlem, tahmin, Norveç, İsveç, Finlandiya, İzlanda"
+      "polar": "kutup, gece yarısı güneşi, kutup gecesi, arktik, yüksek enlem, tahmin, Norveç, İsveç, Finlandiya, İzlanda",
+      "quranScript": "yazı, Hint-Pakistan, Osmanî, Nestalik, Medine, 13 satır, 15 satır, 16 satır, mushaf"
     },
     "listenerModelsSub": "İndirilen tilavet dinleyici modelleri",
     "liveActivitySub": "Kilit ekranında sonraki namaza geri sayım",
@@ -10097,7 +10134,9 @@
     "mapHint": "Camiyi görmek ve yol tarifi almak için bir işarete dokunun.",
     "mapYou": "Konumunuz",
     "mapA11y": "Yakındaki camilerin haritası",
-    "mapUnavailable": "Harita yüklenemedi. Liste çalışmaya devam ediyor."
+    "mapUnavailable": "Harita yüklenemedi. Liste çalışmaya devam ediyor.",
+    "pausedTitle": "Cami bulucu duraklatıldı",
+    "pausedBody": "Cami arama geçici olarak kullanılamıyor. Lütfen daha sonra tekrar bakın."
   },
   "focusLock": {
     "title": "Namaz odak kilidi",
@@ -10907,6 +10946,63 @@
     "session": {
       "title": "Grup hatmi için bağlantı gerekiyor",
       "body": "Grup hatmi tek bir cüz tablosunu gruptaki herkesle paylaşır; bu yüzden sunucuya kısa bir bağlantı gerekir. Hesap ya da giriş gerekmez."
+    },
+    "public": {
+      "switchTitle": "Bu grubu herkese açık listele",
+      "switchHint": "Munib Tracker'a giriş yapmış herkes grubu bulabilir; grup adını, hatim başlığını, niyeti ve ilerlemeyi görebilir. Üye adları grup içinde kalır.",
+      "joinModeLabel": "Nasıl katılınır",
+      "joinMode": {
+        "instant": "Hemen katıl",
+        "approval": "Katılma isteği"
+      },
+      "joinModeHint": {
+        "instant": "Grubu bulan herkes hemen katılabilir.",
+        "approval": "Her isteği siz veya bir yönetici kabul eder ya da reddeder."
+      },
+      "cardTitle": "Bu grubu kimler bulabilir",
+      "ownerOnly": "Grubu yalnızca grup sahibi herkese açık ya da gizli yapabilir.",
+      "needsAccount": "Bir grubu herkese açık listelemek için bir hesapla giriş yapın.",
+      "saved": "Kaydedildi",
+      "saveError": "Kaydedilemedi. Lütfen tekrar deneyin.",
+      "badge": "Herkese açık"
+    },
+    "browse": {
+      "entry": "Herkese açık hatimlere göz at",
+      "title": "Herkese açık hatimler",
+      "subtitle": "Katılıp bir bölüm okuyacağınız bir grup hatmi bulun.",
+      "searchLabel": "Herkese açık hatimlerde ara",
+      "searchPlaceholder": "Grup veya hatim adı",
+      "empty": "Henüz herkese açık hatim yok. Bir tane başlatın ve herkese açık listeleyin.",
+      "emptySearch": "Bu aramayla eşleşen herkese açık hatim yok.",
+      "members": "Üyeler: {{count}}",
+      "join": "Katıl",
+      "ask": "Katılma isteği gönder",
+      "requested": "İstek gönderildi",
+      "withdraw": "İsteği geri çek",
+      "open": "Aç",
+      "full": "Bu grup dolu",
+      "approvalNeeded": "Onay gerekli",
+      "joined": "Gruba katıldınız",
+      "requestSent": "İstek gönderildi. Kabul edildiğinde grup listenizde görünür.",
+      "withdrawn": "İstek geri çekildi",
+      "joinError": "Katılınamadı. Lütfen tekrar deneyin.",
+      "joinSheetTitle": "{{name}} grubuna katıl",
+      "loadMore": "Daha fazla göster",
+      "loadError": "Herkese açık hatimler yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.",
+      "signInTitle": "Herkese açık hatimlere göz atmak için giriş yapın",
+      "signInBody": "Herkese açık hatimler Munib Tracker hesaplarına açıktır. Bir grup bulup katılmak için giriş yapın.",
+      "signIn": "Giriş yap"
+    },
+    "requests": {
+      "title": "Katılma istekleri",
+      "empty": "Bekleyen istek yok.",
+      "waiting": "Bekleyen istekler: {{count}}",
+      "review": "İstekleri incele",
+      "accept": "Kabul et",
+      "decline": "Reddet",
+      "accepted": "Kabul edildi. Artık grupta.",
+      "declined": "İstek reddedildi",
+      "error": "İstek güncellenemedi. Lütfen tekrar deneyin."
     }
   },
   "coach": {
@@ -12385,5 +12481,76 @@
       }
     },
     "basedOnEstimate": "Tahminî bir namaz vaktine dayanır."
+  },
+  "zikrLists": {
+    "myLists": "Listelerim",
+    "newList": "Yeni liste",
+    "newListTitle": "Yeni zikir listesi",
+    "create": "Liste oluştur",
+    "emptyHint": "Birlikte okuduğunuz zikirleri toplayın; örneğin namaz sonrası kendi setiniz, her biri kendi sayısıyla.",
+    "nameLabel": "Liste adı",
+    "namePlaceholder": "ör. Namaz sonrası zikirlerim",
+    "nameRequired": "Listenize bir ad verin.",
+    "addAdhkar": "Zikir ekle",
+    "resetList": "Varsayılana dön",
+    "editList": "Listeyi düzenle",
+    "doneEditing": "Bitti",
+    "editHint": "Oklarla sıralayın, her zikrin kaç kez okunacağını belirleyin ve okumadıklarınızı gizleyin. Kaynaklı metin olduğu gibi kalır.",
+    "emptyListTitle": "Bu listede henüz zikir yok",
+    "emptyListDesc": "Kütüphaneden, Zikirlerim bölümünden zikir ekleyin ya da yenisini yazın.",
+    "hiddenTag": "Gizli",
+    "tagAdded": "Eklendi",
+    "tagMine": "Zikrim",
+    "targetLabel": "{{title}} kaç kez okunacak",
+    "moveUpLabel": "{{title}} yukarı taşı",
+    "moveDownLabel": "{{title}} aşağı taşı",
+    "hideLabel": "{{title}} gizle",
+    "showLabel": "{{title}} göster",
+    "removeLabel": "{{title}} kaldır",
+    "duplicateLabel": "{{title}} kendi kopyam olarak çoğalt",
+    "duplicatedToast": "Zikirlerim bölümüne kopyalandı: {{title}}",
+    "removedToast": "{{title}} kaldırıldı",
+    "resetConfirmTitle": "Bu liste sıfırlansın mı?",
+    "resetConfirmMessage": "{{set}} varsayılan zikirlerine, sırasına ve sayılarına döner. Kendi zikirleriniz Zikirlerim bölümünde kalır.",
+    "tabLibrary": "Kütüphane",
+    "tabMine": "Zikirlerim",
+    "tabNew": "Yeni",
+    "mineEmptyDesc": "Yeni sekmesinde bir zikir yazın.",
+    "saveAndAdd": "Kaydet ve ekle",
+    "addedToast": "{{title}} eklendi",
+    "add": "Ekle",
+    "added": "Eklendi",
+    "addHint": "{{title}} bu listeye eklenir",
+    "alreadyAddedHint": "{{title}} zaten bu listede",
+    "listFallbackTitle": "Zikir listesi",
+    "notFoundTitle": "Liste bulunamadı",
+    "notFoundDesc": "Bu liste silinmiş ya da bu cihaza henüz eşitlenmemiş.",
+    "rename": "Yeniden adlandır",
+    "renameTitle": "Listeyi yeniden adlandır",
+    "deleteList": "Listeyi sil",
+    "deleteConfirmTitle": "Bu liste silinsin mi?",
+    "deleteConfirmMessage": "{{title}} silinecek. Kendi zikirleriniz Zikirlerim bölümünde kalır.",
+    "deletedToast": "{{title}} silindi",
+    "placement": {
+      "title": "Şurada göster",
+      "hint": "Bu zikrin ait olduğu her listeyi seçin. Bir kez kaydedilir, bu yüzden bir değişiklik hepsinde görünür.",
+      "afterSalahTitle": "Hangi namazdan sonra",
+      "afterSalahHint": "Hiçbiri seçilmezse: her farz namazdan sonra.",
+      "myLists": "Listelerim"
+    },
+    "reminder": {
+      "title": "Günlük hatırlatma",
+      "hint": "Her gün bu saatte bir hatırlatma. Liste bu saatten sabah namazı vaktine kadar Ezkâr widget'ında da görünür.",
+      "timeLabel": "Hatırlatma saati"
+    }
+  },
+  "remoteConfig": {
+    "banner": {
+      "title": {
+        "info": "Bildirim",
+        "warning": "Dikkat",
+        "critical": "Hizmet uyarısı"
+      }
+    }
   }
 }

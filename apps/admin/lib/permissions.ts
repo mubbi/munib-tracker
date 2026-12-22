@@ -47,6 +47,8 @@ export const NAV_ITEMS: NavItem[] = [
     module: "6",
     roles: ["super_admin", "support", "ops", "content"],
   },
+  // Scheduled-push queue health (Live Activities, Android Live Updates, Web Push).
+  { href: "/delivery", label: "Push delivery", module: "17", roles: ["super_admin", "ops"] },
   { href: "/media", label: "User media", module: "7", roles: ["super_admin", "support", "ops"] },
   { href: "/sync", label: "Sync & devices", module: "8", roles: ["super_admin", "support", "ops"] },
   {
@@ -55,6 +57,25 @@ export const NAV_ITEMS: NavItem[] = [
     module: "15",
     roles: ["super_admin", "ops", "analytics", "content"],
   },
+  // Aggregate-only product analytics (no per-user rows).
+  {
+    href: "/engagement",
+    label: "Engagement & churn",
+    module: "18",
+    roles: ["super_admin", "analytics", "ops"],
+  },
+  {
+    href: "/settings-mix",
+    label: "App settings",
+    module: "19",
+    roles: ["super_admin", "analytics", "ops", "content"],
+  },
+  {
+    href: "/circles",
+    label: "Circles",
+    module: "16",
+    roles: ["super_admin", "support", "ops", "analytics"],
+  },
   {
     href: "/auth-abuse",
     label: "Auth & abuse",
@@ -62,6 +83,12 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ["super_admin", "support", "ops"],
   },
   { href: "/platform", label: "Platform", module: "10", roles: ["super_admin", "ops"] },
+  {
+    href: "/remote-config",
+    label: "Remote config",
+    module: "20",
+    roles: ["super_admin", "ops"],
+  },
   { href: "/administration", label: "Administration", module: "11", roles: ["super_admin"] },
   {
     href: "/playbooks",

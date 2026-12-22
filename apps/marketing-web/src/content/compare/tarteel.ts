@@ -16,7 +16,7 @@ export const vsTarteel: ComparePage = {
   keywords: ["munib tracker vs tarteel", "tarteel alternative", "free ai quran recitation app"],
   cluster: "comparison",
   published: "2026-11-23",
-  updated: "2026-11-23",
+  updated: "2026-12-22",
   eyebrow: "Comparison",
   intro: [
     "Tarteel is the best-known AI Qur'an app, with over 10 million Google Play downloads. It follows your recitation, offers a generous free Qur'an reader, and in its Premium plan detects missed, wrong or extra words and tashkeel errors as you recite.",

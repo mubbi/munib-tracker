@@ -10,11 +10,17 @@ import { assertModuleAccess } from "@/lib/auth/module-guard";
 import { getAdminEnv } from "@/lib/env";
 import { countAudienceUsers } from "@/lib/notifications/broadcastAudience";
 import { buildBroadcastFilterOptions } from "@/lib/notifications/broadcastFilterOptions";
+import { broadcastDuplicateDraft } from "@/lib/notifications/broadcastHistory";
 import { webPushAvailable } from "@/lib/notifications/pushDelivery";
 import { canSendBroadcasts } from "@/lib/permissions";
-import { getDashboardMetrics } from "@/lib/queries/metrics";
+import { getAdminBroadcast, getBroadcastCronHealth } from "@/lib/queries/broadcasts";
+import { getAudienceDistributions } from "@/lib/queries/metrics";
 
-export default async function NewBroadcastPage() {
+type NewBroadcastPageProps = {
+  searchParams: Promise<{ from?: string }>;
+};
+
+export default async function NewBroadcastPage({ searchParams }: NewBroadcastPageProps) {
   const session = await requirePageSession();
   assertModuleAccess(session.role, "/notifications");
 
@@ -22,15 +28,17 @@ export default async function NewBroadcastPage() {
     redirect("/notifications/broadcasts");
   }
 
-  const [estimatedAllUsers, dashboard] = await Promise.all([
+  const fromRaw = (await searchParams).from;
+  const fromId = fromRaw && /^\d{1,9}$/.test(fromRaw) ? Number(fromRaw) : null;
+
+  const [estimatedAllUsers, audience, cron, source] = await Promise.all([
     countAudienceUsers({ audience: "all_linked" }),
-    getDashboardMetrics(),
+    getAudienceDistributions(),
+    getBroadcastCronHealth(),
+    fromId != null ? getAdminBroadcast(fromId) : Promise.resolve(null),
   ]);
 
-  const filterOptions = buildBroadcastFilterOptions({
-    localeDist: dashboard.localeDist,
-    platformSessions: dashboard.platformSessions,
-  });
+  const filterOptions = buildBroadcastFilterOptions(audience);
 
   return (
     <PageShell
@@ -42,10 +50,14 @@ export default async function NewBroadcastPage() {
       <NotificationsTabNav activeId="new" showNewTab />
 
       <BroadcastWizard
+        key={source?.id ?? "new"}
         estimatedAllUsers={estimatedAllUsers}
         confirmThreshold={getAdminEnv().ADMIN_BROADCAST_CONFIRM_THRESHOLD}
         webPushConfigured={webPushAvailable()}
         filterOptions={filterOptions}
+        initialDraft={source ? broadcastDuplicateDraft(source) : undefined}
+        duplicatedFromId={source?.id}
+        cronProblem={cron.problem}
       />
     </PageShell>
   );

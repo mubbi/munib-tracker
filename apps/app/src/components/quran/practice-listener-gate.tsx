@@ -2,6 +2,10 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import {
+  ListenerEngineChoice,
+  shouldOfferListenerChoice,
+} from "@/components/quran/listener-engine-choice";
 import { ListenerStatusStrip } from "@/components/quran/listener-status-strip";
 import { ThemedText } from "@/components/themed-text";
 import { Card } from "@/components/ui/card";
@@ -13,12 +17,14 @@ import { useIsOnline } from "@/hooks/use-is-online";
 import { useListenerDownload } from "@/hooks/use-listener-download";
 import type { ListenerState } from "@/lib/quran-companion/model/download-job";
 import type { EngineId } from "@/lib/quran-companion/types";
+import { updateCompanionPrefs } from "@/lib/settings/companion-shortcuts";
 
 /**
  * Shown in place of a practice session while the on-device listener is not
  * installed: practice hears the reciter, so without the model there is nothing
- * to practise — only playback. Offers the download in place; once the model is
- * ready the route renders the session on its own.
+ * to practise — only playback. Offers the download in place, with the choice of
+ * the recommended or alternate listener; once the model is ready the route
+ * renders the session on its own.
  */
 export function PracticeListenerGate({
   listener,
@@ -75,6 +81,15 @@ export function PracticeListenerGate({
         onDownload={() => void download.request()}
         onCancel={download.cancel}
       />
+      {shouldOfferListenerChoice(listener) ? (
+        <Card>
+          <ListenerEngineChoice
+            title={t("quranCompanion.listener.title")}
+            value={engine}
+            onChange={(next) => void updateCompanionPrefs({ engineChoice: next })}
+          />
+        </Card>
+      ) : null}
       <ConfirmDialog
         visible={download.cellularConfirm}
         title={t("quranCompanion.listener.cellularTitle")}

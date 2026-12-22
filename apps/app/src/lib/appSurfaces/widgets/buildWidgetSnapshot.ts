@@ -10,6 +10,7 @@ import {
   type AdhkarScope,
   adhkarDayFor,
   adhkarWindow,
+  customListScope,
   DAILY_ADHKAR_SCOPES,
   type PrayerInstants,
   sessionItems,
@@ -56,6 +57,7 @@ import {
 import { localeToBcp47 } from "@/lib/locale-bcp47";
 import type { StoredLocation } from "@/lib/location";
 import { computeLocationPrayerTimes, locationCalcExtras } from "@/lib/location";
+import { wallClockOnDay } from "@/lib/notifications/reminder-clock";
 import {
   buildDailySchedule,
   currentPrayer,
@@ -72,6 +74,7 @@ import { sequenceSteps } from "@/lib/tasbeeh/after-salah-sequence";
 import { prayerDayAnchor } from "@/lib/timezone-anchor";
 import { resolveHadithTranslation } from "@/lib/translation-locale";
 import { buildWidgetPayload } from "@/lib/widget-data";
+import { getZikrListsSnapshot } from "@/lib/zikr-lists";
 
 /** Snapshot of the day's most recently active custom tasbeeh counter (or null). */
 export type WidgetTasbeehInput = {
@@ -306,6 +309,7 @@ function adhkarSetTitle(scope: AdhkarScope, t: BuildWidgetSnapshotInput["t"]): s
 }
 
 function adhkarSetHref(scope: AdhkarScope): string {
+  if (scope.listId) return `/zikr/session/anytime?list=${encodeURIComponent(scope.listId)}`;
   if (scope.categoryId === "after_prayer" && scope.prayer && scope.prayer !== "witr") {
     return afterSalahAdhkarHref(scope.prayer);
   }
@@ -382,6 +386,8 @@ function buildAdhkarSection(input: BuildWidgetSnapshotInput, now: Date): WidgetA
 
   let times: PrayerInstants;
   let nextFajrMs: number;
+  /** The adhkar day's calendar day (yesterday's before today's Fajr). */
+  let dayAnchor: Date;
   try {
     const anchor = prayerDayAnchor(now, location.timeZone);
     const todays = computeLocationPrayerTimes(location, anchor);
@@ -392,7 +398,9 @@ function buildAdhkarSection(input: BuildWidgetSnapshotInput, now: Date): WidgetA
       if (!hasValidPrayerTimes(previous)) return base;
       times = previous;
       nextFajrMs = todays.fajr.getTime();
+      dayAnchor = shiftDays(anchor, -1);
     } else {
+      dayAnchor = anchor;
       times = todays;
       const tomorrow = computeLocationPrayerTimes(location, shiftDays(anchor, 1));
       nextFajrMs = hasValidPrayerTimes(tomorrow)
@@ -404,13 +412,37 @@ function buildAdhkarSection(input: BuildWidgetSnapshotInput, now: Date): WidgetA
   }
 
   const counts = input.adhkarCounts ?? {};
-  const sets: WidgetAdhkarSet[] = [];
+  const timed: { scope: AdhkarScope; title: string; start: Date; end?: Date }[] = [];
   for (const scope of DAILY_ADHKAR_SCOPES) {
+    const window = adhkarWindow(scope, times);
+    if (window.start) {
+      timed.push({
+        scope,
+        title: adhkarSetTitle(scope, input.t),
+        start: window.start,
+        end: window.end,
+      });
+    }
+  }
+  // Own lists with a daily time: open from that time until the next Fajr. A
+  // time before Fajr is the night end of the adhkar day (the next calendar day).
+  for (const list of getZikrListsSnapshot().lists) {
+    if (!list.reminderTime) continue;
+    let start = wallClockOnDay(dayAnchor, list.reminderTime, location.timeZone);
+    if (start.getTime() < times.fajr.getTime()) {
+      start = wallClockOnDay(shiftDays(dayAnchor, 1), list.reminderTime, location.timeZone);
+    }
+    timed.push({
+      scope: customListScope(list.id),
+      title: list.title || input.t("zikrLists.listFallbackTitle", "Adhkar list"),
+      start,
+    });
+  }
+
+  const sets: WidgetAdhkarSet[] = [];
+  for (const { scope, title: setTitle, start, end } of timed) {
     const progress = sessionProgress(sessionItems(scope), counts, scope);
     if (progress.total <= 0) continue;
-    const window = adhkarWindow(scope, times);
-    if (!window.start) continue;
-    const setTitle = adhkarSetTitle(scope, input.t);
     sets.push({
       key: adhkarSetKey(scope),
       title: setTitle,
@@ -420,11 +452,11 @@ function buildAdhkarSection(input: BuildWidgetSnapshotInput, now: Date): WidgetA
         completed: progress.completed,
         total: progress.total,
       }),
-      startMs: window.start.getTime(),
-      endMs: window.end ? window.end.getTime() : nextFajrMs,
+      startMs: start.getTime(),
+      endMs: end ? end.getTime() : nextFajrMs,
       nextLabel: input.t("zikr.caughtUpNext", "Next: {{set}} at {{time}}", {
         set: setTitle,
-        time: formatPrayerTime(window.start, input.timeFormat, location.timeZone),
+        time: formatPrayerTime(start, input.timeFormat, location.timeZone),
       }),
       deepLink: buildAppUrl(adhkarSetHref(scope)),
     });

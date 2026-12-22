@@ -204,7 +204,11 @@ export const MUNIB_FEATURE_INVENTORY: readonly InventoryGroup[] = [
         "33, 33 and 34 in one counter that moves on by itself, by tap or hands-free",
         "/features/zikr-tracker",
       ),
-      shipped("Custom adhkar builder", "Your own zikr, with speech-to-text"),
+      shipped(
+        "Custom adhkar and your own lists",
+        "Write your own zikr with speech-to-text; reorder, hide or re-count any built-in set, or build lists to recite as a guided session",
+        "/features/zikr-tracker",
+      ),
       shipped(
         `${DUA_COUNT} duas`,
         `The full Hisnul Muslim in ${DUA_CATEGORY_COUNT} categories`,
@@ -244,6 +248,11 @@ export const MUNIB_FEATURE_INVENTORY: readonly InventoryGroup[] = [
         "Surah, juz and 604-page mushaf, two facing pages on wide screens",
         "/features/quran",
       ),
+      shipped(
+        "Uthmani, Indo-Pak and Imla'i script",
+        "Plus Indo-Pak 13-, 15- and 16-line mushafs; Indo-Pak and Imla'i download once, then work offline",
+        "/features/quran",
+      ),
       shipped("Word-by-word and tajweed colours"),
       shipped(
         `${QURAN_TRANSLATION_COUNT} translations`,
@@ -263,7 +272,10 @@ export const MUNIB_FEATURE_INVENTORY: readonly InventoryGroup[] = [
         "Verse Detector",
         "Find the surah and ayah from typed Arabic or English, or from a few recited words",
       ),
-      shipped("Search and bookmarks", "Ayah search, universal search and one bookmarks hub"),
+      shipped(
+        "Search and bookmarks",
+        "Ayah search (Uthmani or modern spelling), universal search and one bookmarks hub",
+      ),
       nf(
         "NF-3.21",
         "Ayah notes and highlights",

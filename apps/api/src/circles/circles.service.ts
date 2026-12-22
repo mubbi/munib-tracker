@@ -3,6 +3,7 @@ import {
   CIRCLE_LIMITS,
   type CircleRole,
   type CircleType,
+  canBePublic,
   childAgeBand,
   circleJoinPath,
   INVITE_DEFAULT_MAX_USES,
@@ -24,6 +25,7 @@ import {
   ChildProfileEntity,
   CircleEntity,
   CircleInviteEntity,
+  CircleJoinRequestEntity,
   CircleMemberEntity,
   CircleOwnershipTransferEntity,
 } from "../database/entities";
@@ -162,6 +164,9 @@ export class CirclesService {
     if (dto.masjidOsmRef && dto.type !== "khatm_group") {
       throw new BadRequestException("Only khatm groups can be tagged with a masjid");
     }
+    assertPublicSettingsAllowed(dto.type, dto);
+    // D90: a public listing outlives a throwaway guest session — accounts only.
+    if (dto.visibility === "public") requireLinkedAccount(user);
     const circleId = randomUUID();
     await this.dataSource.transaction(async (manager) => {
       // Count under the user-row lock (same lock as admissions) so parallel
@@ -180,6 +185,8 @@ export class CirclesService {
           name: dto.name,
           ownerId: user.userId,
           settings: dto.masjidOsmRef ? { masjidOsmRef: dto.masjidOsmRef } : {},
+          visibility: dto.visibility ?? "private",
+          joinMode: dto.joinMode ?? "instant",
         }),
       );
       await manager.save(
@@ -222,12 +229,20 @@ export class CirclesService {
       actor.kind === "user"
         ? await this.pendingTransferFor(circle.id, member.role === "owner", actor.userId)
         : undefined;
+    // D90: managers see how many "Ask to join" requests wait for them.
+    const pendingJoinRequests =
+      actor.kind === "user" && canBePublic(circle.type) && isManager(circle.type, member.role)
+        ? await this.dataSource
+            .getRepository(CircleJoinRequestEntity)
+            .count({ where: { circleId: circle.id, status: "pending" } })
+        : undefined;
     return {
       ...toSummary(circle, member.role, actor, members.length),
       members: visible.map((m) =>
         toMemberDto(circle.id, m, me, childById.get(m.memberId), parentView || m.memberId === me),
       ),
       ...(pendingOwnershipTransfer ? { pendingOwnershipTransfer } : {}),
+      ...(pendingJoinRequests === undefined ? {} : { pendingJoinRequests }),
     };
   }
 
@@ -250,16 +265,44 @@ export class CirclesService {
   }
 
   async update(actor: CircleActor, circleId: string, dto: UpdateCircleDto) {
-    const { circle } = await this.access.requireManager(requireUserActor(actor), circleId);
+    const user = requireUserActor(actor);
+    const { circle, member } = await this.access.requireManager(user, circleId);
+    if (dto.visibility === "public") requireLinkedAccount(user);
     if (dto.masjidOsmRef !== undefined && circle.type !== "khatm_group") {
       throw new BadRequestException("Only khatm groups can be tagged with a masjid");
+    }
+    assertPublicSettingsAllowed(circle.type, dto);
+    // D90: who may see the group outside it is the owner's call.
+    if (
+      dto.visibility !== undefined &&
+      dto.visibility !== circle.visibility &&
+      member.role !== "owner"
+    ) {
+      throw new ForbiddenException("Only the owner can change who can find this group");
     }
     const settings = { ...circle.settings };
     if (dto.masjidOsmRef === null) delete settings.masjidOsmRef;
     else if (dto.masjidOsmRef) settings.masjidOsmRef = dto.masjidOsmRef;
-    await this.dataSource
-      .getRepository(CircleEntity)
-      .update({ id: circleId }, { name: dto.name ?? circle.name, settings });
+    await this.dataSource.transaction(async (manager) => {
+      await manager.update(
+        CircleEntity,
+        { id: circleId },
+        {
+          name: dto.name ?? circle.name,
+          settings,
+          visibility: dto.visibility ?? circle.visibility,
+          joinMode: dto.joinMode ?? circle.joinMode,
+        },
+      );
+      // Going private closes the door: open "Ask to join" requests lapse.
+      if (dto.visibility === "private") {
+        await manager.update(
+          CircleJoinRequestEntity,
+          { circleId, status: "pending" },
+          { status: "cancelled", decidedAt: new Date() },
+        );
+      }
+    });
     return this.detail(actor, circleId);
   }
 
@@ -1021,8 +1064,21 @@ export function toSummary(
     ),
     memberCount,
     masjidOsmRef: circle.settings?.masjidOsmRef ?? null,
+    visibility: circle.visibility ?? "private",
+    joinMode: circle.joinMode ?? "instant",
     createdAt: circle.createdAt.toISOString(),
   };
+}
+
+/** D90: only khatm groups take public settings (family / partner hold private signals). */
+function assertPublicSettingsAllowed(
+  type: CircleType,
+  dto: Pick<CreateCircleDto, "visibility" | "joinMode">,
+): void {
+  if (canBePublic(type)) return;
+  if ((dto.visibility && dto.visibility !== "private") || dto.joinMode) {
+    throw new BadRequestException("Only khatm groups can be public");
+  }
 }
 
 function toMemberDto(

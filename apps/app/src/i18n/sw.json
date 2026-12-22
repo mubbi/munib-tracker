@@ -908,7 +908,8 @@
     "updateButton": "Sasisha sasa",
     "webReloadButton": "Pakia upya",
     "webSoftRefreshHint": "Pakia upya kupata toleo jipya. Data yako inabaki kwenye kifaa hiki.",
-    "webHardRefreshHint": "Gusa Pakia upya hapo juu. Ikiendelea kuonekana, onyesha upya kwa nguvu: Ctrl+Shift+R kwenye Windows/Linux, au Cmd+Shift+R kwenye macOS."
+    "webHardRefreshHint": "Gusa Pakia upya hapo juu. Ikiendelea kuonekana, onyesha upya kwa nguvu: Ctrl+Shift+R kwenye Windows/Linux, au Cmd+Shift+R kwenye macOS.",
+    "notNow": "Si sasa"
   },
   "reviews": {
     "starLabel": "Nyota {{count}}",
@@ -1322,7 +1323,8 @@
       "acceptanceHourBodyMid": "Bado kuna muda kabla ya Magharibi — jaza dakika hizi kwa dua ya dhati.",
       "whiteDaysTitle": "Funga ya Siku Nyeupe",
       "whiteDaysBody": "Leo ni moja ya Ayyām al-Bīḍ — kufunga tarehe 13, 14 au 15 ni Sunna inayopendwa.",
-      "prayerTitleEstimated": "Wakati wa {{prayer}} (makadirio)"
+      "prayerTitleEstimated": "Wakati wa {{prayer}} (makadirio)",
+      "zikrListBody": "Ni wakati wa orodha yako ya adhkar."
     },
     "items": {
       "prayer": {
@@ -1990,7 +1992,29 @@
       "openFullSurah": "Fungua sura nzima",
       "openFullSurahHint": "Inafungua {{name}} kwenye aya {{n}} katika kisomaji"
     },
-    "continueShort": "Endelea"
+    "continueShort": "Endelea",
+    "script": {
+      "title": "Hati ya Qur'an",
+      "hint": "Hati ya Kiarabu ya mwonekano wa aya na ukurasa. Imlai inatumia tahajia ya kisasa ya Kiarabu. Indo-Pak na Imlai zinapakuliwa mara moja, kisha zinafanya kazi nje ya mtandao.",
+      "uthmani": "Uthmani",
+      "indopak": "Indo-Pak",
+      "imlaei": "Imlai"
+    },
+    "mushafLayout": {
+      "title": "Mpangilio wa Msahafu",
+      "hint": "Msahafu uliochapishwa ambao mwonekano wa Msahafu unaufuata ukurasa kwa ukurasa na mstari kwa mstari.",
+      "madani15": "Madina · mistari 15",
+      "indopak13": "Indo-Pak · Taj · mistari 13",
+      "indopak15": "Indo-Pak · mistari 15",
+      "indopak16": "Indo-Pak · mistari 16",
+      "madaniV1": "Madina · 1405 H · mistari 15",
+      "madaniV4Tajweed": "Madina · Tajwidi · mistari 15",
+      "indopak13Qudratullah": "Indo-Pak · Qudratullah · mistari 13",
+      "indopak9": "Indo-Pak · Gaba · mistari 9"
+    },
+    "indopak": {
+      "failed": "Imeshindwa kupakua Msahafu wa Indo-Pak. Angalia muunganisho kisha ujaribu tena."
+    }
   },
   "hadith": {
     "eyebrow": "Mapokezi ya Mtume ﷺ",
@@ -3103,7 +3127,9 @@
       "quran_last_read": "Usomaji wa mwisho wa Qur'ani",
       "hadith_bookmarks": "Alamisho za hadithi",
       "custom_tasbeeh": "Tasbihi maalum"
-    }
+    },
+    "uploadPaused": "Upakiaji umesitishwa kwa sasa. Mabadiliko yako yako salama kwenye kifaa hiki na yatapakiwa kiotomatiki baadaye.",
+    "uploadPausedDone": "Imesasishwa — upakiaji umesitishwa kwa sasa"
   },
   "language": {
     "title": "Lugha",
@@ -4498,7 +4524,8 @@
     "note": "Kuondoa vipakuliwa kunafuta tu nakala zilizohifadhiwa kwa kusoma nje ya mtandao — kumbukumbu, alamisho na vitu ulivyohifadhi haviathiriwi kamwe. Maudhui yanapakuliwa tena yakifunguliwa mtandaoni wakati ujao.",
     "quranRoots": "Mizizi ya maneno ya Qur'ani",
     "measuring": "Inapima maudhui yaliyopakuliwa…",
-    "measureFailed": "Imeshindwa kupima maudhui yaliyopakuliwa. Jaribu tena."
+    "measureFailed": "Imeshindwa kupima maudhui yaliyopakuliwa. Jaribu tena.",
+    "quranScripts": "Hati za Qur'an na mipangilio ya Mushaf"
   },
   "events": {
     "eyebrow": "Kalenda ya Kiislamu",
@@ -4974,7 +5001,9 @@
       "arabic": "Maandishi ya Kiarabu (si lazima)",
       "transliteration": "Unukuzi (si lazima)",
       "translation": "Maana (si lazima)",
-      "reference": "Marejeleo (si lazima)"
+      "reference": "Marejeleo (si lazima)",
+      "targetCount": "Idadi ya kusoma (si lazima)",
+      "targetCountHint": "Acha wazi ili kusoma mara moja."
     },
     "images": {
       "label": "Picha (si lazima)",
@@ -5678,7 +5707,11 @@
     "pickFailed": "Imeshindwa kuongeza picha hiyo. Jaribu picha nyingine.",
     "descriptionMinHint": "Angalau herufi {{min}} zinahitajika",
     "cardA11y": "{{title}}, {{status}}. Inafungua ripoti kamili.",
-    "resolvedOn": "Imetatuliwa tarehe {{date}}"
+    "resolvedOn": "Imetatuliwa tarehe {{date}}",
+    "replyBadge": "Timu imejibu",
+    "replyTitle": "Jibu kutoka kwa timu",
+    "repliedOn": "Imejibiwa tarehe {{date}}",
+    "cardA11yReplied": "{{title}}, {{status}}, timu imejibu. Hufungua ripoti kamili."
   },
   "externalCommands": {
     "titleIos": "Siri na njia za mkato za sauti",
@@ -6516,7 +6549,8 @@
       "detailsLine": "{{size}} MB kwenye kifaa hiki · {{engine}}",
       "switchBody": "Msikilizaji wa sasa anafutwa na mwingine anapakuliwa (takriban MB {{size}}). Wakati huo mazoezi bado yanaweza kucheza visomo.",
       "switchConfirm": "Badilisha",
-      "updateBody": "Inapakua takriban MB {{size}} na kuchukua nafasi ya msikilizaji wa sasa. Wa sasa anaendelea kufanya kazi hadi sasisho likamilike."
+      "updateBody": "Inapakua takriban MB {{size}} na kuchukua nafasi ya msikilizaji wa sasa. Wa sasa anaendelea kufanya kazi hadi sasisho likamilike.",
+      "useOther": "Tumia msikilizaji mwingine"
     },
     "privacy": {
       "title": "Faragha na vyanzo",
@@ -6530,7 +6564,7 @@
       "deleteHistoryBody": "Muhtasari wa vipindi unafutwa. Alama za hifdhi, ratiba ya marudio na msikilizaji vinabaki.",
       "practiceAid": "Msikilizaji ni msaada wa mazoezi. Hachukui nafasi ya mwalimu.",
       "sources": "Faili la msikilizaji linapakuliwa kutoka {{host}}. Limejengwa kwa mradi wa Tilawa, maandishi ya Tanzil na data ya maneno ya Quran.com.",
-      "licence": "Msikilizaji anayependekezwa anashirikiwa chini ya leseni ya NPL-1.2: bure, hauzwi kamwe, na bila matangazo."
+      "licence": "Msikilizaji anayependekezwa anashirikiwa chini ya leseni ya MIT. Mazoezi ni bure, hayauzwi kamwe, na hayana matangazo."
     },
     "offlineRow": {
       "title": "Msikilizaji wa Qur'ani",
@@ -6556,7 +6590,8 @@
       "captureFailed": "Maikrofoni haikuanza",
       "interrupted": "Kusikiliza kumekatizwa",
       "listeningStopped": "Kusikiliza kumesimama",
-      "unknown": "Kuna tatizo limetokea"
+      "unknown": "Kuna tatizo limetokea",
+      "modelUnavailable": "Msikilizaji huyu hawezi kupakuliwa sasa hivi"
     },
     "pronunciation": {
       "title": "Msikilizaji wa matamshi",
@@ -6631,7 +6666,8 @@
       "missing": "Fuata sauti yako",
       "missingSub": "Mazoezi yanahitaji msikilizaji kwenye kifaa ({{size}} MB). Pakua mara moja ili kuanza.",
       "offlineSub": "Unganisha mara moja ili kupakua msikilizaji. Mazoezi yanauhitaji ili kukusikia.",
-      "neededSub": "Mazoezi yanahitaji msikilizaji ili kusikia usomaji wako."
+      "neededSub": "Mazoezi yanahitaji msikilizaji ili kusikia usomaji wako.",
+      "unavailableSub": "Faili zake hazipatikani tena. Badilisha utumie msikilizaji mwingine ili uendelee na mazoezi."
     },
     "picker": {
       "title": "Chagua unachotaka kufanyia mazoezi",
@@ -7680,7 +7716,8 @@
       "readingDisplay": "tafsiri, unukuzi, maana, ficha tafsiri",
       "masjidFinder": "msikiti, masjid, msikiti wangu, iqamah, jamaa, jamaat, ijumaa, jumuah, karibu, maelekezo, muda wa kutembea, ondoka sasa",
       "tvFinanceTools": "zaka, sadaka, fidia, mirathi, urithi, fedha, pesa, kikokotoo",
-      "polar": "ncha za dunia, jua la usiku wa manane, usiku wa ncha, Aktiki, latitudo ya juu, makadirio, Norwe, Uswidi, Ufini, Aisilandi"
+      "polar": "ncha za dunia, jua la usiku wa manane, usiku wa ncha, Aktiki, latitudo ya juu, makadirio, Norwe, Uswidi, Ufini, Aisilandi",
+      "quranScript": "hati, Indo-Pak, Uthmani, Nastaliq, Madina, mistari 13, mistari 15, mistari 16, msahafu"
     },
     "listenerModelsSub": "Modeli za msikilizaji wa kisomo zilizopakuliwa",
     "liveActivitySub": "Muda uliobaki hadi Swala ijayo kwenye Skrini Iliyofungwa",
@@ -10097,7 +10134,9 @@
     "mapHint": "Gusa alama ili kuona msikiti na kupata maelekezo.",
     "mapYou": "Mahali ulipo",
     "mapA11y": "Ramani ya misikiti iliyo karibu",
-    "mapUnavailable": "Ramani haikuweza kupakiwa. Orodha bado inafanya kazi."
+    "mapUnavailable": "Ramani haikuweza kupakiwa. Orodha bado inafanya kazi.",
+    "pausedTitle": "Kitafutaji cha misikiti kimesitishwa",
+    "pausedBody": "Utafutaji wa misikiti haupatikani kwa muda. Tafadhali angalia tena baadaye."
   },
   "focusLock": {
     "title": "Kufuli ya umakini wa Swala",
@@ -10907,6 +10946,63 @@
     "session": {
       "title": "Khitma ya kikundi inahitaji muunganisho",
       "body": "Khitma ya kikundi hushiriki gridi moja ya juzuu na kila mtu kwenye kikundi, kwa hivyo inahitaji muunganisho mfupi na seva. Huhitaji akaunti wala kuingia."
+    },
+    "public": {
+      "switchTitle": "Orodhesha kikundi hiki hadharani",
+      "switchHint": "Yeyote aliyeingia kwenye Munib Tracker anaweza kukipata na kuona jina la kikundi, kichwa cha khitma, nia na maendeleo. Majina ya wanachama yanabaki ndani ya kikundi.",
+      "joinModeLabel": "Jinsi watu wanavyojiunga",
+      "joinMode": {
+        "instant": "Jiunge papo hapo",
+        "approval": "Omba kujiunga"
+      },
+      "joinModeHint": {
+        "instant": "Yeyote anayekipata kikundi anaweza kujiunga mara moja.",
+        "approval": "Wewe au msimamizi mnakubali au kukataa kila ombi."
+      },
+      "cardTitle": "Nani anaweza kukipata kikundi hiki",
+      "ownerOnly": "Mmiliki wa kikundi pekee ndiye anayeweza kukiorodhesha hadharani au kukifanya cha faragha.",
+      "needsAccount": "Ingia kwa akaunti ili kuorodhesha kikundi hadharani.",
+      "saved": "Imehifadhiwa",
+      "saveError": "Imeshindwa kuhifadhi. Tafadhali jaribu tena.",
+      "badge": "Ya umma"
+    },
+    "browse": {
+      "entry": "Vinjari khitma za umma",
+      "title": "Khitma za umma",
+      "subtitle": "Tafuta khitma ya kikundi ujiunge nayo na usome sehemu.",
+      "searchLabel": "Tafuta khitma za umma",
+      "searchPlaceholder": "Jina la kikundi au khitma",
+      "empty": "Bado hakuna khitma za umma. Anzisha moja na uiorodheshe hadharani.",
+      "emptySearch": "Hakuna khitma ya umma inayolingana na utafutaji huo.",
+      "members": "Wanachama: {{count}}",
+      "join": "Jiunge",
+      "ask": "Omba kujiunga",
+      "requested": "Ombi limetumwa",
+      "withdraw": "Ondoa ombi",
+      "open": "Fungua",
+      "full": "Kikundi hiki kimejaa",
+      "approvalNeeded": "Inahitaji idhini",
+      "joined": "Umejiunga na kikundi",
+      "requestSent": "Ombi limetumwa. Kikundi kitaonekana kwenye orodha yako likishakubaliwa.",
+      "withdrawn": "Ombi limeondolewa",
+      "joinError": "Imeshindwa kujiunga. Tafadhali jaribu tena.",
+      "joinSheetTitle": "Jiunge na {{name}}",
+      "loadMore": "Onyesha zaidi",
+      "loadError": "Imeshindwa kupakia khitma za umma. Angalia muunganisho wako ujaribu tena.",
+      "signInTitle": "Ingia ili kuvinjari khitma za umma",
+      "signInBody": "Khitma za umma ziko wazi kwa akaunti za Munib Tracker. Ingia ili kupata kikundi na kujiunga nacho.",
+      "signIn": "Ingia"
+    },
+    "requests": {
+      "title": "Maombi ya kujiunga",
+      "empty": "Hakuna maombi yanayosubiri.",
+      "waiting": "Maombi yanayosubiri: {{count}}",
+      "review": "Kagua maombi",
+      "accept": "Kubali",
+      "decline": "Kataa",
+      "accepted": "Imekubaliwa. Sasa wako kwenye kikundi.",
+      "declined": "Ombi limekataliwa",
+      "error": "Imeshindwa kusasisha ombi. Tafadhali jaribu tena."
     }
   },
   "coach": {
@@ -12385,5 +12481,76 @@
       }
     },
     "basedOnEstimate": "Kulingana na wakati wa Swala wa makadirio."
+  },
+  "zikrLists": {
+    "myLists": "Orodha zangu",
+    "newList": "Orodha mpya",
+    "newListTitle": "Orodha mpya ya adhkari",
+    "create": "Unda orodha",
+    "emptyHint": "Kusanya adhkari unazosoma pamoja, kama seti yako ya baada ya Salah, kila moja na idadi yake.",
+    "nameLabel": "Jina la orodha",
+    "namePlaceholder": "mf. Adhkari zangu baada ya Salah",
+    "nameRequired": "Ipe orodha yako jina.",
+    "addAdhkar": "Ongeza adhkari",
+    "resetList": "Rudisha chaguomsingi",
+    "editList": "Hariri orodha",
+    "doneEditing": "Nimemaliza",
+    "editHint": "Panga kwa mishale, weka idadi ya kusoma kila dhikri, na ficha usiyosoma. Maandishi ya chanzo yanabaki kama yalivyo.",
+    "emptyListTitle": "Bado hakuna dhikri katika orodha hii",
+    "emptyListDesc": "Ongeza adhkari kutoka maktaba, kutoka Adhkari zangu, au andika mpya.",
+    "hiddenTag": "Imefichwa",
+    "tagAdded": "Imeongezwa",
+    "tagMine": "Dhikri yangu",
+    "targetLabel": "Mara za kusoma {{title}}",
+    "moveUpLabel": "Sogeza {{title}} juu",
+    "moveDownLabel": "Sogeza {{title}} chini",
+    "hideLabel": "Ficha {{title}}",
+    "showLabel": "Onyesha {{title}}",
+    "removeLabel": "Ondoa {{title}}",
+    "duplicateLabel": "Nakili {{title}} kama yangu",
+    "duplicatedToast": "Imenakiliwa kwenye Adhkari zangu: {{title}}",
+    "removedToast": "{{title}} imeondolewa",
+    "resetConfirmTitle": "Rudisha orodha hii?",
+    "resetConfirmMessage": "{{set}} inarudi kwenye adhkari, mpangilio na idadi zake za chaguomsingi. Adhkari zako zinabaki kwenye Adhkari zangu.",
+    "tabLibrary": "Maktaba",
+    "tabMine": "Adhkari zangu",
+    "tabNew": "Mpya",
+    "mineEmptyDesc": "Andika moja kwenye kichupo cha Mpya.",
+    "saveAndAdd": "Hifadhi na uongeze",
+    "addedToast": "{{title}} imeongezwa",
+    "add": "Ongeza",
+    "added": "Imeongezwa",
+    "addHint": "Inaongeza {{title}} kwenye orodha hii",
+    "alreadyAddedHint": "{{title}} tayari iko kwenye orodha hii",
+    "listFallbackTitle": "Orodha ya adhkari",
+    "notFoundTitle": "Orodha haikupatikana",
+    "notFoundDesc": "Orodha hii imefutwa au bado haijasawazishwa kwenye kifaa hiki.",
+    "rename": "Badilisha jina",
+    "renameTitle": "Badilisha jina la orodha",
+    "deleteList": "Futa orodha",
+    "deleteConfirmTitle": "Futa orodha hii?",
+    "deleteConfirmMessage": "{{title}} itafutwa. Adhkari zako zinabaki kwenye Adhkari zangu.",
+    "deletedToast": "{{title}} imefutwa",
+    "placement": {
+      "title": "Onyesha katika",
+      "hint": "Chagua kila orodha ambayo dhikri hii iko. Inahifadhiwa mara moja, kwa hivyo badiliko linaonekana katika zote.",
+      "afterSalahTitle": "Baada ya swala gani",
+      "afterSalahHint": "Bila kuchagua: baada ya kila swala ya faradhi.",
+      "myLists": "Orodha zangu"
+    },
+    "reminder": {
+      "title": "Kikumbusho cha kila siku",
+      "hint": "Kikumbusho saa hii kila siku. Orodha pia inaonekana kwenye wijeti ya Adhkar kuanzia wakati huo hadi Alfajiri.",
+      "timeLabel": "Saa ya kikumbusho"
+    }
+  },
+  "remoteConfig": {
+    "banner": {
+      "title": {
+        "info": "Taarifa",
+        "warning": "Zingatia",
+        "critical": "Tahadhari ya huduma"
+      }
+    }
   }
 }

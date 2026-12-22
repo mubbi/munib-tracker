@@ -105,6 +105,8 @@ export type PracticeErrorCode =
   | "checksum-mismatch"
   | "download-failed"
   | "download-cancelled"
+  /** Every source answered 404 / 410: the pinned files are gone (D91). */
+  | "model-unavailable"
   | "model-missing"
   | "engine-init-failed"
   | "out-of-memory"

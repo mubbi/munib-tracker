@@ -6,7 +6,7 @@ import {
   makeEmptyCoachWeek,
   makePreviousWeeks,
 } from "../../test-support/coach";
-import type { CoachContext, CoachGoalKind, CoachHistory } from "../../types/index";
+import type { CoachContext, CoachGoalKind, CoachHistory, CoachRuleId } from "../../types/index";
 import {
   acceptCoachGoal,
   buildCoachReport,
@@ -21,6 +21,7 @@ import {
   normalizeCoachWeekday,
   recordCoachReport,
   restoreCoachRules,
+  SHOWED_UP_RULE,
   sanitizeCoachHistory,
   snoozeCoachWeek,
 } from "./index";
@@ -33,6 +34,13 @@ const ids = (ctx: CoachContext, history: CoachHistory = emptyCoachHistory()) =>
 
 /** A quiet but tracked week: steady salah, nothing else that would fire. */
 const steady = () => makeCoachContext(makeCoachWeek(WEEK));
+
+/** Evaluates one rule directly (no selection, cooldowns or area dedupe). */
+const evaluateRule = (id: CoachRuleId, ctx: CoachContext) => {
+  const rule = COACH_RULES.find((candidate) => candidate.id === id);
+  if (!rule) throw new Error(`unknown coach rule ${id}`);
+  return rule.evaluate(ctx);
+};
 
 describe("coachWeekFor", () => {
   it("reviews the 7 days before the latest reflection day", () => {
@@ -673,5 +681,173 @@ describe("coach history", () => {
     expect(second.goals).toEqual([
       { kind: "prayer_on_time", target: 5, weekStart: WEEK, acceptedAt: NOW, prayerId: "fajr" },
     ]);
+  });
+});
+
+describe("rule edge cases", () => {
+  it("improvement ignores weeks with nothing tracked (no baseline, no judgement)", () => {
+    const idle = makeEmptyCoachWeek(WEEK);
+    const ctx = makeCoachContext(makeCoachWeek(WEEK, { quranDays: 6, adhkarDays: 6 }), {
+      previousWeeks: [idle, idle, idle],
+    });
+    expect(evaluateRule("improvement", ctx)).toBeNull();
+    // Nor is an idle current week compared against an active baseline.
+    const quiet = makeCoachContext(idle, {
+      previousWeeks: makePreviousWeeks(WEEK, 3, { quranDays: 1, adhkarDays: 1 }),
+    });
+    expect(evaluateRule("improvement", quiet)).toBeNull();
+  });
+
+  it("improvement keeps the metric with the biggest gain when several improved", () => {
+    const base = {
+      fard: Object.fromEntries(
+        ["fajr", "dhuhr", "asr", "maghrib", "isha"].map((p) => [p, { onTime: 3 }]),
+      ),
+      quranDays: 1,
+    };
+    // Fard 15/35 → 35/35 (+57 points) beats Qur'an 1/7 → 3/7 (+29 points).
+    const ctx = makeCoachContext(makeCoachWeek(WEEK, { quranDays: 3 }), {
+      previousWeeks: makePreviousWeeks(WEEK, 3, base),
+    });
+    expect(evaluateRule("improvement", ctx)).toMatchObject({
+      variant: "fard",
+      params: { done: 35, total: 35 },
+    });
+  });
+
+  it("the fallback celebration stays silent when nothing was tracked", () => {
+    expect(SHOWED_UP_RULE.evaluate(makeCoachContext(makeEmptyCoachWeek(WEEK)))).toBeNull();
+  });
+
+  it("fajr_gap needs six Fajr days and two other prayers to compare against", () => {
+    const fewFajr = makeCoachContext(
+      makeCoachWeek(WEEK, { fard: { fajr: { onTime: 0, days: 2 } } }),
+      {
+        previousWeeks: makePreviousWeeks(WEEK, 1, { fard: { fajr: { onTime: 0, days: 3 } } }),
+      },
+    );
+    expect(evaluateRule("fajr_gap", fewFajr)).toBeNull();
+    const onlyDhuhr = {
+      fard: {
+        fajr: { onTime: 1, days: 7 },
+        asr: { onTime: 0, days: 0 },
+        maghrib: { onTime: 0, days: 0 },
+        isha: { onTime: 0, days: 0 },
+      },
+    };
+    const lonely = makeCoachContext(makeCoachWeek(WEEK, onlyDhuhr), {
+      previousWeeks: makePreviousWeeks(WEEK, 1, onlyDhuhr),
+    });
+    expect(evaluateRule("fajr_gap", lonely)).toBeNull();
+  });
+
+  it("fajr_gap without a bedtime offers the generic copy", () => {
+    const lowFajr = { fard: { fajr: { onTime: 2, days: 7 } } };
+    const ctx = makeCoachContext(makeCoachWeek(WEEK, lowFajr), {
+      previousWeeks: makePreviousWeeks(WEEK, 1, lowFajr),
+      bedtime: null,
+    });
+    expect(evaluateRule("fajr_gap", ctx)).toMatchObject({
+      variant: "noBedtime",
+      params: { done: 2, total: 7, bedtime: "" },
+    });
+  });
+
+  it("weekday_dip skips untracked weekdays and keeps the earlier weekday on a tie", () => {
+    const dips = { weekdayLevels: [null, 0.4, 0.4, 1, 1, 1, 1] };
+    const ctx = makeCoachContext(makeCoachWeek(WEEK, dips), {
+      previousWeeks: makePreviousWeeks(WEEK, 2, dips),
+    });
+    expect(evaluateRule("weekday_dip", ctx)?.params).toEqual({ weekday: 1 });
+    // Fewer than four tracked weekdays can't show a dip.
+    const sparse = { weekdayLevels: [0.2, 1, 1, null, null, null, null] };
+    const thin = makeCoachContext(makeCoachWeek(WEEK, sparse), {
+      previousWeeks: makePreviousWeeks(WEEK, 2, sparse),
+    });
+    expect(evaluateRule("weekday_dip", thin)).toBeNull();
+  });
+
+  it("khushu_low_prayer keeps the first of equally low prayers", () => {
+    const ctx = makeCoachContext(makeCoachWeek(WEEK), {
+      khushu: { fajr: { average: 1.5, entries: 5 }, isha: { average: 1.5, entries: 8 } },
+    });
+    expect(evaluateRule("khushu_low_prayer", ctx)).toEqual({ params: { prayer: "fajr" } });
+  });
+});
+
+describe("engine edge cases", () => {
+  it("cools a rule down only within its cooldown window", () => {
+    const week = { quranDays: 6 };
+    const ctx = makeCoachContext(makeCoachWeek(WEEK, week));
+    // quran_streak has a one-week cooldown: shown three weeks ago no longer counts.
+    const long = { ...emptyCoachHistory(), shown: { "2026-10-23": ["quran_streak" as const] } };
+    expect(ids(ctx, long)).toContain("quran_streak");
+    const recent = { ...emptyCoachHistory(), shown: { "2026-11-06": ["quran_streak" as const] } };
+    expect(ids(ctx, recent)).not.toContain("quran_streak");
+  });
+
+  it("falls back to a fard-days goal when no insight carries one", () => {
+    const report = buildCoachWeekReport(
+      makeCoachContext(makeCoachWeek(WEEK, { perfectDays: 4 }), { voluntaryFastsKept: 2 }),
+      emptyCoachHistory(),
+    );
+    expect(report.insights.map((i) => i.ruleId)).toEqual(["fasting_kept"]);
+    expect(report.microGoal).toEqual({ kind: "fard_days", target: 5 });
+  });
+
+  it("can't check last week's family goal while the vault is locked", () => {
+    const history = acceptCoachGoal(
+      emptyCoachHistory(),
+      { kind: "family_contact", target: 1 },
+      WEEK,
+      NOW,
+    );
+    const report = buildCoachWeekReport(
+      makeCoachContext(makeCoachWeek(WEEK), { family: null }),
+      history,
+    );
+    expect(report.mode).toBe("normal");
+    expect(report.lastGoal).toBeNull();
+  });
+});
+
+describe("coach history edge cases", () => {
+  it("treats non-array goals as none", () => {
+    expect(sanitizeCoachHistory({ goals: "quran_days", updatedAt: NOW }).goals).toEqual([]);
+  });
+
+  it("merges a week only one side has shown", () => {
+    const local = { ...emptyCoachHistory(), shown: { "2026-11-06": ["fajr_gap" as const] } };
+    const remote = { ...emptyCoachHistory(), shown: { [WEEK]: ["qaza_pace" as const] } };
+    expect(mergeCoachHistory(local, remote).shown).toEqual({
+      "2026-11-06": ["fajr_gap"],
+      [WEEK]: ["qaza_pace"],
+    });
+  });
+
+  it("re-records a week whose shown ids changed (count or ids)", () => {
+    const report = buildCoachWeekReport(steady(), emptyCoachHistory());
+    expect(report.insights.map((i) => i.ruleId)).toEqual(["showed_up"]);
+    for (const before of [["fajr_gap"], ["fajr_gap", "qaza_pace"]] as CoachRuleId[][]) {
+      const history = { ...emptyCoachHistory(), shown: { [WEEK]: before } };
+      expect(recordCoachReport(history, report).shown[WEEK]).toEqual(["showed_up"]);
+    }
+  });
+
+  it("updates a stale goal outcome once and leaves other weeks' goals alone", () => {
+    const goal = { kind: "fard_days" as const, target: 5, weekStart: WEEK, acceptedAt: NOW };
+    const older = { ...goal, weekStart: "2026-11-06", outcome: { value: 2, met: false } };
+    const history: CoachHistory = {
+      ...emptyCoachHistory(),
+      shown: { [WEEK]: ["showed_up"] },
+      goals: [older, { ...goal, outcome: { value: 7, met: false } }],
+    };
+    const report = buildCoachWeekReport(steady(), history);
+    expect(report.lastGoal).toMatchObject({ value: 7, met: true });
+    const recorded = recordCoachReport(history, report);
+    expect(recorded.goals[0]).toBe(older);
+    expect(recorded.goals[1]?.outcome).toEqual({ value: 7, met: true });
+    // Recording the same report again changes nothing.
+    expect(recordCoachReport(recorded, report)).toBe(recorded);
   });
 });

@@ -20,7 +20,7 @@ export const vsTarteelUr: ComparePage = {
   keywords: ["munib tracker بمقابلہ tarteel", "tarteel کا متبادل", "مفت AI قرآن تلاوت ایپ"],
   cluster: "comparison",
   published: "2026-11-23",
-  updated: "2026-11-23",
+  updated: "2026-12-22",
   eyebrow: "موازنہ",
   intro: [
     "Tarteel سب سے مشہور AI قرآن ایپ ہے، جسے Google Play پر 10 ملین سے زیادہ بار ڈاؤن لوڈ کیا جا چکا ہے۔ یہ آپ کی تلاوت کے ساتھ ساتھ چلتی ہے، ایک فراخ دل مفت قرآن ریڈر دیتی ہے، اور اپنے Premium پلان میں تلاوت کے دوران چھوٹے ہوئے، غلط یا زائد الفاظ اور اعراب (تشکیل) کی غلطیاں پکڑتی ہے۔",

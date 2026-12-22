@@ -20,10 +20,14 @@ import { useResponsiveColumns } from "@/components/ui/responsive-grid";
 import { RetryCard } from "@/components/ui/retry-card";
 import { SearchField } from "@/components/ui/search-field";
 import { TvFlatList } from "@/components/ui/tv-flat-list";
+import { TvScrollView } from "@/components/ui/tv-scroll-view";
 import { TvUndoButton } from "@/components/ui/tv-undo-button";
+import { AddZikrSheet } from "@/components/zikr/add-zikr-sheet";
 import { AfterSalahPrayerChips } from "@/components/zikr/after-salah-prayer-chips";
 import { CategoryStickyBar, useStickyListHeader } from "@/components/zikr/category-sticky-bar";
 import { useZikrListAudio, zikrHasAudio } from "@/components/zikr/use-zikr-audio";
+import { useCategoryListEditing } from "@/components/zikr/use-zikr-list-editing";
+import { ZikrListEditor } from "@/components/zikr/zikr-list-editor";
 import { ZikrRow } from "@/components/zikr/zikr-row";
 import { Radius, Spacing } from "@/constants/theme";
 import { trackReviewInteraction } from "@/features/reviews/lib/reviewEngagementBridge";
@@ -52,7 +56,13 @@ import { routeMetadata } from "@/lib/seo/route-metadata";
 import { collectionPageSchema } from "@/lib/seo/structured-data";
 import { ZIKR_CORPUS, zikrByCategory } from "@/lib/zikr";
 import { zikrListRowProgress } from "@/lib/zikr-list-progress";
+import { isCategoryCustomized } from "@/lib/zikr-lists";
 import { useFavoriteZikrIds, usePreferencesActions } from "@/stores/preferences-store";
+import {
+  useCategoryCustomization,
+  useEnsureZikrListsLoaded,
+  useZikrListsRead,
+} from "@/stores/zikr-lists-store";
 
 /** Pre-render a static HTML page for each fixed zikr category at web export time. */
 export function generateStaticParams(): Array<{ category: string }> {
@@ -110,10 +120,20 @@ export default function ZikrCategoryScreen() {
   const isKnownCategory = isZikrCategoryId(categoryParam ?? "");
   const categoryId = (isKnownCategory ? categoryParam : "anytime") as ZikrCategoryId;
   // Memoized: a fresh array each render rebuilt the search index on every keystroke.
+  // Keyed on the user's list edits (hidden items, order, targets, extras).
+  useEnsureZikrListsLoaded();
+  const readLists = useZikrListsRead(corpusReady);
   const allItems = useMemo(
-    () => (corpusReady ? zikrByCategory(categoryId) : []),
-    [categoryId, corpusReady],
+    () => (corpusReady ? readLists(() => zikrByCategory(categoryId)) : []),
+    [categoryId, corpusReady, readLists],
   );
+  // Edit mode: hide / reorder / targets / extras (the sourced text never changes).
+  const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const editingList = useCategoryListEditing(categoryId, readLists);
+  const customization = useCategoryCustomization(categoryId);
+  const customized = isCategoryCustomized(customization);
 
   // After-salah adhkar are always logged per salah (never one shared "All"
   // count), so the list is scoped to one salah — the current one by default.
@@ -169,8 +189,11 @@ export default function ZikrCategoryScreen() {
     [clock.now, clock.times, items, scope, zikrCounts],
   );
   const chipStates = useMemo(
-    () => (showPrayerFilter ? afterSalahScopeStates(zikrCounts, clock.now, clock.times) : null),
-    [clock.now, clock.times, showPrayerFilter, zikrCounts],
+    () =>
+      showPrayerFilter
+        ? readLists(() => afterSalahScopeStates(zikrCounts, clock.now, clock.times))
+        : null,
+    [clock.now, clock.times, readLists, showPrayerFilter, zikrCounts],
   );
 
   /** Open the guided session — at a tapped zikr, or at the first one still pending. */
@@ -394,12 +417,57 @@ export default function ZikrCategoryScreen() {
     />
   );
 
+  const editButton = (
+    <Button
+      label={t("zikrLists.editList")}
+      icon={{ ios: "slider.horizontal.3", android: "tune", web: "tune" }}
+      variant="ghost"
+      size="sm"
+      onPress={() => setEditing(true)}
+      style={styles.editButton}
+    />
+  );
+
   const listChrome = (
     <>
       {chips ? <View style={styles.chipsRow}>{chips}</View> : null}
       {sessionCard}
+      {editButton}
       {searchField}
     </>
+  );
+
+  const editorBody = (
+    <ZikrListEditor
+      entries={editingList.entries}
+      onMove={editingList.move}
+      onTargetChange={editingList.setTarget}
+      onToggleHidden={editingList.toggleHidden}
+      onRemove={editingList.remove}
+      onDuplicate={(id) => void editingList.duplicate(id)}
+      onAdd={() => setAdding(true)}
+      onReset={customized ? () => setConfirmReset(true) : undefined}
+      header={
+        <Button
+          label={t("zikrLists.doneEditing")}
+          icon={{ ios: "checkmark", android: "check", web: "check" }}
+          onPress={() => setEditing(false)}
+          style={styles.doneEditing}
+        />
+      }
+    />
+  );
+  // TV: ScreenLayout already scrolls (see `scrollable={tv}` below).
+  const editor = tv ? (
+    editorBody
+  ) : (
+    <TvScrollView
+      style={styles.flatList}
+      contentContainerStyle={{ paddingBottom: contentBottomInset + Spacing.three }}
+      keyboardShouldPersistTaps="handled"
+    >
+      {editorBody}
+    </TvScrollView>
   );
 
   const listHeader = (
@@ -503,11 +571,16 @@ export default function ZikrCategoryScreen() {
         <RetryCard error={corpusError} onRetry={retryCorpus} />
       ) : !corpusReady ? (
         <ContentState status="loading" skeleton="rows" loadingLabel={t("zikr.loadingAdhkar")} />
+      ) : editing ? (
+        editor
       ) : allItems.length === 0 ? (
         <EmptyState
           icon={{ ios: "text.book.closed", android: "menu_book", web: "menu_book" }}
           title={t("zikr.emptyTitle")}
           description={t("zikr.emptyDesc")}
+          // Everything hidden: the way back is the editor.
+          actionLabel={customized ? t("zikrLists.editList") : undefined}
+          onAction={customized ? () => setEditing(true) : undefined}
         />
       ) : tv ? (
         <Card>
@@ -576,6 +649,22 @@ export default function ZikrCategoryScreen() {
         }}
         onClose={() => setConfirmAll(false)}
       />
+      <ConfirmDialog
+        visible={confirmReset}
+        title={t("zikrLists.resetConfirmTitle")}
+        message={t("zikrLists.resetConfirmMessage", { set: categoryName })}
+        confirmLabel={t("zikrLists.resetList")}
+        destructive
+        // Returned: a failed save keeps the dialog open with its error.
+        onConfirm={() => editingList.reset()}
+        onClose={() => setConfirmReset(false)}
+      />
+      <AddZikrSheet
+        visible={adding}
+        onClose={() => setAdding(false)}
+        onAdd={editingList.add}
+        presentRefs={editingList.presentRefs}
+      />
     </ScreenLayout>
   );
 }
@@ -612,6 +701,8 @@ const styles = StyleSheet.create({
   statusDot: { width: 8, height: 8, borderRadius: 4 },
   flex: { flex: 1, minWidth: 0 },
   separator: { height: Spacing.two },
+  editButton: { alignSelf: "flex-end", marginBottom: Spacing.two },
+  doneEditing: { alignSelf: "flex-start" },
   gridRow: { marginHorizontal: -Spacing.one },
   gridCell: { paddingHorizontal: Spacing.one },
 });

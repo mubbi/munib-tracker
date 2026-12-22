@@ -918,7 +918,8 @@
     "updateButton": "Ažuriraj sada",
     "webReloadButton": "Ponovo učitaj",
     "webSoftRefreshHint": "Ponovo učitajte za najnoviju verziju. Vaši podaci ostaju na ovom uređaju.",
-    "webHardRefreshHint": "Dodirnite Ponovo učitaj iznad. Ako se poruka ponavlja, prisilno osvježite stranicu: Ctrl+Shift+R na Windows/Linux, ili Cmd+Shift+R na macOS."
+    "webHardRefreshHint": "Dodirnite Ponovo učitaj iznad. Ako se poruka ponavlja, prisilno osvježite stranicu: Ctrl+Shift+R na Windows/Linux, ili Cmd+Shift+R na macOS.",
+    "notNow": "Ne sada"
   },
   "reviews": {
     "starLabel": "{{count}} zvijezda",
@@ -1334,7 +1335,8 @@
       "acceptanceHourBodyMid": "Još ima vremena do akšama — ispunite ove minute iskrenom dovom.",
       "whiteDaysTitle": "Post Bijelih dana",
       "whiteDaysBody": "Danas je jedan od Bijelih dana (ejjamul-bid) — post 13., 14. ili 15. dana drag je sunnet.",
-      "prayerTitleEstimated": "{{prayer}} – vrijeme namaza (procijenjeno)"
+      "prayerTitleEstimated": "{{prayer}} – vrijeme namaza (procijenjeno)",
+      "zikrListBody": "Vrijeme je za vašu listu adhkara."
     },
     "items": {
       "prayer": {
@@ -2006,7 +2008,29 @@
       "openFullSurah": "Otvori cijelu suru",
       "openFullSurahHint": "Otvara {{name}} na ajetu {{n}} u čitaču"
     },
-    "continueShort": "Nastavi"
+    "continueShort": "Nastavi",
+    "script": {
+      "title": "Pismo Kur'ana",
+      "hint": "Arapsko pismo prikaza ajeta i stranica. Imlai koristi savremeni arapski pravopis. Indo-pakistansko i imlai se preuzimaju jednom, a zatim rade bez interneta.",
+      "uthmani": "Osmansko",
+      "indopak": "Indo-pakistansko",
+      "imlaei": "Imlai"
+    },
+    "mushafLayout": {
+      "title": "Raspored mushafa",
+      "hint": "Štampani mushaf koji prikaz mushafa prati stranicu po stranicu i red po red.",
+      "madani15": "Medinski · 15 redova",
+      "indopak13": "Indo-pakistanski · Taj · 13 redova",
+      "indopak15": "Indo-pakistanski · 15 redova",
+      "indopak16": "Indo-pakistanski · 16 redova",
+      "madaniV1": "Medinski · 1405 H · 15 redova",
+      "madaniV4Tajweed": "Medinski · Tedžvid · 15 redova",
+      "indopak13Qudratullah": "Indo-pakistanski · Qudratullah · 13 redova",
+      "indopak9": "Indo-pakistanski · Gaba · 9 redova"
+    },
+    "indopak": {
+      "failed": "Indo-pakistanski mushaf nije preuzet. Provjerite vezu i pokušajte ponovo."
+    }
   },
   "hadith": {
     "eyebrow": "Poslanička predaja",
@@ -3123,7 +3147,9 @@
       "quran_last_read": "Posljednje čitanje Kur'ana",
       "hadith_bookmarks": "Oznake hadisa",
       "custom_tasbeeh": "Prilagođeni tesbih"
-    }
+    },
+    "uploadPaused": "Slanje je zasad pauzirano. Vaše izmjene su sačuvane na ovom uređaju i bit će poslane automatski kasnije.",
+    "uploadPausedDone": "Ažurno — slanje je zasad pauzirano"
   },
   "language": {
     "title": "Jezik",
@@ -4518,7 +4544,8 @@
     "note": "Uklanjanje preuzimanja briše samo kopije sačuvane za čitanje van mreže — vaši zapisi, oznake i sačuvane stavke nikad nisu pogođeni. Sadržaj se ponovo preuzima kad ga sljedeći put otvorite na mreži.",
     "quranRoots": "Korijeni riječi Kur'ana",
     "measuring": "Mjerenje preuzetog sadržaja…",
-    "measureFailed": "Nije moguće izmjeriti preuzeti sadržaj. Pokušajte ponovo."
+    "measureFailed": "Nije moguće izmjeriti preuzeti sadržaj. Pokušajte ponovo.",
+    "quranScripts": "Pisma Kur'ana i rasporedi mushafa"
   },
   "events": {
     "eyebrow": "Islamski kalendar",
@@ -4994,7 +5021,9 @@
       "arabic": "Arapski tekst (neobavezno)",
       "transliteration": "Transliteracija (neobavezno)",
       "translation": "Značenje (neobavezno)",
-      "reference": "Izvor (neobavezno)"
+      "reference": "Izvor (neobavezno)",
+      "targetCount": "Koliko puta učiti (neobavezno)",
+      "targetCountHint": "Ostavite prazno za jedno učenje."
     },
     "images": {
       "label": "Slike (neobavezno)",
@@ -5698,7 +5727,11 @@
     "pickFailed": "Nije moguće dodati tu fotografiju. Pokušajte s drugom slikom.",
     "descriptionMinHint": "Potrebno je najmanje {{min}} znakova",
     "cardA11y": "{{title}}, {{status}}. Otvara cijelu prijavu.",
-    "resolvedOn": "Riješeno {{date}}"
+    "resolvedOn": "Riješeno {{date}}",
+    "replyBadge": "Tim je odgovorio",
+    "replyTitle": "Odgovor tima",
+    "repliedOn": "Odgovoreno {{date}}",
+    "cardA11yReplied": "{{title}}, {{status}}, tim je odgovorio. Otvara cijelu prijavu."
   },
   "externalCommands": {
     "titleIos": "Siri i glasovne prečice",
@@ -6545,7 +6578,8 @@
       "detailsLine": "{{size}} MB na ovom uređaju · {{engine}}",
       "switchBody": "Trenutni slušalac se briše, a drugi se preuzima (oko {{size}} MB). Vježba u međuvremenu i dalje može puštati učenja.",
       "switchConfirm": "Promijeni",
-      "updateBody": "Preuzima oko {{size}} MB i zamjenjuje trenutnog slušaoca. Trenutni radi dok se ažuriranje ne završi."
+      "updateBody": "Preuzima oko {{size}} MB i zamjenjuje trenutnog slušaoca. Trenutni radi dok se ažuriranje ne završi.",
+      "useOther": "Koristi drugog slušaoca"
     },
     "privacy": {
       "title": "Privatnost i izvori",
@@ -6559,7 +6593,7 @@
       "deleteHistoryBody": "Brišu se sažeci sesija. Oznake hifza, raspored ponavljanja i slušalac ostaju.",
       "practiceAid": "Slušalac je pomoć pri vježbi. Ne zamjenjuje učitelja.",
       "sources": "Datoteka slušaoca preuzima se s {{host}}. Napravljeno uz projekat Tilawa, tekst Tanzil i podatke o riječima s Quran.com.",
-      "licence": "Preporučeni slušalac dijeli se pod licencom NPL-1.2: besplatan, nikad se ne prodaje i bez reklama."
+      "licence": "Preporučeni slušalac dijeli se pod licencom MIT. Vježbanje je besplatno, nikad se ne prodaje i bez reklama je."
     },
     "offlineRow": {
       "title": "Slušalac Kur'ana",
@@ -6586,7 +6620,8 @@
       "captureFailed": "Mikrofon se nije pokrenuo",
       "interrupted": "Slušanje je prekinuto",
       "listeningStopped": "Slušanje je prestalo",
-      "unknown": "Nešto nije u redu"
+      "unknown": "Nešto nije u redu",
+      "modelUnavailable": "Ovaj slušalac se trenutno ne može preuzeti"
     },
     "pronunciation": {
       "title": "Slušalac izgovora",
@@ -6661,7 +6696,8 @@
       "missing": "Neka prati vaš glas",
       "missingSub": "Za vježbu je potreban slušalac na uređaju ({{size}} MB). Preuzmite ga jednom da počnete.",
       "offlineSub": "Povežite se jednom da preuzmete slušaoca. Vježba ga treba da bi vas čula.",
-      "neededSub": "Vježba treba slušaoca da bi čula vaše učenje."
+      "neededSub": "Vježba treba slušaoca da bi čula vaše učenje.",
+      "unavailableSub": "Njegove datoteke više nisu dostupne. Pređite na drugog slušaoca da nastavite vježbu."
     },
     "picker": {
       "title": "Odaberite šta ćete vježbati",
@@ -7716,7 +7752,8 @@
       "readingDisplay": "prijevod, transliteracija, značenje, latinica, sakrij prijevod",
       "masjidFinder": "džamija, mesdžid, masjid, matična džamija, ikamet, džemat, zajednički namaz, džuma, u blizini, upute, vrijeme hoda, krenite sada",
       "tvFinanceTools": "zekat, sadaka, fidja, miras, nasljedstvo, finansije, novac, kalkulator",
-      "polar": "polarno, ponoćno sunce, polarna noć, Arktik, visoka geografska širina, procjena, Norveška, Švedska, Finska, Island"
+      "polar": "polarno, ponoćno sunce, polarna noć, Arktik, visoka geografska širina, procjena, Norveška, Švedska, Finska, Island",
+      "quranScript": "pismo, indo-pakistansko, osmansko, nastalik, medinski, 13 redova, 15 redova, 16 redova, mushaf"
     },
     "listenerModelsSub": "Preuzeti modeli za slušanje učenja",
     "liveActivitySub": "Odbrojavanje do sljedećeg namaza na zaključanom ekranu",
@@ -10146,7 +10183,9 @@
     "mapHint": "Dodirnite oznaku da vidite džamiju i dobijete upute.",
     "mapYou": "Vaša lokacija",
     "mapA11y": "Mapa obližnjih džamija",
-    "mapUnavailable": "Mapa se nije mogla učitati. Lista i dalje radi."
+    "mapUnavailable": "Mapa se nije mogla učitati. Lista i dalje radi.",
+    "pausedTitle": "Pretraga džamija je pauzirana",
+    "pausedBody": "Pretraga džamija trenutno nije dostupna. Provjerite ponovo kasnije."
   },
   "focusLock": {
     "title": "Fokus zaključavanje za namaz",
@@ -10964,6 +11003,63 @@
     "session": {
       "title": "Grupnoj hatmi je potrebna veza",
       "body": "Grupna hatma dijeli jednu tablicu džuzova sa svima u grupi, pa joj je potrebna kratka veza sa serverom. Ne trebate račun niti prijavu."
+    },
+    "public": {
+      "switchTitle": "Javno prikaži ovu grupu",
+      "switchHint": "Svako ko je prijavljen u Munib Tracker može je pronaći i vidjeti naziv grupe, naziv hatme, nijet i napredak. Imena članova ostaju unutar grupe.",
+      "joinModeLabel": "Kako se ljudi pridružuju",
+      "joinMode": {
+        "instant": "Pridruži se odmah",
+        "approval": "Zahtjev za pridruživanje"
+      },
+      "joinModeHint": {
+        "instant": "Svako ko pronađe grupu može joj se odmah pridružiti.",
+        "approval": "Vi ili upravitelj prihvatate ili odbijate svaki zahtjev."
+      },
+      "cardTitle": "Ko može pronaći ovu grupu",
+      "ownerOnly": "Samo vlasnik grupe može je javno prikazati ili učiniti privatnom.",
+      "needsAccount": "Prijavite se računom da biste javno prikazali grupu.",
+      "saved": "Sačuvano",
+      "saveError": "Čuvanje nije uspjelo. Pokušajte ponovo.",
+      "badge": "Javna"
+    },
+    "browse": {
+      "entry": "Pregledaj javne hatme",
+      "title": "Javne hatme",
+      "subtitle": "Pronađite grupnu hatmu, pridružite se i proučite jedan dio.",
+      "searchLabel": "Pretraži javne hatme",
+      "searchPlaceholder": "Naziv grupe ili hatme",
+      "empty": "Još nema javnih hatmi. Pokrenite jednu i prikažite je javno.",
+      "emptySearch": "Nijedna javna hatma ne odgovara ovoj pretrazi.",
+      "members": "Članovi: {{count}}",
+      "join": "Pridruži se",
+      "ask": "Zatraži pridruživanje",
+      "requested": "Zahtjev poslan",
+      "withdraw": "Povuci zahtjev",
+      "open": "Otvori",
+      "full": "Ova grupa je popunjena",
+      "approvalNeeded": "Potrebno odobrenje",
+      "joined": "Pridružili ste se grupi",
+      "requestSent": "Zahtjev je poslan. Grupa će se pojaviti na vašem spisku kad bude prihvaćen.",
+      "withdrawn": "Zahtjev povučen",
+      "joinError": "Pridruživanje nije uspjelo. Pokušajte ponovo.",
+      "joinSheetTitle": "Pridružite se grupi {{name}}",
+      "loadMore": "Prikaži više",
+      "loadError": "Javne hatme se nisu mogle učitati. Provjerite vezu i pokušajte ponovo.",
+      "signInTitle": "Prijavite se da pregledate javne hatme",
+      "signInBody": "Javne hatme su otvorene za Munib Tracker račune. Prijavite se da pronađete grupu i pridružite joj se.",
+      "signIn": "Prijava"
+    },
+    "requests": {
+      "title": "Zahtjevi za pridruživanje",
+      "empty": "Nema zahtjeva na čekanju.",
+      "waiting": "Zahtjevi na čekanju: {{count}}",
+      "review": "Pregledaj zahtjeve",
+      "accept": "Prihvati",
+      "decline": "Odbij",
+      "accepted": "Prihvaćeno. Osoba je sada u grupi.",
+      "declined": "Zahtjev odbijen",
+      "error": "Ažuriranje zahtjeva nije uspjelo. Pokušajte ponovo."
     }
   },
   "coach": {
@@ -12453,5 +12549,76 @@
       }
     },
     "basedOnEstimate": "Na osnovu procijenjenog namaskog vremena."
+  },
+  "zikrLists": {
+    "myLists": "Moje liste",
+    "newList": "Nova lista",
+    "newListTitle": "Nova lista ezkara",
+    "create": "Napravi listu",
+    "emptyHint": "Okupite ezkar koji učite zajedno, npr. svoj set nakon namaza, svaki sa svojim brojem ponavljanja.",
+    "nameLabel": "Naziv liste",
+    "namePlaceholder": "npr. Moj ezkar nakon namaza",
+    "nameRequired": "Dajte listi naziv.",
+    "addAdhkar": "Dodaj ezkar",
+    "resetList": "Vrati na zadano",
+    "editList": "Uredi listu",
+    "doneEditing": "Gotovo",
+    "editHint": "Mijenjajte redoslijed strelicama, odredite koliko puta učiti svaki zikr i sakrijte ono što ne učite. Izvorni tekst ostaje nepromijenjen.",
+    "emptyListTitle": "U ovoj listi još nema zikra",
+    "emptyListDesc": "Dodajte ezkar iz biblioteke, iz odjeljka Moj ezkar ili napišite novi.",
+    "hiddenTag": "Sakriveno",
+    "tagAdded": "Dodano",
+    "tagMine": "Moj zikr",
+    "targetLabel": "Koliko puta učiti {{title}}",
+    "moveUpLabel": "Pomjeri {{title}} gore",
+    "moveDownLabel": "Pomjeri {{title}} dolje",
+    "hideLabel": "Sakrij {{title}}",
+    "showLabel": "Prikaži {{title}}",
+    "removeLabel": "Ukloni {{title}}",
+    "duplicateLabel": "Dupliraj {{title}} kao svoj",
+    "duplicatedToast": "Kopirano u Moj ezkar: {{title}}",
+    "removedToast": "Uklonjeno: {{title}}",
+    "resetConfirmTitle": "Vratiti ovu listu na zadano?",
+    "resetConfirmMessage": "{{set}} se vraća na zadani ezkar, redoslijed i brojeve. Vaš vlastiti ezkar ostaje u odjeljku Moj ezkar.",
+    "tabLibrary": "Biblioteka",
+    "tabMine": "Moj ezkar",
+    "tabNew": "Novi",
+    "mineEmptyDesc": "Napišite jedan u kartici Novi.",
+    "saveAndAdd": "Sačuvaj i dodaj",
+    "addedToast": "Dodano: {{title}}",
+    "add": "Dodaj",
+    "added": "Dodano",
+    "addHint": "Dodaje {{title}} u ovu listu",
+    "alreadyAddedHint": "{{title}} je već u ovoj listi",
+    "listFallbackTitle": "Lista ezkara",
+    "notFoundTitle": "Lista nije pronađena",
+    "notFoundDesc": "Ova lista je izbrisana ili još nije sinhronizovana na ovaj uređaj.",
+    "rename": "Preimenuj",
+    "renameTitle": "Preimenuj listu",
+    "deleteList": "Izbriši listu",
+    "deleteConfirmTitle": "Izbrisati ovu listu?",
+    "deleteConfirmMessage": "Lista {{title}} će biti izbrisana. Vaš vlastiti ezkar ostaje u odjeljku Moj ezkar.",
+    "deletedToast": "Izbrisano: {{title}}",
+    "placement": {
+      "title": "Prikaži u",
+      "hint": "Odaberite svaku listu kojoj ovaj zikr pripada. Sprema se jednom, pa se izmjena vidi u svima.",
+      "afterSalahTitle": "Nakon kojeg namaza",
+      "afterSalahHint": "Ako ništa nije odabrano: nakon svakog farz namaza.",
+      "myLists": "Moje liste"
+    },
+    "reminder": {
+      "title": "Dnevni podsjetnik",
+      "hint": "Podsjetnik u ovo vrijeme svaki dan. Lista se od tada do sabaha prikazuje i na Adhkar widgetu.",
+      "timeLabel": "Vrijeme podsjetnika"
+    }
+  },
+  "remoteConfig": {
+    "banner": {
+      "title": {
+        "info": "Obavještenje",
+        "warning": "Pažnja",
+        "critical": "Upozorenje o usluzi"
+      }
+    }
   }
 }

@@ -185,3 +185,22 @@ describe("canViewUserData (ADM-18 role matrix)", () => {
     }
   });
 });
+
+describe("Analytics and delivery modules", () => {
+  it.each([
+    ["/circles", ["super_admin", "support", "ops", "analytics"]],
+    ["/engagement", ["super_admin", "analytics", "ops"]],
+    ["/settings-mix", ["super_admin", "analytics", "ops", "content"]],
+    ["/delivery", ["super_admin", "ops"]],
+    ["/remote-config", ["super_admin", "ops"]],
+  ] as const)("%s is visible to exactly %j", (href, allowed) => {
+    const item = NAV_ITEMS.find((nav) => nav.href === href);
+    expect(item, href).toBeDefined();
+    if (!item) return;
+    for (const role of ROLES) {
+      expect(canAccessModule(role, item), `${href} ${role}`).toBe(
+        (allowed as readonly string[]).includes(role),
+      );
+    }
+  });
+});

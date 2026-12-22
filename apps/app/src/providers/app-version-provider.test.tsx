@@ -46,10 +46,17 @@ jest.mock("@/lib/app/app-update-dismiss", () => ({
   isSoftUpdateDismissedSync: (v: string) => mockIsSoftUpdateDismissedSync(v),
 }));
 
-jest.mock("@/lib/app/resolve-app-platform", () => ({ resolveAppPlatform: () => "ios" }));
+const mockVersionPlatform = jest.fn(() => "ios");
+jest.mock("@/lib/app/resolve-app-platform", () => ({
+  resolveAppVersionPlatform: () => mockVersionPlatform(),
+}));
 jest.mock("@/lib/app/resolve-app-version", () => ({ resolveAppVersion: () => "1.0.0" }));
 
-const soft = buildAppVersionMeta();
+/** Client 1.0.0 is at the soft minimum, below latest: a dismissal is remembered. */
+const SOFT_ONCE = { minSoftVersion: "1.0.0" } as const;
+const soft = buildAppVersionMeta(SOFT_ONCE);
+/** Client 1.0.0 is below the soft minimum (1.1.0): the prompt returns every launch. */
+const belowSoftMin = buildAppVersionMeta();
 const hard = buildAppVersionMeta({
   updateRequired: "hard",
   latestVersion: "2.0.0",
@@ -90,7 +97,7 @@ beforeEach(() => {
   mockMergeOverride.mockReset().mockReturnValue(undefined);
   mockBackgroundSync.mockClear();
   mockDismissSoftUpdate.mockClear();
-  mockIsSoftUpdateDismissed.mockClear();
+  mockIsSoftUpdateDismissed.mockReset().mockResolvedValue(false);
   mockIsSoftUpdateDismissedSync.mockReset().mockReturnValue(false);
 });
 
@@ -183,7 +190,7 @@ describe("AppVersionProvider soft update", () => {
     const { result } = await setup(soft);
     await act(async () => result.current.dismissUpdatePrompt());
     const before = result.current.versionMeta;
-    await ingest(buildAppVersionMeta());
+    await ingest(buildAppVersionMeta(SOFT_ONCE));
     expect(result.current.versionMeta).toBe(before);
     expect(result.current.showUpdateModal).toBe(false);
     expect(result.current.updatePromptDismissed).toBe(true);
@@ -193,25 +200,54 @@ describe("AppVersionProvider soft update", () => {
     const { result } = await setup(soft);
     await act(async () => result.current.dismissUpdatePrompt());
     await act(async () => result.current.openUpdatePrompt());
-    await ingest(buildAppVersionMeta());
+    await ingest(buildAppVersionMeta(SOFT_ONCE));
     expect(result.current.showUpdateModal).toBe(true);
   });
 
   it("asks again when a newer target version arrives", async () => {
     const { result } = await setup(soft);
     await act(async () => result.current.dismissUpdatePrompt());
-    await ingest(buildAppVersionMeta({ latestVersion: "1.3.0" }));
+    await ingest(buildAppVersionMeta({ ...SOFT_ONCE, latestVersion: "1.3.0" }));
     expect(result.current.versionMeta?.latestVersion).toBe("1.3.0");
     expect(result.current.showUpdateModal).toBe(true);
   });
 
   it("does not track dismissal when the server sends no target version", async () => {
-    mockMergeOverride.mockReturnValueOnce(buildAppVersionMeta({ latestVersion: "" }));
+    mockMergeOverride.mockReturnValueOnce(buildAppVersionMeta({ ...SOFT_ONCE, latestVersion: "" }));
     const { result } = await setup(soft);
     await act(async () => result.current.dismissUpdatePrompt());
     expect(result.current.updatePromptDismissed).toBe(false);
     expect(mockIsSoftUpdateDismissed).not.toHaveBeenCalled();
     expect(mockDismissSoftUpdate).not.toHaveBeenCalled();
+  });
+});
+
+describe("AppVersionProvider below the soft minimum", () => {
+  it("asks again on every launch", async () => {
+    const { result } = await setup(belowSoftMin);
+    expect(result.current).toMatchObject({ repromptsEveryLaunch: true, showUpdateModal: true });
+  });
+
+  it("closes for this launch only — the dismissal is never stored", async () => {
+    const { result } = await setup(belowSoftMin);
+    await act(async () => result.current.dismissUpdatePrompt());
+    expect(result.current.showUpdateModal).toBe(false);
+    expect(result.current.showSettingsBadge).toBe(true);
+    expect(mockDismissSoftUpdate).not.toHaveBeenCalled();
+  });
+
+  it("ignores a dismissal stored by an earlier launch", async () => {
+    mockIsSoftUpdateDismissedSync.mockReturnValue(true);
+    mockIsSoftUpdateDismissed.mockResolvedValue(true);
+    const { result } = await setup(belowSoftMin);
+    expect(result.current.updatePromptDismissed).toBe(false);
+    expect(result.current.showUpdateModal).toBe(true);
+    expect(mockIsSoftUpdateDismissed).not.toHaveBeenCalled();
+  });
+
+  it("keeps the remembered dismissal once the client reaches the soft minimum", async () => {
+    const { result } = await setup(soft);
+    expect(result.current.repromptsEveryLaunch).toBe(false);
   });
 });
 
@@ -252,10 +288,19 @@ describe("AppVersionProvider clearing metadata", () => {
 
 describe("AppVersionProvider on TV", () => {
   usePlatform({ isTV: true });
+  beforeEach(() => mockVersionPlatform.mockReturnValue("tvos"));
+  afterEach(() => mockVersionPlatform.mockReturnValue("ios"));
 
-  it("ignores phone version policy", async () => {
+  it("reports the TV version platform, not the phone one", async () => {
+    await setup(none);
+    expect(mockSetAppVersionInfo).toHaveBeenCalledWith("1.0.0", "tvos");
+    expect(mockSetAppVersionInfo).not.toHaveBeenCalledWith(expect.anything(), "ios");
+  });
+
+  it("applies the policy the API returns for the TV row", async () => {
     const { result } = await setup(hard);
-    expect(result.current.versionMeta).toBeNull();
+    expect(result.current.versionMeta).toEqual(hard);
+    expect(result.current.isHardUpdateBlocking).toBe(true);
   });
 });
 

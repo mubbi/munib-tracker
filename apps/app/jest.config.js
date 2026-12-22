@@ -52,10 +52,11 @@ module.exports = {
     ),
     ...(expoPreset.moduleNameMapper ?? {}),
   },
-  // @noble/hashes and @scure/bip39 (vault crypto) ship ESM only — let Babel
+  // @noble/hashes and @scure/bip39 (vault crypto) and plist 5 (xcode >
+  // simple-plist, loaded by the config-plugin tests) ship ESM only — let Babel
   // transform them like the react-native packages the preset already allows.
   transformIgnorePatterns: (expoPreset.transformIgnorePatterns ?? []).map((pattern, index) =>
-    index === 0 ? pattern.replace("(?!(", "(?!(@noble|@scure|") : pattern,
+    index === 0 ? pattern.replace("(?!(", "(?!(@noble|@scure|plist/|") : pattern,
   ),
   testMatch: [
     "**/__tests__/**/*.(test|spec|feature.test).[jt]s?(x)",

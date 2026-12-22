@@ -14,6 +14,7 @@ import {
   assertSupportActions,
 } from "@/lib/auth/action-guards";
 import { getDb } from "@/lib/db";
+import { isUniqueViolation } from "@/lib/db-errors";
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -50,59 +51,78 @@ function revalidate() {
   revalidatePath("/playbooks");
 }
 
+/**
+ * Run a slug-writing transaction, mapping a unique-index violation (two admins
+ * racing past the pre-check) to the same fixed `slug_exists` code.
+ */
+async function withSlugGuard(slug: string, run: () => Promise<void>): Promise<void> {
+  try {
+    await run();
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      throw new AdminActionValidationError(`Slug "${slug}" already exists`, "slug_exists");
+    }
+    throw error;
+  }
+}
+
 export async function createCannedReply(ctx: ActionContext, input: CannedReplyInput) {
   assertSupportActions(ctx);
   const { slug, title, body, tags } = normalizeCannedReply(input);
-  await getDb().transaction(async (tx) => {
-    const [existing] = await tx
-      .select({ id: cannedRepliesTable.id })
-      .from(cannedRepliesTable)
-      .where(eq(cannedRepliesTable.slug, slug))
-      .limit(1);
-    if (existing) {
-      throw new AdminActionValidationError(`Slug "${slug}" already exists`, "slug_exists");
-    }
-    const [row] = await tx
-      .insert(cannedRepliesTable)
-      .values({ slug, title, body, tags })
-      .returning({ id: cannedRepliesTable.id });
-    if (!row) throw new Error("canned reply: INSERT … RETURNING returned no row");
-    await writeAuditLog(
-      auditEntry(ctx, "create_canned_reply", "canned_reply", String(row.id), { slug, tags }),
-      tx,
-    );
-  });
+  await withSlugGuard(slug, () =>
+    getDb().transaction(async (tx) => {
+      const [existing] = await tx
+        .select({ id: cannedRepliesTable.id })
+        .from(cannedRepliesTable)
+        .where(eq(cannedRepliesTable.slug, slug))
+        .limit(1);
+      if (existing) {
+        throw new AdminActionValidationError(`Slug "${slug}" already exists`, "slug_exists");
+      }
+      const [row] = await tx
+        .insert(cannedRepliesTable)
+        .values({ slug, title, body, tags })
+        .returning({ id: cannedRepliesTable.id });
+      if (!row) throw new Error("canned reply: INSERT … RETURNING returned no row");
+      await writeAuditLog(
+        auditEntry(ctx, "create_canned_reply", "canned_reply", String(row.id), { slug, tags }),
+        tx,
+      );
+    }),
+  );
   revalidate();
 }
 
 export async function updateCannedReply(ctx: ActionContext, id: number, input: CannedReplyInput) {
   assertSupportActions(ctx);
   const { slug, title, body, tags } = normalizeCannedReply(input);
-  await getDb().transaction(async (tx) => {
-    const [clash] = await tx
-      .select({ id: cannedRepliesTable.id })
-      .from(cannedRepliesTable)
-      .where(and(eq(cannedRepliesTable.slug, slug), ne(cannedRepliesTable.id, id)))
-      .limit(1);
-    if (clash) {
-      throw new AdminActionValidationError(
-        `Slug "${slug}" is already used by another reply`,
-        "slug_exists",
+  await withSlugGuard(slug, () =>
+    getDb().transaction(async (tx) => {
+      const [clash] = await tx
+        .select({ id: cannedRepliesTable.id })
+        .from(cannedRepliesTable)
+        .where(and(eq(cannedRepliesTable.slug, slug), ne(cannedRepliesTable.id, id)))
+        .limit(1);
+      if (clash) {
+        throw new AdminActionValidationError(
+          `Slug "${slug}" is already used by another reply`,
+          "slug_exists",
+        );
+      }
+      const updated = await tx
+        .update(cannedRepliesTable)
+        .set({ slug, title, body, tags, updatedAt: new Date() })
+        .where(eq(cannedRepliesTable.id, id))
+        .returning({ id: cannedRepliesTable.id });
+      if (updated.length === 0) {
+        throw new AdminActionValidationError("Canned reply not found", "not_found");
+      }
+      await writeAuditLog(
+        auditEntry(ctx, "update_canned_reply", "canned_reply", String(id), { slug }),
+        tx,
       );
-    }
-    const updated = await tx
-      .update(cannedRepliesTable)
-      .set({ slug, title, body, tags, updatedAt: new Date() })
-      .where(eq(cannedRepliesTable.id, id))
-      .returning({ id: cannedRepliesTable.id });
-    if (updated.length === 0) {
-      throw new AdminActionValidationError("Canned reply not found", "not_found");
-    }
-    await writeAuditLog(
-      auditEntry(ctx, "update_canned_reply", "canned_reply", String(id), { slug }),
-      tx,
-    );
-  });
+    }),
+  );
   revalidate();
 }
 

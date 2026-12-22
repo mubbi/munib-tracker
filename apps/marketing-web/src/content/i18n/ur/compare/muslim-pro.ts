@@ -21,7 +21,7 @@ export const vsMuslimProUr: ComparePage = {
   ],
   cluster: "comparison",
   published: "2026-11-23",
-  updated: "2026-11-23",
+  updated: "2026-12-22",
   eyebrow: "موازنہ",
   intro: [
     "Bitsmedia کی Muslim Pro سب سے مشہور مسلم ایپس میں سے ایک ہے، جسے Google Play پر 100 ملین سے زیادہ بار ڈاؤن لوڈ کیا جا چکا ہے۔ اس میں نماز کے اوقات، قرآن، دعائیں، نماز اور روزے کا ٹریکر، Qalbox نامی ویڈیو سروس، حلال مقامات کی تلاش اور بہت کچھ شامل ہے۔",
@@ -137,7 +137,9 @@ export const vsMuslimProUr: ComparePage = {
         {
           feature: "اپنے بنائے ہوئے اذکار",
           cells: {
-            munib: cell.yes("آواز سے متن (speech-to-text) کے ساتھ"),
+            munib: cell.yes(
+              "آواز سے متن (speech-to-text) کے ساتھ؛ شامل مجموعے بدلیں یا اپنی فہرستیں بنائیں",
+            ),
             [MP]: cell.unverified(),
           },
         },

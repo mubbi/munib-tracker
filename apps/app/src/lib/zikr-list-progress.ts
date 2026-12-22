@@ -1,5 +1,6 @@
 import { WITR_PRAYER } from "@munib-tracker/shared/constants";
 import type { AfterSalahPrayer, ZikrCategoryId, ZikrItem } from "@munib-tracker/shared/types";
+import { customListScope, sessionItems, sessionProgress } from "@/lib/adhkar-session";
 import {
   afterSalahItemProgress,
   afterSalahProgressForPrayer,
@@ -99,4 +100,13 @@ export function zikrCategoryBadge(
     label: completed ? doneLabel : `${progress.completed}/${progress.total}`,
     completed,
   };
+}
+
+/** Today's `done/total` for a custom list (counted once per day). */
+export function customListProgress(
+  listId: string,
+  counts: Record<string, number>,
+): { completed: number; total: number } {
+  const scope = customListScope(listId);
+  return sessionProgress(sessionItems(scope), counts, scope);
 }

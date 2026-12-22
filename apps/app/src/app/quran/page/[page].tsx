@@ -2,7 +2,7 @@ import { QURAN_TOTAL_PAGES } from "@munib-tracker/shared/constants/quran";
 import { getTafsirEdition } from "@munib-tracker/shared/i18n";
 import type { QuranReaderLayout } from "@munib-tracker/shared/types";
 import { useQueries } from "@tanstack/react-query";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
@@ -39,11 +39,14 @@ import { TvScrollView } from "@/components/ui/tv-scroll-view";
 import { Spacing } from "@/constants/theme";
 import { useContentBottomInset } from "@/hooks/use-content-bottom-inset";
 import { useQuranReadingRecorder } from "@/hooks/use-quran-reading-recorder";
+import { useQuranScript } from "@/hooks/use-quran-script";
 import { useShareContentCard } from "@/hooks/use-share-content-card";
 import { useStableEvent } from "@/hooks/use-stable-event";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { isTvKeyDown, type TvHwEvent } from "@/hooks/use-tv-event-handler";
 import { attempt } from "@/lib/attempt";
+import { ArabicFaceOverride } from "@/lib/indopak/arabic-face";
+import { asOfferedPackLayout } from "@/lib/indopak/offered-layouts";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { runAfterSheetDismiss } from "@/lib/platform/run-after-sheet-dismiss";
@@ -201,7 +204,11 @@ export default function QuranPageReaderScreen() {
     pageBodyFocusedRef.current = false;
   }, []);
 
-  const layout = prefs.readerLayout === "mushaf" ? "mushaf" : "page";
+  // A pack print is its own reader (its own page numbering): hand over on the
+  // ayah this page opens on. Until the redirect lands, don't warm Madani glyph fonts.
+  const indoPakLayout =
+    prefs.readerLayout === "mushaf" ? asOfferedPackLayout(prefs.mushafLayout) : null;
+  const layout = prefs.readerLayout === "mushaf" && !indoPakLayout ? "mushaf" : "page";
   // Folding / unfolding (iPhone Duo) resizes the window in place: the pager is keyed
   // on this so it remounts on the right page/spread without losing `currentPage`.
   const spread =
@@ -222,7 +229,12 @@ export default function QuranPageReaderScreen() {
       }
     : null;
   const pageStart = pageToStartAyah(currentPage);
-  const pageAyahs = useMemo(() => getAyahsOnPage(currentPage), [currentPage]);
+  // Settings › Qur'an › Script: the Page view shows Indo-Pak text + face when chosen.
+  const { apply: applyScript, face: scriptFace } = useQuranScript(layout === "page");
+  const pageAyahs = useMemo(
+    () => applyScript(getAyahsOnPage(currentPage)),
+    [applyScript, currentPage],
+  );
   const mushafLayout = useMemo(() => getPageLayout(currentPage), [currentPage]);
   const currentPageHasBasmala = useMemo(
     () => mushafLayout.lines.some((line) => line.type === "basmala"),
@@ -702,7 +714,7 @@ export default function QuranPageReaderScreen() {
 
   /** One mushaf / translation page (a spread renders two side by side). */
   const renderReaderPage = (page: number) => {
-    const ayahs = page === currentPage ? pageAyahs : getAyahsOnPage(page);
+    const ayahs = page === currentPage ? pageAyahs : applyScript(getAyahsOnPage(page));
     const mushaf = page === currentPage ? mushafLayout : getPageLayout(page);
     const pageHighlight = resolvePageHighlight(ayahs);
     // Fixed per page (not the live audio highlight) so playback never
@@ -759,8 +771,28 @@ export default function QuranPageReaderScreen() {
     );
   };
 
+  if (indoPakLayout) {
+    const anchor =
+      focusSurah != null && focusAyah != null
+        ? { surah: focusSurah, ayah: focusAyah }
+        : (pageToStartAyah(currentPage) ?? { surah: 1, ayah: 1 });
+    return (
+      <Redirect
+        href={{
+          pathname: "/quran/mushaf/[layout]/[page]",
+          params: {
+            layout: indoPakLayout,
+            page: "auto",
+            surah: String(anchor.surah),
+            ayah: String(anchor.ayah),
+          },
+        }}
+      />
+    );
+  }
+
   return (
-    <>
+    <ArabicFaceOverride face={scriptFace}>
       {SnapshotHost}
       <Seo
         path={`/quran/page/${currentPage}`}
@@ -1067,7 +1099,7 @@ export default function QuranPageReaderScreen() {
         }}
       />
       <QuranNotesSheetHost />
-    </>
+    </ArabicFaceOverride>
   );
 }
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   BATCH_PUSH_BUDGET_MS,
   BATCH_WORST_CASE_MS,
@@ -12,6 +12,7 @@ import {
   driveBroadcastBatches,
   MAX_PROCESS_REQUESTS,
   type ProcessRequest,
+  postBroadcastProcess,
   progressLabel,
   readProcessResponse,
   SESSION_EXPIRED_MESSAGE,
@@ -211,6 +212,26 @@ describe("readProcessResponse", () => {
     expect(unreadable.ok).toBe(false);
   });
 
+  it.each([null, "done", 42])("fails on a JSON body that is not an object (%s)", async (body) => {
+    await expect(
+      readProcessResponse(
+        response({ status: 502, contentType: "application/json", json: async () => body }),
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      body: { error: "Unexpected response from the server (HTTP 502)" },
+    });
+  });
+
+  it("names the HTTP status when there is no content type at all", async () => {
+    await expect(
+      readProcessResponse(response({ status: 500, contentType: null })),
+    ).resolves.toEqual({
+      ok: false,
+      body: { error: "Unexpected response from the server (HTTP 500)" },
+    });
+  });
+
   it("keeps the route's own error for a JSON 403/500", async () => {
     await expect(
       readProcessResponse(
@@ -232,5 +253,22 @@ describe("readProcessResponse", () => {
       SESSION_EXPIRED_MESSAGE,
     );
     expect(request).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("postBroadcastProcess", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("POSTs the broadcast's batch route and reads the JSON reply", async () => {
+    const body = { done: false, broadcast: { usersProcessed: 5, status: "processing" } };
+    const fetchMock = vi.fn(async () =>
+      Response.json(body, { status: 200, headers: { "content-type": "application/json" } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(postBroadcastProcess(17)).resolves.toEqual({ ok: true, body });
+    expect(fetchMock).toHaveBeenCalledWith("/api/broadcasts/17/process", { method: "POST" });
   });
 });

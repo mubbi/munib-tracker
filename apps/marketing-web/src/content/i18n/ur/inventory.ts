@@ -210,9 +210,11 @@ export const TRANSLATIONS: readonly InventoryGroup[] = [
         href: "/features/zikr-tracker",
       },
       {
-        name: "اپنے اذکار بنانے کا ٹول",
+        name: "اپنے اذکار اور فہرستیں",
         status: "shipped",
-        detail: "اپنا ذکر، آواز سے متن (speech-to-text) کے ساتھ",
+        detail:
+          "آواز سے متن (speech-to-text) کے ساتھ اپنا ذکر لکھیں؛ کسی بھی شامل مجموعے کی ترتیب، گنتی بدلیں یا اذکار چھپائیں، یا رہنمائی والی نشست میں پڑھنے کے لیے فہرستیں بنائیں",
+        href: "/features/zikr-tracker",
       },
       { name: `${DUA_COUNT} دعائیں`, status: "shipped", detail: "مکمل حصن مسلم، 16 زمروں میں" },
       {
@@ -255,6 +257,13 @@ export const TRANSLATIONS: readonly InventoryGroup[] = [
         detail: "سورت، پارہ اور 604 صفحات کا مصحف، چوڑی اسکرین پر آمنے سامنے دو صفحات",
         href: "/features/quran",
       },
+      {
+        name: "عثمانی، انڈو پاک اور املائی رسم الخط",
+        status: "shipped",
+        detail:
+          "ساتھ میں 13، 15 اور 16 سطری انڈو پاک مصاحف؛ انڈو پاک اور املائی ایک بار ڈاؤن لوڈ ہو کر آف لائن چلتے ہیں",
+        href: "/features/quran",
+      },
       { name: "لفظ بہ لفظ ترجمہ اور تجوید کے رنگ", status: "shipped" },
       {
         name: "25 تراجم",
@@ -281,7 +290,8 @@ export const TRANSLATIONS: readonly InventoryGroup[] = [
       {
         name: "تلاش اور بُک مارکس",
         status: "shipped",
-        detail: "آیات میں تلاش، ہمہ گیر تلاش اور ایک ہی جگہ تمام بُک مارکس",
+        detail:
+          "آیات میں تلاش (عثمانی یا جدید املا میں)، ہمہ گیر تلاش اور ایک ہی جگہ تمام بُک مارکس",
       },
       {
         name: "آیات پر نوٹس اور ہائی لائٹس",

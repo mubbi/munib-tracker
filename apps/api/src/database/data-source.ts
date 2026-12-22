@@ -2,12 +2,14 @@ import "reflect-metadata";
 import { DataSource } from "typeorm";
 import {
   AppFeedbackEntity,
+  AppRemoteConfigEntity,
   AppVersionEntity,
   AuthSessionEntity,
   CIRCLE_ENTITIES,
   ContactMessageEntity,
   ContentReportAttachmentEntity,
   ContentReportEntity,
+  CronRunEntity,
   DeletedAccountEntity,
   InAppNotificationEntity,
   LiveActivityPushJobEntity,
@@ -56,6 +58,8 @@ export default new DataSource({
     SurfacePushJobEntity,
     PushTokenEntity,
     DeletedAccountEntity,
+    AppRemoteConfigEntity,
+    CronRunEntity,
     ...CIRCLE_ENTITIES,
   ],
   // Timestamped files only — colocated `*.spec.ts` tests import Vitest and

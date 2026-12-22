@@ -5,10 +5,11 @@ import {
   isHardUpdateBlockingApp,
   isPendingUpdate,
   normalizeIncomingVersionMeta,
+  repromptsEveryLaunch,
   shouldShowSettingsUpdateBadge,
   shouldShowUpdateModal,
 } from "@/lib/app/app-version-policy";
-import { resolveAppPlatform } from "@/lib/app/resolve-app-platform";
+import { resolveAppPlatform, resolveAppVersionPlatform } from "@/lib/app/resolve-app-platform";
 import { buildAppVersionMeta } from "@/test-support/fixtures/app-version";
 import { usePlatform } from "@/test-support/platform";
 
@@ -73,6 +74,23 @@ describe("clientNeedsUpdate", () => {
   });
 });
 
+describe("repromptsEveryLaunch", () => {
+  // Fixture gate: hard 0.5.0 ≤ soft 1.1.0 ≤ latest 1.2.0.
+  it.each([
+    ["below the soft minimum", "1.0.0", {}, true],
+    ["at the soft minimum (remembered dismissal)", "1.1.0", {}, false],
+    ["between soft minimum and latest", "1.1.5", {}, false],
+    ["a hard update (never dismissible)", "0.4.0", { updateRequired: "hard" as const }, false],
+    ["no update", "1.0.0", { updateRequired: "none" as const }, false],
+  ])("%s → %p", (_label, client, overrides, expected) => {
+    expect(repromptsEveryLaunch(client, buildAppVersionMeta(overrides))).toBe(expected);
+  });
+
+  it("is false without metadata", () => {
+    expect(repromptsEveryLaunch("1.0.0", null)).toBe(false);
+  });
+});
+
 describe("normalizeIncomingVersionMeta / isPendingUpdate", () => {
   it("drops metadata that requires nothing", () => {
     expect(
@@ -99,9 +117,10 @@ describe("normalizeIncomingVersionMeta / isPendingUpdate", () => {
   });
 });
 
-describe("resolveAppPlatform", () => {
-  it("is ios by default", () => {
+describe("resolveAppPlatform / resolveAppVersionPlatform", () => {
+  it("is ios on iPhone", () => {
     expect(resolveAppPlatform()).toBe("ios");
+    expect(resolveAppVersionPlatform()).toBe("ios");
   });
 
   describe("on web", () => {
@@ -109,6 +128,34 @@ describe("resolveAppPlatform", () => {
 
     it("is web", () => {
       expect(resolveAppPlatform()).toBe("web");
+      expect(resolveAppVersionPlatform()).toBe("web");
+    });
+  });
+
+  describe("on Android phone", () => {
+    usePlatform({ OS: "android" });
+
+    it("is android", () => {
+      expect(resolveAppPlatform()).toBe("android");
+      expect(resolveAppVersionPlatform()).toBe("android");
+    });
+  });
+
+  describe("on Apple TV", () => {
+    usePlatform({ OS: "ios", isTV: true });
+
+    it("gates on the tvos row but keeps the ios OS family for payloads", () => {
+      expect(resolveAppVersionPlatform()).toBe("tvos");
+      expect(resolveAppPlatform()).toBe("ios");
+    });
+  });
+
+  describe("on Android TV", () => {
+    usePlatform({ OS: "android", isTV: true });
+
+    it("gates on the android-tv row but keeps the android OS family for payloads", () => {
+      expect(resolveAppVersionPlatform()).toBe("android-tv");
+      expect(resolveAppPlatform()).toBe("android");
     });
   });
 });

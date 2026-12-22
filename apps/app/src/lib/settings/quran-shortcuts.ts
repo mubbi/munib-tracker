@@ -15,6 +15,8 @@ const ROUTES: {
   [K in keyof QuranPrefs]?: (value: QuranPrefs[K]) => Promise<void>;
 } = {
   readerLayout: (v) => setSetting("quran.reader.layout", v ?? "ayah"),
+  arabicScript: (v) => setSetting("quran.reader.script", v ?? "uthmani"),
+  mushafLayout: (v) => setSetting("quran.reader.mushafLayout", v ?? "madani-15"),
   preferredTranslationIds: (v) => setSetting("quran.reader.translation", v[0]),
   secondaryTranslationId: (v) => setSetting("quran.reader.secondTranslation", v ?? ""),
   preferredTafsirId: (v) => setSetting("quran.reader.tafsir", v ?? ""),

@@ -16,7 +16,7 @@ export const vsPillars: ComparePage = {
   keywords: ["munib tracker vs pillars", "pillars app alternative", "pillars prayer app"],
   cluster: "comparison",
   published: "2026-11-23",
-  updated: "2026-11-23",
+  updated: "2026-12-22",
   eyebrow: "Comparison",
   intro: [
     'Pillars describes itself as "the prayer app you can trust". Like Munib Tracker, it has no ads and needs no account, and it calculates prayer times on the device. It\'s focused on Salah: times, Adhan, a tracker, widgets, and Premium tools like an app blocker and a Fajr alarm.',

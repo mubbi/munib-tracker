@@ -1,5 +1,5 @@
 {
- "source": "Bundled text: apps/app/assets/data/quran/arabic (Tanzil). Engine words: column 3 (Uthmani) of zipformer_quran.json v0.3.0 (NPL-1.2) — a few ayahs only, see NPL-1.2.txt.",
+ "source": "Bundled text: apps/app/assets/data/quran/arabic (Tanzil). Engine words: `w` (Uthmani) of assets/ref-v3.json in @tilawa/core 2.5.1 (MIT; Tanzil text) — a few ayahs only.",
  "ayahs": {
   "1:1": {
    "bundled": "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ",

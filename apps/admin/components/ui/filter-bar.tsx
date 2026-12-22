@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { controlClasses } from "@/components/ui/input";
+import { HiddenParams } from "@/components/ui/search-form";
 import { cn } from "@/lib/utils";
 
 type FilterBarProps = {
@@ -14,6 +15,8 @@ type FilterBarProps = {
   active?: boolean;
   /** Hidden params to preserve on submit (e.g. a tab id). `page` is intentionally dropped. */
   hidden?: Record<string, string | undefined>;
+  /** "Clear" destination (default `action`) — keep other sections' params on multi-filter pages. */
+  clearHref?: string;
   applyLabel?: string;
   title?: string;
 };
@@ -24,6 +27,7 @@ export function FilterBar({
   children,
   active,
   hidden,
+  clearHref,
   applyLabel = "Apply filters",
   title = "Filters",
 }: FilterBarProps) {
@@ -43,15 +47,11 @@ export function FilterBar({
         action={action}
         className="flex min-w-0 flex-col gap-3 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-end sm:px-5"
       >
-        {hidden
-          ? Object.entries(hidden).map(([key, value]) =>
-              value ? <input key={key} type="hidden" name={key} value={value} /> : null,
-            )
-          : null}
+        <HiddenParams values={hidden} />
         {children}
         <div className="flex w-full items-center justify-end gap-2 pt-1 sm:ml-auto sm:w-auto">
           {active ? (
-            <Link href={action} className={buttonClasses("ghost", undefined, "sm")}>
+            <Link href={clearHref ?? action} className={buttonClasses("ghost", undefined, "sm")}>
               Clear
             </Link>
           ) : null}

@@ -149,6 +149,20 @@ describe("searchQuranAyahs", () => {
       true,
     );
   });
+
+  // Everyday (imla'i) spelling of words the Uthmani script writes differently
+  // (ٱلسَّمَٰوَٰتِ, يَٰقَوۡمِ, إِبۡرَٰهِـۧمَ). Each query finds nothing (or misses the
+  // ayah) on the Uthmani field alone; the bundled Tanzil Simple Clean key finds it.
+  it.each([
+    ["خلق السماوات والأرض", "6", "1"],
+    ["يا قوم اعبدوا الله", "7", "59"],
+    ["إبراهيم", "2", "124"],
+  ])("finds the ayah for the modern spelling %s", (query, surah, ayah) => {
+    const group = searchQuranAyahs(query, 200);
+    expect(group.results.some((r) => r.params?.surah === surah && r.params?.ayah === ayah)).toBe(
+      true,
+    );
+  });
 });
 
 describe("searchAll", () => {

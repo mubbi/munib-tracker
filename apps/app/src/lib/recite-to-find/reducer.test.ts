@@ -1,5 +1,9 @@
-import events from "@/lib/quran-companion/__fixtures__/tilawa-events.json";
-import { mapTilawaEvent, type TilawaMessage } from "@/lib/quran-companion/map-tilawa-event";
+import type { EngineEvent } from "@tilawa/core";
+
+import events from "@/lib/quran-companion/__fixtures__/tilawa-legacy-events.json";
+import v1Events from "@/lib/quran-companion/__fixtures__/tilawa-v1-events.json";
+import { mapTilawaEvent, type TilawaMessage } from "@/lib/quran-companion/map-legacy-tilawa-event";
+import { createFreeMapper } from "@/lib/quran-companion/map-tilawa-event";
 import type { CompanionEvent } from "@/lib/quran-companion/types";
 
 import {
@@ -25,6 +29,25 @@ function feed(state: ReciteState, list: CompanionEvent[]): ReciteState {
 function recorded(name: keyof typeof events): CompanionEvent[] {
   const list = events[name] as unknown as TilawaMessage[];
   return list.map((m) => mapTilawaEvent(m, FREE)).filter((e): e is CompanionEvent => e != null);
+}
+
+/** Al-Fatiha's word counts in `ref-v3`. */
+const FATIHA_WORDS = [4, 4, 2, 3, 4, 3, 9];
+
+/**
+ * A recorded `@tilawa/core` 2.5.1 free-recitation take (the Zipformer v3 listener),
+ * mapped like the engine does, ending with the recited sequence.
+ */
+function recordedV1(name: "freeFatiha" | "freeSkippedAyah3"): CompanionEvent[] {
+  const mapper = createFreeMapper((s, a) => (s === 1 ? (FATIHA_WORDS[a - 1] ?? 0) : 0));
+  const list = v1Events[name] as unknown as EngineEvent[];
+  const recited = new Map<string, { surah: number; ayah: number }>();
+  for (const e of list) {
+    if (e.type !== "position" || e.state !== "locked") continue;
+    const word = e.observed[0]?.word;
+    if (word) recited.set(`${word.surah}:${word.ayah}`, { surah: word.surah, ayah: word.ayah });
+  }
+  return [...list.flatMap((e) => mapper.push(e)), ...mapper.finish([...recited.values()])];
 }
 
 const pos = (surah: number, ayah: number, matched: number[], total: number): CompanionEvent => ({
@@ -152,6 +175,29 @@ describe("reciteReducer — recorded engine output", () => {
     const s = feed(listening(), live.slice(0, 10));
     expect(s.status).toBe("listening");
     expect(s.candidates[0]).toMatchObject({ surah: 1, ayah: 1, confirmed: false });
+  });
+});
+
+describe("reciteReducer — recorded Zipformer v3 output (@tilawa/core 2.5.1)", () => {
+  it("correct Al-Fatiha is found as one strong, confirmed passage ending at 1:7", () => {
+    let s = feed(listening(), recordedV1("freeFatiha"));
+    s = reciteReducer(s, { type: "finish" });
+    expect(s.status).toBe("found");
+    expect(s.candidates[0]).toMatchObject({
+      surah: 1,
+      ayahEnd: 7,
+      strength: "strong",
+      confirmed: true,
+    });
+    expect(s.candidates[0]?.ayah).toBeLessThanOrEqual(2);
+    expect(hasConfirmedMatch(s)).toBe(true);
+  });
+
+  it("a skipped ayah is not bridged into one passage", () => {
+    const s = feed(listening(), recordedV1("freeSkippedAyah3"));
+    const fatiha = s.candidates.filter((c) => c.surah === 1);
+    expect(fatiha.some((c) => c.ayah <= 5 && c.ayahEnd >= 5)).toBe(true);
+    expect(fatiha.some((c) => c.ayah <= 2 && c.ayahEnd >= 4)).toBe(false);
   });
 });
 

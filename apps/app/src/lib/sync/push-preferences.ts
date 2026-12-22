@@ -6,6 +6,7 @@ import { SessionStore } from "@/auth/session-store";
 import { DB_KEYS } from "@/db/keys";
 import { updateJSON } from "@/db/store";
 import { localDataBelongsTo } from "@/lib/auth/local-data-owner";
+import { hydrateRemoteConfig, isFeatureSwitchOn } from "@/lib/remote-config";
 import { clearPreferencesDirty } from "@/lib/sync/preferences-cloud-sync";
 import { syncedPreferencesData } from "@/sync/records";
 import type { SyncMetadata } from "@/sync/sync-engine";
@@ -34,6 +35,9 @@ export async function pushPreferencesNow(prefs: UserPreferences): Promise<boolea
   // D47 handoff: another account's preferences must never reach this account.
   // The full sync (which wipes them first) is the only path that moves the owner.
   if (!(await localDataBelongsTo(session))) return false;
+  // D85: uploads paused by ops — stay dirty; the next full sync after resume sends them.
+  await hydrateRemoteConfig();
+  if (!isFeatureSwitchOn("cloud_sync_upload")) return false;
 
   await syncPush(session.accessToken, [preferencesRecord(prefs)]);
 

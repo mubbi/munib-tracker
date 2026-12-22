@@ -226,8 +226,63 @@ export function validateMushafLayout({ layouts, pageStarts }) {
       }
     }
   }
+  for (const layout of layouts) {
+    // Every page keeps the printed 15-line grid (the two opening pages are a centred block).
+    if (layout.page > 2) {
+      assert(
+        layout.lines.length === 15,
+        `page ${layout.page}: ${layout.lines.length} lines, expected 15`,
+      );
+    }
+  }
+  // Each surah header names the surah whose first ayah follows it (this page or the next).
+  layouts.forEach((layout, index) => {
+    layout.lines.forEach((line, lineIndex) => {
+      if (line.type !== "surah_name") return;
+      const following =
+        layout.lines.slice(lineIndex + 1).find((l) => l.type === "text") ??
+        layouts[index + 1]?.lines.find((l) => l.type === "text");
+      const [surah, ayah] = (following?.verseRange ?? "").split("-")[0].split(":").map(Number);
+      assert(
+        surah === line.surah && ayah === 1,
+        `page ${layout.page}: header ${line.surah} is not followed by ${line.surah}:1`,
+      );
+    });
+  });
   const startByPage = new Map(pageStarts.map((s) => [s.page, s]));
   for (const layout of layouts) {
     assert(startByPage.has(layout.page), `layout page ${layout.page} missing from page starts`);
   }
+}
+
+/** First line of the copyright block every Tanzil text file carries. */
+export const TANZIL_NOTICE_HEAD = "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK";
+
+/**
+ * Checks a Tanzil `surah|ayah|text` download without changing it: one line per
+ * Hafs ayah in reading order (against the bundled surah metadata), the expected
+ * text type, and the copyright block Tanzil's terms require in every copy.
+ */
+export function validateTanzilText(raw, { surahs, textType }) {
+  const rows = raw.split(/\r?\n/).filter((line) => line && !line.startsWith("#"));
+  assert(
+    rows.length === TOTAL_AYAHS,
+    `Tanzil ${textType}: ${rows.length} ayahs, expected ${TOTAL_AYAHS}`,
+  );
+  let index = 0;
+  for (const surah of surahs) {
+    for (let ayah = 1; ayah <= surah.ayahCount; ayah++) {
+      const row = rows[index++];
+      const prefix = `${surah.number}|${ayah}|`;
+      assert(
+        row.startsWith(prefix) && row.length > prefix.length,
+        `Tanzil ${textType}: expected ${prefix}… at line ${index}, got "${row.slice(0, 20)}"`,
+      );
+    }
+  }
+  assert(
+    raw.includes(TANZIL_NOTICE_HEAD) && raw.includes(`Tanzil Quran Text (${textType},`),
+    `Tanzil ${textType}: the copyright block is missing or names another text type`,
+  );
+  assert(raw.includes("CHANGING IT IS NOT ALLOWED"), "Tanzil: terms of use missing");
 }

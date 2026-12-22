@@ -9,6 +9,7 @@ import { getDb } from "@/lib/db";
 import {
   audienceWhereClause,
   buildAudienceUserSelect,
+  matchingPushTokenExistsSql,
   normalizeBroadcastFilters,
   notYetDeliveredSql,
 } from "./broadcastFilters";
@@ -40,6 +41,21 @@ export async function countAudienceUsers(options: AudienceQueryOptions): Promise
     .select({ value: count() })
     .from(usersTable)
     .where(dedupe ? and(where, dedupe) : where);
+  return Number(row?.value ?? 0);
+}
+
+/**
+ * Audience users a push can actually reach — at least one push token matching
+ * the device filters. Users without a token still get the in-app inbox row.
+ */
+export async function countPushReachableUsers(options: AudienceQueryOptions): Promise<number> {
+  const filters = resolvedFilters(options.audience, options.filters);
+  const where = audienceWhereClause(options.audience, filters);
+  if (!where) return 0;
+  const [row] = await getDb()
+    .select({ value: count() })
+    .from(usersTable)
+    .where(and(where, matchingPushTokenExistsSql(filters)));
   return Number(row?.value ?? 0);
 }
 

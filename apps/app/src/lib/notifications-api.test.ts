@@ -1,3 +1,7 @@
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+import { ADMIN_BROADCAST_INTERNAL_SCREENS } from "@munib-tracker/shared/admin-broadcasts";
 import { OFFICIAL_APP_WEB_ORIGIN } from "@munib-tracker/shared/constants";
 
 import {
@@ -256,5 +260,37 @@ describe("resolveInAppOpenTarget", () => {
     expect(resolveInAppOpenTarget(buildInAppNotification({ routeData: { href: route } }))).toEqual({
       type: "none",
     });
+  });
+});
+
+// D87: every screen the admin console can link a broadcast to must open, and must
+// exist as an Expo Router route (route groups like `(tabs)` are not in the URL).
+describe("broadcast internal screens", () => {
+  const APP_DIR = join(__dirname, "..", "app");
+  const groups = readdirSync(APP_DIR).filter((name) => /^\(.+\)$/.test(name));
+
+  function routeFileExists(screen: string): boolean {
+    const segments = screen.split("/").filter(Boolean);
+    const bases = [APP_DIR, ...groups.map((group) => join(APP_DIR, group))];
+    return bases.some((base) => {
+      const dir = join(base, ...segments);
+      return (
+        (segments.length > 0 && existsSync(`${dir}.tsx`)) || existsSync(join(dir, "index.tsx"))
+      );
+    });
+  }
+
+  it.each(ADMIN_BROADCAST_INTERNAL_SCREENS)("opens %s from a broadcast row", (screen) => {
+    const item = buildInAppNotification({ kind: "admin_announcement", route: screen });
+    expect(resolveInAppOpenTarget(item)).toEqual({ type: "route", value: screen });
+  });
+
+  it.each(ADMIN_BROADCAST_INTERNAL_SCREENS)("%s is a real app route", (screen) => {
+    expect(routeFileExists(screen)).toBe(true);
+  });
+
+  it("still refuses a screen outside the allowlist", () => {
+    const item = buildInAppNotification({ kind: "admin_announcement", route: "/journal" });
+    expect(resolveInAppOpenTarget(item)).toEqual({ type: "none" });
   });
 });

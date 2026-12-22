@@ -488,3 +488,80 @@ describe.concurrent("note helpers and edge cases", () => {
     expect(result.pending).toBe(1);
   });
 });
+
+describe.concurrent("ordering and merge corners", () => {
+  const at = (day: number) => `2026-11-${String(day).padStart(2, "0")}T00:00:00.000Z`;
+
+  it("dates a tombstone by its deletion when that is later than the last edit", () => {
+    const edit = note("x", { body: "edited", updatedAt: at(5) });
+    const tomb = note("x", { updatedAt: at(1), deletedAt: at(8) });
+    expect(pickNewerNote(edit, tomb)).toBe(tomb);
+    expect(pickNewerNote(tomb, edit)).toBe(tomb);
+    const laterEdit = note("x", { body: "edited again", updatedAt: at(9) });
+    expect(pickNewerNote(tomb, laterEdit)).toBe(laterEdit);
+  });
+
+  it("over the cap, keeps a newer local edit and ignores remote tombstones of notes it never had", () => {
+    const body = (n: number) => "x".repeat(n);
+    const mine = {
+      m1: note("m1", { body: body(300), updatedAt: at(9) }),
+      m2: note("m2", { body: body(300), updatedAt: at(6) }),
+    };
+    const theirs = {
+      m1: note("m1", { body: "older remote edit", updatedAt: at(5) }),
+      ghost: note("ghost", { updatedAt: at(10), deletedAt: at(10) }),
+      r2: note("r2", { body: body(900), updatedAt: at(11) }),
+    };
+    const cap = quranNotesPayloadBytes(mine) + 50;
+    const result = mergeQuranNotesCapped(mine, theirs, NOW, cap);
+    expect(result.value).toEqual(mine);
+    expect(result.pending).toBe(1);
+    expect(result.droppedTombstones).toBe(1);
+  });
+
+  it("lists live notes newest first whatever the map order", () => {
+    const index = buildQuranNotesIndex({
+      newer: note("newer", { updatedAt: at(9) }),
+      older: note("older", { updatedAt: at(1) }),
+      middle: note("middle", { updatedAt: at(5) }),
+    });
+    expect(index.live.map((n) => n.id)).toEqual(["newer", "middle", "older"]);
+  });
+
+  it("orders equally used tags alphabetically whatever the insertion order", () => {
+    const index = buildQuranNotesIndex({ a: note("a", { tags: ["zuhd", "adab", "sabr"] }) });
+    expect(index.tags).toEqual(["adab", "sabr", "zuhd"]);
+  });
+
+  it("sorts same-ayah notes newest first whatever the input order", () => {
+    const older = note("o", { updatedAt: at(1) });
+    const newer = note("n", { updatedAt: at(9) });
+    expect(sortNotesByReadingOrder([newer, older]).map((n) => n.id)).toEqual(["n", "o"]);
+    expect(sortNotesByReadingOrder([older, newer]).map((n) => n.id)).toEqual(["n", "o"]);
+  });
+
+  it("never draws a word span on a range note", () => {
+    const text = "قُلْ هُوَ ٱللَّهُ أَحَدٌ";
+    const ranged = {
+      words: { start: 0, end: 1 },
+      textHash: hashAyahText(text),
+      endAyah: 4,
+    };
+    expect(resolveNoteWordSpan(ranged, text, 4)).toBeNull();
+  });
+
+  it("exports notes of one surah under one heading, keeping blank lines and bodiless notes", () => {
+    const labels = { title: "Notes", myNote: "My note", tags: "Tags" };
+    const text = formatQuranNotesExport(
+      [
+        note("a", { surah: 2, ayah: 1, body: "first line\n\nsecond line" }),
+        note("b", { surah: 2, ayah: 2, body: "   ", tags: ["night prayer"] }),
+      ],
+      { format: "text", labels, surahName: () => "Al-Baqarah" },
+    );
+    expect(text.match(/AL-BAQARAH/g)).toHaveLength(1);
+    expect(text).toContain("\u2066first line\u2069\n\n\u2066second line\u2069");
+    expect(text).toContain("[2:2]\nTags: #night-prayer");
+    expect(text.match(/My note:/g)).toHaveLength(1);
+  });
+});

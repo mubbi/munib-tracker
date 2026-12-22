@@ -11,7 +11,11 @@ import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { isTV } from "@/lib/platform/is-tv";
 import { getSurahAyahs } from "@/lib/quran";
 import { annotationSwatch, annotationTint } from "@/lib/quran-notes/annotation-colors";
-import { mapPageWords, type PageWordToken } from "@/lib/quran-notes/mushaf-word-spans";
+import {
+  mapPageWords,
+  type PageWordMap,
+  type PageWordToken,
+} from "@/lib/quran-notes/mushaf-word-spans";
 import {
   type AyahAnnotation,
   ayahTintColor,
@@ -95,6 +99,8 @@ export function useMushafAnnotations(
   page: number,
   layout: MushafPageLayout,
   enabled: boolean,
+  /** A pack print's word map (by word id); bundled V2 pages are mapped here. */
+  wordMap?: PageWordMap,
 ): MushafAnnotationRender | null {
   const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
@@ -121,7 +127,7 @@ export function useMushafAnnotations(
     }
     if (annotations.size === 0) return null;
 
-    const map = mapPageWords(page, layout);
+    const map = wordMap ?? mapPageWords(page, layout);
     const tint = (color: AnnotationColorId | null) =>
       color ? annotationTint(color, isDark) : null;
     const swatch = (color: AnnotationColorId | null) =>
@@ -259,5 +265,17 @@ export function useMushafAnnotations(
         });
       },
     };
-  }, [accentText, cardColor, enabled, fineHover, index, isDark, layout, page, recitedColor, t]);
+  }, [
+    accentText,
+    cardColor,
+    enabled,
+    fineHover,
+    index,
+    isDark,
+    layout,
+    page,
+    recitedColor,
+    t,
+    wordMap,
+  ]);
 }

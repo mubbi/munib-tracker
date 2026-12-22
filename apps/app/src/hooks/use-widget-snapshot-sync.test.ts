@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react-native";
 
+import i18n from "@/i18n";
 import { refreshRegisteredAndroidWidgets } from "@/lib/appSurfaces/widgets/androidTaskHandler";
 import {
   buildWidgetSnapshot,
@@ -13,6 +14,8 @@ import {
 import { syncLiveActivity } from "@/lib/live-activity";
 import { syncOngoingNotification } from "@/lib/ongoing-notification";
 import { captureAppException } from "@/lib/sentry";
+import * as zikrModule from "@/lib/zikr";
+import * as zikrListsStoreModule from "@/stores/zikr-lists-store";
 import { deferred } from "@/test-support/async";
 import { buildWidgetSnapshot as buildSnapshotFixture } from "@/test-support/fixtures/widgets";
 import { buildCustomTasbeeh } from "@/test-support/fixtures/zikr";
@@ -426,6 +429,126 @@ describe("useWidgetSnapshotSync", () => {
     await flushSync();
     expect(buildMock).toHaveBeenCalledTimes(1);
     expect(buildMock).toHaveBeenCalledWith(expect.objectContaining({ timeFormat: "12h" }));
+    await unmount();
+  });
+
+  it("still builds the snapshot when the adhkar corpus or lists fail to load", async () => {
+    const corpus = jest
+      .spyOn(zikrModule, "ensureZikrCorpus")
+      .mockRejectedValueOnce(new Error("offline chunk"));
+    const lists = jest
+      .spyOn(zikrListsStoreModule, "ensureZikrListsLoaded")
+      .mockRejectedValueOnce(new Error("disk"));
+    const { unmount } = await setup();
+    await flushSync();
+    await advance(0);
+
+    expect(corpus).toHaveBeenCalled();
+    expect(lists).toHaveBeenCalled();
+    expect(writeWidgetSnapshot).toHaveBeenCalledTimes(1);
+    expect(captureAppException).not.toHaveBeenCalled();
+    corpus.mockRestore();
+    lists.mockRestore();
+    await unmount();
+  });
+
+  it.each<[string, jest.Mock, jest.Mock]>([
+    [
+      "the snapshot write",
+      jest.mocked(writeWidgetSnapshot) as jest.Mock,
+      jest.mocked(nativePushWearSnapshot) as jest.Mock,
+    ],
+    [
+      "the Wear push",
+      jest.mocked(nativePushWearSnapshot) as jest.Mock,
+      jest.mocked(refreshRegisteredAndroidWidgets) as jest.Mock,
+    ],
+    [
+      "the widget previews",
+      jest.mocked(nativePublishAndroidWidgetPreviews) as jest.Mock,
+      liveActivityMock,
+    ],
+    ["the Live Activity", liveActivityMock, jest.mocked(syncOngoingNotification) as jest.Mock],
+  ])("stops an older sync after %s once a newer one is waiting", async (_label, step, next) => {
+    const gate = deferred<void>();
+    step.mockImplementationOnce(() => gate.promise);
+    buildMock.mockImplementation((input: { timeFormat: string }) => ({
+      ...snapshotWithPrayer(60, 5),
+      builtWith: input.timeFormat,
+    }));
+    const { rerender, unmount } = await setup();
+    await flushSync(); // sync A blocks on `step`
+
+    mockState.preferences = { ...mockState.preferences, timeFormat: "12h" };
+    await rerender({});
+    await flushSync(); // sync B queues behind A
+    await act(async () => {
+      gate.resolve();
+      await Promise.resolve();
+    });
+    await advance(0);
+
+    expect(step).toHaveBeenCalledTimes(2);
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(jest.mocked(writeWidgetSnapshot).mock.calls.at(-1)?.[0]).toEqual(
+      expect.objectContaining({ builtWith: "12h" }),
+    );
+    await unmount();
+  });
+
+  it("stops an older sync after the ongoing notification once a newer one is waiting", async () => {
+    mockState.preferences.liveActivityEnabled = true;
+    const gate = deferred<void>();
+    jest.mocked(syncOngoingNotification).mockImplementationOnce(() => gate.promise);
+    const { rerender, unmount } = await setup();
+    await flushSync(); // sync A blocks on the ongoing notification
+
+    mockState.preferences = { ...mockState.preferences, timeFormat: "12h" };
+    await rerender({});
+    await flushSync();
+    await act(async () => {
+      gate.resolve();
+      await Promise.resolve();
+    });
+    await advance(0);
+
+    expect(syncOngoingNotification).toHaveBeenCalledTimes(2);
+    // Only sync B arms a boundary refresh: one more build when it lands.
+    expect(await buildsAfterLongWait()).toBe(3);
+    await unmount();
+  });
+
+  it("writes nothing when a boundary refresh armed by an earlier sync fires after widgets were turned off", async () => {
+    mockState.preferences.liveActivityEnabled = true;
+    const gate = deferred<void>();
+    jest.mocked(syncOngoingNotification).mockImplementationOnce(() => gate.promise);
+    const { rerender, unmount } = await renderHook(
+      ({ enabled }: { enabled: boolean }) => useWidgetSnapshotSync(enabled),
+      { initialProps: { enabled: true } },
+    );
+    await flushSync(); // the sync waits on the ongoing notification
+
+    await rerender({ enabled: false });
+    await act(async () => {
+      gate.resolve();
+      await Promise.resolve();
+    });
+    await advance(0); // …then arms its boundary refresh
+
+    expect(await buildsAfterLongWait()).toBe(1);
+    expect(writeWidgetSnapshot).toHaveBeenCalledTimes(1);
+    await unmount();
+  });
+
+  it("uses English until i18n has picked a language", async () => {
+    const language = jest.replaceProperty(i18n, "language", undefined as unknown as string);
+    const { unmount } = await setup();
+    await flushSync();
+
+    expect(buildMock).toHaveBeenCalledWith(
+      expect.objectContaining({ locale: "en", translationLocale: "en" }),
+    );
+    language.restore();
     await unmount();
   });
 });

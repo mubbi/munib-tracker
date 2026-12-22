@@ -36,8 +36,8 @@ function entries(
   source: string,
   proofs: readonly string[],
 ): EvidenceRegistryEntry[] {
+  // fromFiqhRef maps every non-Qur'an / non-hadith kind (classical works) to null.
   return refs.flatMap((r) => {
-    if (r.kind !== "quran" && r.kind !== "hadith") return [];
     const ref = fromFiqhRef(r as FiqhContentRef);
     return ref ? [{ ref, source, proofs }] : [];
   });

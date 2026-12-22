@@ -12,6 +12,7 @@ import { BorderWidth, Control, Opacity, Radius, Spacing } from "@/constants/them
 import { useSocialAuth } from "@/hooks/use-social-auth";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { attempt } from "@/lib/attempt";
+import { useFeatureSwitch } from "@/lib/remote-config";
 
 import { type SocialAuthErrorKey, socialAuthErrorKey } from "./social-auth-errors";
 
@@ -87,10 +88,14 @@ export function SocialLoginButtons({
     provider: OAuthProvider;
   } | null>(null);
 
+  // D85: ops can switch a provider off (e.g. during a provider outage).
+  const googleOn = useFeatureSwitch("oauth_google");
+  const appleOn = useFeatureSwitch("oauth_apple");
+  const facebookOn = useFeatureSwitch("oauth_facebook");
   const configured: Record<OAuthProvider, boolean> = {
-    google: googleConfigured,
-    apple: appleConfigured,
-    facebook: facebookConfigured,
+    google: googleConfigured && googleOn,
+    apple: appleConfigured && appleOn,
+    facebook: facebookConfigured && facebookOn,
   };
 
   const brands = useMemo((): Record<OAuthProvider, ProviderBrand> => {
@@ -182,7 +187,8 @@ export function SocialLoginButtons({
         <Callout
           tone="danger"
           action={
-            busy === null
+            // No retry for a provider ops have switched off since (D85).
+            busy === null && configured[failure.provider]
               ? { label: t("common.tryAgain"), onPress: () => void connect(failure.provider) }
               : undefined
           }

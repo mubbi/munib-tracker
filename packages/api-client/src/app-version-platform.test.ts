@@ -15,7 +15,12 @@ describe("normalizeAppPlatform", () => {
     expect(normalizeAppPlatform(" Android ")).toBe("android");
   });
 
-  it.each(["web", "windows", "tvos", "   "])("treats %j as web", (platform) => {
+  it.each(["web", "windows", "wear", "   "])("treats %j as web", (platform) => {
     expect(normalizeAppPlatform(platform)).toBe("web");
+  });
+
+  it("keeps TV builds on their own platforms, apart from the phone rows", () => {
+    expect(normalizeAppPlatform("tvos")).toBe("tvos");
+    expect(normalizeAppPlatform("android-tv")).toBe("android-tv");
   });
 });

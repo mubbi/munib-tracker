@@ -24,6 +24,8 @@ import {
 
 import { createStore, useStore } from "./create-store";
 import {
+  DEVICE_USER_PREF_KEYS,
+  type DevicePreferences,
   devicePreferencesStore,
   overlayDeviceOnUserPrefs,
   splitDeviceUserPatch,
@@ -32,6 +34,27 @@ import {
 /** B4: readers see this device's values over the legacy synced fields. */
 function withDevice(prefs: UserPreferences): UserPreferences {
   return overlayDeviceOnUserPrefs(prefs, devicePreferencesStore.getState().prefs);
+}
+
+/**
+ * B4: a device value cleared to `undefined` (Remove photo) must disappear for
+ * readers too. The overlay only applies values that are set, so the old one
+ * would stay in the in-memory prefs, and the legacy synced copy would come back
+ * after a restart. Drops both, without stamping `updatedAt` (no cloud push).
+ */
+async function clearDeviceFields(device: Partial<DevicePreferences>): Promise<void> {
+  const cleared = DEVICE_USER_PREF_KEYS.filter(
+    (key) => Object.hasOwn(device, key) && device[key] === undefined,
+  );
+  if (cleared.length === 0) return;
+  const legacy = Object.fromEntries(cleared.map((key) => [key, undefined]));
+  // Quota / private mode: still clear it in memory for this session.
+  const stored = await PreferencesRepository.patchLocal(legacy).catch(() => null);
+  // The stored value is the default now (`undefined` for an optional field).
+  const restored = Object.fromEntries(cleared.map((key) => [key, stored?.[key]]));
+  preferencesStore.setState({
+    prefs: withDevice({ ...preferencesStore.getState().prefs, ...restored }),
+  });
 }
 
 /** Shallow merge for optimistic UI — matches repository defaults for nested blobs. */
@@ -165,6 +188,7 @@ export const preferencesStore = createStore<PreferencesState>((set, get) => ({
       const { device, rest: patch } = splitDeviceUserPatch(input);
       if (Object.keys(device).length > 0) {
         await devicePreferencesStore.getState().update(device);
+        await clearDeviceFields(device);
         if (Object.keys(patch).length === 0) return;
       }
       const previous = get().prefs;

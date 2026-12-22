@@ -1,7 +1,6 @@
 {
   "fontSizeLiteral": {
     "app/achievements": 1,
-    "app/adhkar-builder": 1,
     "app/last-third-night": 1,
     "app/learn-quran": 2,
     "app/names-of-allah": 3,
@@ -9,6 +8,7 @@
     "app/sahaba": 1,
     "components": 3,
     "components/audio": 2,
+    "components/custom-adhkar": 1,
     "components/kids": 2,
     "components/learn-mizan": 1,
     "components/masjid": 3,

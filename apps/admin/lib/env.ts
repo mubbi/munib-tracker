@@ -33,6 +33,11 @@ const envSchema = z.object({
     z.enum(["true", "false", "1", "0", "yes", "no"]).optional(),
   ),
   REDIS_KEY_PREFIX: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  /**
+   * Mirror of the API's `GEOAPIFY_DAILY_CREDITS` (masjid finder) — only used to
+   * show today's quota on /platform. Unset = the free plan's 3000.
+   */
+  GEOAPIFY_DAILY_CREDITS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).optional()),
   /** Local `next dev` only — never set on Vercel. See `isLocalAuthBypassEnabled`. */
   ADMIN_DEV_BYPASS_AUTH: z.preprocess(emptyToUndefined, z.string().optional()),
   /** Typed-confirmation threshold for large broadcasts (ADM-17). */

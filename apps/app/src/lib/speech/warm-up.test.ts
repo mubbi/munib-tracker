@@ -3,18 +3,29 @@ import type { OrtNamespace } from "@/lib/quran-companion/engine/types";
 import { FASTCONFORMER_VOCAB_SIZE, type OrtInferenceSession } from "./fastconformer-runner";
 import { WARM_UP_SAMPLES, warmUpKind, warmUpSpeechSession } from "./warm-up";
 
-// `@tilawa/core` only exposes an ESM `import` condition; a virtual mock stands in.
-const mockAccept = jest.fn(async (_frames: Float32Array[]) => ({ frames: 1 }));
-const mockFromSession = jest.fn((_session: unknown, _io: unknown, _tensor: unknown) => ({
-  accept: mockAccept,
-}));
+// `@tilawa/core` only exposes an ESM `import` condition; a virtual mock stands in
+// with the pinned v3 tier's manifest shape (a window of fbank frames + cache states).
 jest.mock(
   "@tilawa/core",
   () => ({
-    DEFAULT_ZIPFORMER_IO: { T: 61, featureDim: 80 },
-    ZipformerRunner: {
-      fromSession: (session: unknown, io: unknown, tensor: unknown) =>
-        mockFromSession(session, io, tensor),
+    MODEL_REGISTRY: {
+      tiers: [
+        {
+          id: "tilawa-v3-full-c16-l256-int8",
+          manifest: { window: 1, fbank: { mels: 1 }, states: [] },
+        },
+        {
+          id: "tilawa-v3-lite-c16-l256-int8",
+          manifest: {
+            window: 45,
+            fbank: { mels: 80 },
+            states: [
+              { name: "cached_key_0", shape: [256, 1, 128], dtype: "float32" },
+              { name: "cached_len_0", shape: [1], dtype: "int64" },
+            ],
+          },
+        },
+      ],
     },
   }),
   { virtual: true },
@@ -45,11 +56,6 @@ function session(inputNames: string[] | undefined, run?: jest.Mock): OrtInferenc
   } as unknown as OrtInferenceSession;
 }
 
-beforeEach(() => {
-  mockAccept.mockClear();
-  mockFromSession.mockClear();
-});
-
 describe("speech session warm-up", () => {
   it("picks the feed from the graph's input names", () => {
     expect(warmUpKind({ inputNames: ["audio_signal", "length"] })).toBe("fastconformer");
@@ -67,13 +73,17 @@ describe("speech session warm-up", () => {
     expect(s.release).not.toHaveBeenCalled();
   });
 
-  it("runs one Zipformer chunk of zero frames through Tilawa's runner", async () => {
-    const s = session(["x", "cached_key_0"]);
+  it("runs one window of zero frames with zero cache states through the Zipformer graph", async () => {
+    const run = jest.fn(async () => ({}));
+    const s = session(["x", "cached_key_0", "cached_len_0"], run);
     await expect(warmUpSpeechSession(ort, s)).resolves.toBe("zipformer");
-    expect(mockFromSession).toHaveBeenCalledWith(s, { T: 61, featureDim: 80 }, FakeTensor);
-    const frames = mockAccept.mock.calls[0][0];
-    expect(frames).toHaveLength(61);
-    expect(frames[0]).toEqual(new Float32Array(80));
+    const feeds = run.mock.calls[0]?.[0] as unknown as Record<string, FakeTensor>;
+    expect(Object.keys(feeds)).toEqual(["x", "cached_key_0", "cached_len_0"]);
+    expect(feeds.x).toEqual(new FakeTensor("float32", new Float32Array(45 * 80), [1, 45, 80]));
+    expect(feeds.cached_key_0).toEqual(
+      new FakeTensor("float32", new Float32Array(256 * 128), [256, 1, 128]),
+    );
+    expect(feeds.cached_len_0).toEqual(new FakeTensor("int64", new BigInt64Array(1), [1]));
     expect(s.release).not.toHaveBeenCalled();
   });
 

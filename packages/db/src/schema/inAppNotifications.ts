@@ -37,6 +37,7 @@ export const inAppNotificationsTable = pgTable(
   },
   (table) => [
     index("in_app_notifications_userId_idx").on(table.userId),
+    index("in_app_notifications_createdAt_idx").on(table.createdAt),
     index("in_app_notifications_user_read_idx").on(table.userId, table.readAt),
     index("in_app_notifications_broadcastId_idx").on(table.broadcastId),
     uniqueIndex("in_app_notifications_user_dedupe").on(table.userId, table.dedupeKey),

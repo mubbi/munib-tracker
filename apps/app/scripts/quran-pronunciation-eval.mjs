@@ -79,7 +79,10 @@ const assessLib = await importTs("src/lib/quran-pronunciation/assess.ts");
 const verdictLib = await importTs("src/lib/quran-pronunciation/verdict.ts");
 const text = await importTs("src/lib/tasbeeh-voice/arabic-text.ts");
 const models = JSON.parse(
-  readFileSync(join(appRoot, "src/constants/recitation-models.json"), "utf8"),
+  readFileSync(
+    join(appRoot, "..", "..", "packages", "shared", "src", "recitation-models.json"),
+    "utf8",
+  ),
 );
 
 /* ---------------------------------------------------------------- ffmpeg */
@@ -222,8 +225,14 @@ const nDist = (a, b) => levenshtein(a, b) / Math.max(1, Math.max(a.length, b.len
 let zipformer = null;
 try {
   const zSpec = models.engines["tilawa-zipformer"];
-  const zFile = (name) => zSpec.files.find((f) => f.fileName === name);
-  const base = join(repoRoot, "node_modules/@tilawa/core/dist/recitation/");
+  // The 0.x Zipformer files (0.4.0 engine) are no longer pinned since D92 (tilawa-v3):
+  // the cross-check then reports itself unavailable unless they are pinned again locally.
+  const zFile = (name) => {
+    const file = zSpec.files.find((f) => f.fileName === name);
+    if (!file) throw new Error(`${name} is no longer pinned (D92)`);
+    return file;
+  };
+  const base = join(repoRoot, "node_modules/@tilawa/core-legacy/dist/recitation/");
   const [{ KaldiFbank }, { ZipformerRunner }, { GreedyCtcDecoder }, { TOKENS, BLANK_ID }] =
     await Promise.all(
       ["fbank", "zipformerRunner", "ctcDecoder", "tokens"].map(

@@ -10,8 +10,9 @@ import {
   shouldSendFamilyDigest,
   summarizeFamilyWeek,
 } from "@munib-tracker/shared/circles/push";
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, Optional } from "@nestjs/common";
 import { Between, DataSource, In, IsNull, Like } from "typeorm";
+import { CronRunRecorder, recordCronRun } from "../cron-runs/cron-run-recorder.service";
 import {
   ChildProfileEntity,
   CircleDailySignalEntity,
@@ -85,6 +86,7 @@ export class FamilyDigestService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly push: CirclePushService,
+    @Optional() private readonly cronRuns?: CronRunRecorder,
   ) {}
 
   /**
@@ -100,8 +102,10 @@ export class FamilyDigestService {
       const bucket = String(Math.floor(now.getTime() / RUN_INTERVAL_MS));
       if (!(await tryAcquireCronLock("family-digest", bucket, RUN_INTERVAL_MS))) return null;
       this.lastRunAt = now.getTime();
-      await this.pushUnpushed(now);
-      return this.run(now);
+      return recordCronRun(this.cronRuns, "api:family-digest", async () => {
+        await this.pushUnpushed(now);
+        return this.run(now);
+      });
     })();
     try {
       await this.running;

@@ -1,9 +1,12 @@
 import type {
+  CircleJoinMode,
   CircleMemberKind,
   CircleNudgeKind,
   CircleRole,
   CircleSignalKind,
   CircleType,
+  CircleVisibility,
+  JoinRequestStatus,
   KhatmAssignmentMode,
   KhatmPartStatus,
   KhatmStatus,
@@ -62,6 +65,14 @@ export class CircleEntity {
 
   @Column({ type: JSON_COLUMN_TYPE, default: "{}" })
   settings!: CircleSettings;
+
+  /** D90: `public` khatm groups are listed for every signed-in account. */
+  @Column({ type: "varchar", length: 8, default: "private" })
+  visibility!: CircleVisibility;
+
+  /** D90: how a public khatm is joined from the browse list. */
+  @Column({ type: "varchar", length: 8, default: "instant" })
+  joinMode!: CircleJoinMode;
 
   @CreateDateColumn({ type: TIMESTAMP_TYPE })
   createdAt!: Date;
@@ -471,6 +482,47 @@ export class CircleNearbyRequestEntity {
   decidedAt?: Date | null;
 }
 
+/**
+ * "Ask to join" on an approval-mode public khatm (D90, migration
+ * `1720000084000-PublicKhatms`). At most one `pending` row per (circle,
+ * requester); a manager accepts (→ membership via `admitMember`) or declines.
+ */
+@Entity("circle_join_requests")
+@Index("circle_join_requests_pending_unique", ["circleId", "requesterId"], {
+  unique: true,
+  where: `"status" = 'pending'`,
+})
+@Index("circle_join_requests_circle_idx", ["circleId", "status", "createdAt"])
+@Index("circle_join_requests_requester_idx", ["requesterId", "status"])
+export class CircleJoinRequestEntity {
+  @PrimaryColumn("uuid")
+  id!: string;
+
+  @Column("uuid")
+  circleId!: string;
+
+  @ManyToOne(() => CircleEntity, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "circleId" })
+  circle?: CircleEntity;
+
+  /** `users.id` of the asking account (never returned; managers see an opaque id). */
+  @Column("uuid")
+  requesterId!: string;
+
+  /** Name the requester chose for this circle (shown to its managers). */
+  @Column({ type: "varchar", length: 32, nullable: true })
+  displayName?: string | null;
+
+  @Column({ type: "varchar", length: 10, default: "pending" })
+  status!: JoinRequestStatus;
+
+  @CreateDateColumn({ type: TIMESTAMP_TYPE })
+  createdAt!: Date;
+
+  @Column({ type: TIMESTAMP_TYPE, nullable: true })
+  decidedAt?: Date | null;
+}
+
 export type CircleOwnershipTransferStatus =
   "pending" | "accepted" | "declined" | "cancelled" | "expired" | "voided";
 
@@ -534,4 +586,5 @@ export const CIRCLE_ENTITIES = [
   CircleNearbySessionEntity,
   CircleNearbyRequestEntity,
   CircleOwnershipTransferEntity,
+  CircleJoinRequestEntity,
 ];

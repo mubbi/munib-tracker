@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { DB_KEYS } from "@/db/keys";
 import { readJSON, writeJSON } from "@/db/store";
+import { clearDownloadedScriptPack } from "@/lib/cache-manager";
 import { clearChildSession } from "@/lib/circles/child-session";
 import { clearPendingExternalCommands } from "@/lib/external-commands/native-bridge";
 import { clearPrintableExports } from "@/lib/printable/export-document";
@@ -13,6 +14,7 @@ import { isVaultSessionUnlocked, markVaultUnlocked } from "@/lib/vault/vault-loc
 import { wipeLocalDeviceData } from "@/lib/wipe-local-data";
 import { cancelAll } from "@/notifications/scheduler";
 import { quranListenerStore } from "@/stores/quran-listener-store";
+import { quranRootsStore } from "@/stores/quran-roots-store";
 import { reloadAllStores } from "@/stores/reload-all-stores";
 import { flushPendingZikrWrites } from "@/stores/tracker-store";
 
@@ -24,6 +26,7 @@ jest.mock("@/stores/tracker-store", () => ({
 jest.mock("@/lib/cache-manager", () => ({
   clearDownloadedAudio: jest.fn(async () => undefined),
   clearDownloadedQcfFonts: jest.fn(async () => undefined),
+  clearDownloadedScriptPack: jest.fn(async () => undefined),
 }));
 
 jest.mock("@/lib/appSurfaces/widgets/snapshotStorage", () => ({
@@ -34,6 +37,11 @@ jest.mock("@/lib/appSurfaces/widgets/snapshotStorage", () => ({
 jest.mock("@/stores/quran-listener-store", () => {
   const remove = jest.fn(async () => undefined);
   return { quranListenerStore: { getState: () => ({ remove }) } };
+});
+
+jest.mock("@/stores/quran-roots-store", () => {
+  const clear = jest.fn(async () => undefined);
+  return { quranRootsStore: { getState: () => ({ clear }) } };
 });
 
 jest.mock("@/lib/quran-companion/model/model-store", () => ({
@@ -118,6 +126,8 @@ describe("wipeLocalDeviceData when a step fails", () => {
 
   it("finishes the wipe when every best-effort cleanup rejects", async () => {
     for (const fn of [
+      clearDownloadedScriptPack,
+      quranRootsStore.getState().clear,
       deleteVaultKey,
       clearChildSession,
       clearPrintableExports,
@@ -134,6 +144,8 @@ describe("wipeLocalDeviceData when a step fails", () => {
 
     expect(await readJSON(DB_KEYS.zikrProgress, null)).toBeNull();
     expect(isVaultSessionUnlocked()).toBe(false);
+    expect(clearDownloadedScriptPack).toHaveBeenCalledTimes(1);
+    expect(quranRootsStore.getState().clear).toHaveBeenCalledTimes(1);
     expect(reloadAllStores).toHaveBeenCalledTimes(1);
   });
 });

@@ -210,7 +210,7 @@ export const ZIKR_ITEMS: ZikrItem[] = [
     arabic: "اللَّهُ أَكْبَرُ",
     transliteration: "Allahu Akbar",
     translation: "Allah is the Greatest.",
-    translations: { bn: "আল্লাহ অতি-মহান", id: "Allah Maha Besar" },
+    translations: { bn: "আল্লাহ সবচেয়ে বড়।", id: "Allah Maha Besar" },
     virtues:
       "Completing the tasbeeh after each prayer wipes away sins though they be like the foam of the sea.",
     reference: "Muslim",
@@ -292,7 +292,7 @@ export const ZIKR_ITEMS: ZikrItem[] = [
       'Say, "I seek refuge in the Lord of daybreak (1) From the evil of that which He created (2) And from the evil of darkness when it settles (3) And from the evil of the blowers in knots (4) And from the evil of an envier when he envies." (5)',
     translations: {
       id: 'Katakanlah: "Aku berlindung kepada Tuhan Yang Menguasai subuh, dari kejahatan makhluk-Nya, dan dari kejahatan malam apabila telah gelap gulita, dan dari kejahatan wanita-wanita tukang sihir yang menghembus pada buhul-buhul, dan dari kejahatan pendengki bila ia dengki".',
-      bn: "রহমান, রহীম আল্লাহর নামে। বলুন, আমি আশ্রয় প্রার্থনা করছি ঊষার রবের। তিনি যা সৃষ্টি করেছেন তার অনিষ্ট হতে। ‘আর অনিষ্ট হতে রাতের অন্ধকারের, যখন তা গভীর হয়। আর অনিষ্ট হতে সমস্ত নারীদের, যারা গিরায় ফুঁক দেয়। আর অনিষ্ট হতে হিংসুকের, যখন সে হিংসা করে।",
+      bn: "বলুন, আমি আশ্রয় প্রার্থনা করছি ঊষার রবের। তিনি যা সৃষ্টি করেছেন তার অনিষ্ট হতে। ‘আর অনিষ্ট হতে রাতের অন্ধকারের, যখন তা গভীর হয়। আর অনিষ্ট হতে সমস্ত নারীদের, যারা গিরায় ফুঁক দেয়। আর অনিষ্ট হতে হিংসুকের, যখন সে হিংসা করে।",
     },
     virtues:
       "'Uqbah ibn 'Amir reported that the Prophet ﷺ told him to recite al-Mu'awwidhat after every salah (Abu Dawud 1523) — Qul huwa Allahu ahad is counted with al-Falaq and an-Nas. Recite each once.",
@@ -674,7 +674,7 @@ export const ZIKR_ITEMS: ZikrItem[] = [
       'Say, "I seek refuge in the Lord of mankind, (1) The King of mankind. (2) The God of mankind, (3) From the evil of the whisperer who withdraws, (4) Who whispers in the breasts of mankind, (5) Of the jinn and mankind." (6)',
     translations: {
       id: "Katakanlah: “Aku berlindung kepada Tuhan (yang memelihara dan menguasai) manusia. (1) Raja manusia. (2) Sembahan manusia. (3) Dari kejahatan (bisikan) syaitan yang biasa bersembunyi, (4) yang membisikkan (kejahatan) ke dalam dada manusia, (5) dari (golongan) jin dan manusia. (6)",
-      bn: "রহমান, রহীম আল্লাহর নামে। বলুন, আমি আশ্রয় প্রার্থনা করছি মানুষের রবের, মানুষের অধিপতির, মানুষের ইলাহের কাছে, আত্মগোপনকারী কুমন্ত্রণাদাতার অনিষ্ট হতে; যে কুমন্ত্রণা দেয় মানুষের অন্তরে, জিনের মধ্য থেকে এবং মানুষের মধ্য থেকে।",
+      bn: "বলুন, আমি আশ্রয় প্রার্থনা করছি মানুষের রবের, মানুষের অধিপতির, মানুষের ইলাহের কাছে, আত্মগোপনকারী কুমন্ত্রণাদাতার অনিষ্ট হতে; যে কুমন্ত্রণা দেয় মানুষের অন্তরে, জিনের মধ্য থেকে এবং মানুষের মধ্য থেকে।",
     },
     virtues:
       "'Uqbah ibn 'Amir reported that the Prophet ﷺ told him to recite al-Mu'awwidhat after every salah (Abu Dawud 1523) — Qul huwa Allahu ahad is counted with al-Falaq and an-Nas. Recite each once.",
@@ -751,7 +751,7 @@ export const ZIKR_ITEMS: ZikrItem[] = [
     translation:
       "O Allah, help me to remember You, to thank You, and to worship You in the best manner.",
     translations: {
-      bn: "হে আল্লাহ, আপনি আমাকে আপনার যিকর করতে, শুকর করতে এবং আপনার ইবাদত সুন্দরভাবে করতে তাওফীক ও ক্ষমতা প্রদান করুন।",
+      bn: "হে আল্লাহ! আপনার যিক্‌র করতে, আপনার শুকরিয়া জ্ঞাপন করতে এবং সুন্দরভাবে আপনার ইবাদত করতে আমাকে সাহায্য করুন",
     },
     virtues:
       "The Prophet ﷺ took Mu'adh by the hand and said, 'By Allah, I love you,' then advised him never to leave saying this after every prayer.",

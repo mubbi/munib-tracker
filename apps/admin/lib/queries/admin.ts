@@ -7,7 +7,7 @@ import {
   cannedRepliesTable,
   cronRunsTable,
 } from "@munib-tracker/db/schema";
-import { count, desc, eq, ilike } from "drizzle-orm";
+import { and, count, desc, eq, gt, ilike } from "drizzle-orm";
 import { getDb } from "../db";
 import { containsPattern, dateRangeOn, normalizeSearchTerm, whereAll } from "../query-conditions";
 
@@ -45,9 +45,16 @@ export async function listAdminUsers(filters: AdminUserFilters = {}) {
   return db.select().from(adminUsersTable).where(where).orderBy(adminUsersTable.email);
 }
 
-export async function listAdminSessions(filters: AdminSessionFilters = {}) {
+/**
+ * Live admin sessions only (`expiresAt` in the future) — an expired row can't
+ * sign anyone in, so listing it with a "Revoke" button would only mislead.
+ */
+export async function listAdminSessions(filters: AdminSessionFilters = {}, now = new Date()) {
   const db = getDb();
-  const where = dateRangeOn(adminSessionsTable.lastUsedAt, filters.from, filters.to);
+  const where = and(
+    gt(adminSessionsTable.expiresAt, now),
+    dateRangeOn(adminSessionsTable.lastUsedAt, filters.from, filters.to),
+  );
   return db
     .select({
       id: adminSessionsTable.id,
@@ -101,6 +108,30 @@ export async function getAuditActionCounts(filters: AuditLogFilters = {}) {
     .groupBy(adminAuditLogTable.action)
     .orderBy(desc(count()))
     .limit(8);
+}
+
+/** Actions and target types recorded so far — the Administration audit filter's options. */
+export async function listAuditFilterOptions(): Promise<{
+  actions: string[];
+  targetTypes: string[];
+}> {
+  const db = getDb();
+  const [actions, targetTypes] = await Promise.all([
+    db
+      .selectDistinct({ value: adminAuditLogTable.action })
+      .from(adminAuditLogTable)
+      .orderBy(adminAuditLogTable.action)
+      .limit(200),
+    db
+      .selectDistinct({ value: adminAuditLogTable.targetType })
+      .from(adminAuditLogTable)
+      .orderBy(adminAuditLogTable.targetType)
+      .limit(100),
+  ]);
+  return {
+    actions: actions.map((r) => r.value),
+    targetTypes: targetTypes.flatMap((r) => (r.value ? [r.value] : [])),
+  };
 }
 
 export async function listCannedReplies() {

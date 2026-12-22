@@ -1,7 +1,15 @@
 import { ZIKR_CATEGORY_IDS } from "@munib-tracker/shared/constants";
 
 import * as contentLoaders from "@/lib/content-loaders";
-import { ensureZikrCorpus, getZikrById, zikrByCategory, zikrCategories } from "@/lib/zikr";
+import {
+  ensureZikrCorpus,
+  getZikrById,
+  ZIKR_CORPUS,
+  zikrByCategory,
+  zikrCategories,
+} from "@/lib/zikr";
+import { __resetZikrListsForTests, setZikrListsSnapshot } from "@/lib/zikr-lists";
+import { buildCustomZikrList } from "@/test-support/fixtures/zikr";
 
 // jest.setup.ts warms the zikr corpus synchronously.
 describe("zikr corpus accessors", () => {
@@ -33,6 +41,39 @@ describe("zikr corpus accessors", () => {
       expect(category.label).toBeTruthy();
       expect(category.icon).toBeDefined();
     }
+  });
+});
+
+describe("ZIKR_CORPUS", () => {
+  it("peeks the warmed corpus without loading it", async () => {
+    expect(ZIKR_CORPUS.peek()).toBe(await ensureZikrCorpus());
+  });
+});
+
+describe("list-scoped ids in an own list", () => {
+  afterEach(() => __resetZikrListsForTests());
+
+  it("reads an entry with the list's target, and its text alone once it left the list", async () => {
+    const [first] = await ensureZikrCorpus();
+    setZikrListsSnapshot({
+      customizations: {},
+      lists: [
+        buildCustomZikrList({ id: "zlist_1", items: [{ ref: `zikr:${first.id}`, target: 9 }] }),
+      ],
+      adhkar: [],
+    });
+
+    expect(getZikrById(`zlist_1~zikr:${first.id}`)).toMatchObject({
+      title: first.title,
+      targetCount: 9,
+      categoryId: "anytime",
+    });
+    // A history row of a list it no longer is in (or a list that is gone).
+    expect(getZikrById(`zlist_gone~zikr:${first.id}`)).toMatchObject({
+      id: `zlist_gone~zikr:${first.id}`,
+      title: first.title,
+      categoryId: "anytime",
+    });
   });
 });
 

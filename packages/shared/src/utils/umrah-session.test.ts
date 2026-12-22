@@ -86,6 +86,20 @@ describe.concurrent("Umrah session state machine", () => {
     expect(undoUmrahRound(empty, "sai", at(1))).toBe(empty);
   });
 
+  it("undoes a sa'i round without touching tawaf", () => {
+    const sai = countTimes(goToUmrahStep(createUmrahSession("u1", T0), "sai", at(1)), "sai", 3);
+    const undone = undoUmrahRound(sai, "sai", at(9));
+    expect(undone).toMatchObject({ saiLaps: 2, tawafLaps: 0, updatedAt: at(9) });
+    expect(undone.saiLapTimes).toEqual([at(1), at(2)]);
+    expect(undone.tawafLapTimes).toBeUndefined();
+  });
+
+  it("stops at the last step: nothing to advance to once complete", () => {
+    const complete = goToUmrahStep(createUmrahSession("u1", T0), "complete", at(1));
+    expect(canAdvanceUmrah(complete)).toBe(false);
+    expect(advanceUmrahSession(complete, at(2))).toBe(complete);
+  });
+
   it("measures each lap from entering the step, then from the previous lap", () => {
     const tawaf = goToUmrahStep(createUmrahSession("u1", T0), "tawaf", at(10));
     const two = countUmrahRound(countUmrahRound(tawaf, "tawaf", at(16)), "tawaf", at(21));
@@ -123,6 +137,12 @@ describe.concurrent("Umrah session state machine", () => {
     const air = setUmrahTravel(session, { travelMode: "air", flightMiqatAt: at(90) }, at(1));
     expect(air).toMatchObject({ travelMode: "air", flightMiqatAt: at(90) });
     expect(setUmrahTravel(air, { flightMiqatAt: null }, at(2)).flightMiqatAt).toBeUndefined();
+    // Changing only the mode keeps the flight estimate.
+    expect(setUmrahTravel(air, { travelMode: "land" }, at(2))).toMatchObject({
+      travelMode: "land",
+      flightMiqatAt: at(90),
+      updatedAt: at(2),
+    });
     const halq = setUmrahHairChoice(session, "halq", at(3));
     expect(halq.hairChoice).toBe("halq");
     expect(setUmrahHairChoice(halq, "halq", at(4))).toBe(halq);
@@ -165,6 +185,12 @@ describe.concurrent("Umrah session selectors and sync", () => {
   it("keeps a just-completed session on screen for 12 hours", () => {
     expect(currentUmrahSession({ b: done }, new Date(at(60 + 60)))?.id).toBe("b");
     expect(currentUmrahSession({ b: done }, new Date(at(60 + 13 * 60)))).toBeNull();
+    // An active session always wins over a just-completed one.
+    expect(currentUmrahSession({ a: active, b: done }, new Date(at(61)))?.id).toBe("a");
+    // Without completedAt the completion time falls back to updatedAt.
+    const legacy = { ...done, completedAt: undefined, updatedAt: at(60) };
+    expect(currentUmrahSession({ legacy }, new Date(at(61)))?.id).toBe("b");
+    expect(currentUmrahSession({ legacy }, new Date(at(60 + 13 * 60)))).toBeNull();
   });
 
   it("merges per session by updatedAt (ties keep local) and keeps tombstones", () => {
@@ -188,6 +214,9 @@ describe.concurrent("Umrah session selectors and sync", () => {
     expect(Object.keys(map)).toEqual(["ok"]);
     expect(map.ok).toMatchObject({ tawafLaps: 7, saiLaps: 0, tawafLapTimes: [T0] });
     expect(asUmrahSessionMap(null)).toEqual({});
+    expect(
+      asUmrahSessionMap({ s: { ...active, tawafLaps: "3", saiLaps: Number.NaN } }).s,
+    ).toMatchObject({ tawafLaps: 0, saiLaps: 0 });
     expect(asUmrahSessionMap([1, 2])).toEqual({});
   });
 
@@ -237,6 +266,7 @@ describe.concurrent("Umrah session selectors and sync", () => {
     const early = { ...done, id: "early", completedAt: at(30) };
     const late = { ...done, id: "late", completedAt: undefined, updatedAt: at(90) };
     expect(completedUmrahSessions({ early, late }).map((s) => s.id)).toEqual(["late", "early"]);
+    expect(completedUmrahSessions({ late, early }).map((s) => s.id)).toEqual(["late", "early"]);
     expect(currentUmrahSession({}, new Date(T0))).toBeNull();
   });
 

@@ -85,6 +85,16 @@ async function fetchNameTranslationMaps() {
     }
   }
 
+  // A source that went away must not quietly strip a language from names.ts.
+  const empty = Object.entries(maps)
+    .filter(([, map]) => map.size === 0)
+    .map(([locale]) => locale);
+  if (empty.length > 0 && process.env.BUILD_DATA_ALLOW_PARTIAL !== "1") {
+    throw new Error(
+      `[names] no ${empty.join(", ")} translations — a source is down or moved. ` +
+        "Replace it (see warnings above), or set BUILD_DATA_ALLOW_PARTIAL=1 to drop them on purpose.",
+    );
+  }
   return maps;
 }
 

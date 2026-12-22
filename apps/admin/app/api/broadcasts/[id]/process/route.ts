@@ -5,6 +5,7 @@ import { getRequestMeta } from "@/lib/auth/guards";
 import { getSession } from "@/lib/auth/session";
 import { createRunBudget, PROCESS_ROUTE_MAX_DURATION_S } from "@/lib/notifications/broadcastBudget";
 import {
+  BroadcastBatchError,
   describeBroadcastError,
   runBroadcastWithinBudget,
 } from "@/lib/notifications/broadcastProcessor";
@@ -91,6 +92,12 @@ export async function POST(request: Request, context: RouteContext): Promise<Nex
         durationMs: budget.elapsedMs(),
       }),
     ).catch(() => undefined);
-    return NextResponse.json({ error: "Broadcast processing failed" }, { status: 500 });
+    // A batch failure carries the reason already stored on the row (the same
+    // `describeBroadcastError` text the history shows); anything else stays generic.
+    const error =
+      err instanceof BroadcastBatchError
+        ? `Broadcast processing failed — ${err.message}`
+        : "Broadcast processing failed";
+    return NextResponse.json({ error }, { status: 500 });
   }
 }

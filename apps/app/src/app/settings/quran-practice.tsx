@@ -4,6 +4,10 @@ import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import {
+  canChooseListenerEngine,
+  ListenerEngineChoice,
+} from "@/components/quran/listener-engine-choice";
 import { ListenerStatusStrip } from "@/components/quran/listener-status-strip";
 import { PronunciationSettingsCard } from "@/components/quran/pronunciation-settings-card";
 import { ChoiceList } from "@/components/settings/choice-list";
@@ -19,7 +23,7 @@ import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { SectionHeader } from "@/components/ui/section-header";
 import { SelectField } from "@/components/ui/select-field";
 import { Stagger } from "@/components/ui/stagger";
-import { engineDownloadMb, RECITATION_MODEL_HOST } from "@/constants/recitation-models";
+import { engineDownloadMb, modelSourceHosts } from "@/constants/recitation-models";
 import { Radius, Spacing } from "@/constants/theme";
 import { useIsOnline } from "@/hooks/use-is-online";
 import { useNotificationPermissions } from "@/hooks/use-notification-permissions";
@@ -34,6 +38,7 @@ import type {
   PracticeMode,
   StartFrom,
 } from "@/lib/quran-companion/types";
+import { useModelSources } from "@/lib/remote-config";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { updateCompanionPrefs } from "@/lib/settings/companion-shortcuts";
 import { useReadingDisplayToggles } from "@/lib/settings/use-reading-display-toggles";
@@ -134,6 +139,14 @@ export default function QuranPracticeSettingsScreen() {
 
   const engine = listener.manifest?.engine ?? prefs.engineChoice;
   const sizeMb = engineDownloadMb(prefs.engineChoice);
+  const modelSources = useModelSources();
+  // Same-origin copies on the web are named by this site's host (§10 Privacy).
+  const sourceHosts = [
+    ...new Set([
+      ...(Platform.OS === "web" && typeof window !== "undefined" ? [window.location.host] : []),
+      ...modelSourceHosts(engine, modelSources, Platform.OS === "web" ? "web" : "native"),
+    ]),
+  ];
 
   const startDownload = async (allowCellular = false) => {
     const result = await quranListenerStore
@@ -290,32 +303,9 @@ export default function QuranPracticeSettingsScreen() {
           />
         ) : null}
 
-        {/* Web serves only the recommended listener from this site (no CORS on GitHub assets). */}
-        {listener.status !== "unsupported" && Platform.OS !== "web" ? (
+        {canChooseListenerEngine(listener) ? (
           <CollapsibleSection title={t("quranCompanion.listener.advanced")}>
-            <View style={styles.rows}>
-              <ChoiceList
-                items={[
-                  {
-                    value: "tilawa-zipformer" as EngineId,
-                    label: t("quranCompanion.listener.recommendedSize", {
-                      size: engineDownloadMb("tilawa-zipformer"),
-                    }),
-                  },
-                  {
-                    value: "tilawa-fastconformer" as EngineId,
-                    label: t("quranCompanion.listener.alternateSize", {
-                      size: engineDownloadMb("tilawa-fastconformer"),
-                    }),
-                  },
-                ]}
-                value={prefs.engineChoice}
-                onChange={chooseEngine}
-              />
-              <ThemedText type="caption" themeColor="mutedForeground">
-                {t("quranCompanion.listener.alternateCaption")}
-              </ThemedText>
-            </View>
+            <ListenerEngineChoice value={prefs.engineChoice} onChange={chooseEngine} />
           </CollapsibleSection>
         ) : null}
         <ThemedText type="caption" themeColor="mutedForeground">
@@ -533,10 +523,7 @@ export default function QuranPracticeSettingsScreen() {
         </ThemedText>
         <ThemedText type="caption" themeColor="mutedForeground">
           {t("quranCompanion.privacy.sources", {
-            host:
-              Platform.OS === "web" && typeof window !== "undefined"
-                ? window.location.host
-                : RECITATION_MODEL_HOST,
+            host: sourceHosts.join(", "),
           })}{" "}
           {t("quranCompanion.privacy.licence")}
         </ThemedText>

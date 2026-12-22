@@ -26,7 +26,7 @@ export const muslimProAlternatives: ComparePage = {
   ],
   cluster: "comparison",
   published: "2026-11-27",
-  updated: "2026-11-27",
+  updated: "2026-12-22",
   eyebrow: "Roundup",
   intro: [
     "Muslim Pro, by Bitsmedia, is one of the best-known Muslim apps, with over 100 million downloads on Google Play. People who look for an alternative usually give one of three reasons: the ads in the free version, the Premium subscription, or privacy.",

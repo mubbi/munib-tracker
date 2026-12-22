@@ -44,6 +44,7 @@ import {
 import { isAppReloadInProgress } from "@/lib/cloud-api-reload-gate";
 import { removeServerInAppNotifications } from "@/lib/in-app-notifications/storage";
 import { flushPendingOssContentFailures } from "@/lib/report-oss-content-download-failure";
+import { isAutomatedWebClient } from "@/lib/seo/is-indexing-bot";
 import {
   hasUnsyncedTrackingChanges,
   markTrackingSynced,
@@ -295,6 +296,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setSessionStatus("idle");
           setSessionError(null);
           return true;
+        }
+        // Crawlers and headless browsers browse local-only: a guest row per
+        // fresh-profile render would count every crawl as a new user.
+        if (isAutomatedWebClient()) {
+          setSessionStatus("idle");
+          return false;
         }
         const sinceFailure = Date.now() - lastGuestFailureAt.current;
         const rateLimited = lastGuestError.current === "rateLimited";

@@ -9,19 +9,20 @@ export const quran: FeaturePage = {
   title: "Read, listen to and reflect on the Qur'an, even offline",
   seoTitle: "Offline Qur'an App with Translation, Tafsir & Audio",
   seoDescription:
-    "The full Qur'an offline by surah, juz or 604-page mushaf, with word-by-word, tajweed colours, 25 translations, tafsir, reciters and a khatm plan. No ads.",
+    "The full Qur'an offline by surah, juz or page of a Madani or Indo-Pak mushaf, with word-by-word, tajweed colours, 25 translations, tafsir and reciters.",
   description:
-    "The full Qur'an by surah, juz or mushaf page, with word-by-word, tajweed colours, translations, tafsir, audio and a khatm plan.",
+    "The full Qur'an by surah, juz or mushaf page in Uthmani, Indo-Pak or Imla'i script, with word-by-word, tajweed colours, translations, tafsir, audio and a khatm plan.",
   keywords: [
     "quran app offline",
     "quran with translation app",
     "quran word by word",
     "quran tafsir app",
     "khatm planner",
+    "indo pak quran app",
   ],
   cluster: "quran-reading",
   published: "2026-11-23",
-  updated: "2026-11-27",
+  updated: "2026-12-22",
   eyebrow: "Qur'an reader",
   intro:
     "Open the Qur'an anywhere, even without a connection. Read by surah, juz or mushaf page, follow word by word, listen to a reciter, and keep a steady pace with a khatm plan.",
@@ -37,7 +38,9 @@ export const quran: FeaturePage = {
         title: "Read your way",
         items: [
           "All 114 surahs and 6,236 ayahs, bundled for offline reading",
-          "Browse by surah, by juz, or as the 604-page mushaf",
+          "Browse by surah, by juz, or page by page in the Madani 15-line mushaf (604 pages)",
+          "Indo-Pak mushafs with 13, 15 or 16 lines per page, following the printed copy line for line",
+          "Uthmani, Indo-Pak (Nastaleeq, as printed in South Asia) or Imla'i (modern Arabic spelling) script; Indo-Pak and Imla'i download once, then work offline",
           "Two facing pages on wide screens, and an immersive full-screen mode",
           "Arabic font families and sizes you can change while reading",
         ],
@@ -48,7 +51,7 @@ export const quran: FeaturePage = {
           "Word-by-word meanings and tajweed colouring",
           "25 translation editions (two bundled, the rest on demand), shown side by side if you like",
           "Tafsir on demand in several languages",
-          "Search ayahs by words, or find a surah by name, meaning or number",
+          "Search ayahs by words, in Uthmani or modern spelling, or find a surah by name, meaning or number",
           "Arabic root-word search: every word from a root, from the Quranic Arabic Corpus (an optional download of about 6 MB, credited in the app)",
           "Verse Detector: find the surah and ayah from a verse you type in Arabic or English, or recite a few words and an on-device listener finds it",
         ],
@@ -92,7 +95,7 @@ export const quran: FeaturePage = {
       },
       {
         title: "Choose your view",
-        text: "Turn on word-by-word, tajweed colours, a translation or two, and the font size that's comfortable.",
+        text: "Pick your script and mushaf, then turn on word-by-word, tajweed colours, a translation or two, and the font size that's comfortable.",
       },
       {
         title: "Set a khatm plan",
@@ -119,7 +122,7 @@ export const quran: FeaturePage = {
     },
     {
       title: "Comfortable to read",
-      text: "Several Arabic fonts, adjustable sizes, light and dark themes, and full-screen reading.",
+      text: "Three Arabic scripts, several fonts, adjustable sizes, light and dark themes, and full-screen reading.",
     },
   ],
   gallery: [
@@ -166,7 +169,12 @@ export const quran: FeaturePage = {
     {
       question: "Can I see the mushaf page layout?",
       answer:
-        "Yes. There's a 604-page mushaf view, with two facing pages on landscape tablets and wide screens.",
+        "Yes. Choose the Madani 15-line mushaf (604 pages) or an Indo-Pak mushaf with 13, 15 or 16 lines per page. The page view follows the printed copy line for line, with two facing pages on landscape tablets and wide screens.",
+    },
+    {
+      question: "Can I read the Qur'an in Indo-Pak script?",
+      answer:
+        "Yes. In Settings › Qur'an › Script, choose Indo-Pak (the Nastaleeq style printed in South Asia) or Imla'i (modern Arabic spelling) instead of Uthmani. Each downloads once, then works offline. Word-by-word and tajweed colours stay in Uthmani script, because their data is Uthmani.",
     },
     {
       question: "Is there a reading plan?",

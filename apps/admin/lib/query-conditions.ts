@@ -2,7 +2,19 @@ import { authSessionsTable, usersTable } from "@munib-tracker/db/schema";
 import { and, gte, lte, type SQL, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 
-/** Linked (non-guest) users — default broadcast / KPI denominator. */
+/**
+ * Wrap a select-field expression that references another table (a correlated
+ * subquery). In a single-table `select(...).from(t)` Drizzle strips the table
+ * name from a field's *top-level* column references, so
+ * `"auth_sessions"."userId" = "users"."id"` would render as `"userId" = "id"`
+ * — silently comparing the subquery's table with itself. Nested SQL keeps its
+ * qualifiers, so wrapping once is enough.
+ */
+export function selectField<T>(expr: SQL): SQL<T> {
+  return sql<T>`${expr}`;
+}
+
+/** `accountType = 'user'` (includes closed accounts — prefer `LINKED_USER_SQL` from guest-quality). */
 export const ACTIVE_USER_SQL = sql`${usersTable.accountType} = 'user'`;
 
 export const GUEST_USER_SQL = sql`${usersTable.accountType} = 'guest'`;

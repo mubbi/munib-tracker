@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   type RenderHookOptions,
   type RenderOptions,
@@ -55,4 +56,47 @@ export async function renderHookWithTheme<Result, Props>(
   options?: Omit<RenderHookOptions<Props>, "wrapper">,
 ) {
   return await renderHook(hook, { wrapper: ThemeWrapper, ...options });
+}
+
+/**
+ * `renderWithTheme` inside a fresh `QueryClientProvider` (no retries), for
+ * screens whose hooks read TanStack queries. Returns the view and its client
+ * (pass it to `settleQueries` when a query actually runs).
+ */
+export async function renderWithQueryClient(
+  ui: ReactElement,
+  options?: Omit<RenderOptions, "wrapper">,
+) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrap = (node: ReactElement) => (
+    <QueryThemeProviders client={client}>{node}</QueryThemeProviders>
+  );
+  const view = await render(wrap(ui), options);
+  return { ...view, client, rerender: (next: ReactElement) => view.rerender(wrap(next)) };
+}
+
+/**
+ * `renderHookWithTheme` inside a fresh `QueryClientProvider` (no retries, and no
+ * delay before a retry a query asks for itself). Returns the hook result and its
+ * client (pass it to `settleQueries` when a query actually runs).
+ */
+export async function renderHookWithQueryClient<Result, Props>(
+  hook: (props: Props) => Result,
+  options?: Omit<RenderHookOptions<Props>, "wrapper">,
+) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, retryDelay: 0 } },
+  });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryThemeProviders client={client}>{children}</QueryThemeProviders>
+  );
+  return { ...(await renderHook(hook, { wrapper, ...options })), client };
+}
+
+function QueryThemeProviders({ client, children }: { client: QueryClient; children: ReactNode }) {
+  return (
+    <MunibThemeProvider>
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    </MunibThemeProvider>
+  );
 }

@@ -7,12 +7,18 @@ import {
   type TrackerDayChecklistProps,
 } from "@/components/tracker-day-checklist";
 import { scrollChildIntoView } from "@/hooks/use-scroll-to-active";
+import i18n from "@/i18n";
 import { afterSalahAdhkarRoute } from "@/lib/after-salah-adhkar-reminder";
 import { FRIDAY_CHECKLIST_FOCUS, isFridayDateString } from "@/lib/friday";
+import { loadZikrItemsSyncForTests } from "@/lib/search-corpora-test-loader";
 import { isWhiteDayDateString, WHITE_DAYS_CHECKLIST_FOCUS } from "@/lib/white-days";
+import { __setZikrItemsForTests } from "@/lib/zikr";
 import { defined } from "@/test-support/assert";
 import { firstDateWhere } from "@/test-support/dates";
+import { buildKhatmPlan } from "@/test-support/fixtures/khatm";
 import { buildPrayerTimes } from "@/test-support/fixtures/prayer";
+import { buildZikrItem } from "@/test-support/fixtures/zikr";
+import { seedKhatm } from "@/test-support/khatm-store";
 import { lastProps } from "@/test-support/mock-calls";
 import { mockRouter, resetExpoRouterMock } from "@/test-support/mocks/expo-router";
 import { usePlatform } from "@/test-support/platform";
@@ -213,6 +219,66 @@ describe("TrackerDayChecklist", () => {
     expect(screen.queryByRole("button", { name: "Make-up & reading" })).toBeNull();
   });
 
+  describe("with a khatm plan", () => {
+    beforeEach(() => seedKhatm({ plan: buildKhatmPlan() }));
+    afterEach(() => seedKhatm({ plan: null }));
+
+    it("groups make-up and reading today", async () => {
+      await renderChecklist();
+      expect(screen.getByRole("button", { name: i18n.t("tracker.groupMakeUp") })).toBeTruthy();
+    });
+
+    it("keeps past days as a plain stack", async () => {
+      await renderChecklist({ isToday: false });
+      expect(screen.queryByRole("button", { name: i18n.t("tracker.groupMakeUp") })).toBeNull();
+    });
+  });
+
+  it("drops the Sunnah summary on a day excused for hayd", async () => {
+    await renderChecklist({ excusedReason: "hayd", onExcusedChange: jest.fn() });
+
+    expect(screen.queryByTestId("rawatib-card")).toBeNull();
+  });
+
+  it("opens a calendar day's excuse picker with no excuse set", async () => {
+    const onExcusedChange = jest.fn();
+    await renderChecklist({ isToday: false, onExcusedChange });
+    expect(ExcusedDayPicker).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole("button", { name: i18n.t("tracker.excusedTitle") }));
+
+    expect(lastProps(ExcusedDayPicker)).toEqual({
+      variant: "inline",
+      excusedReason: null,
+      onExcusedChange,
+    });
+  });
+
+  describe("when the salah adhkar sets have nothing to recite today", () => {
+    beforeEach(() =>
+      __setZikrItemsForTests([
+        buildZikrItem({ id: "aa-1", categoryId: "after_azan", optional: true }),
+      ]),
+    );
+    afterEach(() => __setZikrItemsForTests(loadZikrItemsSyncForTests()));
+
+    it("folds Remembrance and shows each set's size instead of progress", async () => {
+      await renderChecklist();
+      expect(screen.queryByText(i18n.t("zikrCat.after_azan"))).toBeNull();
+
+      await fireEvent.press(
+        screen.getByRole("button", { name: i18n.t("tracker.groupRemembrance") }),
+      );
+
+      expect(
+        screen.getByRole("button", { name: `${i18n.t("zikrCat.after_azan")}, 1` }),
+      ).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: `${i18n.t("zikrCat.before_prayer")}, 0` }),
+      ).toBeTruthy();
+    });
+  });
+
   it("hides Friday and White Days sections on ordinary days", async () => {
     await renderChecklist();
 
@@ -267,6 +333,15 @@ describe.each([
 
       await act(async () => jest.advanceTimersByTime(2800));
       expect(highlightActive()).toBe(false);
+    });
+
+    it("scrolls from the top when the scroll offset is unknown", async () => {
+      const scrollRef = { current: null };
+      await renderChecklist({ date, scrollRef });
+
+      await fireEvent.press(screen.getByLabelText(jumpLabel));
+      expect(scrollChildIntoView).toHaveBeenCalledWith(scrollRef, expect.anything(), 0, 80);
+      await act(async () => jest.advanceTimersByTime(2800));
     });
 
     it("highlights without scrolling when no scroll view is given", async () => {

@@ -8,6 +8,7 @@ import { Linking } from "react-native";
 
 import i18n from "@/i18n";
 import { defined } from "@/test-support/assert";
+import { resetRemoteConfig, setRemoteSwitches } from "@/test-support/remote-config";
 import { renderWithTheme } from "@/test-support/render";
 
 const mockRouteState = { params: {} as Record<string, string | string[] | undefined> };
@@ -136,7 +137,9 @@ beforeEach(() => {
   mockReplace.mockReset();
   mockToast.show.mockClear();
   mockToast.success.mockClear();
+  mockToast.error.mockClear();
   mockAuth.deleteAccount.mockClear();
+  resetRemoteConfig();
 });
 
 describe("login screen (P5-48)", () => {
@@ -257,6 +260,26 @@ describe("profile (P5-51)", () => {
     await act(async () => {
       done("ok");
     });
+  });
+
+  it("doesn't claim a backup while ops pause uploads (D85)", async () => {
+    setRemoteSwitches({ cloud_sync_upload: false });
+    await renderWithTheme(<ProfileScreen />);
+    await fireEvent.press(screen.getByRole("button", { name: i18n.t("sync.now") }));
+    await flush();
+    expect(mockToast.success).toHaveBeenCalledWith(i18n.t("sync.uploadPausedDone"));
+    expect(mockToast.success).not.toHaveBeenCalledWith(i18n.t("sync.done"));
+  });
+
+  it("clears the busy state and shows an error when the sync throws", async () => {
+    mockAuth.syncNow.mockImplementationOnce(async () => {
+      throw new Error("offline");
+    });
+    await renderWithTheme(<ProfileScreen />);
+    await fireEvent.press(screen.getByRole("button", { name: i18n.t("sync.now") }));
+    await flush();
+    expect(mockToast.error).toHaveBeenCalledWith(i18n.t("sync.failed"));
+    expect(screen.getByRole("button", { name: i18n.t("sync.now") })).toBeTruthy();
   });
 
   it("keeps the delete-account call sequence: API, then device wipe", async () => {

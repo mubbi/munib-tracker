@@ -34,6 +34,7 @@ import { applyRemoteDuaFavorites, readDuaFavoritesBlob } from "@/stores/dua-favo
 import { readDuroodFavoritesBlob } from "@/stores/durood-favorites-store";
 import { readNameFavoritesBlob } from "@/stores/name-favorites-store";
 import { quranStore } from "@/stores/quran-store";
+import { resetRemoteConfig, setRemoteSwitches } from "@/test-support/remote-config";
 
 import {
   __setBlobSyncModuleForTests,
@@ -639,6 +640,12 @@ describe("runSync applying pulled records", () => {
       completed: 0,
       estimatedMissed: 30,
     });
+  });
+
+  it("ignores qaza numbers from a build that syncs the op log (D78)", async () => {
+    await QazaRepository.setCounter("asr", 1, 0);
+    await pull(record("qaza_entries", { remaining: 9, completed: 4, ops: 1 }, { id: "asr" }));
+    expect(await QazaRepository.getCounter("asr")).toMatchObject({ remaining: 1, completed: 0 });
   });
 
   it("defaults missing qaza counts to zero", async () => {
@@ -1394,6 +1401,15 @@ describe("runSync — pull cursor", () => {
       expect(logs.map((log) => log.date)).toEqual(["2026-07-05"]);
     });
 
+    it("gives up on a server that never ends the pull", async () => {
+      mockPull.mockResolvedValue(pullResult({ nextCursor: "again" }));
+
+      await expect(runSync(user)).rejects.toThrow("Cloud sync pull did not finish");
+
+      expect(mockPull.mock.calls.length).toBeGreaterThan(1_000);
+      await expect(readSyncMetadata()).resolves.not.toHaveProperty("lastSyncedAt");
+    });
+
     it("does not advance the cursor or apply anything when a later page fails", async () => {
       await seedCurrentCursor();
       mockPull
@@ -1608,6 +1624,32 @@ describe("runSync — server rate limit (429)", () => {
     expect(waits).toEqual([]);
   });
 
+  it("really waits once the test sleep is removed", async () => {
+    __setSyncSleepForTests(null);
+    mockPull.mockRejectedValueOnce(tooMany(0)).mockResolvedValueOnce(pullResult());
+
+    await expect(runSync(user)).resolves.toMatchObject({ status: "ok" });
+
+    expect(mockPull).toHaveBeenCalledTimes(2);
+    expect(waits).toEqual([]);
+  });
+
+  it("waits with its own timer and loads blob sync lazily in a fresh engine", async () => {
+    await jest.isolateModulesAsync(async () => {
+      const endpoints = require("@/api/endpoints") as {
+        syncPull: jest.Mock;
+        syncPush: jest.Mock;
+      };
+      const engine = require("./sync-engine") as typeof import("./sync-engine");
+      endpoints.syncPush.mockResolvedValue(pushResult());
+      endpoints.syncPull.mockRejectedValueOnce(tooMany(0)).mockResolvedValueOnce(pullResult());
+
+      await expect(engine.runSync(user)).resolves.toMatchObject({ status: "ok" });
+
+      expect(endpoints.syncPull).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it("does not repeat other failures", async () => {
     mockPull.mockRejectedValue(Object.assign(new Error("boom"), { status: 500 }));
     await expect(runSync(user)).rejects.toThrow("boom");
@@ -1721,6 +1763,25 @@ describe("runSync — sync's own writes vs local edits (MOB-Q-20)", () => {
     expect(hasUnsyncedTrackingChanges()).toBe(false);
   });
 
+  it("a pulled vault document does not ask for another sync", async () => {
+    mockPull.mockResolvedValue(
+      pullResult({
+        changes: [
+          {
+            entity: "vault_debts",
+            id: "vault_debts",
+            data: { value: { ct: "x" } },
+            updatedAt: "2026-07-04T00:00:00.000Z",
+          },
+        ],
+      }),
+    );
+
+    await expect(runSync(user)).resolves.toMatchObject({ status: "ok", pulled: 1 });
+
+    expect(hasUnsyncedTrackingChanges()).toBe(false);
+  });
+
   it("an unrelated edit made while pulled records are applied still asks for a push", async () => {
     mockPull.mockResolvedValue(pullResult({ changes: [pulledLog] }));
     const applyRemoteLog = PrayerRepository.applyRemoteLog.bind(PrayerRepository);
@@ -1733,5 +1794,60 @@ describe("runSync — sync's own writes vs local edits (MOB-Q-20)", () => {
     await runSync(user);
 
     expect(hasUnsyncedTrackingChanges()).toBe(true);
+  });
+});
+
+// D85: ops can pause cloud sync uploads; pulls continue and nothing local is lost.
+describe("runSync — uploads paused by remote config", () => {
+  beforeEach(async () => {
+    resetRemoteConfig();
+    await PrayerRepository.upsertLog({
+      id: "p",
+      prayerId: "asr",
+      date: "2026-07-03",
+      status: "completed",
+      updatedAt: "2026-07-03T10:00:00.000Z",
+      source: "manual",
+    });
+    await PrayerRepository.remove("asr", "2026-07-03"); // records a tombstone
+  });
+
+  afterEach(() => resetRemoteConfig());
+
+  it("pulls without pushing and keeps the watermark, tombstones and dirty preferences", async () => {
+    await writeJSON(DB_KEYS.syncMetadata, {
+      accountId: user.userId,
+      privacyCleanup: 1,
+      pullVersion: SYNC_PULL_VERSION,
+      lastPushedAt: "2026-07-01T00:00:00.000Z",
+      lastSyncedAt: "2026-07-02T00:00:00.000Z",
+    });
+    markPreferencesDirty();
+    setRemoteSwitches({ cloud_sync_upload: false });
+
+    const result = await runSync(user);
+
+    expect(result).toEqual(expect.objectContaining({ status: "ok", pushed: 0 }));
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockPull).toHaveBeenCalledTimes(1);
+    const meta = await readJSON<{ lastPushedAt?: string }>(DB_KEYS.syncMetadata, {});
+    expect(meta.lastPushedAt).toBe("2026-07-01T00:00:00.000Z");
+    expect(await TombstoneRepository.getAll()).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: "asr::2026-07-03" })]),
+    );
+    expect(hasPendingPreferenceChanges()).toBe(true);
+  });
+
+  it("uploads the queued changes once uploads resume", async () => {
+    setRemoteSwitches({ cloud_sync_upload: false });
+    await runSync(user);
+    expect(mockPush).not.toHaveBeenCalled();
+
+    resetRemoteConfig();
+    await runSync(user);
+
+    const pushed = mockPush.mock.calls[0]?.[1] as SyncRecordDto[];
+    expect(pushed.some((r) => r.deletedAt && r.id === "asr::2026-07-03")).toBe(true);
+    expect(await TombstoneRepository.getAll()).toHaveLength(0);
   });
 });

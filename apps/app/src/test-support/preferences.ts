@@ -2,6 +2,7 @@ import { DEFAULT_USER_PREFERENCES } from "@munib-tracker/shared/constants";
 import type { UserPreferences } from "@munib-tracker/shared/types";
 import { act } from "@testing-library/react-native";
 
+import { PreferencesRepository } from "@/db";
 import { resetDevicePreferencesStore } from "@/stores/device-preferences-store";
 import { preferencesStore } from "@/stores/preferences-store";
 
@@ -22,4 +23,14 @@ export async function setPreferences(overrides: Partial<UserPreferences> = {}): 
 
 export function resetPreferences(): Promise<void> {
   return setPreferences();
+}
+
+/**
+ * `setPreferences` plus the on-disk copy: screens under `renderWithTheme` reload
+ * preferences from the repository when the theme provider mounts, so a store-only
+ * seed would be overwritten. Clear AsyncStorage in `beforeEach` to reset it.
+ */
+export async function setPersistedPreferences(overrides: Partial<UserPreferences>): Promise<void> {
+  await PreferencesRepository.update(overrides);
+  await setPreferences(overrides);
 }

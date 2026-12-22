@@ -17,7 +17,7 @@ export const vsAthanAr: ComparePage = {
   keywords: ["بديل تطبيق Athan", "مقارنة Munib Tracker و Athan", "بديل Athan من IslamicFinder"],
   cluster: "comparison",
   published: "2026-11-23",
-  updated: "2026-11-23",
+  updated: "2026-12-22",
   eyebrow: "مقارنة",
   intro: [
     "يُعد Athan من IslamicFinder من أشهر تطبيقات مواقيت الصلاة، بتقييم 4.8 على Google Play من أكثر من 300,000 تقييم. وإلى جانب المواقيت والأذان، يسجّل صلواتك الخمس اليومية مع السلاسل والأهداف اليومية، ويتضمن وضعًا للحيض، وأدعية، وقارئًا للقرآن.",

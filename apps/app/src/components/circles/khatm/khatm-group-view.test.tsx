@@ -4,9 +4,10 @@ import {
   KHATM_COMPLETION_DUA_ID,
   KhatmGroupView,
 } from "@/components/circles/khatm/khatm-group-view";
+import { useShareContentCard } from "@/hooks/use-share-content-card";
+import i18n from "@/i18n";
 import type { CircleDetail, KhatmDetail, KhatmPart } from "@/lib/circles/api";
 import { startKhatmRound, updateKhatm } from "@/lib/circles/api";
-import { shareViewSnapshot } from "@/lib/share/shareViewSnapshot";
 import {
   makeCircleDetail,
   makeCircleMember,
@@ -72,7 +73,10 @@ jest.mock("@/lib/circles/api", () => ({
   updateKhatm: jest.fn(),
   startKhatmRound: jest.fn(),
 }));
-jest.mock("@/lib/share/shareViewSnapshot", () => ({ shareViewSnapshot: jest.fn() }));
+jest.mock("@/hooks/use-share-content-card", () => ({
+  ...jest.requireActual("@/hooks/use-share-content-card"),
+  useShareContentCard: jest.fn(),
+}));
 jest.mock("@/components/quran/quran-recite-launcher", () => ({
   useReciteAlongLauncher: () => ({
     available: mockState.reciteAvailable,
@@ -182,9 +186,17 @@ jest.mock("@/components/confirm-dialog", () => {
 
 const update = jest.mocked(updateKhatm);
 const startRound = jest.mocked(startKhatmRound);
-const share = jest.mocked(shareViewSnapshot);
+const share = jest.fn(async (_payload: unknown) => true);
+const shareCard = (state: { sharing?: boolean; pending?: boolean } = {}) =>
+  jest.mocked(useShareContentCard).mockReturnValue({
+    share,
+    isSharing: () => state.sharing ?? false,
+    isGesturePending: () => state.pending ?? false,
+    SnapshotHost: null,
+  } as never);
 
 const onLeft = jest.fn();
+const t = (key: string, opts?: Record<string, unknown>) => i18n.t(key, opts);
 
 /** Seeds a loaded circle + khatm (current member `m-me`, owner by default). */
 function seed({
@@ -234,7 +246,8 @@ beforeEach(() => {
   mockDealRun.mockResolvedValue({ ok: true });
   update.mockResolvedValue({} as never);
   startRound.mockResolvedValue({} as never);
-  share.mockResolvedValue(undefined as never);
+  share.mockResolvedValue(true);
+  shareCard();
 });
 
 afterEach(() => jest.useRealTimers());
@@ -688,20 +701,67 @@ describe("KhatmGroupView round-robin deal", () => {
 });
 
 describe("KhatmGroupView sharing", () => {
-  it("shares a snapshot of the progress card", async () => {
-    seed();
+  it("shares a branded card and text carrying the khatm's own data", async () => {
+    seed({
+      circle: { name: "Family" },
+      khatm: {
+        intention: "For grandmother",
+        round: 2,
+        deadline: "2026-11-18",
+        parts: partsWith(
+          makeKhatmPart(1, { status: "done" }),
+          makeKhatmPart(2, { status: "done" }),
+        ),
+      },
+    });
     await renderView();
     await press("Share progress");
-    expect(share).toHaveBeenCalledWith(expect.anything(), {
-      filename: "group-khatm",
-      dialogTitle: "Share group khatm",
-      message: "We're completing the Qur'an together on Munib Tracker.",
+    const fields = {
+      title: "Ramadan khatm",
+      circleName: "Family",
+      intentionLine: "Intention: For grandmother",
+      progressLabel: "2 of 30 done",
+      statusLine: "Round 2 · 3 days left",
+    };
+    expect(share).toHaveBeenCalledWith({
+      message: expect.stringContaining(
+        [
+          "We're completing the Qur'an together on Munib Tracker.",
+          "",
+          "Ramadan khatm · Family",
+          "Intention: For grandmother",
+          "",
+          "2 of 30 done",
+          "Round 2 · 3 days left",
+        ].join("\n"),
+      ),
+      sectionTitle: "Group khatm",
+      contentLabel: "Ramadan khatm",
+      filenameSlug: "group-khatm",
+      shareKey: "group-khatm",
+      content: { kind: "khatm", fraction: 2 / 30, ...fields },
     });
     expect(mockToast.error).not.toHaveBeenCalled();
   });
 
+  it("leaves out the intention line when there is none", async () => {
+    seed();
+    await renderView();
+    await press("Share progress");
+    const payload = share.mock.calls[0]?.[0] as { message: string; content: object };
+    expect(payload.message).not.toContain("Intention");
+    expect(payload.content).toMatchObject({ intentionLine: undefined, statusLine: "No deadline" });
+  });
+
+  it("asks for a re-tap on web and shows the spinner while sharing", async () => {
+    shareCard({ pending: true, sharing: true });
+    seed();
+    await renderView();
+    expect(screen.getByRole("button", { name: "Tap to share" })).toBeBusy();
+  });
+
   it("explains a failed share", async () => {
-    share.mockRejectedValue(new Error("no snapshot"));
+    share.mockResolvedValue(false);
     seed();
     await renderView();
     await press("Share progress");
@@ -745,5 +805,58 @@ describe("KhatmGroupView on TV", () => {
     await renderView();
     expect(screen.getByText("There's no khatm in this group yet.")).toBeTruthy();
     expect(screen.queryByText("Start a khatm")).toBeNull();
+  });
+});
+
+describe("KhatmGroupView public groups (D90)", () => {
+  const onPublicPlatform = usePlatformSwitch();
+
+  it("marks a public group with a badge", async () => {
+    seed({ circle: { type: "khatm_group", visibility: "public" } });
+    await renderView();
+    expect(screen.getByText(t("khatmGroups.public.badge"))).toBeTruthy();
+  });
+
+  it("shows no badge for a private group", async () => {
+    seed({ circle: { type: "khatm_group" } });
+    await renderView();
+    expect(screen.queryByText(t("khatmGroups.public.badge"))).toBeNull();
+  });
+
+  it("points managers at waiting requests", async () => {
+    seed({ circle: { type: "khatm_group", visibility: "public", pendingJoinRequests: 3 } });
+    await renderView();
+    expect(screen.getByText(t("khatmGroups.requests.waiting", { count: 3 }))).toBeTruthy();
+    await press(t("khatmGroups.requests.review"));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: "/circles/manage",
+      params: { circleId: "c-1" },
+    });
+  });
+
+  it("never shows the requests banner to members", async () => {
+    seed({
+      circle: {
+        type: "khatm_group",
+        myRole: "member",
+        visibility: "public",
+        pendingJoinRequests: 3,
+      },
+    });
+    await renderView();
+    expect(screen.queryByTestId("khatm-join-requests-banner")).toBeNull();
+  });
+
+  it("shows no banner when nothing waits", async () => {
+    seed({ circle: { type: "khatm_group", visibility: "public", pendingJoinRequests: 0 } });
+    await renderView();
+    expect(screen.queryByTestId("khatm-join-requests-banner")).toBeNull();
+  });
+
+  it("keeps the requests banner off TV, where circles are read-only", async () => {
+    onPublicPlatform({ isTV: true });
+    seed({ circle: { type: "khatm_group", visibility: "public", pendingJoinRequests: 3 } });
+    await renderView();
+    expect(screen.queryByTestId("khatm-join-requests-banner")).toBeNull();
   });
 });

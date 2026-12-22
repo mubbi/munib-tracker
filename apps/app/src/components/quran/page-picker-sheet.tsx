@@ -10,11 +10,13 @@ import { Radius, Spacing } from "@/constants/theme";
 import { tvDp } from "@/constants/tv-density";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { isTV } from "@/lib/platform/is-tv";
-import { getPageList } from "@/lib/quran-meta";
+import { getPageList, type PageListEntry } from "@/lib/quran-meta";
 
 type PagePickerSheetProps = {
   visible: boolean;
   selectedPage: number;
+  /** Pages of another printed mushaf (Indo-Pak layouts); default: the Madani 604. */
+  pages?: PageListEntry[];
   onSelect: (page: number) => void;
   onClose: () => void;
 };
@@ -31,6 +33,7 @@ const TV_ROW_HEIGHT = tvDp(72);
 export function PagePickerSheet({
   visible,
   selectedPage,
+  pages = PAGE_LIST,
   onSelect,
   onClose,
 }: PagePickerSheetProps) {
@@ -41,20 +44,20 @@ export function PagePickerSheet({
   const tv = isTV();
   const rowHeight = Math.ceil((tv ? TV_ROW_HEIGHT : ROW_HEIGHT) * Math.max(1, fontScale));
   const rowStride = rowHeight + Spacing.two;
-  const selectedIndex = PAGE_LIST.findIndex((p) => p.page === selectedPage);
+  const selectedIndex = pages.findIndex((p) => p.page === selectedPage);
   const startIndex = query.trim() === "" ? Math.max(0, selectedIndex) : 0;
 
   const filtered = useMemo(() => {
     const q = query.trim();
-    if (!q) return PAGE_LIST;
+    if (!q) return pages;
     const n = Number.parseInt(q, 10);
-    if (Number.isFinite(n)) return PAGE_LIST.filter((p) => String(p.page).includes(String(n)));
-    return PAGE_LIST.filter(
+    if (Number.isFinite(n)) return pages.filter((p) => String(p.page).includes(String(n)));
+    return pages.filter(
       (p) =>
         p.surahNameTransliteration.toLowerCase().includes(q.toLowerCase()) ||
         p.surahNameEnglish.toLowerCase().includes(q.toLowerCase()),
     );
-  }, [query]);
+  }, [pages, query]);
 
   return (
     <Sheet

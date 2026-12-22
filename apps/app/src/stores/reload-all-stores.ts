@@ -55,6 +55,7 @@ import { umrahSessionStore } from "./umrah-session-store";
 import { voluntaryFastingStore } from "./voluntary-fasting-store";
 
 import { whiteDaysChecklistStore } from "./white-days-checklist-store";
+import { zikrListsStore } from "./zikr-lists-store";
 
 /** Reloads a lazily loaded store only when something already loaded it. */
 function reloadIfLoaded(store: {
@@ -96,6 +97,7 @@ export async function reloadAllStores(): Promise<void> {
     nameFavoritesStore.getState().load(),
     customTasbeehStore.getState().load(),
     customAdhkarStore.getState().load(),
+    zikrListsStore.getState().load(),
     fastingStore.getState().load(),
     khatmStore.getState().load(),
     hifzStore.getState().load(),

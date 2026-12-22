@@ -45,8 +45,12 @@ export type AdminBroadcastScheduleMode = (typeof ADMIN_BROADCAST_SCHEDULE_MODES)
 export const ADMIN_BROADCAST_LINK_TYPES = ["none", "internal", "external"] as const;
 export type AdminBroadcastLinkType = (typeof ADMIN_BROADCAST_LINK_TYPES)[number];
 
-/** Munib Expo Router paths (leading slash) for internal deep links. */
-export const ADMIN_BROADCAST_INTERNAL_SCREENS = [
+/**
+ * Internal deep-link screens every shipped app build follows (the list before
+ * 2026-12-22). Builds older than D87 ignore links to any other screen and only
+ * open the inbox message.
+ */
+export const ADMIN_BROADCAST_LEGACY_INTERNAL_SCREENS = [
   "/",
   "/notifications",
   "/settings",
@@ -58,7 +62,32 @@ export const ADMIN_BROADCAST_INTERNAL_SCREENS = [
   "/adhkar-builder",
   "/search",
 ] as const;
+
+/** Munib Expo Router paths (leading slash) for internal deep links (D87). */
+export const ADMIN_BROADCAST_INTERNAL_SCREENS = [
+  ...ADMIN_BROADCAST_LEGACY_INTERNAL_SCREENS,
+  "/tracker",
+  "/library",
+  "/qaza",
+  "/fasting",
+  "/calendar",
+  "/events",
+  "/masjids",
+  "/circles",
+  "/khatm-groups",
+  "/names-of-allah",
+  "/duroods",
+  "/habits",
+  "/learn-quran",
+  "/achievements",
+  "/history",
+] as const;
 export type AdminBroadcastInternalScreen = (typeof ADMIN_BROADCAST_INTERNAL_SCREENS)[number];
+
+/** True when older app builds (before D87) won't follow a link to this screen. */
+export function requiresNewAppForInternalScreen(screen: string): boolean {
+  return !(ADMIN_BROADCAST_LEGACY_INTERNAL_SCREENS as readonly string[]).includes(screen);
+}
 
 export type AdminBroadcastFilters = {
   /** App locale codes from push_tokens.locale (e.g. en, ar, ur). */

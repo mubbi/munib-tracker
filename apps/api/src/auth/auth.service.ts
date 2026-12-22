@@ -52,6 +52,7 @@ import {
   isAuthTvPairCreateRateLimited,
   isAuthTvPairPollRateLimited,
 } from "./auth-rate-limit";
+import { type ClientAppInfo, NO_CLIENT_APP_INFO, sessionClientStamp } from "./client-app-info";
 import type {
   AuthProvider,
   AuthSessionResponseDto,
@@ -485,7 +486,9 @@ export class AuthService {
     }
 
     try {
-      const session = await this.issueSession(user);
+      // The session is the TV's: this request carries the phone's X-App-Version /
+      // X-App-Platform, so record no build (the TV's first refresh stamps its own).
+      const session = await this.issueSession(user, NO_CLIENT_APP_INFO);
       // The ready record carries live tokens: keep it only for the TV's next few
       // polls, and never past the pairing's own expiry.
       await saveTvPairing(
@@ -627,6 +630,7 @@ export class AuthService {
         previousRefreshToken: presentedHash,
         rotatedAt: now,
         rotatedTokenSealed: sealRotatedToken(refreshToken, nextToken),
+        ...sessionClientStamp(now),
       })
       .where("refreshToken IN (:...presented)", { presented })
       .andWhere("refreshExpiresAt > :now", { now })
@@ -1035,7 +1039,11 @@ export class AuthService {
     assertRedirectUriAllowed(this.configService, redirectUri, { allowAppScheme: true });
   }
 
-  private async issueSession(user: UserEntity): Promise<AuthSessionResponseDto> {
+  /** `clientInfo` defaults to the calling request's build (D82 session stamp). */
+  private async issueSession(
+    user: UserEntity,
+    clientInfo?: ClientAppInfo,
+  ): Promise<AuthSessionResponseDto> {
     const sessionId = randomUUID();
     const refreshToken = mintSessionRefreshToken(this.refreshTokenMacKey(), sessionId);
     const session = await this.sessionsRepository.save(
@@ -1046,6 +1054,7 @@ export class AuthService {
         // Only the hash is persisted; the plaintext goes to the client once.
         refreshToken: hashRefreshToken(refreshToken),
         refreshExpiresAt: this.refreshExpiry(),
+        ...sessionClientStamp(new Date(), clientInfo),
       }),
     );
 

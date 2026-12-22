@@ -4,8 +4,16 @@ import type { ReactNode } from "react";
 
 import type { StoredSession } from "@/auth/session-store";
 import { __resetTrackingChangesForTests, markTrackingChanged } from "@/lib/sync/tracking-changes";
-import { AuthProvider, useAuth } from "@/providers/auth-provider";
+import {
+  AuthProvider,
+  GUEST_RATE_LIMIT_COOLDOWN_MS,
+  GUEST_RETRY_BACKOFF_MS,
+  guestRetryDelayMs,
+  useAuth,
+} from "@/providers/auth-provider";
 import { captureAppStateListener } from "@/test-support/app-state";
+import { deferred } from "@/test-support/async";
+import { type BrowserOptions, DESKTOP_CHROME_UA, installBrowser } from "@/test-support/browser";
 import {
   buildAuthSessionDto,
   buildAuthUser,
@@ -173,16 +181,6 @@ async function setupPending() {
 
 const refreshToken = () => perform(async () => (await mockState.refresher?.()) ?? null);
 
-function deferred<T>() {
-  let resolve!: (v: T) => void;
-  let reject!: (e: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
-
 function AuthThrower() {
   useAuth();
   return null;
@@ -214,6 +212,20 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.restoreAllMocks();
+});
+
+describe("guestRetryDelayMs", () => {
+  it.each([
+    [0, null, 0],
+    [1, "network", GUEST_RETRY_BACKOFF_MS[0]],
+    [2, "server", GUEST_RETRY_BACKOFF_MS[1]],
+    [99, "offline", GUEST_RETRY_BACKOFF_MS[GUEST_RETRY_BACKOFF_MS.length - 1]],
+    // A 429 always waits out the cooldown, even after the first failure.
+    [1, "rateLimited", GUEST_RATE_LIMIT_COOLDOWN_MS],
+    [99, "rateLimited", Math.max(GUEST_RETRY_BACKOFF_MS[3], GUEST_RATE_LIMIT_COOLDOWN_MS)],
+  ] as const)("%i failure(s), last %s → %i ms", (failures, error, expected) => {
+    expect(guestRetryDelayMs(failures, error)).toBe(expected);
+  });
 });
 
 describe("AuthProvider boot", () => {
@@ -572,6 +584,76 @@ describe("tracking change sync (zikr counts …)", () => {
     await act(async () => appState.emit("background"));
     await flush();
     expect(runSync).toHaveBeenCalledTimes(2);
+  });
+
+  describe("while another sync is mid-flight", () => {
+    beforeEach(() => jest.useFakeTimers({ doNotFake: ["setImmediate"] }));
+    afterEach(() => jest.useRealTimers());
+
+    /** A manual sync whose push stays pending until `release`. */
+    async function holdManualSync(result: { current: ReturnType<typeof useAuth> }) {
+      const held = deferred<void>();
+      runSync.mockReturnValueOnce(held.promise);
+      let manual!: Promise<unknown>;
+      await act(async () => {
+        manual = result.current.syncNow();
+      });
+      return async () => {
+        await act(async () => {
+          held.resolve();
+          await manual;
+        });
+      };
+    }
+
+    const waitDebounce = () =>
+      act(async () => {
+        jest.advanceTimersByTime(4_000);
+      });
+
+    it("retries the push once the other sync has finished", async () => {
+      const { result } = await setup({ stored: user });
+      const release = await holdManualSync(result);
+      await recordZikr();
+      // The flush finds the manual sync running (it may have read before this edit).
+      await act(async () => appState.emit("background"));
+      await flush();
+      expect(runSync).toHaveBeenCalledTimes(2); // boot + the held manual sync
+
+      await release();
+      await waitDebounce();
+      await flush();
+      expect(runSync).toHaveBeenCalledTimes(3);
+    });
+
+    it("stops retrying after repeated skips (foreground / reconnect syncs cover it)", async () => {
+      const { result } = await setup({ stored: user });
+      const release = await holdManualSync(result);
+      await recordZikr();
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        await waitDebounce();
+        await flush();
+      }
+
+      await release();
+      await waitDebounce();
+      await flush();
+      expect(runSync).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not reschedule after the provider unmounts during a push", async () => {
+      const { unmount } = await setup({ stored: user });
+      const held = deferred<void>();
+      runSync.mockReturnValueOnce(held.promise);
+      await recordZikr();
+      await act(async () => appState.emit("background"));
+      expect(runSync).toHaveBeenCalledTimes(2);
+
+      await act(async () => unmount());
+      await act(async () => held.resolve());
+      await waitDebounce();
+      expect(runSync).toHaveBeenCalledTimes(2);
+    });
   });
 
   it("never pushes tracking changes for guests", async () => {
@@ -1078,5 +1160,27 @@ describe("native guest sessions are unaffected by the web cookie path", () => {
   it("does not run the web migration for a stored token session", async () => {
     await setup({ stored: guest });
     expect(api.refreshSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("crawlers and automated browsers get no guest account", () => {
+  usePlatform({ OS: "web" });
+
+  it.each<[string, BrowserOptions]>([
+    ["a crawler user agent", { userAgent: "Mozilla/5.0 (compatible; Googlebot/2.1)" }],
+    ["a headless browser", { userAgent: "Mozilla/5.0 HeadlessChrome/131.0.0.0 Safari/537.36" }],
+    ["browser automation (navigator.webdriver)", { navigator: { webdriver: true } }],
+  ])("boots local-only for %s", async (_label, browser) => {
+    const restore = installBrowser(browser);
+    const { result } = await setup().finally(restore);
+    expect(api.requestGuestSession).not.toHaveBeenCalled();
+    expect(result.current.session).toBeNull();
+    expect(result.current.sessionStatus).toBe("idle");
+  });
+
+  it("still creates a guest session for a person's browser", async () => {
+    const restore = installBrowser({ userAgent: DESKTOP_CHROME_UA });
+    await setup().finally(restore);
+    expect(api.requestGuestSession).toHaveBeenCalledWith("device-1");
   });
 });

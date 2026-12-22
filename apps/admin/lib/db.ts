@@ -2,8 +2,15 @@ import "server-only";
 import { createPgDatabase } from "@munib-tracker/db/pg/createDb";
 import type * as schema from "@munib-tracker/db/schema";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import type pg from "pg";
+import pg from "pg";
 import { getAdminEnv } from "./env";
+
+// Product timestamps are UTC `timestamp without time zone`. Drizzle maps typed
+// column values to ISO strings, but a JS Date passed raw (sql`… >= ${date}`)
+// goes through node-postgres, which by default writes it in the *server's*
+// local zone — Postgres then drops the offset and every cut-off shifts by the
+// zone difference. Serialise raw Date params in UTC instead (admin process only).
+pg.defaults.parseInputDatesAsUTC = true;
 
 export type AdminDb = NodePgDatabase<typeof schema>;
 /** Transaction handle passed to `db.transaction(async (tx) => …)`. */

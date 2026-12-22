@@ -14,6 +14,7 @@ import {
 } from "@/lib/quran-companion/error-codes";
 import {
   initialListenerState,
+  isRunnable,
   type ListenerAction,
   type ListenerState,
   listenerReducer,
@@ -182,6 +183,9 @@ function armForegroundResume(): void {
 export async function loadInstalledModel() {
   const manifest = quranListenerStore.getState().listener.manifest ?? (await readManifest());
   if (!manifest) throw new PracticeError("model-missing");
+  // Files from another `@tilawa/core` major (D92) cannot run on this engine.
+  if (!isRunnable(manifest))
+    throw new PracticeError("model-missing", "installed listener needs an update");
   try {
     return { manifest, assets: await modelStore.load(manifest) };
   } catch (error) {

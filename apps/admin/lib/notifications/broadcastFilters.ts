@@ -6,97 +6,76 @@ import {
   pushTokensTable,
   usersTable,
 } from "@munib-tracker/db/schema";
-import type { AdminBroadcastPlatform } from "@munib-tracker/shared/admin-broadcasts";
 import { canonicalBroadcastFilters } from "@munib-tracker/shared/admin-broadcasts";
-import { and, eq, exists, notExists, type SQL, sql } from "drizzle-orm";
+import { type AnyColumn, and, eq, exists, notExists, type SQL, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
+import { LINKED_USER_SQL } from "@/lib/guest-quality";
 import { AUTH_SESSION_LAST_ACTIVE_SQL, escapeLike } from "@/lib/query-conditions";
+import { pushTokenFilterValues } from "./broadcastFilterUtils";
 
-/** Linked (non-guest) product users only. */
-const LINKED_USER_SQL = eq(usersTable.accountType, "user");
+// Broadcasts go to live linked accounts only (never guests or closed accounts).
 
-function buildFilterConditions(filters: AdminBroadcastFilters): SQL[] {
-  const db = getDb();
+/**
+ * `push_tokens` predicate for the broadcast's platform / language filters, or
+ * undefined when neither is set. Used for the audience EXISTS and for the
+ * devices a batch pushes to.
+ */
+export function pushTokenMatchSql(filters: AdminBroadcastFilters): SQL | undefined {
+  const { platforms, locales } = pushTokenFilterValues(filters);
+  const inList = (column: AnyColumn, values: string[]) =>
+    sql`${column} in (${sql.join(
+      values.map((value) => sql`${value}`),
+      sql`, `,
+    )})`;
+  return and(
+    platforms.length > 0 ? inList(pushTokensTable.clientPlatform, platforms) : undefined,
+    locales.length > 0 ? inList(pushTokensTable.locale, locales) : undefined,
+  );
+}
+
+/** The user has a push token matching the device filters (any token when there are none). */
+export function matchingPushTokenExistsSql(filters: AdminBroadcastFilters): SQL {
+  return exists(
+    getDb()
+      .select({ id: pushTokensTable.id })
+      .from(pushTokensTable)
+      .where(and(eq(pushTokensTable.userId, usersTable.id), pushTokenMatchSql(filters))),
+  );
+}
+
+/**
+ * The user's auth sessions active within the last `days` days. The cutoff is a
+ * JS Date (sent as UTC, `lib/db.ts`), not `now() - interval`: session times are
+ * UTC `timestamp without time zone`, so `now()` would shift with the DB TimeZone.
+ */
+function sessionsActiveWithin(days: number, now: Date) {
+  const since = new Date(now.getTime() - days * 86_400_000);
+  return getDb()
+    .select({ id: authSessionsTable.id })
+    .from(authSessionsTable)
+    .where(
+      and(
+        eq(authSessionsTable.userId, usersTable.id),
+        sql`${AUTH_SESSION_LAST_ACTIVE_SQL} >= ${since}`,
+      ),
+    );
+}
+
+function buildFilterConditions(filters: AdminBroadcastFilters, now: Date): SQL[] {
   const conditions: SQL[] = [];
 
-  if (filters.locales?.length) {
-    const locales = filters.locales.map((l) => l.trim()).filter(Boolean);
-    if (locales.length > 0) {
-      conditions.push(
-        exists(
-          db
-            .select({ id: pushTokensTable.id })
-            .from(pushTokensTable)
-            .where(
-              and(
-                eq(pushTokensTable.userId, usersTable.id),
-                sql`${pushTokensTable.locale} in (${sql.join(
-                  locales.map((locale) => sql`${locale}`),
-                  sql`, `,
-                )})`,
-              ),
-            ),
-        ),
-      );
-    }
+  if (pushTokenMatchSql(filters)) {
+    // One token must match every device filter — the same token set the push
+    // goes to (`loadPushTargetsForUsers`), so reach and delivery agree.
+    conditions.push(matchingPushTokenExistsSql(filters));
   }
 
   if (filters.activeWithinDays != null && filters.activeWithinDays > 0) {
-    const days = Math.floor(filters.activeWithinDays);
-    conditions.push(
-      exists(
-        db
-          .select({ id: authSessionsTable.id })
-          .from(authSessionsTable)
-          .where(
-            and(
-              eq(authSessionsTable.userId, usersTable.id),
-              sql`${AUTH_SESSION_LAST_ACTIVE_SQL} >= now() - (${days}::int * interval '1 day')`,
-            ),
-          ),
-      ),
-    );
+    conditions.push(exists(sessionsActiveWithin(Math.floor(filters.activeWithinDays), now)));
   }
 
   if (filters.inactiveForDays != null && filters.inactiveForDays > 0) {
-    const days = Math.floor(filters.inactiveForDays);
-    conditions.push(
-      notExists(
-        db
-          .select({ id: authSessionsTable.id })
-          .from(authSessionsTable)
-          .where(
-            and(
-              eq(authSessionsTable.userId, usersTable.id),
-              sql`${AUTH_SESSION_LAST_ACTIVE_SQL} >= now() - (${days}::int * interval '1 day')`,
-            ),
-          ),
-      ),
-    );
-  }
-
-  if (filters.platforms?.length) {
-    const platforms = filters.platforms.filter(
-      (p): p is AdminBroadcastPlatform => p === "ios" || p === "android" || p === "web",
-    );
-    if (platforms.length > 0) {
-      conditions.push(
-        exists(
-          db
-            .select({ id: pushTokensTable.id })
-            .from(pushTokensTable)
-            .where(
-              and(
-                eq(pushTokensTable.userId, usersTable.id),
-                sql`${pushTokensTable.clientPlatform} in (${sql.join(
-                  platforms.map((p) => sql`${p}`),
-                  sql`, `,
-                )})`,
-              ),
-            ),
-        ),
-      );
-    }
+    conditions.push(notExists(sessionsActiveWithin(Math.floor(filters.inactiveForDays), now)));
   }
 
   return conditions;
@@ -106,8 +85,9 @@ function buildFilterConditions(filters: AdminBroadcastFilters): SQL[] {
 export function audienceWhereClause(
   _audience: AdminBroadcastAudience,
   filters: AdminBroadcastFilters,
+  now: Date = new Date(),
 ): SQL | undefined {
-  return and(LINKED_USER_SQL, ...buildFilterConditions(filters));
+  return and(LINKED_USER_SQL, ...buildFilterConditions(filters, now));
 }
 
 /** Users without an inbox row for this broadcast yet (dedupe key `<prefix>-<userId>`). */

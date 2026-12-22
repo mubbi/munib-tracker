@@ -15,6 +15,7 @@ import {
   schedulePreferencesCloudSync,
 } from "@/lib/sync/push-preferences";
 import { buildGuestSession, buildStoredSession } from "@/test-support/fixtures/auth";
+import { resetRemoteConfig, setRemoteSwitches } from "@/test-support/remote-config";
 
 const prefs = {
   ...DEFAULT_USER_PREFERENCES,
@@ -24,6 +25,7 @@ const prefs = {
 beforeEach(async () => {
   await AsyncStorage.clear();
   jest.restoreAllMocks();
+  resetRemoteConfig();
 });
 
 describe("pushPreferencesNow", () => {
@@ -112,6 +114,15 @@ describe("pushPreferencesNow", () => {
       JSON.stringify({ v: 1, userId: "a1", kind: "user" }),
     );
     jest.spyOn(SessionStore, "get").mockResolvedValue(buildStoredSession({ userId: "b1" }));
+    const pushSpy = jest.spyOn(Endpoints, "syncPush");
+
+    expect(await pushPreferencesNow(prefs)).toBe(false);
+    expect(pushSpy).not.toHaveBeenCalled();
+  });
+
+  it("holds the push while ops have paused uploads (D85)", async () => {
+    setRemoteSwitches({ cloud_sync_upload: false });
+    jest.spyOn(SessionStore, "get").mockResolvedValue(buildStoredSession({ userId: "u1" }));
     const pushSpy = jest.spyOn(Endpoints, "syncPush");
 
     expect(await pushPreferencesNow(prefs)).toBe(false);

@@ -908,7 +908,8 @@
     "updateButton": "İndi yenilə",
     "webReloadButton": "Yenidən yüklə",
     "webSoftRefreshHint": "Ən son versiya üçün yenidən yükləyin. Məlumatlarınız bu cihazda qalır.",
-    "webHardRefreshHint": "Yuxarıdakı Yenidən yüklə düyməsinə toxunun. Mesaj davam edirsə, səhifəni məcburi yeniləyin: Windows/Linux-da Ctrl+Shift+R və ya macOS-da Cmd+Shift+R."
+    "webHardRefreshHint": "Yuxarıdakı Yenidən yüklə düyməsinə toxunun. Mesaj davam edirsə, səhifəni məcburi yeniləyin: Windows/Linux-da Ctrl+Shift+R və ya macOS-da Cmd+Shift+R.",
+    "notNow": "İndi yox"
   },
   "reviews": {
     "starLabel": "{{count}} ulduz",
@@ -1322,7 +1323,8 @@
       "acceptanceHourBodyMid": "Məğribdən əvvəl hələ vaxt var — bu dəqiqələri səmimi dua ilə doldurun.",
       "whiteDaysTitle": "Ağ günlər orucu",
       "whiteDaysBody": "Bu gün Ayyām al-Bīḍ günlərindəndir. Allah rizası üçün oruca niyyət edin.",
-      "prayerTitleEstimated": "{{prayer}} vaxtı (təxmini)"
+      "prayerTitleEstimated": "{{prayer}} vaxtı (təxmini)",
+      "zikrListBody": "Əzkar siyahınızın vaxtıdır."
     },
     "items": {
       "prayer": {
@@ -1990,7 +1992,29 @@
       "openFullSurah": "Bütün surədə aç",
       "openFullSurahHint": "{{name}} surəsini oxuyucuda {{n}} nömrəli ayədə açır"
     },
-    "continueShort": "Davam et"
+    "continueShort": "Davam et",
+    "script": {
+      "title": "Quran yazısı",
+      "hint": "Ayə və səhifə görünüşlərinin ərəb yazısı. İmlai müasir ərəb orfoqrafiyasıdır. Hind-Pakistan və İmlai bir dəfə endirilir, sonra oflayn işləyir.",
+      "uthmani": "Osmani",
+      "indopak": "Hind-Pakistan",
+      "imlaei": "İmlai"
+    },
+    "mushafLayout": {
+      "title": "Mushaf düzümü",
+      "hint": "Mushaf görünüşünün səhifə-səhifə və sətir-sətir izlədiyi çap mushafı.",
+      "madani15": "Mədinə · 15 sətir",
+      "indopak13": "Hind-Pakistan · Taj · 13 sətir",
+      "indopak15": "Hind-Pakistan · 15 sətir",
+      "indopak16": "Hind-Pakistan · 16 sətir",
+      "madaniV1": "Mədinə · 1405 h. · 15 sətir",
+      "madaniV4Tajweed": "Mədinə · Təcvid · 15 sətir",
+      "indopak13Qudratullah": "Hind-Pakistan · Qüdrətullah · 13 sətir",
+      "indopak9": "Hind-Pakistan · Gaba · 9 sətir"
+    },
+    "indopak": {
+      "failed": "Hind-Pakistan mushafı endirilmədi. Bağlantını yoxlayıb yenidən cəhd edin."
+    }
   },
   "hadith": {
     "eyebrow": "Peyğəmbərlik ənənəsi",
@@ -3103,7 +3127,9 @@
       "quran_last_read": "Quranda son oxunan",
       "hadith_bookmarks": "Hədis əlfəcinləri",
       "custom_tasbeeh": "Xüsusi təsbeh"
-    }
+    },
+    "uploadPaused": "Yükləmə hələlik dayandırılıb. Dəyişiklikləriniz bu cihazda qorunur və sonra avtomatik yüklənəcək.",
+    "uploadPausedDone": "Aktualdır — yükləmə hələlik dayandırılıb"
   },
   "language": {
     "title": "dil",
@@ -4498,7 +4524,8 @@
     "note": "Endirmələri silmək yalnız oflayn oxu üçün saxlanılan nüsxələri silir — qeydləriniz, əlfəcinləriniz və saxladığınız elementlər heç vaxt təsirlənmir. Məzmun növbəti onlayn açılışda yenidən endirilir.",
     "quranRoots": "Quran sözlərinin kökləri",
     "measuring": "Endirilmiş məzmun ölçülür…",
-    "measureFailed": "Endirilmiş məzmunu ölçmək mümkün olmadı. Yenidən cəhd edin."
+    "measureFailed": "Endirilmiş məzmunu ölçmək mümkün olmadı. Yenidən cəhd edin.",
+    "quranScripts": "Quran yazıları və mushaf səhifə düzülüşləri"
   },
   "events": {
     "eyebrow": "İslam təqvimi",
@@ -4974,7 +5001,9 @@
       "arabic": "Ərəb mətni (ixtiyari)",
       "transliteration": "Transliterasiya (ixtiyari)",
       "translation": "Mənası (ixtiyari)",
-      "reference": "Mənbə (ixtiyari)"
+      "reference": "Mənbə (ixtiyari)",
+      "targetCount": "Oxunma sayı (istəyə bağlı)",
+      "targetCountHint": "Bir dəfə oxumaq üçün boş buraxın."
     },
     "images": {
       "label": "Şəkillər (istəyə görə)",
@@ -5678,7 +5707,11 @@
     "pickFailed": "Bu fotonu əlavə etmək mümkün olmadı. Başqa şəkil seçin.",
     "descriptionMinHint": "Ən azı {{min}} simvol tələb olunur",
     "cardA11y": "{{title}}, {{status}}. Tam hesabatı açır.",
-    "resolvedOn": "{{date}} tarixində həll olunub"
+    "resolvedOn": "{{date}} tarixində həll olunub",
+    "replyBadge": "Komanda cavab verdi",
+    "replyTitle": "Komandanın cavabı",
+    "repliedOn": "{{date}} tarixində cavablandırılıb",
+    "cardA11yReplied": "{{title}}, {{status}}, komanda cavab verdi. Tam hesabatı açır."
   },
   "externalCommands": {
     "titleIos": "Siri və səs qısa yolları",
@@ -6516,7 +6549,8 @@
       "detailsLine": "Bu cihazda {{size}} MB · {{engine}}",
       "switchBody": "Cari dinləyici silinir və digəri endirilir (təxminən {{size}} MB). Bu arada məşq qiraətləri səsləndirə bilər.",
       "switchConfirm": "Dəyiş",
-      "updateBody": "Təxminən {{size}} MB endirir və cari dinləyicini əvəz edir. Cari dinləyici yeniləmə bitənə qədər işləyir."
+      "updateBody": "Təxminən {{size}} MB endirir və cari dinləyicini əvəz edir. Cari dinləyici yeniləmə bitənə qədər işləyir.",
+      "useOther": "Digər dinləyicidən istifadə et"
     },
     "privacy": {
       "title": "Məxfilik və mənbələr",
@@ -6530,7 +6564,7 @@
       "deleteHistoryBody": "Seans xülasələri silinir. Hifz işarələri, təkrar cədvəli və dinləyici qalır.",
       "practiceAid": "Dinləyici məşq köməkçisidir. Müəllimi əvəz etmir.",
       "sources": "Dinləyici faylı {{host}} ünvanından yüklənir. Tilawa layihəsi, Tanzil mətni və Quran.com söz məlumatları ilə hazırlanıb.",
-      "licence": "Tövsiyə olunan dinləyici NPL-1.2 lisenziyası ilə paylaşılır: pulsuzdur, heç vaxt satılmır və reklamsızdır."
+      "licence": "Tövsiyə olunan dinləyici MIT lisenziyası ilə paylaşılır. Məşq pulsuzdur, heç vaxt satılmır və reklamsızdır."
     },
     "offlineRow": {
       "title": "Quran dinləyicisi",
@@ -6556,7 +6590,8 @@
       "captureFailed": "Mikrofon başlamadı",
       "interrupted": "Dinləmə kəsildi",
       "listeningStopped": "Dinləmə dayandı",
-      "unknown": "Bir problem yarandı"
+      "unknown": "Bir problem yarandı",
+      "modelUnavailable": "Bu dinləyicini indi yükləmək mümkün deyil"
     },
     "pronunciation": {
       "title": "Tələffüz dinləyicisi",
@@ -6631,7 +6666,8 @@
       "missing": "Səsinizi izləsin",
       "missingSub": "Məşq üçün cihazdakı dinləyici lazımdır ({{size}} MB). Başlamaq üçün onu bir dəfə yükləyin.",
       "offlineSub": "Dinləyicini yükləmək üçün bir dəfə internetə qoşulun. Məşq sizi eşitmək üçün ona ehtiyac duyur.",
-      "neededSub": "Məşq tilavətinizi eşitmək üçün dinləyiciyə ehtiyac duyur."
+      "neededSub": "Məşq tilavətinizi eşitmək üçün dinləyiciyə ehtiyac duyur.",
+      "unavailableSub": "Onun faylları artıq mövcud deyil. Məşqə davam etmək üçün digər dinləyiciyə keçin."
     },
     "picker": {
       "title": "Nəyi məşq edəcəyinizi seçin",
@@ -7680,7 +7716,8 @@
       "readingDisplay": "tərcümə, transliterasiya, məna, latın, tərcüməni gizlət",
       "masjidFinder": "məscid, mescid, əsas məscid, iqamə, camaat, cümə, yaxındakı, istiqamət, piyada vaxtı, indi çıx",
       "tvFinanceTools": "zəkat, sədəqə, fidyə, miras, maliyyə, pul, kalkulyator",
-      "polar": "qütb, gecəyarısı günəşi, qütb gecəsi, arktika, yüksək en dairəsi, təxmin, Norveç, İsveç, Finlandiya, İslandiya"
+      "polar": "qütb, gecəyarısı günəşi, qütb gecəsi, arktika, yüksək en dairəsi, təxmin, Norveç, İsveç, Finlandiya, İslandiya",
+      "quranScript": "yazı, Hind-Pakistan, Osmani, Nəstəliq, Mədinə, 13 sətir, 15 sətir, 16 sətir, mushaf"
     },
     "listenerModelsSub": "Yüklənmiş tilavət dinləyici modelləri",
     "liveActivitySub": "Kilid ekranında növbəti namaza geri sayım",
@@ -10097,7 +10134,9 @@
     "mapHint": "Məscidi görmək və yol tarifi almaq üçün nişana toxunun.",
     "mapYou": "Sizin məkanınız",
     "mapA11y": "Yaxınlıqdakı məscidlərin xəritəsi",
-    "mapUnavailable": "Xəritə yüklənmədi. Siyahı yenə də işləyir."
+    "mapUnavailable": "Xəritə yüklənmədi. Siyahı yenə də işləyir.",
+    "pausedTitle": "Məscid axtarışı dayandırılıb",
+    "pausedBody": "Məscid axtarışı müvəqqəti əlçatan deyil. Zəhmət olmasa, sonra yenidən yoxlayın."
   },
   "focusLock": {
     "title": "Namaz fokus kilidi",
@@ -10907,6 +10946,63 @@
     "session": {
       "title": "Qrup xətmi üçün bağlantı lazımdır",
       "body": "Qrup xətmi bir cüz cədvəlini qrupdakı hər kəslə paylaşır, ona görə serverə qısa bağlantı lazımdır. Hesab və ya giriş tələb olunmur."
+    },
+    "public": {
+      "switchTitle": "Bu qrupu hamıya açıq göstər",
+      "switchHint": "Munib Tracker-ə daxil olmuş hər kəs onu tapa, qrupun adını, xətmin adını, niyyəti və irəliləyişi görə bilər. Üzvlərin adları qrup daxilində qalır.",
+      "joinModeLabel": "Necə qoşulurlar",
+      "joinMode": {
+        "instant": "Dərhal qoşul",
+        "approval": "Qoşulmaq üçün sorğu"
+      },
+      "joinModeHint": {
+        "instant": "Qrupu tapan hər kəs dərhal qoşula bilər.",
+        "approval": "Hər sorğunu siz və ya idarəçi qəbul və ya rədd edir."
+      },
+      "cardTitle": "Bu qrupu kim tapa bilər",
+      "ownerOnly": "Qrupu yalnız sahibi hamıya açıq və ya gizli edə bilər.",
+      "needsAccount": "Qrupu hamıya açıq göstərmək üçün hesabla daxil olun.",
+      "saved": "Saxlanıldı",
+      "saveError": "Saxlamaq alınmadı. Zəhmət olmasa yenidən cəhd edin.",
+      "badge": "Hamıya açıq"
+    },
+    "browse": {
+      "entry": "Açıq xətmlərə bax",
+      "title": "Açıq xətmlər",
+      "subtitle": "Qoşulub bir hissə oxumaq üçün qrup xətmi tapın.",
+      "searchLabel": "Açıq xətmlərdə axtar",
+      "searchPlaceholder": "Qrup və ya xətm adı",
+      "empty": "Hələ açıq xətm yoxdur. Birini başladın və hamıya açıq göstərin.",
+      "emptySearch": "Bu axtarışa uyğun açıq xətm yoxdur.",
+      "members": "Üzvlər: {{count}}",
+      "join": "Qoşul",
+      "ask": "Qoşulmaq üçün sorğu göndər",
+      "requested": "Sorğu göndərildi",
+      "withdraw": "Sorğunu geri götür",
+      "open": "Aç",
+      "full": "Bu qrup doludur",
+      "approvalNeeded": "Təsdiq lazımdır",
+      "joined": "Qrupa qoşuldunuz",
+      "requestSent": "Sorğu göndərildi. Qəbul edildikdən sonra qrup siyahınızda görünəcək.",
+      "withdrawn": "Sorğu geri götürüldü",
+      "joinError": "Qoşulmaq alınmadı. Zəhmət olmasa yenidən cəhd edin.",
+      "joinSheetTitle": "{{name}} qrupuna qoşul",
+      "loadMore": "Daha çox göstər",
+      "loadError": "Açıq xətmlər yüklənə bilmədi. Bağlantınızı yoxlayın və yenidən cəhd edin.",
+      "signInTitle": "Açıq xətmlərə baxmaq üçün daxil olun",
+      "signInBody": "Açıq xətmlər Munib Tracker hesabları üçündür. Qrup tapıb ona qoşulmaq üçün daxil olun.",
+      "signIn": "Daxil ol"
+    },
+    "requests": {
+      "title": "Qoşulma sorğuları",
+      "empty": "Gözləyən sorğu yoxdur.",
+      "waiting": "Gözləyən sorğular: {{count}}",
+      "review": "Sorğulara bax",
+      "accept": "Qəbul et",
+      "decline": "Rədd et",
+      "accepted": "Qəbul edildi. Artıq qrupdadırlar.",
+      "declined": "Sorğu rədd edildi",
+      "error": "Sorğunu yeniləmək alınmadı. Zəhmət olmasa yenidən cəhd edin."
     }
   },
   "coach": {
@@ -12385,5 +12481,76 @@
       }
     },
     "basedOnEstimate": "Təxmini namaz vaxtına əsaslanır."
+  },
+  "zikrLists": {
+    "myLists": "Siyahılarım",
+    "newList": "Yeni siyahı",
+    "newListTitle": "Yeni zikr siyahısı",
+    "create": "Siyahı yarat",
+    "emptyHint": "Birlikdə oxuduğunuz zikrləri toplayın, məsələn namazdan sonrakı öz dəstiniz, hər biri öz sayı ilə.",
+    "nameLabel": "Siyahının adı",
+    "namePlaceholder": "məs. Namazdan sonrakı zikrlərim",
+    "nameRequired": "Siyahıya ad verin.",
+    "addAdhkar": "Zikr əlavə et",
+    "resetList": "Standarta qaytar",
+    "editList": "Siyahını redaktə et",
+    "doneEditing": "Hazır",
+    "editHint": "Oxlarla sıralayın, hər zikrin neçə dəfə oxunacağını təyin edin və oxumadıqlarınızı gizlədin. Mənbəli mətn dəyişmir.",
+    "emptyListTitle": "Bu siyahıda hələ zikr yoxdur",
+    "emptyListDesc": "Kitabxanadan, Mənim zikrlərim bölməsindən zikr əlavə edin və ya yenisini yazın.",
+    "hiddenTag": "Gizli",
+    "tagAdded": "Əlavə edilib",
+    "tagMine": "Mənim zikrim",
+    "targetLabel": "{{title}} neçə dəfə oxunsun",
+    "moveUpLabel": "{{title}} yuxarı köçür",
+    "moveDownLabel": "{{title}} aşağı köçür",
+    "hideLabel": "{{title}} gizlət",
+    "showLabel": "{{title}} göstər",
+    "removeLabel": "{{title}} çıxar",
+    "duplicateLabel": "{{title}} öz nüsxəm kimi çoxalt",
+    "duplicatedToast": "Mənim zikrlərim bölməsinə köçürüldü: {{title}}",
+    "removedToast": "{{title}} çıxarıldı",
+    "resetConfirmTitle": "Bu siyahı sıfırlansın?",
+    "resetConfirmMessage": "{{set}} standart zikrlərinə, sırasına və saylarına qayıdır. Öz zikrləriniz Mənim zikrlərim bölməsində qalır.",
+    "tabLibrary": "Kitabxana",
+    "tabMine": "Mənim zikrlərim",
+    "tabNew": "Yeni",
+    "mineEmptyDesc": "Yeni bölməsində zikr yazın.",
+    "saveAndAdd": "Saxla və əlavə et",
+    "addedToast": "{{title}} əlavə edildi",
+    "add": "Əlavə et",
+    "added": "Əlavə edilib",
+    "addHint": "{{title}} bu siyahıya əlavə edilir",
+    "alreadyAddedHint": "{{title}} artıq bu siyahıdadır",
+    "listFallbackTitle": "Zikr siyahısı",
+    "notFoundTitle": "Siyahı tapılmadı",
+    "notFoundDesc": "Bu siyahı silinib və ya hələ bu cihazla sinxronlaşmayıb.",
+    "rename": "Adını dəyiş",
+    "renameTitle": "Siyahının adını dəyiş",
+    "deleteList": "Siyahını sil",
+    "deleteConfirmTitle": "Bu siyahı silinsin?",
+    "deleteConfirmMessage": "{{title}} silinəcək. Öz zikrləriniz Mənim zikrlərim bölməsində qalır.",
+    "deletedToast": "{{title}} silindi",
+    "placement": {
+      "title": "Harada göstərilsin",
+      "hint": "Bu zikrin aid olduğu bütün siyahıları seçin. O bir dəfə saxlanılır, ona görə də dəyişiklik hamısında görünür.",
+      "afterSalahTitle": "Hansı namazdan sonra",
+      "afterSalahHint": "Heç biri seçilməyibsə: hər fərz namazdan sonra.",
+      "myLists": "Siyahılarım"
+    },
+    "reminder": {
+      "title": "Gündəlik xatırlatma",
+      "hint": "Hər gün bu vaxtda xatırlatma. Siyahı həmin vaxtdan sübh namazınadək Əzkar vidjetində də görünür.",
+      "timeLabel": "Xatırlatma vaxtı"
+    }
+  },
+  "remoteConfig": {
+    "banner": {
+      "title": {
+        "info": "Bildiriş",
+        "warning": "Diqqət",
+        "critical": "Xidmət xəbərdarlığı"
+      }
+    }
   }
 }

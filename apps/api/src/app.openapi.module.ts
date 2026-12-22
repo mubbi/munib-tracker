@@ -7,6 +7,7 @@ import { AuthOAuthService } from "./auth/auth-oauth.service";
 import { ChildProfilesService } from "./circles/child-profiles.service";
 import { CircleActorService } from "./circles/circle-auth";
 import { CircleNearbyService } from "./circles/circle-nearby.service";
+import { CirclePublicService } from "./circles/circle-public.service";
 import { CircleSignalsService } from "./circles/circle-signals.service";
 import { CIRCLE_CONTROLLERS } from "./circles/circles.module";
 import { CirclesService } from "./circles/circles.service";
@@ -24,6 +25,8 @@ import { NotificationsController } from "./notifications/notifications.controlle
 import { NotificationsService } from "./notifications/notifications.service";
 import { OssContentFailuresController } from "./oss-content-failures/oss-content-failures.controller";
 import { OssContentFailuresService } from "./oss-content-failures/oss-content-failures.service";
+import { RemoteConfigController } from "./remote-config/remote-config.controller";
+import { RemoteConfigService } from "./remote-config/remote-config.service";
 import { SurfacePushController } from "./surface-push/surface-push.controller";
 import { SurfacePushService } from "./surface-push/surface-push.service";
 import { SurfacePushQStashService } from "./surface-push/surface-push-qstash.service";
@@ -112,6 +115,9 @@ const openApiServiceMocks = {
     deliver: async () => undefined,
     dispatchDue: async () => ({ processed: 0, cleaned: 0 }),
   },
+  remoteConfig: {
+    get: async () => ({}),
+  },
   masjids: {
     list: async () => ({ masjids: [], attribution: [], stale: false }),
     detail: async () => ({}),
@@ -146,6 +152,7 @@ const openApiServiceMocks = {
     AppFeedbackController,
     OssContentFailuresController,
     AppVersionController,
+    RemoteConfigController,
     NotificationsController,
     LiveActivitiesController,
     MasjidsController,
@@ -161,6 +168,7 @@ const openApiServiceMocks = {
     { provide: AppFeedbackService, useValue: openApiServiceMocks.appFeedback },
     { provide: OssContentFailuresService, useValue: openApiServiceMocks.ossContentFailures },
     { provide: AppVersionService, useValue: openApiServiceMocks.appVersion },
+    { provide: RemoteConfigService, useValue: openApiServiceMocks.remoteConfig },
     { provide: NotificationsService, useValue: openApiServiceMocks.notifications },
     { provide: LiveActivitiesService, useValue: openApiServiceMocks.liveActivities },
     { provide: LiveActivityQStashService, useValue: openApiServiceMocks.liveActivityQstash },
@@ -173,6 +181,7 @@ const openApiServiceMocks = {
     { provide: CircleSignalsService, useValue: {} },
     { provide: GroupKhatmService, useValue: {} },
     { provide: CircleNearbyService, useValue: {} },
+    { provide: CirclePublicService, useValue: {} },
     { provide: CircleActorService, useValue: { resolve: async () => undefined } },
   ],
 })

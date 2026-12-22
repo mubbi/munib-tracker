@@ -1,8 +1,11 @@
 import { BadRequestException, UnauthorizedException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
+import type { GuestRetentionService } from "../auth/guest-retention.service";
 import type { CirclePushService } from "../circles/circle-push.service";
 import type { CircleRetentionService } from "../circles/circle-retention.service";
 import type { FamilyDigestService } from "../circles/family-digest.service";
+import type { CronRunRecorder } from "../cron-runs/cron-run-recorder.service";
+import type { InboxRetentionService } from "../notifications/inbox-retention.service";
 import { buildRequest, TEST_ACCESS_TOKEN, TEST_BEARER } from "../test-support/http";
 import {
   buildConfigService,
@@ -102,6 +105,29 @@ describe("SurfacePushController", () => {
     expect(service.deliver).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["a null body", null],
+    ["a non-object body", "job-1"],
+    ["a numeric jobId", { jobId: 42 }],
+    ["a blank jobId", { jobId: "   " }],
+    ["an oversized jobId", { jobId: "j".repeat(129) }],
+  ])("rejects a signed request with %s", async (_label, body) => {
+    const { controller, service } = setup();
+
+    await expect(controller.deliver("sig", buildQStashRequest(body), body)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(service.deliver).not.toHaveBeenCalled();
+  });
+
+  it("accepts a jobId at the 128-character limit", async () => {
+    const { controller, service } = setup();
+    const jobId = "j".repeat(128);
+
+    await controller.deliver("sig", buildQStashRequest({ jobId }), { jobId });
+    expect(service.deliver).toHaveBeenCalledWith(jobId);
+  });
+
   it("checks circle push receipts (JOB-6) from the same cron, even after a failed dispatch", async () => {
     const { service, qstash } = setup();
     service.dispatchDue.mockRejectedValueOnce(new Error("push provider down"));
@@ -121,6 +147,34 @@ describe("SurfacePushController", () => {
     expect(circlePush.checkReceipts).toHaveBeenCalledTimes(1);
     await expect(controller.dispatchDue("Bearer wrong")).rejects.toThrow(UnauthorizedException);
     expect(circlePush.checkReceipts).toHaveBeenCalledTimes(1);
+  });
+
+  it("logs the authenticated tick (D86) and ticks inbox retention (D81), even after a failure", async () => {
+    const { service, qstash } = setup();
+    const inboxRetention = { maybeRun: vi.fn().mockResolvedValue(undefined) };
+    const cronRuns = { record: vi.fn((_id: string, fn: () => Promise<unknown>) => fn()) };
+    const controller = new SurfacePushController(
+      service as unknown as SurfacePushService,
+      qstash as unknown as SurfacePushQStashService,
+      buildConfigService({ SURFACE_PUSH_CRON_SECRET: "cron-secret" }),
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      inboxRetention as unknown as InboxRetentionService,
+      cronRuns as unknown as CronRunRecorder,
+    );
+
+    await expect(controller.dispatchDue("Bearer cron-secret")).resolves.toEqual(DISPATCH_RESULT);
+    expect(cronRuns.record).toHaveBeenCalledWith("api:surface-push-dispatch", expect.any(Function));
+    service.dispatchDue.mockRejectedValueOnce(new Error("push provider down"));
+    await expect(controller.dispatchDue("Bearer cron-secret")).rejects.toThrow(
+      "push provider down",
+    );
+    expect(inboxRetention.maybeRun).toHaveBeenCalledTimes(2);
+
+    await expect(controller.dispatchDue("Bearer wrong")).rejects.toThrow(UnauthorizedException);
+    expect(cronRuns.record).toHaveBeenCalledTimes(2);
   });
 
   it("dispatches due jobs with the trimmed cron secret", async () => {
@@ -157,6 +211,27 @@ describe("SurfacePushController", () => {
     expect(retention.maybeRun).toHaveBeenCalledTimes(1);
     await expect(controller.dispatchDue("Bearer wrong")).rejects.toThrow(UnauthorizedException);
     expect(retention.maybeRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("ticks the unverified-guest cleanup from the same cron, even after a failed dispatch", async () => {
+    const { service, qstash } = setup();
+    service.dispatchDue.mockRejectedValueOnce(new Error("push provider down"));
+    const guestRetention = { maybeRun: vi.fn().mockResolvedValue(undefined) };
+    const controller = new SurfacePushController(
+      service as unknown as SurfacePushService,
+      qstash as unknown as SurfacePushQStashService,
+      buildConfigService({ SURFACE_PUSH_CRON_SECRET: "cron-secret" }),
+      undefined,
+      undefined,
+      undefined,
+      guestRetention as unknown as GuestRetentionService,
+    );
+    await expect(controller.dispatchDue("Bearer cron-secret")).rejects.toThrow(
+      "push provider down",
+    );
+    expect(guestRetention.maybeRun).toHaveBeenCalledTimes(1);
+    await expect(controller.dispatchDue("Bearer wrong")).rejects.toThrow(UnauthorizedException);
+    expect(guestRetention.maybeRun).toHaveBeenCalledTimes(1);
   });
 
   it("still runs the digest and retention when the push dispatch fails", async () => {

@@ -45,3 +45,26 @@ describe("upsertAppVersion", () => {
     expect(getDb).not.toHaveBeenCalled();
   });
 });
+
+describe("upsertAppVersion platforms", () => {
+  const ctx = { sessionId: 1, adminUserId: 1, email: "ops@example.com", role: "ops" as const };
+  const gate = { latestVersion: "1.8.4", minSoftVersion: "1.8.0", minHardVersion: "1.5.0" };
+
+  it.each(["wear", "watchos", "tv"])("rejects the non-gated platform %j", async (platform) => {
+    await expect(upsertAppVersion(ctx, { platform, ...gate })).rejects.toMatchObject({
+      code: "invalid_platform",
+    });
+  });
+
+  it.each(["tvos", "android-tv"])("rejects a web store URL on the TV row %s", async (platform) => {
+    const { getDb } = await import("@/lib/db");
+    await expect(
+      upsertAppVersion(ctx, {
+        platform,
+        ...gate,
+        storeUrl: "https://apps.apple.com/app/id1",
+      }),
+    ).rejects.toMatchObject({ code: "invalid_store_url" });
+    expect(getDb).not.toHaveBeenCalled();
+  });
+});

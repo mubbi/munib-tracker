@@ -45,6 +45,7 @@ import { ZIKR_CORPUS, zikrCategories } from "@/lib/zikr";
 import { zikrCategoryBadge } from "@/lib/zikr-list-progress";
 import { useKhatm } from "@/stores/khatm-store";
 import { useDayExcused, useQazaSchedule } from "@/stores/tracker-store";
+import { useZikrListsRead } from "@/stores/zikr-lists-store";
 
 function salahAdhkarCategories() {
   const byId = new Map(zikrCategories().map((category) => [category.id, category]));
@@ -185,9 +186,11 @@ export function TrackerDayChecklist({
   const { plan: khatmPlan } = useKhatm();
   const makeUpGroup = isToday && (sumQazaScheduleTargets(qazaSchedule) > 0 || khatmPlan != null);
 
+  // Keyed on the user's adhkar lists (hidden items / targets change the totals).
+  const readLists = useZikrListsRead();
   const adhkarCategories = salahAdhkarCategories();
   const adhkarBadges = adhkarCategories.map((category) =>
-    zikrCategoryBadge(category.id, zikrCounts, t("zikr.done")),
+    readLists(() => zikrCategoryBadge(category.id, zikrCounts, t("zikr.done"))),
   );
   const adhkarComplete =
     adhkarBadges.length > 0 && adhkarBadges.every((badge) => badge?.completed !== false);
@@ -333,7 +336,9 @@ export function TrackerDayChecklist({
           />
           <View style={styles.rows}>
             {OBLIGATORY_PRAYERS.map((prayerId, prayerIndex) => {
-              const afterSalahProgress = afterSalahProgressForPrayer(prayerId, zikrCounts);
+              const afterSalahProgress = readLists(() =>
+                afterSalahProgressForPrayer(prayerId, zikrCounts),
+              );
               return (
                 <PrayerTrackerRow
                   key={prayerId}
@@ -432,7 +437,9 @@ export function TrackerDayChecklist({
             time={prayerTimes[WITR_PRAYER]}
             hasNotes={!!notes[WITR_PRAYER]}
             autoQaza={autoQaza?.[WITR_PRAYER] ?? false}
-            afterSalahProgress={afterSalahProgressForPrayer(WITR_PRAYER, zikrCounts)}
+            afterSalahProgress={readLists(() =>
+              afterSalahProgressForPrayer(WITR_PRAYER, zikrCounts),
+            )}
             onPressAfterSalah={isToday ? () => openAfterSalah(WITR_PRAYER) : undefined}
             onPress={() => onPrayerPress(WITR_PRAYER)}
             onSelect={quickSelectFor(WITR_PRAYER)}

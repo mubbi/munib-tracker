@@ -2,6 +2,7 @@ import type { AppVersionMeta } from "@munib-tracker/api-client";
 import {
   buildLocalizedAndroidPlayStoreUrl,
   buildLocalizedIosAppStoreUrl,
+  OFFICIAL_IOS_APP_STORE_ID,
 } from "@munib-tracker/shared/constants";
 import Constants from "expo-constants";
 import { Linking, Platform } from "react-native";
@@ -45,9 +46,31 @@ function resolveTvAndroidStoreUrl(): string | null {
   return isFireTV() ? `amzn://apps/android?p=${id}` : `market://details?id=${id}`;
 }
 
+/**
+ * Apple TV store links, tried in order. Apple TV shares the iPhone App Store record
+ * (same bundle ID / app id), but tvOS has no browser and documents no App Store URL
+ * scheme: `com.apple.TVAppStore://` (the tvOS App Store bundle id) and `itms-apps://`
+ * are the known working deep links, with the https listing as the last resort.
+ */
+export function resolveTvosStoreUrls(): [string, ...string[]] {
+  const path = `itunes.apple.com/app/id${OFFICIAL_IOS_APP_STORE_ID}`;
+  return [
+    `com.apple.TVAppStore://${path}`,
+    `itms-apps://${path}`,
+    `https://apps.apple.com/app/id${OFFICIAL_IOS_APP_STORE_ID}`,
+  ];
+}
+
+/**
+ * Store link for this build. TV builds always deep-link into the TV's own store app
+ * and ignore the server `storeUrl`, which is a phone (web) listing.
+ */
 export function resolveStoreUrl(meta: AppVersionMeta, locale?: string): string | null {
   if (Platform.OS === "android" && isTV()) {
     return resolveTvAndroidStoreUrl();
+  }
+  if (Platform.OS === "ios" && isTV()) {
+    return resolveTvosStoreUrls()[0];
   }
   if (meta.storeUrl && isTrustedStoreUrl(meta.storeUrl)) {
     return meta.storeUrl;
@@ -64,22 +87,42 @@ export function resolveStoreUrl(meta: AppVersionMeta, locale?: string): string |
   return null;
 }
 
-/** Open store (native) or reload with cache bust (web). */
-export function performAppUpdate(
+/** Open the first URL the OS accepts. `false` when none opened (the prompt stays up). */
+async function openFirstUrl(urls: readonly string[]): Promise<boolean> {
+  for (const url of urls) {
+    try {
+      await Linking.openURL(url);
+      return true;
+    } catch {
+      // No handler on this OS version — try the next link.
+    }
+  }
+  return false;
+}
+
+/**
+ * Open the store (native) or reload with a cache bust (web). Never throws; resolves
+ * `false` when no store could be opened so the UI can say so instead of doing nothing.
+ */
+export async function performAppUpdate(
   meta: AppVersionMeta,
   options?: { isHard?: boolean; locale?: string },
-): void {
+): Promise<boolean> {
+  if (Platform.OS === "ios" && isTV()) {
+    return openFirstUrl(resolveTvosStoreUrls());
+  }
   const storeUrl = resolveStoreUrl(meta, options?.locale);
   if (storeUrl) {
-    Linking.openURL(storeUrl).catch(() => {});
-    return;
+    return openFirstUrl([storeUrl]);
   }
   if (Platform.OS === "web") {
     if (!options?.isHard && meta.latestVersion) {
       markWebSoftUpdateDismissedSync(meta.latestVersion);
     }
     reloadWebWithCacheBust();
+    return true;
   }
+  return false;
 }
 
 export function isWebPlatform(): boolean {

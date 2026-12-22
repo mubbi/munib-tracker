@@ -179,13 +179,9 @@ function buildTrackMilestone(
   };
 }
 
-function buildDevotionMilestone(
-  level: number,
-  devotion: DevotionProgress,
-  forceUnlocked = false,
-): MilestoneProgress {
+/** A reached (or already-earned) devotion rank — devotion ranks only ever list as unlocked. */
+function buildDevotionMilestone(level: number, devotion: DevotionProgress): MilestoneProgress {
   const threshold = totalNoorForDevotionLevel(level);
-  const unlocked = forceUnlocked || devotion.level >= level;
 
   return {
     id: milestoneId("devotion", level),
@@ -197,13 +193,8 @@ function buildDevotionMilestone(
     descriptionParams: devotionDescriptionParamsForLevel(level),
     threshold,
     value: devotion.noor,
-    unlocked,
-    progress:
-      level === 0
-        ? Math.min(devotion.noor / totalNoorForDevotionLevel(1), 1)
-        : unlocked
-          ? 1
-          : Math.min(devotion.noor / threshold, 1),
+    unlocked: true,
+    progress: level === 0 ? Math.min(devotion.noor / totalNoorForDevotionLevel(1), 1) : 1,
   };
 }
 
@@ -236,14 +227,14 @@ export function evaluateProgression(stats: AchievementStats): ProgressionState {
   const devotion = computeDevotionProgress(stats);
   const recitation = recitationMilestonesOf(stats);
   const recitationGoal = recitationTrackGoal(recitation);
-  const knownLevels = new Map<ProgressionTrackId, number>();
+  const unlockedTrackMilestones: MilestoneProgress[] = [];
 
   const trackGoals = PROGRESSION_TRACKS.map((track) => {
-    const value = valueFor(stats, track.metric);
-    const completed = completedLevelForValue(track, value);
-    knownLevels.set(track.id, completed);
-    const nextLevel = completed + 1;
-    return buildTrackMilestone(track, nextLevel, stats);
+    const completed = completedLevelForValue(track, valueFor(stats, track.metric));
+    for (let level = 1; level <= completed; level++) {
+      unlockedTrackMilestones.push(buildTrackMilestone(track, level, stats, true));
+    }
+    return buildTrackMilestone(track, completed + 1, stats);
   });
 
   const debtGoals = buildActiveDebtGoals({
@@ -253,14 +244,7 @@ export function evaluateProgression(stats: AchievementStats): ProgressionState {
 
   const activeGoals = [...trackGoals, ...(recitationGoal ? [recitationGoal] : []), ...debtGoals];
 
-  const unlockedMilestones: MilestoneProgress[] = [];
-
-  for (const track of PROGRESSION_TRACKS) {
-    const completed = knownLevels.get(track.id) ?? 0;
-    for (let level = 1; level <= completed; level++) {
-      unlockedMilestones.push(buildTrackMilestone(track, level, stats, true));
-    }
-  }
+  const unlockedMilestones: MilestoneProgress[] = [...unlockedTrackMilestones];
 
   unlockedMilestones.push(...recitation.filter((m) => m.unlocked));
 
@@ -272,7 +256,7 @@ export function evaluateProgression(stats: AchievementStats): ProgressionState {
   );
 
   for (let level = 1; level <= devotion.level; level++) {
-    unlockedMilestones.push(buildDevotionMilestone(level, devotion, true));
+    unlockedMilestones.push(buildDevotionMilestone(level, devotion));
   }
 
   return { devotion, activeGoals, unlockedMilestones, stats };
@@ -341,7 +325,7 @@ export function getMilestoneById(
   if (devotionMatch) {
     const level = Number(devotionMatch[1]);
     const devotion = computeDevotionProgress(resolved);
-    return buildDevotionMilestone(level, devotion, true);
+    return buildDevotionMilestone(level, devotion);
   }
 
   const trackMatch = /^(salah|streak|zikr|consistency):(\d+)$/.exec(id);

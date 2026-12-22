@@ -5,6 +5,7 @@ import {
   CircleDailySignalEntity,
   CircleEntity,
   CircleInviteEntity,
+  CircleJoinRequestEntity,
   CircleMemberEntity,
   CircleNearbyRequestEntity,
   CircleNearbySessionEntity,
@@ -143,13 +144,22 @@ export async function dissolveCircle(
   await manager.delete(CircleNudgeEntity, { circleId });
   await manager.delete(CircleInviteEntity, { circleId });
   await manager.delete(CircleOwnershipTransferEntity, { circleId });
+  await manager.delete(CircleJoinRequestEntity, { circleId });
   await deleteNearbySessions(manager, { circleId });
   await manager.delete(ChildProfileEntity, { circleId });
   await manager.delete(CircleMemberEntity, { circleId });
+  // The tombstone is never listed again (D90): back to private, joins closed.
   await manager.update(
     CircleEntity,
     { id: circleId },
-    { name: null, ownerId: null, settings: {}, deletedAt: now },
+    {
+      name: null,
+      ownerId: null,
+      settings: {},
+      visibility: "private",
+      joinMode: "instant",
+      deletedAt: now,
+    },
   );
 }
 
@@ -292,6 +302,7 @@ export async function purgeUserCircleData(
   await manager.delete(CircleInviteEntity, { createdBy: userId });
   await deleteNearbySessions(manager, { createdBy: userId });
   await manager.delete(CircleNearbyRequestEntity, { requesterId: userId });
+  await manager.delete(CircleJoinRequestEntity, { requesterId: userId });
   await manager.delete(CircleMemberEntity, { memberId: userId, memberKind: "user" });
 }
 
@@ -304,6 +315,7 @@ export async function purgeUserCircleData(
  * - circle tombstones 30 days after dissolution;
  * - expired one-time child link tokens;
  * - nearby sessions (and their requests) a day after they expired (NF-3.25);
+ * - answered / cancelled public-khatm join requests after 30 days (D90);
  * - transferred child profiles still awaiting consent after 30 days (D34).
  */
 export async function purgeExpiredCircleData(
@@ -335,6 +347,11 @@ export async function purgeExpiredCircleData(
   await manager.delete(CircleInviteEntity, { expiresAt: LessThan(retentionCutoff) });
   await manager.delete(CircleInviteEntity, { revokedAt: LessThan(retentionCutoff) });
   await deleteNearbySessions(manager, { expiresAt: LessThan(new Date(now.getTime() - DAY_MS)) });
+  const requestCutoff = new Date(now.getTime() - CIRCLE_LIMITS.joinRequestRetentionDays * DAY_MS);
+  await manager.delete(CircleJoinRequestEntity, {
+    status: Not("pending"),
+    decidedAt: LessThan(requestCutoff),
+  });
   await manager.delete(CircleEntity, { deletedAt: LessThan(retentionCutoff) });
   await manager.update(
     ChildProfileEntity,

@@ -5,6 +5,7 @@ import { BookOpen } from "lucide-react";
 import Link from "next/link";
 import { CannedRepliesManager } from "@/components/support/canned-replies";
 import { ActionErrorAlert } from "@/components/ui/action-error-alert";
+import { ActionNoticeAlert } from "@/components/ui/action-notice-alert";
 import { ADMIN_LINK_CLASS } from "@/components/ui/admin-link";
 import { DataTable, PageShell, SectionCard } from "@/components/ui/shell";
 import { requirePageSession } from "@/lib/auth/guards";
@@ -31,12 +32,12 @@ const SUPPORT_TOPICS: { topic: string; playbook: string }[] = [
   {
     topic: "Marketing contact form",
     playbook:
-      "Contact messages → filter new → open detail → reply offline via email → set status and leave admin notes for context/reminders. Limit is 2 submissions per email per 24h.",
+      "Contact messages → New tab → open detail → Reply by email (copy a canned reply) → set status, leave admin notes for context/reminders → Save & next new. Limit is 2 submissions per email per 24h.",
   },
   {
     topic: "Content report triage",
     playbook:
-      "Reports → filter pending → open detail → verify Arabic/translation snapshot → set status (in_review → completed) with admin notes.",
+      "Reports → Open tab → open the oldest report → check the reported-content excerpt (Arabic / translation) → set status (in_review → completed) with admin notes → Save & next open. Copy a canned reply if the reporter needs an answer.",
   },
   {
     topic: "Push / inbox not delivering",
@@ -55,12 +56,13 @@ const SUPPORT_TOPICS: { topic: string; playbook: string }[] = [
   },
   {
     topic: "Custom adhkar media abuse",
-    playbook: "User media → delete the row. Clean Cloudinary/disk object separately if needed.",
+    playbook:
+      "User media → delete the row. The stored file is not removed: clean the Cloudinary/disk object by its storage path (kept in the audit log).",
   },
 ];
 
 type PlaybooksPageProps = {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; done?: string }>;
 };
 
 export default async function PlaybooksPage({ searchParams }: PlaybooksPageProps) {
@@ -78,6 +80,7 @@ export default async function PlaybooksPage({ searchParams }: PlaybooksPageProps
       description="Munib runbooks for content reports, accounts, push, releases, and broadcasts."
     >
       <ActionErrorAlert error={params.error} />
+      <ActionNoticeAlert params={params} />
 
       <SectionCard title="Runbook links">
         <ul className="space-y-2 text-sm">

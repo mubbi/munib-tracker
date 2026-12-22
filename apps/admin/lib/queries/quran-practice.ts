@@ -17,7 +17,7 @@ import {
  *
  * `sync_records.data` is a `text` column holding JSON (TypeORM `simple-json`;
  * Drizzle maps it with a JSON.parse custom type). SQL that needs JSON operators
- * casts with `::jsonb`. Blob pages select the raw text instead of the mapped
+ * casts with `::jsonb` — guarded, so only object-shaped text is cast. Blob pages select the raw text instead of the mapped
  * column so one malformed row is skipped by `unwrapBlob` rather than throwing
  * inside the driver mapping and failing the page. Prefs and sessions are streamed page by page (keyset on
  * id) through incremental summarizers (`quran-practice-stats.ts`), so memory is
@@ -73,11 +73,16 @@ async function summarizeLiveBlobs<T>(entity: string, summarizer: Summarizer<T>):
 }
 
 /** `today` is a `YYYY-MM-DD` day; `nextReviewAt` (`n`) uses the same format. */
-async function memorizationStats(today: string): Promise<MemorizationStats> {
+export async function memorizationStats(today: string): Promise<MemorizationStats> {
   const db = getDb();
   const result = await db.execute(sql`
     with maps as (
-      select (${syncRecordsTable.data})::jsonb -> 'value' -> 'records' as records
+      -- A malformed row must not fail the whole page: only text that looks like a JSON
+      -- object is cast (CASE fixes the evaluation order; pg_input_is_valid needs PG16+).
+      select case
+          when ${syncRecordsTable.data}::text ~ '^\\s*[{]' and ${syncRecordsTable.data}::text ~ '[}]\\s*$'
+          then (${syncRecordsTable.data}::text)::jsonb -> 'value' -> 'records'
+        end as records
       from ${syncRecordsTable}
       where ${syncRecordsTable.entity} = ${PRACTICE_ENTITIES.memorization}
         and ${syncRecordsTable.deletedAt} is null

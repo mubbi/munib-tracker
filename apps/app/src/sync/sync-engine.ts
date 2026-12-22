@@ -29,6 +29,7 @@ import type { QuranBookmark } from "@/db/repositories/quran-repository";
 import { readJSON, removeKey, updateJSON } from "@/db/store";
 import { isAppReloadInProgress } from "@/lib/cloud-api-reload-gate";
 import { reconcilePrivateMirrors } from "@/lib/private-sync";
+import { hydrateRemoteConfig, isFeatureSwitchOn } from "@/lib/remote-config";
 import {
   clearPreferencesDirty,
   filterRemotePreferencesPatch,
@@ -643,6 +644,10 @@ export async function runSync(session: StoredSession): Promise<SyncResult> {
   if (isAppReloadInProgress()) return { status: "skipped", reason: "reload" };
 
   const meta = await readMetaFor(session.userId);
+  // D85: ops can pause uploads. Pull still runs; local changes stay queued (the
+  // watermark, tombstones and dirty preferences are kept) and go up once resumed.
+  await hydrateRemoteConfig();
+  const uploadPaused = !isFeatureSwitchOn("cloud_sync_upload");
   // Watermark must precede reads so an edit that lands while this sync is
   // reading still has updatedAt > lastPushedAt and is included on the next push.
   const nowIso = new Date().toISOString();
@@ -724,7 +729,7 @@ export async function runSync(session: StoredSession): Promise<SyncResult> {
   const since = meta.lastPushedAt;
   // Only a device that synced before D46 can have put plaintext on the server.
   const needsCleanup = meta.privacyCleanup !== 1 && meta.lastSyncedAt != null;
-  const records = since
+  const changed = since
     ? allRecords.filter(
         (record) =>
           record.deletedAt != null ||
@@ -732,6 +737,7 @@ export async function runSync(session: StoredSession): Promise<SyncResult> {
           (needsCleanup && isPrivacyCleanupRecord(record)),
       )
     : allRecords;
+  const records = uploadPaused ? [] : changed;
 
   // Pull-only syncs are common on foreground. Do not POST an empty change set.
   const pushResult: SyncPushResponseDto =
@@ -775,7 +781,7 @@ export async function runSync(session: StoredSession): Promise<SyncResult> {
 
   // Deletions we pushed were accepted (or superseded by a conflict applied above).
   // Any tombstone created during this sync is not in `tombstones` and is preserved.
-  if (tombstones.length) {
+  if (tombstones.length && !uploadPaused) {
     await withStorageChangesSuppressed(
       () => TombstoneRepository.clear(tombstones.map((t) => ({ entity: t.entity, id: t.id }))),
       [DB_KEYS.tombstones],
@@ -838,7 +844,7 @@ export async function runSync(session: StoredSession): Promise<SyncResult> {
     TRACKER_KEYS,
   );
 
-  clearPreferencesDirty();
+  if (!uploadPaused) clearPreferencesDirty();
 
   return {
     status: "ok",

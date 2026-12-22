@@ -1,5 +1,7 @@
 import { Platform } from "react-native";
 
+import { isNitroReady } from "@/lib/crypto/nitro-ready";
+
 let installed = false;
 
 /**
@@ -13,6 +15,11 @@ export function ensureWebCrypto(): void {
     return;
   }
   if (Platform.OS === "web") {
+    installed = true;
+    return;
+  }
+  // Requiring quick-crypto without Nitro is a fatal error even inside `try`.
+  if (!isNitroReady()) {
     installed = true;
     return;
   }

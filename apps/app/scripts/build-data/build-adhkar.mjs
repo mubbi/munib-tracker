@@ -502,11 +502,31 @@ function buildBnTranslationMap(hisnDuas) {
   return map;
 }
 
-/** Register Bengali text under normalized Arabic (first wins). */
-function addBnSegment(map, arabic, bn) {
+/** Collect a Bengali candidate for normalized Arabic (see `pickBnTranslations`). */
+function addBnSegment(candidates, arabic, bn) {
   const n = normalizeArabic(arabic ?? "");
   const t = (bn ?? "").trim();
-  if (n && t && !map.has(n)) map.set(n, t);
+  if (!n || !t) return;
+  const list = candidates.get(n);
+  if (list) list.push(t);
+  else candidates.set(n, [t]);
+}
+
+/**
+ * One Bengali text per Arabic text. A phrase shared by several chapters (a bare
+ * Bismillah) can carry one chapter's context ("… (I take it off)"), so the
+ * wording most chapters agree on wins; a tie goes to the earliest in the book.
+ */
+function pickBnTranslations(candidates) {
+  const map = new Map();
+  for (const [arabic, texts] of candidates) {
+    const counts = new Map();
+    for (const text of texts) counts.set(text, (counts.get(text) ?? 0) + 1);
+    let best = texts[0];
+    for (const text of texts) if (counts.get(text) > counts.get(best)) best = text;
+    map.set(arabic, best);
+  }
+  return map;
 }
 
 /**
@@ -514,37 +534,46 @@ function addBnSegment(map, arabic, bn) {
  * Builds a normalized-Arabic → Bengali map from per-segment and joined multi-segment duas.
  */
 async function buildBnTranslationMapFromThelightHub() {
-  const map = new Map();
+  const candidates = new Map();
   const chaptersRes = await fetchJSON(`${THELIGHTHUB_DUA_API}/api/books/1/chapters?limit=200`);
   const chapters = chaptersRes?.data ?? [];
 
+  // Fetch in parallel batches, but register in book (chapter) order: "first
+  // wins" must not depend on which response lands first, or a shared phrase
+  // (e.g. a bare Bismillah) takes a different chapter's translation each run.
+  const duasByChapter = [];
   const batchSize = 8;
   for (let i = 0; i < chapters.length; i += batchSize) {
     const batch = chapters.slice(i, i + batchSize);
-    await Promise.all(
-      batch.map(async (ch) => {
-        const res = await fetchJSON(
-          `${THELIGHTHUB_DUA_API}/api/books/1/chapters/${ch.chap_id}/duas`,
-        );
-        for (const dua of res?.data ?? []) {
-          const segments = dua.segments ?? [];
-          for (const seg of segments) {
-            addBnSegment(map, seg.arabic || seg.arabic_diacless, seg.translations);
-          }
-          if (segments.length > 1) {
-            const arabic = segments.map((s) => s.arabic || s.arabic_diacless || "").join(" ");
-            const bn = segments
-              .map((s) => (s.translations ?? "").trim())
-              .filter(Boolean)
-              .join(" ");
-            addBnSegment(map, arabic, bn);
-          }
-        }
-      }),
+    duasByChapter.push(
+      ...(await Promise.all(
+        batch.map(async (ch) => {
+          const res = await fetchJSON(
+            `${THELIGHTHUB_DUA_API}/api/books/1/chapters/${ch.chap_id}/duas`,
+          );
+          return res?.data ?? [];
+        }),
+      )),
     );
   }
+  for (const duas of duasByChapter) {
+    for (const dua of duas) {
+      const segments = dua.segments ?? [];
+      for (const seg of segments) {
+        addBnSegment(candidates, seg.arabic || seg.arabic_diacless, seg.translations);
+      }
+      if (segments.length > 1) {
+        const arabic = segments.map((s) => s.arabic || s.arabic_diacless || "").join(" ");
+        const bn = segments
+          .map((s) => (s.translations ?? "").trim())
+          .filter(Boolean)
+          .join(" ");
+        addBnSegment(candidates, arabic, bn);
+      }
+    }
+  }
 
-  return map;
+  return pickBnTranslations(candidates);
 }
 
 /** Fetch fitrahive Indonesian translations keyed by normalized Arabic. */

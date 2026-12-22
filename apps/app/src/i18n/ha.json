@@ -908,7 +908,8 @@
     "updateButton": "Sabunta yanzu",
     "webReloadButton": "Sake lodawa",
     "webSoftRefreshHint": "Sake lodawa don samun sabuwar siga. Bayananka suna nan a wannan na'urar.",
-    "webHardRefreshHint": "Taɓa Sake lodawa a sama. Idan wannan saƙo ya ci gaba da bayyana, tilasta sake loda shafin: Ctrl+Shift+R a Windows/Linux, ko Cmd+Shift+R a macOS."
+    "webHardRefreshHint": "Taɓa Sake lodawa a sama. Idan wannan saƙo ya ci gaba da bayyana, tilasta sake loda shafin: Ctrl+Shift+R a Windows/Linux, ko Cmd+Shift+R a macOS.",
+    "notNow": "Ba yanzu ba"
   },
   "reviews": {
     "starLabel": "Tauraro {{count}}",
@@ -1322,7 +1323,8 @@
       "acceptanceHourBodyMid": "Har yanzu akwai lokaci kafin Magariba — cika waɗannan mintuna da addu'a ta gaskiya.",
       "whiteDaysTitle": "Azumin Fararen Ranaku",
       "whiteDaysBody": "Yau ɗaya ce daga cikin Ayyām al-Bīḍ — azumin ranakun 13, 14 ko 15 ga wata Sunnah ce abar so.",
-      "prayerTitleEstimated": "Lokacin {{prayer}} (ƙiyasi)"
+      "prayerTitleEstimated": "Lokacin {{prayer}} (ƙiyasi)",
+      "zikrListBody": "Lokacin jerin azkar ɗinka ya yi."
     },
     "items": {
       "prayer": {
@@ -1990,7 +1992,29 @@
       "openFullSurah": "Buɗe cikakkiyar sura",
       "openFullSurahHint": "Yana buɗe {{name}} a aya ta {{n}} a shafin karatu"
     },
-    "continueShort": "Ci gaba"
+    "continueShort": "Ci gaba",
+    "script": {
+      "title": "Rubutun Alƙur'ani",
+      "hint": "Rubutun Larabci na duban aya da shafi. Imla'i yana bin rubutun Larabci na zamani. Indo-Pak da Imla'i suna saukowa sau ɗaya, sannan suna aiki ba tare da intanet ba.",
+      "uthmani": "Usmani",
+      "indopak": "Indo-Pak",
+      "imlaei": "Imla'i"
+    },
+    "mushafLayout": {
+      "title": "Tsarin Mushafi",
+      "hint": "Mushafin da aka buga wanda duban Mushafi ke bi, shafi da shafi da layi da layi.",
+      "madani15": "Madani · layuka 15",
+      "indopak13": "Indo-Pak · Taj · layuka 13",
+      "indopak15": "Indo-Pak · layuka 15",
+      "indopak16": "Indo-Pak · layuka 16",
+      "madaniV1": "Madani · 1405 H · layuka 15",
+      "madaniV4Tajweed": "Madani · Tajwidi · layuka 15",
+      "indopak13Qudratullah": "Indo-Pak · Qudratullah · layuka 13",
+      "indopak9": "Indo-Pak · Gaba · layuka 9"
+    },
+    "indopak": {
+      "failed": "Ba a iya sauke Mushafin Indo-Pak ba. Duba haɗin ka ka sake gwadawa."
+    }
   },
   "hadith": {
     "eyebrow": "Hadisin annabci",
@@ -3103,7 +3127,9 @@
       "quran_last_read": "Karatun Alƙur'ani na ƙarshe",
       "hadith_bookmarks": "Alamomin hadisi da aka ajiye",
       "custom_tasbeeh": "Tasbihi na musamman"
-    }
+    },
+    "uploadPaused": "An dakatar da lodawa a yanzu. Canje-canjenka suna nan lafiya a wannan na'ura kuma za a loda su kai tsaye daga baya.",
+    "uploadPausedDone": "An sabunta — an dakatar da lodawa a yanzu"
   },
   "language": {
     "title": "Harshe",
@@ -4498,7 +4524,8 @@
     "note": "Cire abubuwan da aka sauke yana goge kwafin da aka sauke don karatu ba tare da intanet ba kawai — bayanan da ka rubuta da abubuwan da ka ajiye ba sa shafuwa. Za a sake sauke abun idan ka buɗe shi tare da intanet nan gaba.",
     "quranRoots": "Tushen kalmomin Alƙur'ani",
     "measuring": "Ana auna abubuwan da aka sauke…",
-    "measureFailed": "Ba a iya auna abubuwan da aka sauke ba. Sake gwadawa."
+    "measureFailed": "Ba a iya auna abubuwan da aka sauke ba. Sake gwadawa.",
+    "quranScripts": "Rubutun Alƙur'ani da tsarin shafukan Mushafi"
   },
   "events": {
     "eyebrow": "Kalandar Musulunci",
@@ -4974,7 +5001,9 @@
       "arabic": "Rubutun Larabci (na zaɓi)",
       "transliteration": "Rubutun lafazi (na zaɓi)",
       "translation": "Ma'ana (na zaɓi)",
-      "reference": "Madogara (na zaɓi)"
+      "reference": "Madogara (na zaɓi)",
+      "targetCount": "Sau nawa za a karanta (zaɓi)",
+      "targetCountHint": "Bar shi babu komai don karantawa sau ɗaya."
     },
     "images": {
       "label": "Hotuna (na zaɓi)",
@@ -5678,7 +5707,11 @@
     "pickFailed": "Ba a iya ƙara wannan hoton ba. Gwada wani hoto.",
     "descriptionMinHint": "Ana buƙatar aƙalla haruffa {{min}}",
     "cardA11y": "{{title}}, {{status}}. Yana buɗe cikakken rahoto.",
-    "resolvedOn": "An warware a {{date}}"
+    "resolvedOn": "An warware a {{date}}",
+    "replyBadge": "Ƙungiya ta amsa",
+    "replyTitle": "Amsa daga ƙungiya",
+    "repliedOn": "An amsa a {{date}}",
+    "cardA11yReplied": "{{title}}, {{status}}, ƙungiya ta amsa. Yana buɗe cikakken rahoto."
   },
   "externalCommands": {
     "titleIos": "Siri & gajerun hanyoyin murya",
@@ -6516,7 +6549,8 @@
       "detailsLine": "{{size}} MB a wannan na'ura · {{engine}}",
       "switchBody": "Za a goge mai sauraron na yanzu, a sauke ɗayan (kusan {{size}} MB). Kafin nan, atisaye zai ci gaba da kunna tilawa.",
       "switchConfirm": "Canja",
-      "updateBody": "Yana sauke kusan {{size}} MB kuma yana maye gurbin mai sauraron na yanzu. Na yanzu zai ci gaba da aiki har sai sabuntawar ta kammala."
+      "updateBody": "Yana sauke kusan {{size}} MB kuma yana maye gurbin mai sauraron na yanzu. Na yanzu zai ci gaba da aiki har sai sabuntawar ta kammala.",
+      "useOther": "Yi amfani da dayan mai sauraro"
     },
     "privacy": {
       "title": "Sirri da tushe",
@@ -6530,7 +6564,7 @@
       "deleteHistoryBody": "Za a goge taƙaitattun zama. Alamun hifzi, jadawalin maimaitawa da mai sauraro za su kasance.",
       "practiceAid": "Mai sauraron taimako ne na atisaye. Ba ya maye gurbin malami.",
       "sources": "Ana sauke fayil ɗin mai sauraro daga {{host}}. An gina shi da aikin Tilawa, rubutun Tanzil da bayanan kalmomi na Quran.com.",
-      "licence": "Ana raba mai sauraron da aka ba da shawara ƙarƙashin lasisin NPL-1.2: kyauta, ba a sayar da shi, kuma ba tare da talla ba."
+      "licence": "Ana raba mai sauraron da aka ba da shawara ƙarƙashin lasisin MIT. Atisaye kyauta ne, ba a sayar da shi, kuma ba tare da talla ba."
     },
     "offlineRow": {
       "title": "Mai sauraron Alƙur'ani",
@@ -6556,7 +6590,8 @@
       "captureFailed": "Makirufo bai fara ba",
       "interrupted": "An katse sauraro",
       "listeningStopped": "Sauraro ya tsaya",
-      "unknown": "An sami matsala"
+      "unknown": "An sami matsala",
+      "modelUnavailable": "Ba za a iya sauke wannan mai sauraro yanzu ba"
     },
     "pronunciation": {
       "title": "Mai sauraron furuci",
@@ -6631,7 +6666,8 @@
       "missing": "Bi muryarka",
       "missingSub": "Atisaye yana bukatar mai sauraro a na'ura ({{size}} MB). Sauke shi sau ɗaya don farawa.",
       "offlineSub": "Haɗa da intanet sau ɗaya don sauke mai sauraro. Atisaye yana bukatarsa don ya ji ka.",
-      "neededSub": "Atisaye yana bukatar mai sauraro don ya ji karatunka."
+      "neededSub": "Atisaye yana bukatar mai sauraro don ya ji karatunka.",
+      "unavailableSub": "Fayilolinsa ba su samuwa yanzu. Koma ga dayan mai sauraro don ci gaba da atisaye."
     },
     "picker": {
       "title": "Zaɓi abin da za ka yi atisaye",
@@ -7680,7 +7716,8 @@
       "readingDisplay": "fassara, rubutun lafazi, ma'ana, ɓoye fassara",
       "masjidFinder": "masallaci, masallacina, iƙama, jam'i, jama'a, juma'a, kusa, hanya, lokacin tafiya, tashi yanzu, masjid, mosque",
       "tvFinanceTools": "zakka, sadaka, fidya, gado, mirasi, kuɗi, lissafi",
-      "polar": "ƙuryar duniya, ranar tsakar dare, daren ƙuryar duniya, arewacin ƙuryar duniya, latitude mai tsayi, ƙiyasi, Norway, Sweden, Finland, Iceland"
+      "polar": "ƙuryar duniya, ranar tsakar dare, daren ƙuryar duniya, arewacin ƙuryar duniya, latitude mai tsayi, ƙiyasi, Norway, Sweden, Finland, Iceland",
+      "quranScript": "rubutu, Indo-Pak, Usmani, Nastaliq, Madani, layuka 13, layuka 15, layuka 16, mushafi"
     },
     "listenerModelsSub": "Samfuran sauraron tilawa da aka sauke",
     "liveActivitySub": "Ƙidayar sallah mai zuwa a kan allon kulle",
@@ -10097,7 +10134,9 @@
     "mapHint": "Taɓa alama don ganin masallaci da samun kwatance.",
     "mapYou": "Wurin da kake",
     "mapA11y": "Taswirar masallatai na kusa",
-    "mapUnavailable": "Taswirar ba ta ɗora ba. Jerin har yanzu yana aiki."
+    "mapUnavailable": "Taswirar ba ta ɗora ba. Jerin har yanzu yana aiki.",
+    "pausedTitle": "An dakatar da neman masallaci",
+    "pausedBody": "Neman masallatai ba ya samuwa na ɗan lokaci. Da fatan za a sake dubawa daga baya."
   },
   "focusLock": {
     "title": "Kulle mayar da hankali na Sallah",
@@ -10907,6 +10946,63 @@
     "session": {
       "title": "Saukar rukuni tana buƙatar haɗi",
       "body": "Saukar rukuni tana raba jadawalin izifi ɗaya da kowa a rukunin, don haka tana buƙatar ɗan haɗi da sabar. Ba ku buƙatar asusu ko shiga ba."
+    },
+    "public": {
+      "switchTitle": "Nuna wannan rukunin ga jama'a",
+      "switchHint": "Duk wanda ya shiga Munib Tracker zai iya samunsa ya ga sunan rukunin, taken sauka, niyya da ci gaba. Sunayen mambobi suna zama cikin rukunin kawai.",
+      "joinModeLabel": "Yadda mutane ke shiga",
+      "joinMode": {
+        "instant": "Shiga nan take",
+        "approval": "Nemi izinin shiga"
+      },
+      "joinModeHint": {
+        "instant": "Duk wanda ya sami rukunin zai iya shiga nan take.",
+        "approval": "Kai ko mai kula ne ke karɓa ko ƙin kowace buƙata."
+      },
+      "cardTitle": "Wa zai iya samun wannan rukunin",
+      "ownerOnly": "Mai rukunin ne kawai zai iya nuna shi ga jama'a ko mayar da shi na sirri.",
+      "needsAccount": "Shiga da asusu don nuna rukuni ga jama'a.",
+      "saved": "An ajiye",
+      "saveError": "Ba a iya ajiyewa ba. Da fatan a sake gwadawa.",
+      "badge": "Na jama'a"
+    },
+    "browse": {
+      "entry": "Duba saukar jama'a",
+      "title": "Saukar jama'a",
+      "subtitle": "Nemo saukar rukuni don ka shiga ka karanta sashe.",
+      "searchLabel": "Bincika saukar jama'a",
+      "searchPlaceholder": "Sunan rukuni ko na sauka",
+      "empty": "Babu saukar jama'a tukuna. Fara ɗaya ka nuna shi ga jama'a.",
+      "emptySearch": "Babu saukar jama'a da ta dace da wannan binciken.",
+      "members": "Mambobi: {{count}}",
+      "join": "Shiga",
+      "ask": "Nemi izinin shiga",
+      "requested": "An aika buƙata",
+      "withdraw": "Janye buƙata",
+      "open": "Buɗe",
+      "full": "Wannan rukunin ya cika",
+      "approvalNeeded": "Ana buƙatar amincewa",
+      "joined": "Ka shiga rukunin",
+      "requestSent": "An aika buƙata. Rukunin zai bayyana a jerinka da zarar an karɓe ta.",
+      "withdrawn": "An janye buƙata",
+      "joinError": "Ba a iya shiga ba. Da fatan a sake gwadawa.",
+      "joinSheetTitle": "Shiga {{name}}",
+      "loadMore": "Nuna ƙari",
+      "loadError": "Ba a iya loda saukar jama'a ba. Ka duba haɗinka ka sake gwadawa.",
+      "signInTitle": "Shiga don duba saukar jama'a",
+      "signInBody": "Saukar jama'a a buɗe take ga masu asusun Munib Tracker. Shiga don nemo rukuni ka shiga.",
+      "signIn": "Shiga"
+    },
+    "requests": {
+      "title": "Buƙatun shiga",
+      "empty": "Babu buƙatar da ke jira.",
+      "waiting": "Buƙatun da ke jira: {{count}}",
+      "review": "Duba buƙatu",
+      "accept": "Karɓa",
+      "decline": "Ƙi",
+      "accepted": "An karɓa. Yanzu suna cikin rukunin.",
+      "declined": "An ƙi buƙata",
+      "error": "Ba a iya sabunta buƙatar ba. Da fatan a sake gwadawa."
     }
   },
   "coach": {
@@ -12385,5 +12481,76 @@
       }
     },
     "basedOnEstimate": "Bisa lokacin Sallah na ƙiyasi."
+  },
+  "zikrLists": {
+    "myLists": "Jerina na",
+    "newList": "Sabon jeri",
+    "newListTitle": "Sabon jerin azkar",
+    "create": "Ƙirƙiri jeri",
+    "emptyHint": "Tara azkar da kake karantawa tare, kamar naka saitin bayan Salah, kowanne da adadinsa.",
+    "nameLabel": "Sunan jeri",
+    "namePlaceholder": "misali: Azkar na bayan Salah",
+    "nameRequired": "Ba jerinka suna.",
+    "addAdhkar": "Ƙara azkar",
+    "resetList": "Mayar da na asali",
+    "editList": "Gyara jeri",
+    "doneEditing": "An gama",
+    "editHint": "Canza tsari da kibiyoyi, saita sau nawa za a karanta kowane zikiri, kuma ɓoye abin da ba ka karantawa. Rubutun tushe ba ya canzawa.",
+    "emptyListTitle": "Babu zikiri a wannan jerin tukuna",
+    "emptyListDesc": "Ƙara azkar daga laburare, daga Azkar nawa, ko rubuta sabo.",
+    "hiddenTag": "A ɓoye",
+    "tagAdded": "An ƙara",
+    "tagMine": "Zikirina",
+    "targetLabel": "Sau nawa za a karanta {{title}}",
+    "moveUpLabel": "Matsar da {{title}} sama",
+    "moveDownLabel": "Matsar da {{title}} ƙasa",
+    "hideLabel": "Ɓoye {{title}}",
+    "showLabel": "Nuna {{title}}",
+    "removeLabel": "Cire {{title}}",
+    "duplicateLabel": "Kwafi {{title}} a matsayin nawa",
+    "duplicatedToast": "An kwafa zuwa Azkar nawa: {{title}}",
+    "removedToast": "An cire {{title}}",
+    "resetConfirmTitle": "A mayar da wannan jerin?",
+    "resetConfirmMessage": "{{set}} za ta koma ga azkar, tsari da adadin ta na asali. Azkar naka suna nan a Azkar nawa.",
+    "tabLibrary": "Laburare",
+    "tabMine": "Azkar nawa",
+    "tabNew": "Sabo",
+    "mineEmptyDesc": "Rubuta ɗaya a shafin Sabo.",
+    "saveAndAdd": "Ajiye ka ƙara",
+    "addedToast": "An ƙara {{title}}",
+    "add": "Ƙara",
+    "added": "An ƙara",
+    "addHint": "Yana ƙara {{title}} cikin wannan jerin",
+    "alreadyAddedHint": "{{title}} yana cikin wannan jerin tuni",
+    "listFallbackTitle": "Jerin azkar",
+    "notFoundTitle": "Ba a sami jerin ba",
+    "notFoundDesc": "An goge wannan jerin ko har yanzu ba a daidaita shi da wannan na'ura ba.",
+    "rename": "Sake suna",
+    "renameTitle": "Sake sunan jeri",
+    "deleteList": "Goge jeri",
+    "deleteConfirmTitle": "A goge wannan jerin?",
+    "deleteConfirmMessage": "Za a goge {{title}}. Azkar naka suna nan a Azkar nawa.",
+    "deletedToast": "An goge {{title}}",
+    "placement": {
+      "title": "Nuna a cikin",
+      "hint": "Zaɓi kowane jeri da wannan zikiri yake ciki. Ana adana shi sau ɗaya, don haka gyara yana bayyana a duka.",
+      "afterSalahTitle": "Bayan wace sallah",
+      "afterSalahHint": "Idan ba a zaɓi komai ba: bayan kowace sallar farilla.",
+      "myLists": "Jeri na"
+    },
+    "reminder": {
+      "title": "Tunatarwa ta yau da kullum",
+      "hint": "Tunatarwa a wannan lokaci kowace rana. Jerin kuma yana bayyana a widget na Azkar daga lokacin har zuwa Asuba.",
+      "timeLabel": "Lokacin tunatarwa"
+    }
+  },
+  "remoteConfig": {
+    "banner": {
+      "title": {
+        "info": "Sanarwa",
+        "warning": "Ku lura",
+        "critical": "Gargaɗin sabis"
+      }
+    }
   }
 }

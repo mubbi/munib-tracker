@@ -45,6 +45,7 @@ export {
   QURANIC_ARABIC_CORPUS_NOTICE,
   RUNTIME_DATA_CREDITS,
   SERVICE_DATA_CREDITS,
+  TANZIL_SIMPLE_NOTICE,
 } from "./credits";
 export {
   APP_ACHIEVEMENTS,
@@ -57,6 +58,7 @@ export {
   type AppValueProp,
 } from "./features";
 export {
+  MUSHAF_LAYOUT_IDS,
   QURAN_TOTAL_AYAHS,
   QURAN_TOTAL_HIZBS,
   QURAN_TOTAL_PAGES,

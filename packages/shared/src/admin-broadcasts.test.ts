@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ADMIN_BROADCAST_INTERNAL_SCREENS,
+  ADMIN_BROADCAST_LEGACY_INTERNAL_SCREENS,
   isAdminBroadcastInternalScreen,
   isAllowedWebPushEndpoint,
   isBroadcastScheduleReady,
@@ -10,6 +11,7 @@ import {
   isValidWebPushSubscription,
   parseBroadcastWallClock,
   parseScheduledWallClock,
+  requiresNewAppForInternalScreen,
   validateBroadcastLink,
   WEB_PUSH_SERVICE_HOSTS,
 } from "./admin-broadcasts";
@@ -240,5 +242,14 @@ describe("push validators module", () => {
     expect(isAllowedWebPushEndpoint).toBe(validators.isAllowedWebPushEndpoint);
     expect(isValidExpoPushToken).toBe(validators.isValidExpoPushToken);
     expect(isValidWebPushSubscription).toBe(validators.isValidWebPushSubscription);
+  });
+});
+
+describe("requiresNewAppForInternalScreen", () => {
+  it("flags only screens added after the legacy allowlist", () => {
+    for (const screen of ADMIN_BROADCAST_LEGACY_INTERNAL_SCREENS) {
+      expect(requiresNewAppForInternalScreen(screen)).toBe(false);
+    }
+    expect(requiresNewAppForInternalScreen("/masjids")).toBe(true);
   });
 });

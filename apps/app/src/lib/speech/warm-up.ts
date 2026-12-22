@@ -1,3 +1,4 @@
+import { TILAWA_V3_MODEL_ID } from "@/constants/recitation-models";
 import type { OrtNamespace } from "@/lib/quran-companion/engine/types";
 
 import {
@@ -12,8 +13,9 @@ import {
  * and buffer allocation, wasm JIT tiers) while the reciter is already talking.
  *
  * The feed goes through the same path the features use — the FastConformer
- * runner (`audio_signal` + `length`) or Tilawa's Zipformer runner (one chunk of
- * zero fbank frames with zero cache states) — on a throw-away runner, so no
+ * runner (`audio_signal` + `length`) on a throw-away runner, or the Tilawa v3
+ * Zipformer graph's own feed (one window of zero fbank frames, `x`, with zero
+ * cache states, shaped from the pinned tier's manifest in `@tilawa/core`) — so no
  * feature state is touched. Warm-up is best effort: it never throws; a real
  * failure surfaces on the first real chunk exactly as before.
  */
@@ -31,14 +33,26 @@ export function warmUpKind(session: Pick<OrtInferenceSession, "inputNames">): Wa
   return null;
 }
 
-type ZipformerIo = { T: number; featureDim: number };
-type ZipformerRunnerLike = { accept(frames: Float32Array[]): Promise<unknown> };
-type TilawaWarmUpApi = {
-  DEFAULT_ZIPFORMER_IO: ZipformerIo;
-  ZipformerRunner: {
-    fromSession(session: never, io: never, Tensor: never): ZipformerRunnerLike;
+const loadTilawaCore = () => import("@tilawa/core");
+
+/** Zero feeds for one Zipformer step: `x` [1, window, mels] plus every cache state. */
+async function zipformerWarmUpFeeds(
+  ort: Pick<OrtNamespace, "Tensor">,
+): Promise<Record<string, unknown>> {
+  const { MODEL_REGISTRY } = await loadTilawaCore();
+  const manifest = MODEL_REGISTRY.tiers.find((t) => t.id === TILAWA_V3_MODEL_ID)?.manifest;
+  if (!manifest) throw new Error("pinned tier missing from @tilawa/core");
+  const { window, fbank } = manifest;
+  const feeds: Record<string, unknown> = {
+    x: new ort.Tensor("float32", new Float32Array(window * fbank.mels), [1, window, fbank.mels]),
   };
-};
+  for (const state of manifest.states) {
+    const n = state.shape.reduce((a, b) => a * b, 1);
+    const data = state.dtype === "int64" ? new BigInt64Array(n) : new Float32Array(n);
+    feeds[state.name] = new ort.Tensor(state.dtype, data, state.shape);
+  }
+  return feeds;
+}
 
 /** Run the warm-up inference. Resolves the kind that ran, or null (skipped / failed). */
 export async function warmUpSpeechSession(
@@ -53,16 +67,8 @@ export async function warmUpSpeechSession(
       return kind;
     }
     if (kind === "zipformer") {
-      // Already loaded by the practice route that opens Zipformer (tilawa-adapter).
-      const tilawa = (await import("@tilawa/core")) as unknown as TilawaWarmUpApi;
-      const io = tilawa.DEFAULT_ZIPFORMER_IO;
-      const runner = tilawa.ZipformerRunner.fromSession(
-        session as never,
-        io as never,
-        ort.Tensor as never,
-      );
-      // Exactly one model chunk (T frames ≈ 0.6 s) of silent features.
-      await runner.accept(Array.from({ length: io.T }, () => new Float32Array(io.featureDim)));
+      // `@tilawa/core` is already loaded by the practice route that opens Zipformer.
+      await session.run(await zipformerWarmUpFeeds(ort));
       return kind;
     }
   } catch {

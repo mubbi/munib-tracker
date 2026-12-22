@@ -17,7 +17,7 @@ export const vsMuslimProAr: ComparePage = {
   keywords: ["بديل Muslim Pro", "مقارنة Munib Tracker و Muslim Pro", "Muslim Pro بدون إعلانات"],
   cluster: "comparison",
   published: "2026-11-23",
-  updated: "2026-11-23",
+  updated: "2026-12-22",
   eyebrow: "مقارنة",
   intro: [
     "يُعد Muslim Pro من شركة Bitsmedia من أشهر التطبيقات الإسلامية، إذ تجاوزت تنزيلاته 100 مليون على Google Play. ويغطي مواقيت الصلاة، والقرآن، والأدعية، ومتابعة الصلاة والصيام، وخدمة فيديو باسم Qalbox، وأداة للبحث عن الأماكن الحلال، وغير ذلك الكثير.",
@@ -129,7 +129,10 @@ export const vsMuslimProAr: ComparePage = {
         { feature: "الأذكار والأدعية", cells: { munib: M.zikr, [MP]: cell.yes("مكتبة أدعية") } },
         {
           feature: "أذكارك الخاصة",
-          cells: { munib: cell.yes("مع تحويل الكلام إلى نص"), [MP]: cell.unverified() },
+          cells: {
+            munib: cell.yes("مع تحويل الكلام إلى نص؛ وتعديل المجموعات المضمّنة أو إنشاء قوائمك"),
+            [MP]: cell.unverified(),
+          },
         },
         {
           feature: "تسبيح بدون لمس (بالصوت)",

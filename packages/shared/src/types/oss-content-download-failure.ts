@@ -8,6 +8,7 @@ export type OssContentKind =
   | "quran_edition"
   | "hadith_collection"
   | "qcf_font"
+  | "indopak_mushaf"
   | "quran_audio"
   | "adhan_audio"
   | "content_audio";
@@ -16,6 +17,7 @@ export const OSS_CONTENT_KINDS: readonly OssContentKind[] = [
   "quran_edition",
   "hadith_collection",
   "qcf_font",
+  "indopak_mushaf",
   "quran_audio",
   "adhan_audio",
   "content_audio",

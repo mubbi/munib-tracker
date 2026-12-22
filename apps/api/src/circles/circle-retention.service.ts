@@ -1,5 +1,6 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, Optional } from "@nestjs/common";
 import { DataSource } from "typeorm";
+import { CronRunRecorder, recordCronRun } from "../cron-runs/cron-run-recorder.service";
 import { purgeExpiredCircleData } from "./circle-lifecycle";
 
 /** A tick runs the sweep at most this often per process. */
@@ -23,13 +24,16 @@ export class CircleRetentionService {
   private lastRunAt = 0;
   private running: Promise<void> | null = null;
 
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    @Optional() private readonly cronRuns?: CronRunRecorder,
+  ) {}
 
   /** Throttled entry point for the cron. Never throws. */
   async maybeRun(now: Date = new Date()): Promise<void> {
     if (this.running || now.getTime() - this.lastRunAt < CIRCLE_RETENTION_INTERVAL_MS) return;
     this.lastRunAt = now.getTime();
-    this.running = this.run(now);
+    this.running = recordCronRun(this.cronRuns, "api:circle-retention", () => this.run(now));
     try {
       await this.running;
     } catch (error) {

@@ -52,6 +52,7 @@ const PARENT_OVERRIDES: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/zikr\/session\//, "/zikr"],
   [/^\/tasbeeh(\/|$)/, "/zikr"],
   [/^\/quran\/page\//, "/quran"],
+  [/^\/quran\/mushaf\//, "/quran"],
   [/^\/quran\/roots\//, "/quran"],
   [/^\/learn-quran\/story\//, "/learn-quran/stories"],
   [/^\/learn-quran\/theme\//, "/learn-quran/themes"],

@@ -12,12 +12,15 @@ export type AdminCronHttpBucket = {
   jobIds: readonly string[];
 };
 
+/** The one admin cron bucket (AGENTS.md: no non-Munib buckets). */
+export const PROCESS_BROADCASTS_BUCKET = "process-broadcasts";
+
 export const ADMIN_CRON_HTTP_BUCKETS: readonly AdminCronHttpBucket[] = [
   {
-    id: "process-broadcasts",
+    id: PROCESS_BROADCASTS_BUCKET,
     description: "Scheduled broadcasts + stuck immediate sends (batched delivery)",
     scheduleUtc: "*/15 * * * *",
-    jobIds: ["process-broadcasts"],
+    jobIds: [PROCESS_BROADCASTS_BUCKET],
   },
 ] as const;
 

@@ -23,11 +23,15 @@ export const NOINDEX_PREFIXES = [
   "/tv-pair",
   // Mushaf page reader: QCF glyph-font text that duplicates the /quran/{surah} pages.
   "/quran/page",
+  // Indo-Pak mushaf reader: hosted-pack text, same duplicate of /quran/{surah}.
+  "/quran/mushaf",
   "/quran/practice",
   "/quran/revision",
   // Root-word index pages (client <Seo> is noindex too).
   "/quran/roots",
   "/zikr/session",
+  // The user's own adhkar lists (private, per device / account).
+  "/zikr/list",
   // Counter copies of /duroods/{id}.
   "/tasbeeh/durood",
 ];

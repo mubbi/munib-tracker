@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import { MasjidEvidence } from "@/components/masjid/masjid-evidence";
+import { MasjidFinderPaused } from "@/components/masjid/masjid-finder-paused";
 import { MasjidListSkeleton } from "@/components/masjid/masjid-list-skeleton";
 import { MasjidMap } from "@/components/masjid/masjid-map";
 import { MasjidRow } from "@/components/masjid/masjid-row";
@@ -32,6 +33,7 @@ import { setHomeMasjid, useHomeMasjid } from "@/lib/masjid/home-masjid";
 import type { MasjidMapPoint } from "@/lib/masjid/map-html";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
+import { useFeatureSwitch } from "@/lib/remote-config";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { useToast } from "@/providers/toast-provider";
 import { useLocation, useLocationStatus } from "@/stores/location-store";
@@ -389,6 +391,7 @@ function MasjidFinder() {
 export default function MasjidsScreen() {
   const router = useRouter();
   const { t } = useTranslation();
+  const finderOn = useFeatureSwitch("masjid_finder");
   return (
     <ScreenLayout
       eyebrow={t("masjids.eyebrow")}
@@ -397,7 +400,7 @@ export default function MasjidsScreen() {
       onBack={() => goBackOrReplace(router, "/")}
     >
       <ToolSeo path="/masjids" name={t("masjids.title")} />
-      <MasjidFinder />
+      {finderOn ? <MasjidFinder /> : <MasjidFinderPaused />}
     </ScreenLayout>
   );
 }

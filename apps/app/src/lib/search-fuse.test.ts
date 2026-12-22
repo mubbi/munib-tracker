@@ -3,15 +3,25 @@ import { describe, expect, it, jest } from "@jest/globals";
 import {
   createFuzzyIndex,
   fusePattern,
+  fuseSearch,
   MIN_TOKEN_LENGTH,
   makeFuse,
   normalize,
   tokenize,
 } from "./search-fuse";
+import type { SearchResult } from "./search-types";
 
 describe("normalize / tokenize", () => {
   it("folds diacritics and joiners", () => {
     expect(normalize("Subhân-Allâh!")).toBe("subhanallah");
+  });
+
+  it("matches Urdu/Persian keyboard letters to the Arabic text", () => {
+    expect(normalize("رحیم")).toBe(normalize("رَحِيمٌ")); // Farsi yeh U+06CC
+    expect(normalize("کتاب")).toBe(normalize("كِتَابٌ")); // keheh U+06A9
+    expect(normalize("رحمہ")).toBe(normalize("رحمة")); // heh goal U+06C1
+    // Do-chashmi heh is its own Urdu letter (بھ ≠ بہ), so it stays distinct.
+    expect(normalize("بھ")).not.toBe(normalize("بہ"));
   });
 
   it("returns no tokens for short queries", () => {
@@ -60,6 +70,44 @@ describe("makeFuse defaults", () => {
     const fuse = makeFuse(items, fields);
     const matches = fuse.search(fusePattern("baqarah"));
     expect(matches[0]?.item.item.title).toBe("Al-Baqarah");
+  });
+});
+
+describe("fuseSearch", () => {
+  type Row = { name: string; note?: string | null };
+  const rows: Row[] = [
+    { name: "Ayat al-Kursi", note: null },
+    { name: "Ayat an-Nur" },
+    { name: "Surah al-Mulk", note: "ayat of protection" },
+  ];
+  const fuse = makeFuse(rows, [
+    { key: "name", weight: 2, get: (row) => row.name },
+    { key: "note", weight: 1, get: (row) => row.note },
+  ]);
+  const toResult = (row: Row): SearchResult => ({
+    key: row.name,
+    category: "dua",
+    title: row.name,
+    href: "/dua/detail/[id]",
+    params: { id: row.name },
+  });
+
+  it("maps the first `limit` matches and counts them all", () => {
+    const { results, total } = fuseSearch(fuse, "ayat", 2, toResult);
+    expect(total).toBe(3);
+    expect(results.map((result) => result.title)).toHaveLength(2);
+  });
+
+  it("indexes a missing field as empty text", () => {
+    expect(fuseSearch(fuse, "protection", 5, toResult).results.map((r) => r.title)).toEqual([
+      "Surah al-Mulk",
+    ]);
+  });
+
+  it("returns nothing for a query too short to search", () => {
+    const map = jest.fn(toResult);
+    expect(fuseSearch(fuse, "a", 5, map)).toEqual({ results: [], total: 0 });
+    expect(map).not.toHaveBeenCalled();
   });
 });
 

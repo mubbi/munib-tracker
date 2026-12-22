@@ -43,6 +43,12 @@ describe("private sync fields (D46)", () => {
       value: { ...loc, latitude: 24.89, longitude: 91.87 },
     });
     expect(stripPrivateSyncData("location", { value: null })).toEqual({ value: null });
+    // Nothing to coarsen: no coordinates, no value, or no record at all.
+    const labelOnly = { label: "Sylhet" };
+    expect(coarsenLocation(labelOnly)).toBe(labelOnly);
+    const noValue = { updatedAt: "2026-11-23T00:00:00.000Z" };
+    expect(stripPrivateSyncData("location", noValue)).toBe(noValue);
+    expect(stripPrivateSyncData("location", null as unknown as Record<string, unknown>)).toBeNull();
   });
 
   it("passes other entities through", () => {

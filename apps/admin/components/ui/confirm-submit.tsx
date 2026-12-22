@@ -2,7 +2,7 @@
 
 import { AlertTriangle } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, useFormStatus } from "react-dom";
 import { type ButtonSize, type ButtonVariant, buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +25,8 @@ type ConfirmSubmitProps = {
   onBeforeOpen?: () => Promise<ConfirmBeforeOpenResult>;
   /** Trigger label while `onBeforeOpen` runs. */
   preparingLabel?: string;
+  /** Trigger label while the confirmed form submits (the trigger is disabled meanwhile). */
+  pendingLabel?: string;
   title?: string;
   confirmLabel?: string;
   /** Confirm-button colour in the dialog (use "danger" for destructive actions). */
@@ -53,6 +55,7 @@ export function ConfirmSubmit({
   detail,
   onBeforeOpen,
   preparingLabel = "Checking…",
+  pendingLabel = "Working…",
   title = "Confirm action",
   confirmLabel,
   tone = "default",
@@ -71,6 +74,9 @@ export function ConfirmSubmit({
   const confirmRef = useRef<HTMLButtonElement | null>(null);
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const scrollLockRef = useRef<{ scrollY: number } | null>(null);
+  // Disable the trigger while the parent form's action runs, so a second click
+  // can't submit twice (e.g. a duplicate "Provision" failing with admin_exists).
+  const { pending } = useFormStatus();
   const titleId = useId();
   const messageId = useId();
 
@@ -230,7 +236,8 @@ export function ConfirmSubmit({
         className={triggerClass}
         aria-haspopup="dialog"
         aria-label={ariaLabel}
-        disabled={disabled || preparing}
+        disabled={disabled || preparing || pending}
+        aria-busy={pending || undefined}
         onClick={async (e) => {
           e.preventDefault();
           const form = e.currentTarget.form;
@@ -259,7 +266,7 @@ export function ConfirmSubmit({
           setOpen(true);
         }}
       >
-        {preparing ? preparingLabel : children}
+        {preparing ? preparingLabel : pending ? pendingLabel : children}
       </button>
       {dialog && mounted ? createPortal(dialog, document.body) : null}
     </>

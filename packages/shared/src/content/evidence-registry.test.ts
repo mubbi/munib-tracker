@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   isBundledHadithCollection,
   parseCorpusId,
@@ -42,6 +42,21 @@ describe("content verification helpers", () => {
       surah: 48,
       ayah: 27,
     });
+    expect(fromFiqhRef({ kind: "quran", surah: 2, ayahFrom: 183, ayahTo: 185 })).toEqual({
+      kind: "quran",
+      surah: 2,
+      ayah: 183,
+      ayahTo: 185,
+    });
+    expect(
+      fromFiqhRef({
+        kind: "hadith",
+        collection: "muslim",
+        number: 1688,
+        arabicNumber: "725",
+        grade: "sahih",
+      }),
+    ).toEqual({ kind: "hadith", collection: "muslim", number: 1688 });
   });
 });
 
@@ -63,6 +78,67 @@ describe("SHARED_EVIDENCE_REGISTRY", () => {
       expect(refFormatIssue(entry.ref)).toBeNull();
     },
   );
+});
+
+describe("SHARED_EVIDENCE_REGISTRY with sparse catalogs", () => {
+  afterEach(() => {
+    vi.doUnmock("../fiqh/differences");
+    vi.doUnmock("../utils/coach/rules");
+    vi.doUnmock("./dhul-hijjah");
+    vi.resetModules();
+  });
+
+  /** Rebuild the registry over stubbed catalogs (the real ones have no gaps to skip). */
+  async function registryWith(stubs: {
+    fiqh: readonly unknown[];
+    coach: Record<string, string>;
+    dhulHijjah: Record<string, unknown>;
+  }) {
+    vi.resetModules();
+    vi.doMock("../fiqh/differences", async (importOriginal) => ({
+      ...(await importOriginal<object>()),
+      FIQH_DIFFERENCES: stubs.fiqh,
+    }));
+    vi.doMock("../utils/coach/rules", async (importOriginal) => ({
+      ...(await importOriginal<object>()),
+      COACH_EVIDENCE: stubs.coach,
+    }));
+    vi.doMock("./dhul-hijjah", async (importOriginal) => ({
+      ...(await importOriginal<object>()),
+      DHUL_HIJJAH_EVIDENCE: stubs.dhulHijjah,
+    }));
+    return (await import("./evidence-registry")).SHARED_EVIDENCE_REGISTRY;
+  }
+
+  it("skips missing ref lists, classical-work refs and unparseable coach ids", async () => {
+    const registry = await registryWith({
+      fiqh: [
+        {
+          id: "mirath.sample",
+          positions: {
+            hanafi: { refs: [{ kind: "quran", surah: 4, ayahFrom: 11 }] },
+            maliki: {},
+            shafii: { refs: [{ kind: "book", work: "mughni" }] },
+          },
+        },
+      ],
+      coach: { good: "bukhari:6464", broken: "not-a-corpus-id" },
+      dhulHijjah: { empty: undefined, one: [{ kind: "quran", surah: 89, ayahFrom: 2 }] },
+    });
+    const sources = registry.map((e) => e.source);
+
+    expect(registry.find((e) => e.source === "fiqh:mirath.sample.hanafi")).toEqual({
+      ref: { kind: "quran", surah: 4, ayah: 11 },
+      source: "fiqh:mirath.sample.hanafi",
+      proofs: ["docs/proofs/madhhab.md", "docs/proofs/mirath.md"],
+    });
+    expect(sources).not.toContain("fiqh:mirath.sample.maliki");
+    expect(sources).not.toContain("fiqh:mirath.sample.shafii");
+    expect(sources).toContain("dhulHijjah.one");
+    expect(sources).not.toContain("dhulHijjah.empty");
+    expect(sources).toContain("coach.good");
+    expect(sources).not.toContain("coach.broken");
+  });
 });
 
 describe("bundled hadith collections", () => {

@@ -30,11 +30,22 @@ export const circlesTable = pgTable(
     name: varchar("name", { length: 60 }),
     ownerId: uuid("ownerId").references(() => usersTable.id, { onDelete: "set null" }),
     settings: jsonb("settings").$type<{ masjidOsmRef?: string }>().notNull().default({}),
+    /** 'private' | 'public' — only khatm groups may be public (D90, CHECK in the migration). */
+    visibility: varchar("visibility", { length: 8 }).notNull().default("private"),
+    /** 'instant' | 'approval' — how a public khatm is joined (D90). */
+    joinMode: varchar("joinMode", { length: 8 }).notNull().default("instant"),
     createdAt: timestampNowOptional("createdAt"),
     updatedAt: timestampNowOptional("updatedAt"),
     deletedAt: timestamp("deletedAt", { mode: "date" }),
   },
-  (table) => [index("circles_owner_idx").on(table.ownerId)],
+  (table) => [
+    index("circles_owner_idx").on(table.ownerId),
+    index("circles_public_khatm_idx")
+      .on(table.updatedAt)
+      .where(
+        sql`${table.visibility} = 'public' AND ${table.type} = 'khatm_group' AND ${table.deletedAt} IS NULL`,
+      ),
+  ],
 );
 
 export const circleMembersTable = pgTable(
@@ -297,8 +308,37 @@ export const circleOwnershipTransfersTable = pgTable(
   ],
 );
 
+/**
+ * "Ask to join" on an approval-mode public khatm (D90, API migration
+ * `1720000084000-PublicKhatms`). At most one `pending` row per (circle,
+ * requester). `requesterId` is an internal `users.id` — never shown to managers.
+ */
+export const circleJoinRequestsTable = pgTable(
+  "circle_join_requests",
+  {
+    id: uuid("id").primaryKey(),
+    circleId: uuid("circleId")
+      .notNull()
+      .references(() => circlesTable.id, { onDelete: "cascade" }),
+    requesterId: uuid("requesterId").notNull(),
+    displayName: varchar("displayName", { length: 32 }),
+    /** 'pending' | 'accepted' | 'declined' | 'cancelled' */
+    status: varchar("status", { length: 10 }).notNull().default("pending"),
+    createdAt: timestampNow("createdAt"),
+    decidedAt: timestamp("decidedAt", { mode: "date" }),
+  },
+  (table) => [
+    uniqueIndex("circle_join_requests_pending_unique")
+      .on(table.circleId, table.requesterId)
+      .where(sql`${table.status} = 'pending'`),
+    index("circle_join_requests_circle_idx").on(table.circleId, table.status, table.createdAt),
+    index("circle_join_requests_requester_idx").on(table.requesterId, table.status),
+  ],
+);
+
 export type Circle = typeof circlesTable.$inferSelect;
 export type CircleMember = typeof circleMembersTable.$inferSelect;
 export type ChildProfile = typeof childProfilesTable.$inferSelect;
 export type GroupKhatm = typeof groupKhatmsTable.$inferSelect;
 export type CircleOwnershipTransfer = typeof circleOwnershipTransfersTable.$inferSelect;
+export type CircleJoinRequest = typeof circleJoinRequestsTable.$inferSelect;

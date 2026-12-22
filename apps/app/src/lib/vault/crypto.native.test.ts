@@ -21,11 +21,16 @@ jest.mock(
  * The registry is reset first: an isolated registry still reuses mocks already
  * instantiated in the main one.
  */
-function withQuickCrypto<T>(factory: () => unknown, use: (backend: VaultCryptoBackend) => T): T {
+function withQuickCrypto<T>(
+  factory: () => unknown,
+  use: (backend: VaultCryptoBackend) => T,
+  nitroReady = true,
+): T {
   let result: { value: T } | undefined;
   jest.resetModules();
   jest.isolateModules(() => {
     jest.doMock("react-native-quick-crypto", factory);
+    jest.doMock("@/lib/crypto/nitro-ready", () => ({ isNitroReady: () => nitroReady }));
     const backend = (require("./crypto.native") as typeof import("./crypto.native")).vaultCrypto;
     result = { value: use(backend) };
   });
@@ -124,6 +129,24 @@ describe("native vault crypto", () => {
       },
     );
     expect(attempt).toMatchObject({ name: "VaultError", code: "vault-unavailable" });
+  });
+
+  it("never requires quick-crypto when Nitro can't load (a fatal error in Metro)", () => {
+    const factory = jest.fn(() => require("react-native-quick-crypto/jest"));
+    const attempt = withQuickCrypto(
+      factory,
+      (backend) => {
+        try {
+          backend.randomBytes(4);
+          return null;
+        } catch (error) {
+          return error;
+        }
+      },
+      false,
+    );
+    expect(attempt).toMatchObject({ name: "VaultError", code: "vault-unavailable" });
+    expect(factory).not.toHaveBeenCalled();
   });
 
   describe("device key custody", () => {

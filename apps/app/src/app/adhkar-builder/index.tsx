@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, type TextInputInstance, useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { apiAuthHeaders } from "@/api/auth-options";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ReadingCard } from "@/components/content/reading-card";
@@ -9,10 +9,16 @@ import {
   CustomAdhkarAttachments,
   type DraftAdhkarAttachment,
 } from "@/components/custom-adhkar/custom-adhkar-attachments";
+import {
+  type CustomAdhkarDraft,
+  type CustomAdhkarFieldRefs,
+  CustomAdhkarFormFields,
+  EMPTY_ADHKAR_DRAFT,
+  useCustomAdhkarDictation,
+} from "@/components/custom-adhkar/custom-adhkar-form-fields";
 import { CustomAdhkarImageGallery } from "@/components/custom-adhkar/custom-adhkar-image-gallery";
 import { ScreenLayout } from "@/components/screen-layout";
 import { Seo } from "@/components/seo/seo";
-import { VoiceInputButton } from "@/components/stt/voice-input-button";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,25 +27,20 @@ import { IconButton } from "@/components/ui/icon-button";
 import { SearchField } from "@/components/ui/search-field";
 import { Sheet } from "@/components/ui/sheet";
 import { Stagger } from "@/components/ui/stagger";
-import { TextField } from "@/components/ui/text-field";
 import { TvScrollView } from "@/components/ui/tv-scroll-view";
 import { TvUndoButton } from "@/components/ui/tv-undo-button";
+import { AdhkarPlacementPicker } from "@/components/zikr/adhkar-placement-picker";
 import { Breakpoints, Radius, Spacing } from "@/constants/theme";
 import { TvLayout } from "@/constants/tv-layout";
-import { useArabicFontFamily } from "@/hooks/use-arabic-font-family";
-import { useSpeechToText } from "@/hooks/use-speech-to-text";
 import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { useUndoToast } from "@/hooks/use-undo-toast";
 import { attempt } from "@/lib/attempt";
 import { goBackOrReplace } from "@/lib/navigation";
 import { isTV } from "@/lib/platform/is-tv";
 import { TASBEEH_ICON } from "@/lib/quick-actions";
-import { resolveArabicLineHeight } from "@/lib/reading-typography";
 import { requestFailureMessage } from "@/lib/request-error";
-import { arabicTextAlign, useIsRTL } from "@/lib/rtl";
 import { createCustomAdhkarSearch } from "@/lib/search";
 import { routeMetadata } from "@/lib/seo/route-metadata";
-import type { SttErrorKind } from "@/lib/stt";
 import {
   customAdhkarMediaIds,
   deleteUserMediaMany,
@@ -48,49 +49,63 @@ import {
   uploadUserMedia,
   userMediaContentUrl,
 } from "@/lib/user-media-api";
+import {
+  type AdhkarPlacement,
+  adhkarPlacement,
+  adhkarSlots,
+  EMPTY_PLACEMENT,
+} from "@/lib/zikr-lists";
 import { useAuth } from "@/providers/auth-provider";
 import { TOAST_ACTION_DURATION_MS, useToast } from "@/providers/toast-provider";
 import {
   type CustomAdhkar,
   type CustomAdhkarImage,
-  type CustomAdhkarInput,
   useCustomAdhkarActions,
   useCustomAdhkarList,
   useEnsureCustomAdhkarLoaded,
 } from "@/stores/custom-adhkar-store";
-import { usePreferences } from "@/stores/preferences-store";
+import {
+  ensureZikrListsLoaded,
+  useCustomZikrLists,
+  useEnsureZikrListsLoaded,
+  useZikrListsActions,
+} from "@/stores/zikr-lists-store";
 
-const EMPTY: CustomAdhkarInput = { title: "", arabic: "" };
+const EMPTY: CustomAdhkarDraft = EMPTY_ADHKAR_DRAFT;
 
-type DictatableField = "arabic" | "transliteration" | "translation";
-
-const DICTATABLE_FIELDS = new Set<string>(["arabic", "transliteration", "translation"]);
-
-type FieldKey = keyof Omit<CustomAdhkarInput, "images">;
-/** Single-line fields chain with the return key: title → reference → save. */
-const FIELD_ORDER: FieldKey[] = ["title", "arabic", "transliteration", "translation", "reference"];
+/** Order-free key of a placement (equal keys: the same lists). */
+function placementKey(placement: AdhkarPlacement): string {
+  return JSON.stringify([
+    [...placement.categories].sort(),
+    [...placement.lists].sort(),
+    // Salah picks only mean something while after-Salah is picked.
+    placement.categories.includes("after_prayer") ? [...placement.afterSalahPrayers].sort() : [],
+  ]);
+}
 
 /** Stable fingerprint of the editable form — equal fingerprints mean "nothing to lose". */
-function formFingerprint(draft: CustomAdhkarInput, attachments: DraftAdhkarAttachment[]): string {
+function formFingerprint(
+  draft: CustomAdhkarDraft,
+  attachments: DraftAdhkarAttachment[],
+  placement: AdhkarPlacement = EMPTY_PLACEMENT,
+): string {
   return JSON.stringify([
+    placementKey(placement),
     draft.title,
     draft.arabic ?? "",
     draft.transliteration ?? "",
     draft.translation ?? "",
     draft.reference ?? "",
+    draft.targetCount ?? 1,
     attachments.map((item) => item.mediaId ?? item.uri),
   ]);
 }
 
 export default function AdhkarBuilderScreen() {
   const router = useRouter();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { colors, tokens } = useThemeTokens();
   const undoToast = useUndoToast();
-  const { fontPrefs } = usePreferences();
-  const arabicFontFamily = useArabicFontFamily();
-  const arabicInputLineHeight = resolveArabicLineHeight(20, fontPrefs.arabic.family);
-  const rtl = useIsRTL();
   const tv = isTV();
   const { width: windowWidth } = useWindowDimensions();
   // Wide web / tablets: list beside an inline editor + live preview (no sheet).
@@ -100,6 +115,13 @@ export default function AdhkarBuilderScreen() {
   useEnsureCustomAdhkarLoaded();
   const items = useCustomAdhkarList();
   const { create, update, remove, restore } = useCustomAdhkarActions();
+  useEnsureZikrListsLoaded();
+  const customLists = useCustomZikrLists();
+  const { placeAdhkar, restoreAdhkarSlots } = useZikrListsActions();
+  // "Show in": the lists this zikr appears in (one zikr, many lists).
+  const [placement, setPlacement] = useState<AdhkarPlacement>(EMPTY_PLACEMENT);
+  // The placement the edited zikr had when the form opened.
+  const [initialPlacement, setInitialPlacement] = useState<AdhkarPlacement>(EMPTY_PLACEMENT);
 
   const [query, setQuery] = useState("");
   const [formOpen, setFormOpen] = useState(false);
@@ -110,17 +132,16 @@ export default function AdhkarBuilderScreen() {
   // Delete asks first (destructive), then keeps the Undo toast as a safety net.
   const [pendingDelete, setPendingDelete] = useState<CustomAdhkar | null>(null);
   const [submitted, setSubmitted] = useState(false);
-  const fieldRefs = useRef<Partial<Record<FieldKey, TextInputInstance | null>>>({});
+  const fieldRefs: CustomAdhkarFieldRefs = useRef({});
   // Attachment purges wait out the Undo window so "Deleted" can really be undone.
   const purgeTimers = useRef(
     new Map<string, { timer: ReturnType<typeof setTimeout>; run: () => void }>(),
   );
   // Entries whose server attachments were already purged (Undo can no longer bring them back).
   const purgedIds = useRef(new Set<string>());
-  const [draft, setDraft] = useState<CustomAdhkarInput>(EMPTY);
+  const [draft, setDraft] = useState<CustomAdhkarDraft>(EMPTY);
   const [draftAttachments, setDraftAttachments] = useState<DraftAdhkarAttachment[]>([]);
   const [saving, setSaving] = useState(false);
-  const sttFieldRef = useRef<DictatableField | null>(null);
 
   const searchIndex = useMemo(() => createCustomAdhkarSearch(items), [items]);
   const searching = query.trim().length > 0;
@@ -131,46 +152,14 @@ export default function AdhkarBuilderScreen() {
     [items],
   );
 
-  const dirty = formFingerprint(draft, draftAttachments) !== baseline;
+  const dirty = formFingerprint(draft, draftAttachments, placement) !== baseline;
   const titleError =
     submitted && draft.title.trim().length === 0 ? t("customAdhkar.titleRequired") : undefined;
   const canSave = !saving;
   const isEditing = editingId !== null;
 
-  const handleSttError = useCallback(
-    (kind: SttErrorKind) => {
-      switch (kind) {
-        case "permission":
-          toast.warning(t("customAdhkar.stt.permissionDenied"));
-          break;
-        case "noSpeech":
-          toast.info(t("customAdhkar.stt.couldNotHear"));
-          break;
-        case "unavailable":
-          toast.warning(t("customAdhkar.stt.unavailable"));
-          break;
-        default:
-          toast.error(t("customAdhkar.stt.errorGeneric"));
-      }
-    },
-    [t, toast],
-  );
-
-  const handleTranscript = useCallback((text: string) => {
-    const field = sttFieldRef.current;
-    if (!field) return;
-    setDraft((prev) => ({ ...prev, [field]: text }));
-  }, []);
-
-  const stt = useSpeechToText({
-    uiLocale: i18n.language ?? "en",
-    onTranscript: handleTranscript,
-    onError: handleSttError,
-  });
-
-  useEffect(() => {
-    sttFieldRef.current = (stt.activeField as DictatableField | null) ?? null;
-  }, [stt.activeField]);
+  const dictation = useCustomAdhkarDictation(setDraft);
+  const { stt } = dictation;
 
   useEffect(() => {
     if (!formOpen) stt.abort();
@@ -180,6 +169,8 @@ export default function AdhkarBuilderScreen() {
     stt.abort();
     setDraft(EMPTY);
     setDraftAttachments([]);
+    setPlacement(EMPTY_PLACEMENT);
+    setInitialPlacement(EMPTY_PLACEMENT);
     setEditingId(null);
     setSubmitted(false);
     setBaseline(formFingerprint(EMPTY, []));
@@ -204,19 +195,27 @@ export default function AdhkarBuilderScreen() {
   };
 
   const openEdit = (item: CustomAdhkar) => {
-    guardDiscard(() => startEdit(item));
+    // "Show in" is read from the lists, so they load first (an empty, unloaded
+    // set would read as "in no list"). Save only applies a placement the user
+    // changed, so even a failed load can't take the zikr out of its lists.
+    guardDiscard(() => {
+      void ensureZikrListsLoaded()
+        .catch(() => undefined)
+        .then(() => startEdit(item));
+    });
   };
 
   const startEdit = (item: CustomAdhkar) => {
     stt.abort();
     setEditingId(item.id);
     setSubmitted(false);
-    const nextDraft: CustomAdhkarInput = {
+    const nextDraft: CustomAdhkarDraft = {
       title: item.title,
       arabic: item.arabic,
       transliteration: item.transliteration ?? "",
       translation: item.translation ?? "",
       reference: item.reference ?? "",
+      targetCount: item.targetCount,
     };
     setDraft(nextDraft);
     const authHeaders = apiAuthHeaders(session?.accessToken);
@@ -242,7 +241,10 @@ export default function AdhkarBuilderScreen() {
       })
       .filter((row): row is DraftAdhkarAttachment => row !== null);
     setDraftAttachments(nextAttachments);
-    setBaseline(formFingerprint(nextDraft, nextAttachments));
+    const nextPlacement = adhkarPlacement(item.id);
+    setPlacement(nextPlacement);
+    setInitialPlacement(nextPlacement);
+    setBaseline(formFingerprint(nextDraft, nextAttachments, nextPlacement));
     setFormOpen(true);
   };
 
@@ -290,14 +292,22 @@ export default function AdhkarBuilderScreen() {
           const nextIds = new Set(customAdhkarMediaIds(nextImages));
           const removedIds = [...previousIds].filter((id) => !nextIds.has(id));
 
-          await update(editingId, { ...draft, images: nextImages });
+          await update(editingId, {
+            ...draft,
+            targetCount: draft.targetCount ?? 1,
+            images: nextImages,
+          });
+          if (placementKey(placement) !== placementKey(initialPlacement)) {
+            await placeAdhkar(editingId, placement, draft.targetCount ?? 1);
+          }
           if (removedIds.length > 0) {
             await deleteUserMediaMany(session?.accessToken, removedIds);
           }
-        } else if (nextImages.length > 0) {
-          await create({ ...draft, images: nextImages });
         } else {
-          await create(draft);
+          const created = await create(
+            nextImages.length > 0 ? { ...draft, images: nextImages } : draft,
+          );
+          await placeAdhkar(created.id, placement, created.targetCount ?? 1);
         }
       });
       if (!saved.ok) {
@@ -350,24 +360,36 @@ export default function AdhkarBuilderScreen() {
   // attachment purge runs in the background once the Undo window has closed.
   const performRemove = (item: CustomAdhkar) => {
     if (editingId === item.id) closeForm();
-    void undoToast.run({
-      do: async () => {
-        await remove(item.id);
-        schedulePurge(item);
-      },
-      undo: async () => {
-        const pending = purgeTimers.current.get(item.id);
-        if (pending) clearTimeout(pending.timer);
-        purgeTimers.current.delete(item.id);
-        // Same id back; attachments only if their server copies were not purged yet.
-        const purged = purgedIds.current.delete(item.id);
-        await restore(
-          purged ? { ...item, images: item.images?.filter((image) => !image.mediaId) } : item,
-        );
-      },
-      messageKey: "customAdhkar.deletedToast",
-      messageOptions: { title: item.title },
-    });
+    // It leaves every list with it; Undo puts it back in each one, at its place
+    // and with its targets, order and salah fields.
+    const slots = adhkarSlots(item.id);
+    const saveFailed = () => toast.error(t("common.saveFailed"));
+    undoToast
+      .run({
+        do: async () => {
+          await remove(item.id);
+          schedulePurge(item);
+          await placeAdhkar(item.id, EMPTY_PLACEMENT, 1);
+        },
+        undo: async () => {
+          const pending = purgeTimers.current.get(item.id);
+          if (pending) clearTimeout(pending.timer);
+          purgeTimers.current.delete(item.id);
+          // Same id back; attachments only if their server copies were not purged yet.
+          const purged = purgedIds.current.delete(item.id);
+          const restored = await restore(
+            purged ? { ...item, images: item.images?.filter((image) => !image.mediaId) } : item,
+          ).then(
+            () => true,
+            () => false,
+          );
+          if (!restored) return saveFailed();
+          await restoreAdhkarSlots(slots).catch(saveFailed);
+        },
+        messageKey: "customAdhkar.deletedToast",
+        messageOptions: { title: item.title },
+      })
+      .catch(saveFailed);
   };
 
   // Leaving the screen: finish any purge still waiting out its Undo window.
@@ -381,97 +403,23 @@ export default function AdhkarBuilderScreen() {
     };
   }, []);
 
-  const toggleDictate = (key: DictatableField) => {
-    if (stt.listening && stt.activeField === key) {
-      stt.stop();
-      return;
-    }
-    sttFieldRef.current = key;
-    void stt.start(key, draft[key] ?? "", key === "arabic" ? "arabic" : "other");
-  };
-
-  const focusNext = (key: FieldKey) => {
-    const next = FIELD_ORDER[FIELD_ORDER.indexOf(key) + 1];
-    if (next) fieldRefs.current[next]?.focus();
-    else void save();
-  };
-
-  const input = (
-    key: FieldKey,
-    labelKey: string,
-    opts?: { multiline?: boolean; rtl?: boolean; required?: boolean },
-  ) => {
-    const dictatable = DICTATABLE_FIELDS.has(key);
-    const listeningHere = stt.listening && stt.activeField === key;
-
-    return (
-      <TextField
-        ref={(node) => {
-          fieldRefs.current[key] = node;
-        }}
-        label={t(labelKey)}
-        required={opts?.required}
-        optional={!opts?.required}
-        error={key === "title" ? titleError : undefined}
-        value={draft[key] ?? ""}
-        onChangeText={(v) => {
-          if (stt.listening && stt.activeField === key) stt.abort();
-          setDraft((prev) => ({ ...prev, [key]: v }));
-        }}
-        multiline={opts?.multiline}
-        returnKeyType={
-          opts?.multiline
-            ? "default"
-            : FIELD_ORDER.indexOf(key) === FIELD_ORDER.length - 1
-              ? "done"
-              : "next"
-        }
-        onSubmitEditing={opts?.multiline ? undefined : () => focusNext(key)}
-        blurOnSubmit={!opts?.multiline && FIELD_ORDER.indexOf(key) === FIELD_ORDER.length - 1}
-        style={styles.field}
-        inputStyle={
-          opts?.rtl
-            ? [
-                styles.inputRtl,
-                {
-                  fontFamily: arabicFontFamily,
-                  lineHeight: arabicInputLineHeight,
-                  textAlign: arabicTextAlign(rtl),
-                },
-              ]
-            : undefined
-        }
-        trailing={
-          dictatable && stt.available ? (
-            <VoiceInputButton
-              listening={!!listeningHere}
-              level={stt.level}
-              accessibilityLabel={
-                listeningHere ? t("customAdhkar.stt.stopDictate") : t("customAdhkar.stt.dictate")
-              }
-              accessibilityHint={listeningHere ? t("customAdhkar.stt.listening") : undefined}
-              disabled={saving}
-              onPress={() => toggleDictate(key as DictatableField)}
-              size="sm"
-            />
-          ) : undefined
-        }
-      />
-    );
-  };
-
   const formFields = (
     <>
-      {input("title", "customAdhkar.field.title", { required: true })}
-      {input("arabic", "customAdhkar.field.arabic", { multiline: true, rtl: true })}
-      {input("transliteration", "customAdhkar.field.transliteration", { multiline: true })}
-      {input("translation", "customAdhkar.field.translation", { multiline: true })}
-      {input("reference", "customAdhkar.field.reference")}
+      <CustomAdhkarFormFields
+        draft={draft}
+        setDraft={setDraft}
+        dictation={dictation}
+        fieldRefs={fieldRefs}
+        titleError={titleError}
+        saving={saving}
+        onSubmit={() => void save()}
+      />
       <CustomAdhkarAttachments
         attachments={draftAttachments}
         onChange={setDraftAttachments}
         canUpload={isAuthenticated}
       />
+      <AdhkarPlacementPicker value={placement} onChange={setPlacement} lists={customLists} />
     </>
   );
 
@@ -770,8 +718,6 @@ const styles = StyleSheet.create({
   itemDivider: { height: StyleSheet.hairlineWidth },
   sheetTitle: { marginBottom: Spacing.two },
   form: { alignSelf: "stretch", maxHeight: 420 },
-  field: { marginBottom: Spacing.three },
-  inputRtl: { writingDirection: "rtl", fontSize: 20 },
   saveButton: { marginTop: Spacing.two },
 });
 

@@ -1,6 +1,6 @@
 import "server-only";
 import { ossContentDownloadFailuresTable, usersTable } from "@munib-tracker/db/schema";
-import { count, desc, eq, ilike, or, type SQL, sql } from "drizzle-orm";
+import { and, count, desc, eq, ilike, max, ne, or, type SQL, sql } from "drizzle-orm";
 import { getDb } from "../db";
 import type { ClientPlatform } from "../filter-options";
 import {
@@ -17,6 +17,8 @@ export type OssContentFailureFilters = {
   contentKind?: string;
   errorCode?: string;
   sourceProvider?: string;
+  /** Exact content key (drill-down from "Top failing content"). */
+  contentKey?: string;
   platform?: ClientPlatform;
   q?: string;
   /** Match `q` against user email / device id too (support + super_admin only). */
@@ -36,6 +38,9 @@ export function ossFailureWhere(filters: OssContentFailureFilters): SQL | undefi
       : undefined,
     filters.sourceProvider
       ? eq(ossContentDownloadFailuresTable.sourceProvider, filters.sourceProvider)
+      : undefined,
+    filters.contentKey
+      ? eq(ossContentDownloadFailuresTable.contentKey, filters.contentKey)
       : undefined,
     filters.platform ? eq(ossContentDownloadFailuresTable.platform, filters.platform) : undefined,
     trimmedQ
@@ -117,9 +122,15 @@ export async function getOssContentFailureById(id: string) {
 export async function getOssContentFailureStats(filters: OssContentFailureFilters = {}) {
   const db = getDb();
   const where = ossFailureWhere(filters);
-  const [totals, byKind, byError, byProvider] = await Promise.all([
+  // Provider dropdown options ignore the provider filter itself — otherwise a
+  // selected provider leaves only itself to choose from.
+  const providerWhere = ossFailureWhere({ ...filters, sourceProvider: undefined });
+  const [totals, byKind, byError, byProvider, topKeys] = await Promise.all([
     db
-      .select({ total: count() })
+      .select({
+        total: count(),
+        affectedUsers: sql<number>`count(distinct ${ossContentDownloadFailuresTable.userId})`,
+      })
       .from(ossContentDownloadFailuresTable)
       .leftJoin(usersTable, eq(ossContentDownloadFailuresTable.userId, usersTable.id))
       .where(where),
@@ -150,15 +161,84 @@ export async function getOssContentFailureStats(filters: OssContentFailureFilter
       })
       .from(ossContentDownloadFailuresTable)
       .leftJoin(usersTable, eq(ossContentDownloadFailuresTable.userId, usersTable.id))
-      .where(where)
+      .where(providerWhere)
       .groupBy(ossContentDownloadFailuresTable.sourceProvider)
       .orderBy(desc(count())),
+    db
+      .select({
+        contentKind: ossContentDownloadFailuresTable.contentKind,
+        contentKey: ossContentDownloadFailuresTable.contentKey,
+        count: count(),
+        affectedUsers: sql<number>`count(distinct ${ossContentDownloadFailuresTable.userId})`,
+        // `max()` maps through the column: the UTC timestamp parses as UTC (a raw
+        // sql<Date> field comes back as a zone-less string read in local time).
+        lastSeen: max(ossContentDownloadFailuresTable.createdAt),
+      })
+      .from(ossContentDownloadFailuresTable)
+      .leftJoin(usersTable, eq(ossContentDownloadFailuresTable.userId, usersTable.id))
+      .where(where)
+      .groupBy(
+        ossContentDownloadFailuresTable.contentKind,
+        ossContentDownloadFailuresTable.contentKey,
+      )
+      .orderBy(desc(count()))
+      .limit(10),
   ]);
 
   return {
     total: totals[0]?.total ?? 0,
+    affectedUsers: Number(totals[0]?.affectedUsers ?? 0),
     byKind,
     byError,
-    byProvider,
+    // Keep the active provider selectable even when other filters leave it with 0 rows.
+    byProvider:
+      filters.sourceProvider &&
+      !byProvider.some((row) => row.sourceProvider === filters.sourceProvider)
+        ? [...byProvider, { sourceProvider: filters.sourceProvider, count: 0 }]
+        : byProvider,
+    topKeys: topKeys.map((row) => ({
+      ...row,
+      affectedUsers: Number(row.affectedUsers),
+    })),
+  };
+}
+
+/**
+ * Other failures for the same content key (newest first) plus their total and
+ * distinct-user count — is this one device, or broken upstream for everyone?
+ */
+export async function getOssFailuresForKey(contentKey: string, excludeId: string, limit = 10) {
+  const db = getDb();
+  const sameKey = and(
+    eq(ossContentDownloadFailuresTable.contentKey, contentKey),
+    ne(ossContentDownloadFailuresTable.id, excludeId),
+  );
+  const [rows, [totals]] = await Promise.all([
+    db
+      .select({
+        id: ossContentDownloadFailuresTable.id,
+        errorCode: ossContentDownloadFailuresTable.errorCode,
+        httpStatus: ossContentDownloadFailuresTable.httpStatus,
+        sourceProvider: ossContentDownloadFailuresTable.sourceProvider,
+        platform: ossContentDownloadFailuresTable.platform,
+        appVersion: ossContentDownloadFailuresTable.appVersion,
+        createdAt: ossContentDownloadFailuresTable.createdAt,
+      })
+      .from(ossContentDownloadFailuresTable)
+      .where(sameKey)
+      .orderBy(desc(ossContentDownloadFailuresTable.createdAt))
+      .limit(limit),
+    db
+      .select({
+        total: count(),
+        affectedUsers: sql<number>`count(distinct ${ossContentDownloadFailuresTable.userId})`,
+      })
+      .from(ossContentDownloadFailuresTable)
+      .where(sameKey),
+  ]);
+  return {
+    rows,
+    total: totals?.total ?? 0,
+    affectedUsers: Number(totals?.affectedUsers ?? 0),
   };
 }

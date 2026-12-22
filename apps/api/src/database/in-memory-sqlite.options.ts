@@ -1,12 +1,14 @@
 import type { TypeOrmModuleOptions } from "@nestjs/typeorm";
 import {
   AppFeedbackEntity,
+  AppRemoteConfigEntity,
   AppVersionEntity,
   AuthSessionEntity,
   CIRCLE_ENTITIES,
   ContactMessageEntity,
   ContentReportAttachmentEntity,
   ContentReportEntity,
+  CronRunEntity,
   DeletedAccountEntity,
   InAppNotificationEntity,
   LiveActivityPushJobEntity,
@@ -38,6 +40,8 @@ const testEntities = [
   SurfacePushJobEntity,
   PushTokenEntity,
   DeletedAccountEntity,
+  AppRemoteConfigEntity,
+  CronRunEntity,
   ...CIRCLE_ENTITIES,
 ];
 

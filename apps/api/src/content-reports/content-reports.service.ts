@@ -236,6 +236,8 @@ export class ContentReportsService {
       createdAt: report.createdAt.toISOString(),
       updatedAt: report.updatedAt.toISOString(),
       resolvedAt: report.resolvedAt?.toISOString() ?? null,
+      adminReply: report.adminReply ?? null,
+      repliedAt: report.repliedAt?.toISOString() ?? null,
     };
   }
 

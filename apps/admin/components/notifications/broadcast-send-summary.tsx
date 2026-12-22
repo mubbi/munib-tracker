@@ -6,16 +6,15 @@ import {
   USER_LOCAL_SPREAD_LABEL,
 } from "@/lib/notifications/broadcastEstimate";
 import { formatBroadcastFilterSummary } from "@/lib/notifications/broadcastFilterUtils";
+import { BROADCAST_SCHEDULE_LABELS } from "@/lib/notifications/broadcastHistory";
 import { formatNumber } from "@/lib/utils";
 
-const SCHEDULE_LABELS: Record<string, string> = {
-  immediate: "Immediately",
-  fixed_utc: "Fixed UTC",
-  user_local: "Each user's local time",
-};
+const SCHEDULE_LABELS: Record<string, string> = BROADCAST_SCHEDULE_LABELS;
 
 export type BroadcastSendSummaryProps = {
   totalUsers: number;
+  /** Recipients with at least one push token matching the filters (null = unknown). */
+  pushReachableUsers?: number | null;
   title: string;
   body: string;
   subtitle?: string;
@@ -26,6 +25,8 @@ export type BroadcastSendSummaryProps = {
   scheduleDate?: string;
   scheduleTime?: string;
   linkType: string;
+  /** Where a tap goes — internal screen path or the external URL. */
+  tapAction?: string;
   filters: AdminBroadcastFilters;
   activeFilterCount: number;
 };
@@ -45,9 +46,29 @@ function scheduleDetail(
   if (scheduleMode === "immediate") return null;
   if (!scheduleDate || !scheduleTime) return "Date/time required";
   const when = `${scheduleDate} ${scheduleTime}`;
-  if (scheduleMode === "fixed_utc") return `${when} UTC`;
+  if (scheduleMode === "fixed_utc") {
+    const local = utcWallClockInBrowserZone(scheduleDate, scheduleTime);
+    return local ? `${when} UTC (${local} your time)` : `${when} UTC`;
+  }
   // Users without a reported zone (older app builds) fall back to UTC.
   return `${when} in each user's time zone (UTC for older app versions)`;
+}
+
+/** "Dec 24, 2:00 PM" in the admin's own zone for a `YYYY-MM-DD` + `HH:MM` UTC pair. */
+function utcWallClockInBrowserZone(date: string, time: string): string | null {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const t = /^(\d{2}):(\d{2})$/.exec(time);
+  if (!d || !t) return null;
+  const instant = new Date(
+    Date.UTC(Number(d[1]), Number(d[2]) - 1, Number(d[3]), Number(t[1]), Number(t[2])),
+  );
+  if (!Number.isFinite(instant.getTime())) return null;
+  return instant.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }
 
 function SummaryItem({ label, value, full }: { label: string; value: ReactNode; full?: boolean }) {
@@ -61,6 +82,7 @@ function SummaryItem({ label, value, full }: { label: string; value: ReactNode; 
 
 export function BroadcastSendSummary({
   totalUsers,
+  pushReachableUsers = null,
   title,
   body,
   subtitle,
@@ -71,6 +93,7 @@ export function BroadcastSendSummary({
   scheduleDate,
   scheduleTime,
   linkType,
+  tapAction,
   filters,
   activeFilterCount,
 }: BroadcastSendSummaryProps) {
@@ -81,7 +104,20 @@ export function BroadcastSendSummary({
 
   return (
     <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg border border-line bg-surface-muted/20 p-3">
-      <SummaryItem label="Recipients" value={`${formatNumber(totalUsers)} users`} />
+      <SummaryItem
+        label="Recipients"
+        value={
+          <>
+            {formatNumber(totalUsers)} users
+            {sendPush && pushReachableUsers != null ? (
+              <span className="mt-0.5 block text-[10px] font-normal text-fg-subtle">
+                {formatNumber(pushReachableUsers)} reachable by push
+                {sendInApp ? " · everyone gets the in-app inbox" : ""}
+              </span>
+            ) : null}
+          </>
+        }
+      />
       <SummaryItem label="Delivery" value={deliveryChannels(sendInApp, sendPush)} />
       <SummaryItem label="Category" value={adminBroadcastCategoryLabel(category)} />
       <SummaryItem
@@ -104,7 +140,16 @@ export function BroadcastSendSummary({
         <SummaryItem label="Delivery spread" value={USER_LOCAL_SPREAD_LABEL} />
       ) : null}
       {linkType !== "none" ? (
-        <SummaryItem label="Tap action" value={<span className="capitalize">{linkType}</span>} />
+        <SummaryItem
+          label="Tap action"
+          full
+          value={
+            <span className="break-all">
+              {linkType === "external" ? "Opens URL: " : "Opens screen: "}
+              <span className="font-mono text-[11px]">{tapAction ?? linkType}</span>
+            </span>
+          }
+        />
       ) : null}
       <SummaryItem
         label="Message"
@@ -128,7 +173,7 @@ export function BroadcastSendSummary({
               ))}
             </ul>
           ) : (
-            "All active users"
+            "All linked users"
           )
         }
       />

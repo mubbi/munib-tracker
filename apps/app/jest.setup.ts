@@ -12,6 +12,14 @@ process.env.RNTL_SKIP_DEPS_CHECK = "1";
   require("./src/test-support/no-network") as typeof import("./src/test-support/no-network")
 ).installNoNetworkGuard();
 
+// Jest maps react-native-quick-crypto to node:crypto (`react-native-quick-crypto/jest`),
+// so there is no Nitro TurboModule to probe: report it ready. The probe's own
+// test (`nitro-ready.test.ts`) unmocks it.
+jest.mock("@/lib/crypto/nitro-ready", () => ({
+  isNitroReady: () => true,
+  resetNitroReadyForTests: () => {},
+}));
+
 // `runWhenIdle` polyfills `requestIdleCallback` with `setTimeout`, which defers
 // work off the current tick. In tests that lets deferred state updates (e.g. the
 // Qur'an ayah search in the search screen) fire after the test has finished,
@@ -487,6 +495,14 @@ jest.mock("./src/lib/search", () =>
     const { duas, zikr, duroods, names } = mockTestCorpora();
     m.__setSearchCorporaForTests({ duas, zikr, duroods, names });
     m.__setQuranModuleForTests(mockTestQuran());
+    // The bundled Imla'i search text loads with `import()` in the app; Jest reads it directly.
+    m.__setImlaeiSearchTextForTests(
+      (
+        require("./src/lib/indopak/imlaei") as typeof import("./src/lib/indopak/imlaei")
+      ).parseTanzilText(
+        (require("./assets/data/quran/imlaei/simple-clean.json") as { text: string }).text,
+      ),
+    );
     m.__setSearchGuideGroupsForTests(
       (require("./src/lib/search-guides") as typeof import("./src/lib/search-guides"))
         .searchGuideGroups,

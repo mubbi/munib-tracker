@@ -7,7 +7,10 @@ vi.mock("@/lib/auth/csrf", () => ({ rejectCrossOrigin: () => null }));
 vi.mock("@/lib/audit", () => ({ auditEntry: vi.fn(), writeAuditLog: vi.fn(async () => 1) }));
 vi.mock("@/lib/auth/session", () => ({ getSession: () => getSession() }));
 vi.mock("@/lib/auth/guards", () => ({ getRequestMeta: async () => ({}) }));
+class BroadcastBatchError extends Error {}
+
 vi.mock("@/lib/notifications/broadcastProcessor", () => ({
+  BroadcastBatchError,
   describeBroadcastError: () => "error",
   runBroadcastWithinBudget: (...args: unknown[]) => runBroadcastWithinBudget(...args),
 }));
@@ -47,5 +50,21 @@ describe("POST /api/broadcasts/[id]/process auth", () => {
     expect(response.status).toBe(403);
     expect(await response.json()).toEqual({ error: "Forbidden" });
     expect(runBroadcastWithinBudget).not.toHaveBeenCalled();
+  });
+
+  it("returns the stored batch failure reason, but never an unexpected error's text", async () => {
+    const admin = { sessionId: 1, adminUserId: 2, email: "ops@example.com", role: "ops" };
+    getSession.mockResolvedValue(admin);
+    runBroadcastWithinBudget.mockRejectedValueOnce(
+      new BroadcastBatchError("Error: push provider timed out"),
+    );
+    const failed = await post();
+    expect(failed.status).toBe(500);
+    expect(await failed.json()).toEqual({
+      error: "Broadcast processing failed — Error: push provider timed out",
+    });
+
+    runBroadcastWithinBudget.mockRejectedValueOnce(new Error("password=secret"));
+    expect(await (await post()).json()).toEqual({ error: "Broadcast processing failed" });
   });
 });

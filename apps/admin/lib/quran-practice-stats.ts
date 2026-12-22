@@ -343,3 +343,10 @@ export function summarizePrefs(blobs: unknown[]): PracticePrefsStats {
 export function formatShare(value: number | null): string {
   return value == null ? "—" : `${Math.round(value * 100)}%`;
 }
+
+/** Median session length for a stat card: seconds under a minute, then whole minutes. */
+export function formatSessionDuration(seconds: number | null): string {
+  if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return "—";
+  if (seconds < 60) return `${Math.max(1, Math.round(seconds))} s`;
+  return `${Math.round(seconds / 60)} min`;
+}

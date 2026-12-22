@@ -119,6 +119,14 @@ const { wipeLocalDeviceData } = jest.requireMock("@/lib/wipe-local-data") as {
   wipeLocalDeviceData: jest.Mock;
 };
 
+const sessionStore = jest.requireMock("@/auth/session-store").SessionStore as Record<
+  string,
+  jest.Mock
+>;
+const { removeServerInAppNotifications } = jest.requireMock(
+  "@/lib/in-app-notifications/storage",
+) as { removeServerInAppNotifications: jest.Mock };
+
 const LOGS_OF_A = { "fajr::2026-11-29": { prayerId: "fajr", status: "prayed" } };
 
 const accountA = buildStoredSession({ userId: "a1", accessToken: "access-a" });
@@ -319,5 +327,103 @@ describe("D47 handoff — failures and legacy installs", () => {
 
     expect(wipeLocalDeviceData).not.toHaveBeenCalled();
     expect(syncsFor("a1")).toEqual([{ userId: "a1", logs: LOGS_OF_A }]);
+  });
+
+  it("a wipe and a session clear that both fail at launch still never sync A's data into B", async () => {
+    await seedOwner("a1", "user");
+    await writeJSON(DB_KEYS.prayerLogs, LOGS_OF_A);
+    wipeLocalDeviceData.mockRejectedValueOnce(new Error("disk full"));
+    sessionStore.clear.mockRejectedValueOnce(new Error("keychain locked"));
+
+    const { result } = await setup(buildStoredSession({ userId: "b1", accessToken: "access-b1" }));
+
+    expect(mockState.syncSaw).toEqual([]);
+    expect(await logsOnDisk()).toEqual(LOGS_OF_A);
+    expect((await readLocalDataOwner())?.userId).toBe("a1");
+
+    // B's session could not be cleared, but every sync re-runs the handoff first.
+    await perform(() => result.current.syncNow());
+    expect(mockState.order).toEqual(["wipe", "sync:b1"]);
+    expect(syncsFor("b1")).toEqual([{ userId: "b1", logs: null }]);
+  });
+
+  it("a failed sign-in wipe whose session clear also fails still rejects and never leaks", async () => {
+    await seedOwner("a1", "user");
+    await writeJSON(DB_KEYS.prayerLogs, LOGS_OF_A);
+    const { result } = await setup();
+    mockState.syncSaw = [];
+    wipeLocalDeviceData.mockRejectedValueOnce(new Error("disk full"));
+    sessionStore.clear.mockRejectedValueOnce(new Error("keychain locked"));
+    api.linkAccount.mockResolvedValueOnce(userDto("b1"));
+
+    await act(async () => {
+      await expect(
+        result.current.completeSocialSession("google", "accessToken", { accessToken: "tok-b" }),
+      ).rejects.toThrow("disk full");
+    });
+    await flush();
+
+    expect(syncsFor("b1").every((entry) => (entry as { logs: unknown }).logs === null)).toBe(true);
+  });
+
+  it("a new guest session survives an owner marker it can't write", async () => {
+    const restore = failOwnerWrites();
+    try {
+      const { result } = await setup();
+      expect(result.current.session).toMatchObject({ userId: "g1", accountType: "guest" });
+    } finally {
+      restore();
+    }
+    expect(await readLocalDataOwner()).toBeNull();
+  });
+
+  it("acknowledging the handoff notice hides it even when the marker can't be updated", async () => {
+    await AsyncStorage.setItem(
+      LOCAL_DATA_OWNER_KEY,
+      JSON.stringify({ v: 1, userId: "b1", kind: "user", notice: true }),
+    );
+    const { result } = await setup(buildStoredSession({ userId: "b1" }));
+    expect(result.current.localDataReplaced).toBe(true);
+
+    const restore = failOwnerWrites();
+    try {
+      await perform(() => result.current.acknowledgeLocalDataReplaced());
+    } finally {
+      restore();
+    }
+
+    expect(result.current.localDataReplaced).toBe(false);
+    // Still owed on disk: the notice shows once more at the next launch.
+    expect((await readLocalDataOwner())?.notice).toBe(true);
+  });
+
+  it("deleting the account still signs out when the owner can't be released", async () => {
+    await seedOwner("a1", "user");
+    const { result } = await setup(accountA);
+    const restore = failOwnerWrites();
+    let outcome: unknown;
+    try {
+      outcome = await perform(() => result.current.deleteAccount({} as never));
+    } finally {
+      restore();
+    }
+
+    expect(outcome).toBe("ok");
+    expect(api.deleteAccount).toHaveBeenCalled();
+    expect(result.current.isAuthenticated).toBe(false);
+    // Not released, so the account's data stays parked under it — never the next guest's.
+    expect((await readLocalDataOwner())?.userId).toBe("a1");
+  });
+
+  it("signing out still finishes when the server inbox can't be removed", async () => {
+    await seedOwner("a1", "user");
+    const { result } = await setup(accountA);
+    removeServerInAppNotifications.mockRejectedValueOnce(new Error("storage error"));
+
+    await perform(() => result.current.signOut());
+
+    expect(removeServerInAppNotifications).toHaveBeenCalled();
+    expect(result.current.isAuthenticated).toBe(false);
+    expect(result.current.session).toMatchObject({ accountType: "guest" });
   });
 });

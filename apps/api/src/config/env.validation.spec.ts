@@ -72,6 +72,31 @@ describe("TRUST_PROXY_HOPS", () => {
   });
 });
 
+describe("GUEST_PURGE_AFTER_DAYS", () => {
+  const days = (value?: unknown) =>
+    validateEnvironment({
+      NODE_ENV: "test",
+      DATABASE_TYPE: "sqlite",
+      ...(value === undefined ? {} : { GUEST_PURGE_AFTER_DAYS: value }),
+    }).GUEST_PURGE_AFTER_DAYS;
+
+  it.each([[undefined], [""], ["  "]])("defaults to 30 days for %j", (value) => {
+    expect(days(value)).toBe(30);
+  });
+
+  it.each([
+    ["0", 0],
+    ["90", 90],
+    [7, 7],
+  ])("accepts %j (0 turns the cleanup off)", (value, want) => {
+    expect(days(value)).toBe(want);
+  });
+
+  it.each([["-1"], ["1.5"], ["soon"], ["3651"]])("refuses to boot with %j", (value) => {
+    expect(() => days(value)).toThrow(/GUEST_PURGE_AFTER_DAYS/);
+  });
+});
+
 describe("OVERPASS_URL", () => {
   const overpass = (value?: unknown) =>
     validateEnvironment({

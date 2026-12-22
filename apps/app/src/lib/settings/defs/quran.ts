@@ -1,4 +1,6 @@
 import type {
+  MushafLayoutId,
+  QuranArabicScript,
   QuranReaderLayout,
   QuranRepeatMode,
   QuranTranslationAudio,
@@ -7,6 +9,8 @@ import type {
 import type { Href } from "expo-router";
 
 import { DEFAULT_QURAN_PREFS, type QuranPrefs } from "@/db/repositories/quran-repository";
+import { isIndoPakAvailable } from "@/lib/indopak/config";
+import { offeredMushafLayouts } from "@/lib/indopak/offered-layouts";
 import { DEFAULT_RECITER_DIR, RECITERS } from "@/lib/quran-audio";
 import { DEFAULT_COMPANION_PREFS } from "@/lib/quran-companion/prefs";
 import type { PracticeView, QuranCompanionPrefs, RangePreset } from "@/lib/quran-companion/types";
@@ -86,6 +90,18 @@ function practiceField<K extends keyof QuranCompanionPrefs>(
   };
 }
 
+/** Label key per mushaf layout (settings picker, reader toolbar). */
+export const MUSHAF_LAYOUT_LABEL_KEYS: Record<MushafLayoutId, string> = {
+  "madani-15": "quran.mushafLayout.madani15",
+  "madani-v1": "quran.mushafLayout.madaniV1",
+  "madani-v4-tajweed": "quran.mushafLayout.madaniV4Tajweed",
+  "indopak-13": "quran.mushafLayout.indopak13",
+  "indopak-13-qudratullah": "quran.mushafLayout.indopak13Qudratullah",
+  "indopak-15": "quran.mushafLayout.indopak15",
+  "indopak-16": "quran.mushafLayout.indopak16",
+  "indopak-9": "quran.mushafLayout.indopak9",
+};
+
 export const QURAN_SETTINGS: AnySettingDef[] = [
   // ── Reading ───────────────────────────────────────────────────────────────
   defineSetting<QuranReaderLayout>({
@@ -117,6 +133,67 @@ export const QURAN_SETTINGS: AnySettingDef[] = [
       ),
     shortcuts: ["/quran/[surah]", "/quran/page/[page]"],
     fields: ["quran.readerLayout"],
+  }),
+  // Indo-Pak options appear only in builds that point at a hosted pack (docs/INDOPAK_MUSHAF.md).
+  defineSetting<QuranArabicScript>({
+    id: "quran.reader.script",
+    group: G,
+    section: READING,
+    titleKey: "quran.script.title",
+    subtitleKey: "quran.script.hint",
+    keywordsKey: "settingsPanel.kw.quranScript",
+    scope: "account",
+    control: {
+      kind: "choice",
+      presentation: "segmented",
+      options: [
+        { value: "uthmani", labelKey: "quran.script.uthmani" },
+        { value: "indopak", labelKey: "quran.script.indopak" },
+        { value: "imlaei", labelKey: "quran.script.imlaei" },
+      ],
+    },
+    read: (s) => s.quran.arabicScript ?? "uthmani",
+    write: (v) => updateQuran({ arabicScript: v }),
+    defaultValue: "uthmani",
+    summary: (v, t) =>
+      t(
+        v === "indopak"
+          ? "quran.script.indopak"
+          : v === "imlaei"
+            ? "quran.script.imlaei"
+            : "quran.script.uthmani",
+      ),
+    available: () => isIndoPakAvailable(),
+    shortcuts: ["/quran/[surah]", "/quran/page/[page]"],
+    fields: ["quran.arabicScript"],
+  }),
+  defineSetting<MushafLayoutId>({
+    id: "quran.reader.mushafLayout",
+    group: G,
+    section: READING,
+    titleKey: "quran.mushafLayout.title",
+    subtitleKey: "quran.mushafLayout.hint",
+    keywordsKey: "settingsPanel.kw.quranScript",
+    scope: "account",
+    control: {
+      kind: "choice",
+      presentation: "sheet",
+      // A getter: only the prints this build and device can draw (D80).
+      get options() {
+        return offeredMushafLayouts().map((value) => ({
+          value,
+          labelKey: MUSHAF_LAYOUT_LABEL_KEYS[value],
+        }));
+      },
+    },
+    // A stored print this device can't draw (e.g. synced from a newer phone) reads as Madani.
+    read: (s) => offeredMushafLayouts().find((id) => id === s.quran.mushafLayout) ?? "madani-15",
+    write: (v) => updateQuran({ mushafLayout: v }),
+    defaultValue: "madani-15",
+    summary: (v, t) => t(MUSHAF_LAYOUT_LABEL_KEYS[v] ?? MUSHAF_LAYOUT_LABEL_KEYS["madani-15"]),
+    available: () => isIndoPakAvailable(),
+    shortcuts: ["/quran/page/[page]", "/quran/mushaf/[layout]/[page]"],
+    fields: ["quran.mushafLayout"],
   }),
   defineSetting<string>({
     id: "quran.reader.translation",

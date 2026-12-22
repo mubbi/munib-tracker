@@ -106,6 +106,9 @@ describe.concurrent("resolveRawatibConfig (D8 presets)", () => {
     expect(
       sanitizeRawatibPreferences({ enabled: true, preset: 11, extras: ["asr_before", "nope", 3] }),
     ).toEqual({ enabled: true, extras: ["asr_before"] });
+    expect(
+      sanitizeRawatibPreferences({ enabled: false, preset: 12, extras: "asr_before" }),
+    ).toEqual({ enabled: false, preset: 12, extras: [] });
   });
 });
 
@@ -297,6 +300,20 @@ describe.concurrent("statistics", () => {
     ]);
     expect(summarizeRawatib(cells)).toEqual({ completeDays: 1, countedDays: 2, rowsCompleted: 6 });
   });
+
+  it("starts tracking at any rawatib log but counts only completed mu'akkadah rows", () => {
+    const logs = [
+      log("2026-03-02", "fajr_before", "missed"),
+      log("2026-03-03", "asr_before", "completed"),
+      log("2026-03-03", "dhuhr_after", "completed"),
+    ];
+    const cells = rawatibConsistency(logs, "2026-03-01", "2026-03-03", "2026-03-03");
+    expect(cells.map((c) => [c.date, c.done, c.beforeStart])).toEqual([
+      ["2026-03-01", 0, true],
+      ["2026-03-02", 0, false],
+      ["2026-03-03", 1, false],
+    ]);
+  });
 });
 
 describe.concurrent("after-fard nudge candidates", () => {
@@ -312,6 +329,15 @@ describe.concurrent("after-fard nudge candidates", () => {
     expect(rawatibNudgeCandidates(logs, ids, "2026-03-10")).toEqual([
       { parent: "dhuhr", rawatib: "dhuhr_after", fireAt: new Date("2026-03-10T12:50:00.000Z") },
     ]);
+  });
+
+  it("ignores other days' logs and a fard without a readable mark time", () => {
+    const ids = activeRawatibIds([]);
+    const logs = [
+      log("2026-03-09", "isha", "completed", { updatedAt: "2026-03-09T20:00:00.000Z" }),
+      log("2026-03-10", "dhuhr", "completed", { updatedAt: "not a time" }),
+    ];
+    expect(rawatibNudgeCandidates(logs, ids, "2026-03-10")).toEqual([]);
   });
 });
 

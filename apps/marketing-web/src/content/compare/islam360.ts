@@ -16,7 +16,7 @@ export const vsIslam360: ComparePage = {
   keywords: ["munib tracker vs islam360", "islam360 alternative", "islam360 without ads"],
   cluster: "comparison",
   published: "2026-11-23",
-  updated: "2026-11-23",
+  updated: "2026-12-22",
   eyebrow: "Comparison",
   intro: [
     "Islam360 calls itself the \"world's first Quran and Hadith searchable application\". It's especially popular in South Asia, with Urdu, Hindi and Roman Urdu translations, tafsir by well-known scholars and a large hadith library.",
@@ -103,7 +103,10 @@ export const vsIslam360: ComparePage = {
         },
         {
           feature: "Your own custom adhkar",
-          cells: { munib: cell.yes("With speech-to-text"), [I3]: cell.unverified() },
+          cells: {
+            munib: cell.yes("With speech-to-text; edit built-in sets or make your own lists"),
+            [I3]: cell.unverified(),
+          },
         },
       ],
     },

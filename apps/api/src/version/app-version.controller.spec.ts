@@ -39,6 +39,8 @@ describe("AppVersionController", () => {
   it.each([
     [{ version: " 1.2.3 ", platform: "iPhone" }, "ios", "1.2.3"],
     [{ version: "1.0.0" }, "web", "1.0.0"],
+    [{ version: "1.8.4", platform: "tvos" }, "tvos", "1.8.4"],
+    [{ version: "1.8.4", platform: "android-tv" }, "android-tv", "1.8.4"],
   ])("looks up %j as (%s, %s)", async (query, platform, version) => {
     const { service, getMeta } = setup();
     await getMeta(query);

@@ -13,6 +13,8 @@ import {
   cmp,
   div,
   lcm,
+  max,
+  min,
   parseFraction,
   rat,
   sum,
@@ -37,6 +39,17 @@ describe.concurrent("rational", () => {
     expect(cmp(rat(5, 18), rat(1, 6))).toBe(1);
     expect(lcm(BigInt(6), BigInt(8))).toBe(BigInt(24));
     expect(toFractionString(sum([rat(1, 8), rat(2, 3), rat(1, 6), rat(1, 6)]))).toBe("9/8");
+  });
+
+  it("guards zero denominators and zero lcm, and picks the larger or smaller value", () => {
+    expect(lcm(BigInt(0), BigInt(6))).toBe(BigInt(0));
+    expect(lcm(BigInt(6), BigInt(0))).toBe(BigInt(0));
+    expect(() => rat(1, 0)).toThrow(RangeError);
+    expect(() => div(rat(1, 2), rat(0))).toThrow(RangeError);
+    expect(max(rat(1, 3), rat(1, 2))).toEqual(rat(1, 2));
+    expect(max(rat(2, 3), rat(1, 2))).toEqual(rat(2, 3));
+    expect(min(rat(1, 3), rat(1, 2))).toEqual(rat(1, 3));
+    expect(min(rat(2, 3), rat(1, 2))).toEqual(rat(1, 2));
   });
 
   it("parses fractions and rejects junk", () => {
@@ -125,6 +138,16 @@ describe.concurrent("estate deductions", () => {
     const parts = allocateCents(BigInt(100), [rat(1, 3), rat(1, 3), rat(1, 3)]);
     expect(parts.reduce((a, b) => a + b, BigInt(0))).toBe(BigInt(100));
     expect(parts.map(Number).sort()).toEqual([33, 33, 34]);
+  });
+
+  it("gives the spare cent to the largest remainder, wherever it is", () => {
+    // 100 × ⅓ = 33.33…, 100 × ⅙ = 16.66…, 100 × ½ = 50: the ⅙ share is closest to its next cent.
+    expect(allocateCents(BigInt(100), [rat(1, 3), rat(1, 6), rat(1, 2)]).map(Number)).toEqual([
+      33, 17, 50,
+    ]);
+    expect(allocateCents(BigInt(100), [rat(1, 6), rat(1, 3), rat(1, 2)]).map(Number)).toEqual([
+      17, 33, 50,
+    ]);
   });
 
   it("gives amounts that add up to the distributable estate", () => {
@@ -278,6 +301,34 @@ describe.concurrent("explanation log", () => {
     const gf = result.heirs.find((h) => h.heir === "paternal_grandfather");
     expect(gf?.reasons[0]?.code).toBe("muqasamah_third");
     expect(result.specialCases).toContain("grandfather_siblings");
+  });
+
+  it("gives the grandfather ⅙ of the whole when it beats sharing and ⅓ of the remainder", () => {
+    // Husband ½ + mother ⅙ leave ⅓: sharing with two brothers or ⅓ of it is only 1/9 each.
+    const result = calculateMirath({
+      school: "shafii",
+      deceased: { gender: "female" },
+      heirs: { husband: 1, mother: 1, paternal_grandfather: 1, full_brother: 2 },
+    });
+    const shares = Object.fromEntries(result.heirs.map((h) => [h.heir, toFractionString(h.share)]));
+    expect(shares).toEqual({
+      husband: "1/2",
+      mother: "1/6",
+      paternal_grandfather: "1/6",
+      full_brother: "1/6",
+    });
+    const gf = result.heirs.find((h) => h.heir === "paternal_grandfather");
+    expect(gf?.reasons.map((r) => r.code)).toEqual(["muqasamah_sixth"]);
+    expect(result.awl).toBe(false);
+  });
+
+  it("lets a sister with her own fard pass the residue on to the next residuary", () => {
+    const result = calculateMirath(male({ full_sister: 1, full_paternal_uncle: 1 }));
+    const byHeir = Object.fromEntries(result.heirs.map((h) => [h.heir, h]));
+    expect(toFractionString(byHeir.full_sister?.share ?? rat(0))).toBe("1/2");
+    expect(byHeir.full_sister?.basis).toBe("fard");
+    expect(toFractionString(byHeir.full_paternal_uncle?.share ?? rat(0))).toBe("1/2");
+    expect(byHeir.full_paternal_uncle?.reasons.map((r) => r.code)).toEqual(["residuary_self"]);
   });
 
   it("labels the mother's ⅓ of the remainder in the 'Umariyyatayn", () => {

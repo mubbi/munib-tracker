@@ -4,6 +4,8 @@ import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Field, FormActions } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { SectionCard } from "@/components/ui/shell";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { withNoticeParam } from "@/lib/action-notices";
 import {
   createCannedReply,
   deleteCannedReply,
@@ -28,7 +30,8 @@ function payload(formData: FormData) {
 /**
  * Manage reusable support responses (`canned_replies`). Read-only for roles that
  * can't act; full create/edit/delete for support + super_admin. Validation
- * errors redirect to `/playbooks?error=<code>` (fixed messages, see `lib/action-errors.ts`).
+ * errors redirect to `/playbooks?error=<code>` (fixed messages, see `lib/action-errors.ts`);
+ * successes to `/playbooks?done=<code>` (`lib/action-notices.ts`).
  */
 export function CannedRepliesManager({ rows, canAct }: { rows: CannedReply[]; canAct: boolean }) {
   return (
@@ -41,8 +44,10 @@ export function CannedRepliesManager({ rows, canAct }: { rows: CannedReply[]; ca
           className="space-y-5"
           action={async (formData) => {
             "use server";
-            await runFormAction("/playbooks", async () =>
-              createCannedReply(await getActionContext(), payload(formData)),
+            await runFormAction(
+              "/playbooks",
+              async () => createCannedReply(await getActionContext(), payload(formData)),
+              { success: withNoticeParam("/playbooks", "reply_saved") },
             );
           }}
         >
@@ -61,15 +66,9 @@ export function CannedRepliesManager({ rows, canAct }: { rows: CannedReply[]; ca
             </Field>
           </div>
           <FormActions>
-            <ConfirmSubmit
-              variant="primary"
-              size="sm"
-              title="Create canned reply"
-              message="Add this canned reply?"
-              confirmLabel="Create reply"
-            >
+            <SubmitButton size="sm" pendingLabel="Creating…">
               Create reply
-            </ConfirmSubmit>
+            </SubmitButton>
           </FormActions>
         </form>
       ) : null}
@@ -89,8 +88,11 @@ export function CannedRepliesManager({ rows, canAct }: { rows: CannedReply[]; ca
                   className="space-y-4"
                   action={async (formData) => {
                     "use server";
-                    await runFormAction("/playbooks", async () =>
-                      updateCannedReply(await getActionContext(), reply.id, payload(formData)),
+                    await runFormAction(
+                      "/playbooks",
+                      async () =>
+                        updateCannedReply(await getActionContext(), reply.id, payload(formData)),
+                      { success: withNoticeParam("/playbooks", "reply_saved") },
                     );
                   }}
                 >
@@ -113,23 +115,19 @@ export function CannedRepliesManager({ rows, canAct }: { rows: CannedReply[]; ca
                     </Field>
                   </div>
                   <FormActions>
-                    <ConfirmSubmit
-                      variant="secondary"
-                      size="sm"
-                      title="Save canned reply"
-                      message="Save changes to this canned reply?"
-                      confirmLabel="Save changes"
-                    >
+                    <SubmitButton variant="secondary" size="sm">
                       Save changes
-                    </ConfirmSubmit>
+                    </SubmitButton>
                   </FormActions>
                 </form>
                 <form
                   className="mt-3 flex justify-end border-t border-line pt-3"
                   action={async () => {
                     "use server";
-                    await runFormAction("/playbooks", async () =>
-                      deleteCannedReply(await getActionContext(), reply.id),
+                    await runFormAction(
+                      "/playbooks",
+                      async () => deleteCannedReply(await getActionContext(), reply.id),
+                      { success: withNoticeParam("/playbooks", "reply_deleted") },
                     );
                   }}
                 >

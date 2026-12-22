@@ -15,6 +15,10 @@ export const authSessionsTable = pgTable(
     previousRefreshToken: varchar("previousRefreshToken", { length: 64 }),
     rotatedAt: timestamp("rotatedAt", { mode: "date" }),
     rotatedTokenSealed: varchar("rotatedTokenSealed", { length: 255 }),
+    /** Client X-App-Version / X-App-Platform at issue or last rotation (API migration 1720000082000, D82). */
+    appVersion: varchar("appVersion", { length: 32 }),
+    appPlatform: varchar("appPlatform", { length: 16 }),
+    lastSeenAt: timestamp("lastSeenAt", { mode: "date" }),
     createdAt: timestampNow("createdAt"),
   },
   // API migration `PushJobReliability1720000017000` names this `IDX_auth_sessions_userId`.

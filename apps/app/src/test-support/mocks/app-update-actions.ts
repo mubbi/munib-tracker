@@ -9,7 +9,8 @@
  */
 export const mockAppUpdateActions = {
   web: false,
-  performAppUpdate: jest.fn(),
+  /** Resolves `true` (store opened); `mockResolvedValueOnce(false)` simulates a failure. */
+  performAppUpdate: jest.fn(async (..._args: unknown[]) => true),
 };
 
 export function resetAppUpdateActionsMock(): void {

@@ -40,7 +40,7 @@ export const MUNIB_CELLS = {
   zikr: yes(`${ADHKAR_COUNT} adhkar with source hadith, guided sessions`),
   tasbeeh: yes("33/99/100/unlimited/custom"),
   duas: yes(`${DUA_COUNT} duas from Hisnul Muslim`),
-  quranReader: yes("Surah, juz, 604-page mushaf"),
+  quranReader: yes("Surah, juz, Madani and Indo-Pak mushafs; three scripts"),
   translations: yes(`${QURAN_TRANSLATION_COUNT} editions, side by side`),
   tafsir: yes("On demand"),
   wordByWord: yes(),

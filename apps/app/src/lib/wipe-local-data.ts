@@ -6,7 +6,11 @@ import {
   emptyWidgetSnapshot,
   writeWidgetSnapshot,
 } from "@/lib/appSurfaces/widgets/snapshotStorage";
-import { clearDownloadedAudio, clearDownloadedQcfFonts } from "@/lib/cache-manager";
+import {
+  clearDownloadedAudio,
+  clearDownloadedQcfFonts,
+  clearDownloadedScriptPack,
+} from "@/lib/cache-manager";
 import { clearChildSession } from "@/lib/circles/child-session";
 import { clearPendingExternalCommands } from "@/lib/external-commands/native-bridge";
 import { resetNative as resetFocusLockNative } from "@/lib/focus-lock/native";
@@ -26,7 +30,7 @@ import { flushPendingZikrWrites } from "@/stores/tracker-store";
 /**
  * Full local wipe used by account deletion and “Reset app data”. It preserves
  * the auth session while clearing every RESET_KEYS entry plus ancillary storage that lives outside `DB_KEYS`
- * (downloaded files, PIN, vault data key, search history, in-app inbox, widget snapshot, theme mirror, and the
+ * (downloaded files incl. the Qur'an script pack, PIN, vault data key, search history, in-app inbox, widget snapshot, theme mirror, and the
  * Qur'an practice listener files, which live outside AsyncStorage).
  *
  * Callers that own React state for PIN / inbox should also reset those providers
@@ -40,6 +44,8 @@ export async function wipeLocalDeviceData(): Promise<void> {
   await Promise.all([
     clearDownloadedAudio(),
     clearDownloadedQcfFonts(),
+    // Qur'an script pack + V1 page fonts (docs/INDOPAK_MUSHAF.md): files outside DB_KEYS.
+    clearDownloadedScriptPack().catch(() => {}),
     // `resetDatabase()` only clears the manifest key; the model files are separate.
     quranListenerStore
       .getState()

@@ -2,7 +2,7 @@ import { act, cleanup, renderHook } from "@testing-library/react-native";
 import * as Network from "expo-network";
 
 import { deferred } from "@/test-support/async";
-import { installBrowser } from "@/test-support/browser";
+import { installWindowEvents } from "@/test-support/browser";
 import { setPlatform } from "@/test-support/platform";
 
 import { useIsOnline } from "./use-is-online";
@@ -96,20 +96,15 @@ describe("useIsOnline (native)", () => {
 });
 
 describe("useIsOnline (web)", () => {
-  const windowListeners = new Map<string, () => void>();
+  let windowListeners = new Map<string, () => void>();
   let restore: () => void = () => {};
 
   function installWeb(onLine: boolean) {
     const restorePlatform = setPlatform({ OS: "web" });
-    const restoreBrowser = installBrowser({
-      navigator: { onLine },
-      window: {
-        addEventListener: jest.fn((type: string, cb: () => void) => windowListeners.set(type, cb)),
-        removeEventListener: jest.fn((type: string) => windowListeners.delete(type)),
-      },
-    });
+    const browser = installWindowEvents({ navigator: { onLine } });
+    windowListeners = browser.listeners;
     restore = () => {
-      restoreBrowser();
+      browser.restore();
       restorePlatform();
     };
   }
@@ -117,7 +112,6 @@ describe("useIsOnline (web)", () => {
   afterEach(async () => {
     await cleanup(); // unmount while the fake window still exists
     restore();
-    windowListeners.clear();
   });
 
   it("starts from navigator.onLine", async () => {

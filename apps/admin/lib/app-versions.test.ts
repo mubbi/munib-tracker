@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { compareAppVersions, isAppVersionOrderValid, isValidAppVersion } from "./app-versions";
+import {
+  compareAppVersions,
+  describeAppVersionGate,
+  isAppVersionOrderValid,
+  isValidAppVersion,
+  listAppVersionSlots,
+} from "./app-versions";
 
 describe("compareAppVersions", () => {
   it("compares numerically, not lexically", () => {
@@ -27,5 +33,43 @@ describe("isAppVersionOrderValid (minHard ≤ minSoft ≤ latest)", () => {
   it("keeps the x.y.z format check separate", () => {
     expect(isValidAppVersion("1.2")).toBe(false);
     expect(isValidAppVersion("1.2.3")).toBe(true);
+  });
+});
+
+describe("listAppVersionSlots", () => {
+  it("lists every platform in display order and flags the missing ones", () => {
+    const slots = listAppVersionSlots([{ platform: "tvos" }, { platform: "ios" }]);
+    expect(slots.map((s) => s.platform)).toEqual(["ios", "android", "web", "tvos", "android-tv"]);
+    expect(slots.filter((s) => s.row == null).map((s) => s.platform)).toEqual([
+      "android",
+      "web",
+      "android-tv",
+    ]);
+  });
+
+  it("drops rows for platforms the app no longer supports", () => {
+    expect(listAppVersionSlots([{ platform: "wear" }]).every((s) => s.row == null)).toBe(true);
+  });
+});
+
+describe("describeAppVersionGate", () => {
+  it("splits a gate into blocked, every-launch and once-only bands", () => {
+    expect(
+      describeAppVersionGate({
+        latestVersion: "1.9.0",
+        minSoftVersion: "1.8.0",
+        minHardVersion: "1.5.0",
+      }),
+    ).toEqual({ blocksBelow: "1.5.0", repromptsBelow: "1.8.0", promptsOnceBelow: "1.9.0" });
+  });
+
+  it("drops empty bands", () => {
+    expect(
+      describeAppVersionGate({
+        latestVersion: "1.9.0",
+        minSoftVersion: "1.9.0",
+        minHardVersion: "1.9.0",
+      }),
+    ).toEqual({ blocksBelow: "1.9.0", repromptsBelow: null, promptsOnceBelow: null });
   });
 });

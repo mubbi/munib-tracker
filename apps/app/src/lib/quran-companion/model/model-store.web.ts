@@ -1,7 +1,10 @@
-import { RECITATION_MODELS, webSourceUrl } from "@/constants/recitation-models";
+import { modelDownloadSources, RECITATION_MODELS } from "@/constants/recitation-models";
+import { getModelSources } from "@/lib/remote-config";
 
 import { PracticeError } from "../error-codes";
 import type { EngineId } from "../types";
+import { fetchFromSources } from "./source-chain";
+import { STALLED_MESSAGE, startStallWatchdog } from "./stall-watchdog";
 import type { RecitationModelStore } from "./types";
 
 /**
@@ -9,7 +12,9 @@ import type { RecitationModelStore } from "./types";
  * `munib-recitation-model-v1` — deliberately NOT `munib-audio-v1`, which Offline
  * data → Clear audio deletes whole. Fetched with a stream reader for progress,
  * verified with `crypto.subtle` SHA-256, then `cache.put`. The browser may evict
- * the bucket; the store then reports Not downloaded without an error.
+ * the bucket; the store then reports Not downloaded without an error. Each file
+ * is tried from every source in order (D91, `source-chain.ts`): admin sources,
+ * the same-origin copy or pinned `webUrl`, then the pinned mirrors.
  */
 
 export const MODEL_CACHE = "munib-recitation-model-v1";
@@ -36,15 +41,23 @@ async function fetchWithProgress(
 ): Promise<ArrayBuffer> {
   const controller = new AbortController();
   signal.onCancel = () => controller.abort();
+  // A host that stops sending is dropped for the next source (D91).
+  const watchdog = startStallWatchdog(() => controller.abort());
+  const failure = (error: unknown) => {
+    if (signal.cancelled) return new PracticeError("download-cancelled");
+    if (watchdog.stalled) return new PracticeError("no-connection", STALLED_MESSAGE);
+    return new PracticeError("no-connection", (error as Error)?.message);
+  };
   let response: Response;
   try {
     response = await fetch(url, { signal: controller.signal, cache: "no-store" });
   } catch (error) {
-    if (signal.cancelled) throw new PracticeError("download-cancelled");
-    throw new PracticeError("no-connection", (error as Error)?.message);
+    watchdog.stop();
+    throw failure(error);
   }
   if (!response.ok || !response.body) {
-    throw new PracticeError("download-failed", `HTTP ${response.status}`);
+    watchdog.stop();
+    throw new PracticeError("download-failed", `HTTP ${response.status}`, response.status);
   }
   const reader = response.body.getReader();
   const out = new Uint8Array(expectedBytes);
@@ -57,12 +70,14 @@ async function fetchWithProgress(
       if (done + value.length > out.length) throw new PracticeError("checksum-mismatch");
       out.set(value, done);
       done += value.length;
+      watchdog.progress(done);
       onBytes(done);
     }
   } catch (error) {
     if (error instanceof PracticeError) throw error;
-    if (signal.cancelled) throw new PracticeError("download-cancelled");
-    throw new PracticeError("no-connection", (error as Error)?.message);
+    throw failure(error);
+  } finally {
+    watchdog.stop();
   }
   if (done !== expectedBytes) throw new PracticeError("checksum-mismatch");
   return out.buffer;
@@ -129,15 +144,22 @@ export function createRecitationModelStore(): RecitationModelStore {
           onProgress({ bytesDone: doneBefore, bytesTotal: total });
           continue;
         }
-        // Same-origin copy, or the pinned public mirror (D18): GitHub release assets
-        // send no CORS headers (see constants). The SHA-256 check below applies to both.
-        const buffer = await fetchWithProgress(
-          webSourceUrl(engine, file),
-          file.bytes,
-          (bytes) => onProgress({ bytesDone: doneBefore + bytes, bytesTotal: total }),
-          signal,
-        );
-        if ((await sha256Hex(buffer)) !== file.sha256) throw new PracticeError("checksum-mismatch");
+        // Admin sources, the same-origin copy or pinned public mirror (D18: GitHub
+        // release assets send no CORS headers), then the pinned mirrors. Every
+        // source's bytes must match the pinned SHA-256 or the next one is tried.
+        const sources = modelDownloadSources(engine, file, getModelSources(), "web");
+        const buffer = await fetchFromSources(sources, async (url) => {
+          const bytes = await fetchWithProgress(
+            url,
+            file.bytes,
+            (done) => onProgress({ bytesDone: doneBefore + done, bytesTotal: total }),
+            signal,
+          );
+          if ((await sha256Hex(bytes)) !== file.sha256) {
+            throw new PracticeError("checksum-mismatch");
+          }
+          return bytes;
+        });
         try {
           await cache.put(
             cacheKey(file.fileName),

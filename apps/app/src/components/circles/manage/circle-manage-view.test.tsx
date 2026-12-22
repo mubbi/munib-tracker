@@ -5,18 +5,25 @@ import { CircleManageView } from "@/components/circles/manage/circle-manage-view
 import i18n from "@/i18n";
 import {
   type CircleDetail,
+  decideJoinRequest,
   deleteKhatm,
   getCircle,
   type Invite,
   type Khatm,
   listInvites,
+  listJoinRequests,
   listKhatms,
   removeMember,
   revokeInvite,
   updateCircle,
   updateMemberRole,
 } from "@/lib/circles/api";
-import { makeCircleDetail, makeCircleMember, makeKhatmDetail } from "@/test-support/circles";
+import {
+  makeCircleDetail,
+  makeCircleMember,
+  makeJoinRequest,
+  makeKhatmDetail,
+} from "@/test-support/circles";
 import { resetAuthMock, setMockAuth } from "@/test-support/mocks/auth-provider";
 import { mockRouter, resetExpoRouterMock } from "@/test-support/mocks/expo-router";
 import { mockToast, resetToastMock } from "@/test-support/mocks/toast-provider";
@@ -40,6 +47,8 @@ jest.mock("@/lib/circles/api", () => ({
   ...jest.requireActual("@/lib/circles/api"),
   getCircle: jest.fn(),
   listInvites: jest.fn(),
+  listJoinRequests: jest.fn(),
+  decideJoinRequest: jest.fn(),
   listKhatms: jest.fn(),
   updateCircle: jest.fn(),
   updateMemberRole: jest.fn(),
@@ -91,6 +100,8 @@ beforeEach(() => {
   jest.mocked(removeMember).mockReset().mockResolvedValue(undefined);
   jest.mocked(revokeInvite).mockReset().mockResolvedValue(undefined);
   jest.mocked(deleteKhatm).mockReset().mockResolvedValue(undefined);
+  jest.mocked(listJoinRequests).mockReset().mockResolvedValue([]);
+  jest.mocked(decideJoinRequest).mockReset().mockResolvedValue([]);
 });
 
 async function renderView(detail: CircleDetail | Error = circle()) {
@@ -455,5 +466,177 @@ describe("group khatms", () => {
     await fireEvent.press(screen.getByText(t("circles.manage.khatms.confirmButton")));
     expect(await screen.findByText(t("uiFeedback.needsInternet"))).toBeTruthy();
     expect(screen.getByText("Ramadan khatm")).toBeTruthy();
+  });
+});
+
+describe("public khatm settings and requests (D90)", () => {
+  const khatm = (overrides: Partial<CircleDetail> = {}) =>
+    circle({ type: "khatm_group", name: "Readers", members: [ME, BILAL], ...overrides });
+  const publicSwitch = () => screen.getByLabelText(t("khatmGroups.public.switchTitle"));
+
+  beforeEach(() => setMockAuth({ isAuthenticated: true }));
+
+  it("lets the owner list the group publicly, saving at once", async () => {
+    jest.mocked(updateCircle).mockResolvedValue(khatm({ visibility: "public" }));
+    await renderView(khatm());
+    expect(await screen.findByText(t("khatmGroups.public.cardTitle"))).toBeTruthy();
+    // Private: no join mode and no requests list yet.
+    expect(screen.queryByText(t("khatmGroups.public.joinModeLabel"))).toBeNull();
+    expect(screen.queryByText(t("khatmGroups.requests.title"))).toBeNull();
+    await fireEvent(publicSwitch(), "valueChange", true);
+    await waitFor(() =>
+      expect(updateCircle).toHaveBeenCalledWith("tok", "c-1", { visibility: "public" }),
+    );
+    expect(mockToast.success).toHaveBeenCalledWith(t("khatmGroups.public.saved"));
+  });
+
+  it("puts the switch back and explains when the change is refused", async () => {
+    jest.mocked(updateCircle).mockRejectedValue(new ApiError("owner only", 403));
+    await renderView(khatm());
+    await screen.findByText(t("khatmGroups.public.cardTitle"));
+    await fireEvent(publicSwitch(), "valueChange", true);
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith(t("circles.manage.error.forbidden")),
+    );
+    expect(publicSwitch()).not.toBeChecked();
+  });
+
+  it("asks a guest owner to sign in before listing publicly", async () => {
+    setMockAuth({ isAuthenticated: false, isGuest: true });
+    await renderView(khatm());
+    expect(await screen.findByText(t("khatmGroups.public.needsAccount"))).toBeTruthy();
+    expect(publicSwitch()).toBeDisabled();
+  });
+
+  it("lets an admin change the join mode but not who can find the group", async () => {
+    jest
+      .mocked(updateCircle)
+      .mockResolvedValue(khatm({ visibility: "public", joinMode: "approval" }));
+    await renderView(khatm({ myRole: "admin", visibility: "public" }));
+    expect(await screen.findByText(t("khatmGroups.public.ownerOnly"))).toBeTruthy();
+    expect(publicSwitch()).toBeDisabled();
+    await fireEvent.press(screen.getByText(t("khatmGroups.public.joinMode.approval")));
+    await waitFor(() =>
+      expect(updateCircle).toHaveBeenCalledWith("tok", "c-1", { joinMode: "approval" }),
+    );
+  });
+
+  it("lists waiting requests and accepts or declines them", async () => {
+    const yusuf = makeJoinRequest({ id: "r-1", displayName: "Yusuf" });
+    const maryam = makeJoinRequest({ id: "r-2", displayName: null });
+    jest.mocked(listJoinRequests).mockResolvedValue([yusuf, maryam]);
+    await renderView(khatm({ visibility: "public", joinMode: "approval", pendingJoinRequests: 2 }));
+    expect(await screen.findByText("Yusuf")).toBeTruthy();
+    expect(screen.getByText(t("circles.manage.members.unnamed"))).toBeTruthy();
+
+    await fireEvent.press(
+      within(screen.getByTestId("join-request-r-1")).getByText(t("khatmGroups.requests.accept")),
+    );
+    await waitFor(() => expect(decideJoinRequest).toHaveBeenCalledWith("tok", "c-1", "r-1", true));
+    expect(mockToast.success).toHaveBeenCalledWith(t("khatmGroups.requests.accepted"));
+
+    await fireEvent.press(
+      within(screen.getByTestId("join-request-r-2")).getByText(t("khatmGroups.requests.decline")),
+    );
+    await waitFor(() => expect(decideJoinRequest).toHaveBeenCalledWith("tok", "c-1", "r-2", false));
+    expect(mockToast.success).toHaveBeenCalledWith(t("khatmGroups.requests.declined"));
+  });
+
+  it("says when no requests wait", async () => {
+    await renderView(khatm({ visibility: "public" }));
+    expect(await screen.findByText(t("khatmGroups.requests.empty"))).toBeTruthy();
+  });
+
+  it("shows a retry when requests can't load", async () => {
+    jest.mocked(listJoinRequests).mockRejectedValueOnce(new ApiError("bad", 400));
+    await renderView(khatm({ visibility: "public" }));
+    const retry = await screen.findByText(t("circles.common.retry"));
+    jest.mocked(listJoinRequests).mockResolvedValue([makeJoinRequest({ displayName: "Huda" })]);
+    await fireEvent.press(retry);
+    expect(await screen.findByText("Huda")).toBeTruthy();
+  });
+
+  it("toasts the request error when a decision fails", async () => {
+    jest.mocked(listJoinRequests).mockResolvedValue([makeJoinRequest()]);
+    jest.mocked(decideJoinRequest).mockRejectedValue(new ApiError("full", 409));
+    await renderView(khatm({ visibility: "public" }));
+    await fireEvent.press(await screen.findByText(t("khatmGroups.requests.accept")));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith(t("khatmGroups.requests.error")),
+    );
+  });
+
+  it("lets the owner take a public group private again", async () => {
+    jest.mocked(updateCircle).mockResolvedValue(khatm({ visibility: "private" }));
+    await renderView(khatm({ visibility: "public" }));
+    await screen.findByText(t("khatmGroups.public.joinModeLabel"));
+    await fireEvent(publicSwitch(), "valueChange", false);
+    await waitFor(() =>
+      expect(updateCircle).toHaveBeenCalledWith("tok", "c-1", { visibility: "private" }),
+    );
+    expect(screen.queryByText(t("khatmGroups.public.joinModeLabel"))).toBeNull();
+  });
+
+  it("puts the join mode back when the change fails", async () => {
+    jest.mocked(updateCircle).mockRejectedValue(new ApiError("offline", 0));
+    await renderView(khatm({ visibility: "public", joinMode: "instant" }));
+    const approval = () =>
+      screen.getByRole("radio", { name: t("khatmGroups.public.joinMode.approval") });
+    await fireEvent.press(await screen.findByText(t("khatmGroups.public.joinMode.approval")));
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalled());
+    expect(approval()).not.toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: t("khatmGroups.public.joinMode.instant") }),
+    ).toBeChecked();
+  });
+
+  it("still lists requests left over after the group went private", async () => {
+    jest.mocked(listJoinRequests).mockResolvedValue([makeJoinRequest({ displayName: "Huda" })]);
+    await renderView(khatm({ visibility: "private", pendingJoinRequests: 1 }));
+    expect(await screen.findByText("Huda")).toBeTruthy();
+  });
+
+  it("holds every decision button while one decision is saving", async () => {
+    jest
+      .mocked(listJoinRequests)
+      .mockResolvedValue([makeJoinRequest({ id: "r-1" }), makeJoinRequest({ id: "r-2" })]);
+    jest.mocked(decideJoinRequest).mockReturnValue(new Promise(() => {}));
+    await renderView(khatm({ visibility: "public" }));
+    await screen.findByTestId("join-request-r-2");
+    await fireEvent.press(
+      within(screen.getByTestId("join-request-r-1")).getByText(t("khatmGroups.requests.accept")),
+    );
+    const other = within(screen.getByTestId("join-request-r-2"));
+    await waitFor(() =>
+      expect(other.getByRole("button", { name: t("khatmGroups.requests.decline") })).toBeDisabled(),
+    );
+    expect(other.getByRole("button", { name: t("khatmGroups.requests.accept") })).toBeDisabled();
+  });
+
+  it("re-reads the requests when another manager already answered one", async () => {
+    jest.mocked(listJoinRequests).mockResolvedValue([makeJoinRequest()]);
+    jest.mocked(decideJoinRequest).mockRejectedValue(new ApiError("gone", 404));
+    await renderView(khatm({ visibility: "public" }));
+    await fireEvent.press(await screen.findByText(t("khatmGroups.requests.decline")));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith(t("khatmGroups.requests.error")),
+    );
+    await waitFor(() => expect(jest.mocked(listJoinRequests).mock.calls.length).toBeGreaterThan(1));
+  });
+
+  it("explains an offline decision with the connection message", async () => {
+    jest.mocked(listJoinRequests).mockResolvedValue([makeJoinRequest()]);
+    jest.mocked(decideJoinRequest).mockRejectedValue(new ApiError("offline", 0));
+    await renderView(khatm({ visibility: "public" }));
+    await fireEvent.press(await screen.findByText(t("khatmGroups.requests.accept")));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith(t("uiFeedback.needsInternet")),
+    );
+  });
+
+  it("is not offered for family or partner circles", async () => {
+    await renderView(circle());
+    await screen.findByText(t("circles.manage.rename.title"));
+    expect(screen.queryByText(t("khatmGroups.public.cardTitle"))).toBeNull();
   });
 });

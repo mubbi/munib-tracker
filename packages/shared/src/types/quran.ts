@@ -3,6 +3,10 @@ export type RevelationPlace = "makkah" | "madinah";
 /** Reader layout mode for the Qur'an screen. */
 export type QuranReaderLayout = "ayah" | "page" | "mushaf";
 
+/** Arabic script of the Qur'an text in the ayah and page readers. */
+/** Uthmani (bundled), Indo-Pak (Nastaleeq) or Imla'i (modern spelling, Tanzil Simple). */
+export type QuranArabicScript = "uthmani" | "indopak" | "imlaei";
+
 export interface Surah {
   number: number; // 1..114
   nameArabic: string; // ٱلْفَاتِحَة

@@ -904,7 +904,7 @@ export const DUA_ITEMS: DuaItem[] = [
     arabic: "سُبْحَانَكَ اللَّهُمَّ رَبَّنَا وَبِحَمْدِكَ اللَّهُمَّ اغْفِرْلِي",
     translation: "How perfect You are O Allah, our Lord and I praise You. O Allah, forgive me.",
     translations: {
-      bn: "হে আল্লাহ! আমাদের রব্ব! আপনার প্রশংসাসহ আপনার পবিত্রতা ও মহিমা ঘোষণা করছি। হে আল্লাহ! আপনি আমাকে মাফ করে দিন।",
+      bn: "হে আল্লাহ! আমাদের রব্ব! আপনার পবিত্রতা ও মহিমা ঘোষণা করছি আপনার প্রশংসাসহ। হে আল্লাহ! আপনি আমাকে মাফ করে দিন।",
     },
     reference: "Al-Bukhârî [794](1/99) and Muslim [484](1/350).",
     audioUri:
@@ -947,7 +947,7 @@ export const DUA_ITEMS: DuaItem[] = [
     translation:
       "How perfect He is, The Possessor of total power, sovereignty, magnificence and grandeur.",
     translations: {
-      bn: "পবিত্রতা ও মহিমা ঘোষণা করছি সেই সত্তার, যিনি প্রবল প্রতাপ, বিশাল সাম্রাজ্য, বিরাট গৌরব-গরিমা এবং অতুলনীয় মহত্ত্বের অধিকারী।",
+      bn: "পবিত্রতা ও মহিমা ঘোষণা করছি সেই সত্তার, যিনি প্রবল প্রতাপ, বিশাল সাম্রাজ্য, বিরাট গৌরব-গরিমা এবং অতুলনীয় মহত্ত্বের অধিকারী",
     },
     reference: "Abû Dâwud [873](1/230), An-Nisâ'i (2/191) and Aĥmad (6/24).",
     audioUri:
@@ -3543,7 +3543,7 @@ export const DUA_ITEMS: DuaItem[] = [
     arabic: "اللهُ أَكْبَرُ",
     transliteration: "Allahu Akbar",
     translation: "Allah is the greatest.",
-    translations: { bn: "আল্লাহ অতি-মহান", id: "Allah Maha Besar" },
+    translations: { bn: "আল্লাহ সবচেয়ে বড়।", id: "Allah Maha Besar" },
     reference: "Al-Bukhârî [1612](1/476).",
     audioUri:
       "https://cdn.jsdelivr.net/gh/sheikhhanif/Hisnul_Muslim_Database@07533fa1494d02c4b24aecb3ad7267e09219c956/audio/234hm.mp3",
@@ -3638,7 +3638,7 @@ export const DUA_ITEMS: DuaItem[] = [
     arabic: "اللهُ أَكْبَرُ",
     transliteration: "Allahu Akbar",
     translation: "Allah is the greatest.",
-    translations: { bn: "আল্লাহ অতি-মহান", id: "Allah Maha Besar" },
+    translations: { bn: "আল্লাহ সবচেয়ে বড়।", id: "Allah Maha Besar" },
     reference:
       "Al-Bukhârî [4741](8/441). Also see Ŝaĥîĥ At-Tirmidhî (2/103),(2/235) and Aĥmad (5/218).",
     audioUri:

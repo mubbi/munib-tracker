@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Spacing } from "@/constants/theme";
 import { isNearbyAvailable } from "@/lib/nearby/native";
+import { useFeatureSwitch } from "@/lib/remote-config";
 
 type Method = "code" | "nearby";
 
@@ -18,8 +19,10 @@ type Method = "code" | "nearby";
 export function InviteMethodTabs({ nearby, children }: { nearby: ReactNode; children: ReactNode }) {
   const { t } = useTranslation();
   const available = useMemo(() => isNearbyAvailable(), []);
+  // D85: ops can switch nearby joining off — then only the code / QR content shows.
+  const switchedOn = useFeatureSwitch("nearby_join");
   const [method, setMethod] = useState<Method>("code");
-  if (!available || nearby == null) return <>{children}</>;
+  if (!available || !switchedOn || nearby == null) return <>{children}</>;
   return (
     <View style={styles.stack}>
       <SegmentedControl<Method>

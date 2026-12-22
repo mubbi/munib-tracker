@@ -1,4 +1,3 @@
-import type { ContentReportSummary } from "@munib-tracker/shared/types/content-report";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,17 +11,19 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { Sheet } from "@/components/ui/sheet";
 import { SkeletonPlaceholder } from "@/components/ui/skeleton";
 import { Stagger } from "@/components/ui/stagger";
-import { Spacing } from "@/constants/theme";
+import { BorderWidth, Radius, Spacing } from "@/constants/theme";
 import { useFormatCalendarDate } from "@/hooks/use-calendar-format";
+import { useThemeTokens } from "@/hooks/use-theme-tokens";
 import { attempt } from "@/lib/attempt";
-import { listContentReports } from "@/lib/content-report-api";
+import { listContentReports, type MyContentReport } from "@/lib/content-report-api";
+import { reportReplyText } from "@/lib/content-report-reply";
 import { isTV } from "@/lib/platform/is-tv";
 import { classifyRequestFailure, requestFailureMessage } from "@/lib/request-error";
 import { routeMetadata } from "@/lib/seo/route-metadata";
 import { useAuth } from "@/providers/auth-provider";
 
 /** Pill tone per status — label uses the AA `onSoft` text token, never the raw hue. */
-function statusTone(report: ContentReportSummary): PillTone {
+function statusTone(report: MyContentReport): PillTone {
   if (report.status === "completed") return "success";
   if (report.status === "spam" || report.status === "cancelled") return "warning";
   return "info";
@@ -33,7 +34,8 @@ export default function MyReportsScreen() {
   const { t } = useTranslation();
   const { session, isGuest } = useAuth();
   const { formatDate } = useFormatCalendarDate();
-  const [items, setItems] = useState<ContentReportSummary[]>([]);
+  const { tokens } = useThemeTokens();
+  const [items, setItems] = useState<MyContentReport[]>([]);
   const [loading, setLoading] = useState(true);
   /** The failed load (null while none) — picks the needs-internet / server line. */
   const [error, setError] = useState<unknown>(null);
@@ -42,7 +44,7 @@ export default function MyReportsScreen() {
    * G-93: every card opens the full report (description is clamped in the list).
    * On TV this also makes each card a D-pad focus target, so the list scrolls.
    */
-  const [openReport, setOpenReport] = useState<ContentReportSummary | null>(null);
+  const [openReport, setOpenReport] = useState<MyContentReport | null>(null);
 
   const load = useCallback(async () => {
     const accessToken = session?.accessToken;
@@ -62,6 +64,8 @@ export default function MyReportsScreen() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const openReply = openReport ? reportReplyText(openReport) : null;
 
   return (
     <SettingsDetailScreen
@@ -102,45 +106,55 @@ export default function MyReportsScreen() {
         />
       ) : (
         <Stagger>
-          {items.map((report) => (
-            <Card
-              key={report.id}
-              style={styles.card}
-              onPress={() => setOpenReport(report)}
-              accessibilityLabel={t("contentReport.cardA11y", {
-                title: report.content.snapshot?.title ?? report.content.contentId,
-                status: t(`contentReport.status.${report.status}`),
-              })}
-            >
-              <View style={styles.cardHeader}>
-                <Pill
-                  label={t(`contentReport.status.${report.status}`)}
-                  tone={statusTone(report)}
-                />
-                <ThemedText type="caption" themeColor="mutedForeground">
-                  {formatDate(new Date(report.createdAt), {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })}
+          {items.map((report) => {
+            const replied = reportReplyText(report) != null;
+            const a11y = {
+              title: report.content.snapshot?.title ?? report.content.contentId,
+              status: t(`contentReport.status.${report.status}`),
+            };
+            return (
+              <Card
+                key={report.id}
+                style={styles.card}
+                onPress={() => setOpenReport(report)}
+                accessibilityLabel={t(
+                  replied ? "contentReport.cardA11yReplied" : "contentReport.cardA11y",
+                  a11y,
+                )}
+              >
+                <View style={styles.cardHeader}>
+                  <View style={styles.pills}>
+                    <Pill
+                      label={t(`contentReport.status.${report.status}`)}
+                      tone={statusTone(report)}
+                    />
+                    {replied ? <Pill label={t("contentReport.replyBadge")} tone="accent" /> : null}
+                  </View>
+                  <ThemedText type="caption" themeColor="mutedForeground">
+                    {formatDate(new Date(report.createdAt), {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                  </ThemedText>
+                </View>
+                <ThemedText type="smallBold">
+                  {report.content.snapshot?.title ?? report.content.contentId}
                 </ThemedText>
-              </View>
-              <ThemedText type="smallBold">
-                {report.content.snapshot?.title ?? report.content.contentId}
-              </ThemedText>
-              <ThemedText type="caption" themeColor="mutedForeground">
-                {t(`contentReport.issueTypes.${report.issueType}`)}
-              </ThemedText>
-              <ThemedText type="small" numberOfLines={3} style={styles.description}>
-                {report.description}
-              </ThemedText>
-              {report.attachmentCount > 0 ? (
                 <ThemedText type="caption" themeColor="mutedForeground">
-                  {t("contentReport.attachmentCount", { count: report.attachmentCount })}
+                  {t(`contentReport.issueTypes.${report.issueType}`)}
                 </ThemedText>
-              ) : null}
-            </Card>
-          ))}
+                <ThemedText type="small" numberOfLines={3} style={styles.description}>
+                  {report.description}
+                </ThemedText>
+                {report.attachmentCount > 0 ? (
+                  <ThemedText type="caption" themeColor="mutedForeground">
+                    {t("contentReport.attachmentCount", { count: report.attachmentCount })}
+                  </ThemedText>
+                ) : null}
+              </Card>
+            );
+          })}
         </Stagger>
       )}
 
@@ -164,6 +178,29 @@ export default function MyReportsScreen() {
               </ThemedText>
             </View>
             <ThemedText type="small">{openReport.description}</ThemedText>
+            {openReply ? (
+              <View
+                style={[
+                  styles.reply,
+                  { backgroundColor: tokens.accentSoft, borderColor: tokens.hairline },
+                ]}
+                testID="report-reply"
+              >
+                <ThemedText type="smallBold">{t("contentReport.replyTitle")}</ThemedText>
+                <ThemedText type="small">{openReply}</ThemedText>
+                {openReport.repliedAt ? (
+                  <ThemedText type="caption" themeColor="mutedForeground">
+                    {t("contentReport.repliedOn", {
+                      date: formatDate(new Date(openReport.repliedAt), {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      }),
+                    })}
+                  </ThemedText>
+                ) : null}
+              </View>
+            ) : null}
             {openReport.resolvedAt ? (
               <ThemedText type="caption" themeColor="mutedForeground">
                 {t("contentReport.resolvedOn", {
@@ -199,6 +236,14 @@ const styles = StyleSheet.create({
   },
   description: { marginTop: Spacing.one },
   sheetBody: { gap: Spacing.three },
+  pills: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: Spacing.one },
+  reply: {
+    gap: Spacing.one,
+    padding: Spacing.three,
+    borderRadius: Radius.md,
+    borderCurve: "continuous",
+    borderWidth: BorderWidth.hairline,
+  },
 });
 
 /** Static web <head> from the SEO registry (see src/lib/seo/route-metadata.ts). */

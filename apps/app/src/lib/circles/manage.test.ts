@@ -33,6 +33,9 @@ const caps = (over: Partial<Caps>): Caps => ({
   canManageInvites: true,
   canDeleteKhatms: false,
   canTransferOwnership: false,
+  canSetVisibility: false,
+  canSetJoinMode: false,
+  canReviewJoinRequests: false,
   ...over,
 });
 const NONE = caps({
@@ -57,9 +60,21 @@ describe("manageCapabilities mirrors the server's role rules", () => {
     [
       "khatm_group",
       "owner",
-      caps({ canChangeRoles: true, canDeleteKhatms: true, canTransferOwnership: true }),
+      caps({
+        canChangeRoles: true,
+        canDeleteKhatms: true,
+        canTransferOwnership: true,
+        // D90: only the owner lists the group publicly; any manager sets the join mode.
+        canSetVisibility: true,
+        canSetJoinMode: true,
+        canReviewJoinRequests: true,
+      }),
     ],
-    ["khatm_group", "admin", caps({ canDeleteKhatms: true })],
+    [
+      "khatm_group",
+      "admin",
+      caps({ canDeleteKhatms: true, canSetJoinMode: true, canReviewJoinRequests: true }),
+    ],
     ["khatm_group", "member", NONE],
   ])("%s · %s", (type, role, expected) => {
     expect(manageCapabilities(type, role)).toEqual(expected);
