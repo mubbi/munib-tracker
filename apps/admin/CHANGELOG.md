@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.5.0](https://github.com/mubbi/munib-tracker/compare/admin-v1.4.1...admin-v1.5.0) (2026-12-22)
+
+
+### Features
+
+* **admin:** overhaul ops console and add ops modules ([d2bf49c](https://github.com/mubbi/munib-tracker/commit/d2bf49cb785af9cd0c73e92399652d1730d81196))
+* move the practice listener to @tilawa/core 2.5.1 with managed sources (D91, D92) ([bca2339](https://github.com/mubbi/munib-tracker/commit/bca23395e08095a2afaf3d59445fd060af1c41e1))
+
+
+### Bug Fixes
+
+* **admin:** correct ops console times, leaks and navigation ([9627f40](https://github.com/mubbi/munib-tracker/commit/9627f40723022a513ebb7cf61605a2e786c40bbe))
+* resolve CodeQL alerts on user-agent detection and platform-ops tests ([bd22efb](https://github.com/mubbi/munib-tracker/commit/bd22efb36c4a6b519507c809e6854afce47ce584))
+
 ## [1.4.1](https://github.com/mubbi/munib-tracker/compare/admin-v1.4.0...admin-v1.4.1) (2026-12-21)
 
 
