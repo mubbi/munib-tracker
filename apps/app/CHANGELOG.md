@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.2](https://github.com/mubbi/munib-tracker/compare/app-v1.10.1...app-v1.10.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **app:** harden Qur'an downloads and web platform fallbacks ([148f1ea](https://github.com/mubbi/munib-tracker/commit/148f1ea8b30adfc9fe551778e85c5af151c76932))
+
 ## [1.10.1](https://github.com/mubbi/munib-tracker/compare/app-v1.10.0...app-v1.10.1) (2026-12-22)
 
 
