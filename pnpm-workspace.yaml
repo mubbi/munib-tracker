@@ -76,6 +76,9 @@ overrides:
   # react-native-svg -> css-select@5 -> css-what@6; fixes only in 8 (ESM-only, same named exports,
   # no top-level await, so Node 24 require(esm) and Metro both load it).
   "css-what@<8.1.0": ^8.1.0
+  # react-native-svg -> css-select@5 -> domutils@3 (GHSA-67qx-9g9r-35qr and siblings). Fixed only in 4.1,
+  # which is ESM-only: loads the same way as css-what above.
+  "domutils@<4.1.0": ^4.1.2
   # babel-jest 29 (@react-native/jest-preset) -> babel-plugin-istanbul 6 -> test-exclude 6 -> glob 7.
   # test-exclude 7 keeps the constructor / shouldInstrument API (Jest 30 already uses it).
   "test-exclude@<7.0.0": ^7.0.2
@@ -118,15 +121,15 @@ patchedDependencies:
   expo-image-picker@58.0.10: patches/expo-image-picker@58.0.10.patch
   # Android VirtualView: dispatch the SvgOnLayoutEvent via post() instead of inside onDraw (Fabric/Reanimated
   # Binder IPC on the UI thread could ANR).
-  react-native-svg@15.16.1: patches/react-native-svg@15.16.1.patch
+  react-native-svg@15.16.2: patches/react-native-svg@15.16.2.patch
   # Android gamma ImageLoader: start Fresco requests off the main thread (Priority.<clinit> ANRs low-RAM
   # devices when NativeTabs set an image icon).
   react-native-screens@4.31.0: patches/react-native-screens@4.31.0.patch
   # tvOS support: adds the tvOS platform to the podspec and excludes SharedStorage code paths (no tvOS
   # slice in SharedAsyncStorage.xcframework), as already done for visionOS.
-  "@react-native-async-storage/async-storage@3.1.1": patches/@react-native-async-storage__async-storage@3.1.1.patch
+  "@react-native-async-storage/async-storage@3.2.1": patches/@react-native-async-storage__async-storage@3.2.1.patch
   # Apple moduleScanner: scan-modules timeout 5s -> 30s (override via EXPO_MODULE_SCAN_TIMEOUT_MS).
-  expo-modules-autolinking@58.1.0: patches/expo-modules-autolinking@58.1.0.patch
+  expo-modules-autolinking@58.1.1: patches/expo-modules-autolinking@58.1.1.patch
   # Lock screen / media notification: optional queue timeline in the metadata (`queueStartTime` +
   # `queueDuration`) so a JS-driven queue (a surah, ayah by ayah) shows the whole queue's time, and its
   # seek bar / skip buttons emit `lockScreenSeekRequest` to JS instead of seeking the current file. On
