@@ -135,6 +135,9 @@ patchedDependencies:
   # seek bar / skip buttons emit `lockScreenSeekRequest` to JS instead of seeking the current file. On
   # Android the OS previous/next commands are hidden while that timeline is active.
   expo-audio@58.0.12: patches/expo-audio@58.0.12.patch
+  # Backports expo/expo#54332 (SDK 59): define WORKLETS_STABLE_API_TARGET, required by
+  # react-native-worklets 0.15, in the Android CMake target and iOS podspec.
+  expo-modules-core@58.2.4: patches/expo-modules-core@58.2.4.patch
 
 minimumReleaseAgeExclude:
   - "@quran-lab/tajweedformer@4.0.3"
