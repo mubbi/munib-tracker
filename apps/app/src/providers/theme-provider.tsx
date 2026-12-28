@@ -55,6 +55,17 @@ interface ThemeContextValue {
   setCustomAccent: (hex: string | null) => void;
 }
 
+/** Resolves the next time the app comes to the foreground. */
+function nextForeground(): Promise<void> {
+  return new Promise((resolve) => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      subscription.remove();
+      resolve();
+    });
+  });
+}
+
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 /** D-UX2: fresh installs follow the OS; see `resolveInitialColorMode` for existing users. */
@@ -226,10 +237,21 @@ export function MunibThemeProvider({ children }: { children: ReactNode }) {
       if (!outcome.ok) throw outcome.error;
     }
 
+    // iOS can launch the app in the background before the first unlock after a
+    // reboot (a push); storage is still encrypted then and every read fails. Read
+    // again once the user opens the app, or that process keeps the defaults.
+    async function loadWhenReadable() {
+      const outcome = await attempt(loadPreferences);
+      if (outcome.ok) return;
+      if (AppState.currentState !== "background") throw outcome.error;
+      await nextForeground();
+      if (mounted) await loadPreferences();
+    }
+
     // Fire-and-forget: report a failed hydration (storage read, prefs load, splash
     // hide) instead of leaving an unhandled rejection — the timeout above still
     // reveals the app with the defaults.
-    loadPreferences().catch((error: unknown) => {
+    loadWhenReadable().catch((error: unknown) => {
       captureAppException(error, { tags: { area: "theme", phase: "hydrate" } });
     });
 

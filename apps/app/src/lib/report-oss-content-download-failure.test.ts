@@ -45,6 +45,7 @@ describe("report-oss-content-download-failure helpers", () => {
     "Failed to fetch (cdn.jsdelivr.net)",
     "Load failed",
     "Network request failed",
+    "fetch error",
   ])("treats %j as a connectivity failure", (message) => {
     expect(isConnectivityError(new Error(message))).toBe(true);
     expect(classifyFetchError(new Error(message)).errorCode).toBe("network_error");

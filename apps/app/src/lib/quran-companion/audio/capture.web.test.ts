@@ -1,6 +1,13 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { renderHook } from "@testing-library/react-native";
 
-import { createRecitationCapture, useRecitationCapture } from "./capture.web";
+import {
+  createRecitationCapture,
+  useRecitationCapture,
+  WORKLET_FILE,
+  WORKLET_SOURCE,
+} from "./capture.web";
 
 const g = globalThis as Record<string, unknown>;
 
@@ -225,6 +232,22 @@ describe("web capture start/stop", () => {
     const error = Object.assign(new Error(name), { name });
     const { start } = setup({ getUserMedia: jest.fn(async () => Promise.reject(error)) });
     await expect(start()).rejects.toMatchObject({ code });
+  });
+
+  it("loads the same-origin worklet file when the browser refuses the blob module", async () => {
+    const addModule = jest
+      .fn()
+      .mockRejectedValueOnce(new Error("Unable to load a worklet's module."))
+      .mockResolvedValueOnce(undefined);
+    const { start, revokeObjectURL } = setup({ addModule });
+    await expect(start()).resolves.toBeUndefined();
+    expect(addModule.mock.calls).toEqual([["blob:worklet"], [WORKLET_FILE]]);
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:worklet");
+  });
+
+  it("serves the same worklet code from public/", () => {
+    const file = readFileSync(join(__dirname, "../../../../public", WORKLET_FILE), "utf8");
+    expect(file.replaceAll("\r\n", "\n").trim()).toBe(WORKLET_SOURCE.trim());
   });
 
   it("maps a worklet failure to capture-failed and releases the mic", async () => {

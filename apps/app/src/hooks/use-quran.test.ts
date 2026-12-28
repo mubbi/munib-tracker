@@ -1,7 +1,7 @@
 import { renderHook } from "@testing-library/react-native";
 
 import { fetchRemoteEditionSurah } from "@/api/quran-remote";
-import { fetchTafsirSurah } from "@/api/quran-tafsir";
+import { fetchTafsirSurahWithFallback } from "@/api/quran-tafsir";
 import { fetchSurahTajweed } from "@/api/quran-tajweed";
 import { fetchAyahWordSegments, fetchSurahWords } from "@/api/quran-words";
 import { queryOptionsOf } from "@/test-support/mocks/tanstack-query";
@@ -19,7 +19,7 @@ jest.mock(
   () => require("@/test-support/mocks/tanstack-query").tanstackQueryOptionsMock,
 );
 jest.mock("@/api/quran-remote", () => ({ fetchRemoteEditionSurah: jest.fn() }));
-jest.mock("@/api/quran-tafsir", () => ({ fetchTafsirSurah: jest.fn() }));
+jest.mock("@/api/quran-tafsir", () => ({ fetchTafsirSurahWithFallback: jest.fn() }));
 jest.mock("@/api/quran-tajweed", () => ({ fetchSurahTajweed: jest.fn() }));
 jest.mock("@/api/quran-words", () => ({
   fetchAyahWordSegments: jest.fn(),
@@ -55,7 +55,7 @@ describe("useTafsirSurah", () => {
     const options = await optionsOf(() => useTafsirSurah("ibn-kathir", 1));
     expect(options.enabled).toBe(true);
     await options.queryFn();
-    expect(fetchTafsirSurah).toHaveBeenCalledWith("ibn-kathir", 1);
+    expect(fetchTafsirSurahWithFallback).toHaveBeenCalledWith("ibn-kathir", 1);
   });
 
   it.each<[string | null, number]>([

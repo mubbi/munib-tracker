@@ -267,6 +267,37 @@ describe("credential scrubbing", () => {
   });
 });
 
+describe("isInjectedScriptEvent", () => {
+  const event = (handled: boolean, ...files: (string | undefined)[]) =>
+    ({
+      exception: {
+        values: [
+          {
+            type: "TypeError",
+            mechanism: { type: "onunhandledrejection", handled },
+            stacktrace: { frames: files.map((filename) => ({ filename })) },
+          },
+        ],
+      },
+    }) as unknown as Parameters<typeof import("@/lib/sentry").isInjectedScriptEvent>[0];
+  const OURS = "app:///__common-8c74e1c0bbac2024ef2d0abe4727d8b2.js";
+
+  it("matches an unhandled error raised only in numbered foreign chunks", () => {
+    const { isInjectedScriptEvent } = setup();
+    expect(isInjectedScriptEvent(event(false, "app:///200.js", "app:///200.js"))).toBe(true);
+  });
+
+  it("keeps everything that could be ours", () => {
+    const { isInjectedScriptEvent } = setup();
+    expect(isInjectedScriptEvent(event(false, "app:///200.js", OURS))).toBe(false);
+    expect(isInjectedScriptEvent(event(false, OURS))).toBe(false);
+    expect(isInjectedScriptEvent(event(true, "app:///200.js"))).toBe(false);
+    expect(isInjectedScriptEvent(event(false, undefined))).toBe(false);
+    expect(isInjectedScriptEvent(event(false))).toBe(false);
+    expect(isInjectedScriptEvent({} as never)).toBe(false);
+  });
+});
+
 describe("scrubbing edge cases", () => {
   it("keeps breadcrumbs without a message or data as they are", () => {
     const { scrubBreadcrumb } = setup();

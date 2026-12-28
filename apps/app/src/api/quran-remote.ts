@@ -77,7 +77,7 @@ function isFawazVerse(row: unknown): boolean {
  * (`fetchStaticJson` `validate`): the `chapter` / `quran` rows must be
  * `{ verse: 1…286, text: string }`. The CDN ref tracks upstream fixes (`@1`),
  * so a malformed or swapped file must not land in the offline cache. A payload
- * with no rows passes here and is reported as empty by the caller.
+ * with no rows passes here and is caught by the `isEmpty` check instead.
  */
 export function isFawazSurahPayload(data: unknown): boolean {
   if (!isRecord(data)) return false;
@@ -86,8 +86,10 @@ export function isFawazSurahPayload(data: unknown): boolean {
   return Array.isArray(rows) && rows.length <= MAX_AYAHS_PER_SURAH && rows.every(isFawazVerse);
 }
 
-function versesFromPayload(data: FawazSurahPayload): FawazVerse[] {
-  return data.chapter ?? data.quran ?? [];
+function ayahMapFromPayload(data: FawazSurahPayload): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const v of data.chapter ?? data.quran ?? []) out[String(v.verse)] = v.text;
+  return out;
 }
 
 /**
@@ -138,28 +140,13 @@ export async function fetchRemoteEditionSurah(
   const data = await fetchStaticJson<FawazSurahPayload>(
     url,
     { contentKind: "quran_edition", contentKey, sourceProvider: SOURCE_PROVIDER, contentMeta },
-    { validate: isFawazSurahPayload },
+    {
+      validate: isFawazSurahPayload,
+      isEmpty: (payload) => !hasEditionAyahs(ayahMapFromPayload(payload as FawazSurahPayload)),
+      retryPrimary: true,
+    },
   );
-  const verses = versesFromPayload(data);
-  const out: Record<string, string> = {};
-  for (const v of verses) {
-    out[String(v.verse)] = v.text;
-  }
-
-  if (!hasEditionAyahs(out)) {
-    const error = new Error(`Empty Qur'an edition payload for ${editionId} surah ${surah}`);
-    reportOssContentDownloadFailure({
-      contentKind: "quran_edition",
-      contentKey,
-      sourceProvider: SOURCE_PROVIDER,
-      sourceUrl: url,
-      contentMeta,
-      errorCode: "empty_payload",
-      errorMessage: error.message,
-      error,
-    });
-    throw error;
-  }
+  const out = ayahMapFromPayload(data);
 
   // Persist only when the user allows saving Qur'an editions locally;
   // otherwise it stays in the session cache and refetches next launch.

@@ -31,10 +31,12 @@ export function AyahTafsirSheetHost({
   const prefs = useQuranPrefs();
   const { translationLocale, locale: appLocale } = usePreferences();
   const tafsirId = resolvePreferredTafsirId(prefs.preferredTafsirId, translationLocale, appLocale);
-  const edition = tafsirId ? getTafsirEdition(tafsirId) : undefined;
   const open = ayah != null;
   const query = useTafsirSurah(open && tafsirId ? tafsirId : null, surah);
-  const tafsirMap = hasEditionAyahs(query.data) ? query.data : undefined;
+  const tafsirMap = hasEditionAyahs(query.data?.ayahs) ? query.data.ayahs : undefined;
+  // Credit the edition the text came from: it can stand in for the chosen one.
+  const shownId = tafsirMap ? query.data?.editionId : tafsirId;
+  const edition = shownId ? getTafsirEdition(shownId) : undefined;
   const loading = Boolean(tafsirId) && open && query.isPending;
   const offline = Boolean(tafsirId) && !loading && query.isError && !tafsirMap;
   const preferredLanguages = useMemo(

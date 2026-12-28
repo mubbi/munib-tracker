@@ -101,7 +101,10 @@ export function useSurahEditions({
   );
   const tafsirEdition = activeTafsirId ? getTafsirEdition(activeTafsirId) : undefined;
   const tafsirQuery = useTafsirSurah(activeTafsirId ?? null, surahNumber);
-  const tafsirMap = hasEditionAyahs(tafsirQuery.data) ? tafsirQuery.data : undefined;
+  const tafsirMap = hasEditionAyahs(tafsirQuery.data?.ayahs) ? tafsirQuery.data.ayahs : undefined;
+  // Another edition stands in when the chosen one has no text for this surah.
+  const shownTafsirEdition =
+    tafsirMap && tafsirQuery.data ? getTafsirEdition(tafsirQuery.data.editionId) : tafsirEdition;
   const tafsirLoading = Boolean(activeTafsirId) && tafsirQuery.isPending;
   const tafsirOffline =
     Boolean(activeTafsirId) && !tafsirLoading && tafsirQuery.isError && !tafsirMap;
@@ -130,7 +133,10 @@ export function useSurahEditions({
     secondTranslation,
     secondaryDir,
     activeTafsirId,
+    /** The chosen tafsir (picker label). */
     tafsirEdition,
+    /** The tafsir `tafsirMap` belongs to — credit this one beside its text. */
+    shownTafsirEdition,
     tafsirMap,
     tafsirLoading,
     tafsirOffline,

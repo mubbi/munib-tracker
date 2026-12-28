@@ -5,6 +5,7 @@
 import "react-native-gesture-handler";
 import "./src/lib/dev-log-filter";
 import "./src/lib/request-idle-callback-polyfill";
+import "./src/lib/web-platform-shims";
 // Must run before the app tree mounts so OAuth redirect popups can close.
 import "./src/lib/auth/auth-session-bootstrap";
 import { registerAndroidWidgetTaskHandler } from "./src/lib/appSurfaces/widgets/androidTaskHandler";

@@ -60,7 +60,7 @@ describe("isFawazSurahPayload (MOB-SEC-7)", () => {
     await expect(fetchRemoteEditionSurah("en-clearquran", 9)).rejects.toThrow(
       "Unexpected JSON shape",
     );
-    expect(fetchMock).toHaveBeenCalledTimes(2); // jsDelivr + GitHub raw mirror
+    expect(fetchMock).toHaveBeenCalledTimes(3); // jsDelivr twice + GitHub raw mirror
     expect(await storedKeysUnder(DB_KEYS.quranEditionCache)).toEqual([]);
   });
 });
@@ -128,9 +128,7 @@ describe("fetchRemoteEditionSurah", () => {
 
   it("reports and rejects an empty payload", async () => {
     mockFetch(fakeResponse({}));
-    await expect(fetchRemoteEditionSurah("en-clearquran", 5)).rejects.toThrow(
-      "Empty Qur'an edition payload for en-clearquran surah 5",
-    );
+    await expect(fetchRemoteEditionSurah("en-clearquran", 5)).rejects.toThrow("Empty payload");
     expect(report).toHaveBeenCalledWith(expect.objectContaining({ errorCode: "empty_payload" }));
   });
 });

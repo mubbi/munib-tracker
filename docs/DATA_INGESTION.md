@@ -97,6 +97,12 @@ networks, so any `cdn.jsdelivr.net/gh/{owner}/{repo}@{ref}/{path}` URL is retrie
 `raw.githubusercontent.com/{owner}/{repo}/{ref}/{path}` (`staticJsonMirrorUrls()`) — Qur'an editions,
 hadith and tafsir all benefit. New jsDelivr `gh/` sources get this for free.
 
+**Empty or failed Qur'an text:** translations and tafsir ask jsDelivr once more (bypassing the HTTP cache,
+since `@main` can be stale for hours; not after a timeout), then GitHub raw. Tafsir then tries the same work
+on `api.alquran.cloud` (`ALQURAN_CLOUD_EDITIONS` in `quran-tafsir.ts`, only for editions whose text was
+compared). Several upstream editions cover only part of the Qur'an: for a surah no source has, the reader
+shows another tafsir in the same language under **its own** name and author, never the chosen one's.
+
 **Runtime failure telemetry:** On-demand CDN failures (D2/D3/D4/D6/D9/D11 + QCF fonts) are reported
 from the Expo app (`src/lib/report-oss-content-download-failure.ts`) to `POST /api/v1/oss-content-failures`,
 then reviewed in admin [`/oss-failures`](./ADMIN.md) so broken upstream mirrors can be swapped without
@@ -146,9 +152,9 @@ QURAN_FAWAZ_CDN = https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions
   # edition catalogue: https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions.json
 
 # Multi-language ayah tafsir (runtime, on-demand) — spa5k/tafsir_api (per-resource licenses via QUL/quran.com)
-QURAN_TAFSIR_CDN = https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@b6d01854b1b2e019e66cdaef6132e25521ee86f2/tafsir   # pinned: v1.2.3 commit (SPA5K_TAFSIR_COMMIT)
+QURAN_TAFSIR_CDN = https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir   # tracks main: upstream fills empty surahs there
   /editions.json
-  /{slug}/{surah}.json                       # { ayahs: [{ ayah, surah, text }, ...] }
+  /{slug}/{surah}.json                       # [{ ayah, surah, text }, ...] or { ayahs: [...] }; [] = no text
   /{slug}/{surah}/{ayah}.json                # { surah, ayah, text }
   # App registry: packages/shared/src/i18n/quran-tafsir-defs.json
   # Fetcher: apps/app/src/api/quran-tafsir.ts (cache keys prefixed `tafsir:`)

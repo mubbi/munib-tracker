@@ -14,3 +14,8 @@ export const APP_LOCK_FLAG_KEY = "app_lock_enabled_v1";
 export const IOS_QUICK_ACTION_LIMIT = 4;
 /** Android launcher shortcut limit when the device does not report `maxCount`. */
 export const ANDROID_QUICK_ACTION_LIMIT = 4;
+/**
+ * Static shortcuts in `res/xml/shortcuts.xml` (`plugins/withExternalCommands.cjs`).
+ * Android counts them against the same per-activity limit as the dynamic ones.
+ */
+export const ANDROID_STATIC_SHORTCUT_COUNT = 1;

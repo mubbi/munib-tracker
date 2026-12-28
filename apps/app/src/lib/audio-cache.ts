@@ -16,6 +16,7 @@ import {
   classifyFetchError,
   reportOssContentDownloadFailure,
 } from "@/lib/report-oss-content-download-failure";
+import { staticJsonMirrorUrls } from "@/lib/static-json-fetch";
 
 const HTTP_RANGE_NOT_SATISFIABLE = 416;
 
@@ -216,6 +217,34 @@ export async function peekNativeCachedAudioUri(remoteUri: string): Promise<strin
   return null;
 }
 
+/** A clip's URL, then its GitHub raw mirror when it is a jsDelivr `gh/` file. */
+function audioSources(remoteUri: string): string[] {
+  return [remoteUri, ...staticJsonMirrorUrls(remoteUri)];
+}
+
+/**
+ * Try a clip's sources in order until one answers with a success status. jsDelivr
+ * answers 403 for files it has not warmed in repos over its size limit. When every
+ * source fails, the first source's outcome (response or throw) is the result.
+ */
+async function firstWorkingSource<T extends { status: number }>(
+  remoteUri: string,
+  load: (url: string) => Promise<T>,
+): Promise<T> {
+  let first: { result: T } | { error: unknown } | null = null;
+  for (const url of audioSources(remoteUri)) {
+    try {
+      const result = await load(url);
+      if (result.status < 400) return result;
+      first ??= { result };
+    } catch (error) {
+      first ??= { error };
+    }
+  }
+  if (first && "result" in first) return first.result;
+  throw first?.error;
+}
+
 /** Resolve a remote clip to a local `blob:` object URL, caching the bytes. */
 async function resolveWebCachedAudioUri(remoteUri: string): Promise<string> {
   if (!webCacheAvailable()) return remoteUri;
@@ -237,7 +266,9 @@ async function resolveWebCachedAudioUri(remoteUri: string): Promise<string> {
       if (cached && cached.type === "opaque") cached = undefined;
 
       if (!cached) {
-        const net = await fetch(remoteUri, { mode: "cors", credentials: "omit" });
+        const net = await firstWorkingSource(remoteUri, (url) =>
+          fetch(url, { mode: "cors", credentials: "omit" }),
+        );
         if (!net.ok) {
           reportAudioDownloadFailure(remoteUri, {
             httpStatus: net.status,
@@ -305,6 +336,24 @@ async function getWebAudioCacheInfo(): Promise<{ bytes: number; count: number }>
 
 // ── Native (documents file store) ────────────────────────────────────────────
 
+/** Download one source of a clip to `localUri`; resolves with the HTTP status. */
+async function downloadClip(
+  url: string,
+  localUri: string,
+): Promise<{ uri: string; status: number }> {
+  const result = await downloadToUri(url, localUri);
+  if (result.status !== HTTP_RANGE_NOT_SATISFIABLE) return result;
+  // 416: the OS URL cache / a stale partial file made the request resume
+  // with a `Range` past the end of the clip (seen on everyayah.com). Drop
+  // the partial bytes and refetch the whole file, bypassing caches.
+  try {
+    deletePath(localUri);
+  } catch {
+    // Best-effort — the retry overwrites anyway (idempotent).
+  }
+  return downloadToUri(url, localUri, { "Cache-Control": "no-cache" });
+}
+
 /** @internal Test helper — reset in-flight download dedupe state. */
 export function clearAudioCacheInflight(): void {
   inflight.clear();
@@ -354,19 +403,8 @@ export async function resolveCachedAudioUri(remoteUri: string): Promise<string> 
   const task = (async () => {
     try {
       ensureDirectory(audioCacheDir());
-      let result = await downloadToUri(remoteUri, localUri);
-      if (result.status === HTTP_RANGE_NOT_SATISFIABLE) {
-        // 416: the OS URL cache / a stale partial file made the request resume
-        // with a `Range` past the end of the clip (seen on everyayah.com). Drop
-        // the partial bytes and refetch the whole file, bypassing caches.
-        try {
-          deletePath(localUri);
-        } catch {
-          // Best-effort — the retry overwrites anyway (idempotent).
-        }
-        result = await downloadToUri(remoteUri, localUri, { "Cache-Control": "no-cache" });
-      }
-      if (typeof result.status === "number" && result.status >= 400) {
+      const result = await firstWorkingSource(remoteUri, (url) => downloadClip(url, localUri));
+      if (result.status >= 400) {
         reportAudioDownloadFailure(remoteUri, {
           httpStatus: result.status,
           errorMessage: `HTTP ${result.status} for ${remoteUri}`,

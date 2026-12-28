@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/react-native";
 import Constants, { ExecutionEnvironment } from "expo-constants";
+import { Platform } from "react-native";
 
 const DEFAULT_SENTRY_DSN =
   "https://44c8e1f4e369865f4f92b56af570369f@o4511706220265472.ingest.us.sentry.io/4511706225180672";
@@ -150,6 +151,20 @@ export function scrubTransaction<E extends Sentry.TransactionEvent>(event: E): E
 }
 
 /**
+ * True for an unhandled web error raised entirely inside numbered chunks
+ * (`200.js`): scripts that browser extensions and injected widgets run in the
+ * page. Our bundles are always `<name>-<hash>.js`, so no frame is ours.
+ */
+export function isInjectedScriptEvent(event: Sentry.ErrorEvent): boolean {
+  const values = event.exception?.values ?? [];
+  if (!values.some((value) => value.mechanism?.handled === false)) return false;
+  const frames = values.flatMap((value) => value.stacktrace?.frames ?? []);
+  return (
+    frames.length > 0 && frames.every((frame) => /(?:^|\/)\d+\.js$/.test(frame.filename ?? ""))
+  );
+}
+
+/**
  * NF-3.16 (D7): while a child session is active, Sentry keeps crash reports
  * only — no user id, no breadcrumbs, no performance transactions.
  */
@@ -195,6 +210,7 @@ export function initSentry(): void {
     ],
     enableNativeFramesTracking: !runningInExpoGo,
     beforeSend: (event) => {
+      if (Platform.OS === "web" && isInjectedScriptEvent(event)) return null;
       if (!childSessionPrivacy) return scrubEvent(event);
       // Crash data only in child sessions: drop user, request and breadcrumbs.
       const { user: _user, request: _request, breadcrumbs: _crumbs, ...rest } = event;

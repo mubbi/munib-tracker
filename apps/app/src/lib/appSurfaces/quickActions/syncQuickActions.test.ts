@@ -1,6 +1,12 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 
-import { ANDROID_QUICK_ACTION_LIMIT, IOS_QUICK_ACTION_LIMIT } from "@/lib/appSurfaces/config";
+import {
+  ANDROID_QUICK_ACTION_LIMIT,
+  ANDROID_STATIC_SHORTCUT_COUNT,
+  IOS_QUICK_ACTION_LIMIT,
+} from "@/lib/appSurfaces/config";
 
 const mockSetItems = jest.fn<(items: unknown[]) => Promise<void>>();
 const mockIsSupported = jest.fn<() => Promise<boolean>>();
@@ -76,8 +82,19 @@ describe("resolveQuickActionLimit", () => {
     expect(resolveQuickActionLimit(true, 15)).toBe(IOS_QUICK_ACTION_LIMIT);
   });
 
-  it("uses the device-reported Android cap when present", () => {
-    expect(resolveQuickActionLimit(false, 15)).toBe(15);
+  it("leaves room for the static shortcut in the device-reported Android cap", () => {
+    // Sentry: "Max number of dynamic shortcuts exceeded" on a device that allows 5.
+    expect(resolveQuickActionLimit(false, 5)).toBe(4);
+    expect(resolveQuickActionLimit(false, 15)).toBe(14);
+    expect(resolveQuickActionLimit(false, 1)).toBe(0);
+  });
+
+  it("counts exactly the static shortcuts the config plugin writes", () => {
+    const plugin = readFileSync(
+      join(__dirname, "../../../../plugins/withExternalCommands.cjs"),
+      "utf8",
+    );
+    expect(plugin.match(/<shortcut\s/g)).toHaveLength(ANDROID_STATIC_SHORTCUT_COUNT);
   });
 
   it("falls back to the Android recommendation when maxCount is missing", () => {
