@@ -10,7 +10,8 @@ import {
   prefetchAudioUri,
   resolveCachedAudioUri,
 } from "@/lib/audio-cache";
-import { mockFetch } from "@/test-support/fetch";
+import * as ossReport from "@/lib/report-oss-content-download-failure";
+import { mockFetch, mockFetchByUrl } from "@/test-support/fetch";
 import { usePlatform } from "@/test-support/platform";
 import { fakeCacheResponse, installWebCache, type WebCacheFake } from "@/test-support/web-cache";
 
@@ -137,6 +138,8 @@ const download = FS.File.downloadFileAsync;
 
 const AYAH = "https://everyayah.com/data/Alafasy_128kbps/001001.mp3";
 const DUA = "https://cdn.jsdelivr.net/gh/example/audio/dua.mp3";
+const DUA_PINNED = "https://cdn.jsdelivr.net/gh/owner/duas@abc123/audio/85hm.mp3";
+const DUA_PINNED_MIRROR = "https://raw.githubusercontent.com/owner/duas/abc123/audio/85hm.mp3";
 
 beforeEach(() => {
   // Clears files and restores the default "plenty of room" free space.
@@ -277,6 +280,30 @@ describe("audio cache", () => {
     expect(await peekNativeCachedAudioUri(AYAH)).toBeNull();
   });
 
+  it("falls back to the GitHub raw mirror when jsDelivr refuses a clip", async () => {
+    download.mockRejectedValueOnce(new Error("Unable to download a file: response has status 403"));
+
+    const resolved = await resolveCachedAudioUri(DUA_PINNED);
+    expect(resolved).toContain("munib-audio/");
+    expect(download.mock.calls.map(([url]) => url)).toEqual([DUA_PINNED, DUA_PINNED_MIRROR]);
+    // Stored under the original URL, so the next play is a cache hit.
+    expect(await peekNativeCachedAudioUri(DUA_PINNED)).toBe(resolved);
+  });
+
+  it("reports the primary source once when the mirror fails too", async () => {
+    const report = jest.spyOn(ossReport, "reportOssContentDownloadFailure").mockReturnValue();
+    download
+      .mockRejectedValueOnce(new Error("Unable to download a file: response has status 403"))
+      .mockRejectedValueOnce(new Error("Network request failed"));
+
+    expect(await resolveCachedAudioUri(DUA_PINNED)).toBe(DUA_PINNED);
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenCalledWith(
+      expect.objectContaining({ httpStatus: 403, sourceUrl: DUA_PINNED }),
+    );
+    report.mockRestore();
+  });
+
   it("retries a 416 (Range Not Satisfiable) once without cache, then caches the clip", async () => {
     download.mockRejectedValueOnce(new Error("Unable to download a file: response has status 416"));
 
@@ -393,6 +420,16 @@ describe("audio cache (web)", () => {
     web.store.set(AYAH, fakeCacheResponse({ body: CLIP_BODY }));
     expect(await resolveCachedAudioUri(AYAH)).toMatch(/^blob:fake-/);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("plays from the GitHub raw mirror when jsDelivr refuses a clip", async () => {
+    const fetchByUrl = mockFetchByUrl({
+      "cdn.jsdelivr.net": fakeCacheResponse({ status: 403 }),
+      "raw.githubusercontent.com": fakeCacheResponse(),
+    });
+    expect(await resolveCachedAudioUri(DUA_PINNED)).toMatch(/^blob:/);
+    expect(fetchByUrl.mock.calls.map(([url]) => url)).toEqual([DUA_PINNED, DUA_PINNED_MIRROR]);
+    expect(web.store.has(DUA_PINNED)).toBe(true);
   });
 
   it("re-fetches an opaque cached body as CORS so it yields a playable blob", async () => {

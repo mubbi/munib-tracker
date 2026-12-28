@@ -116,6 +116,26 @@ describe("hydration", () => {
     );
   });
 
+  it("reads again on foreground when storage was locked during a background launch", async () => {
+    const appStateRef = AppState as unknown as { currentState: unknown };
+    const previous = appStateRef.currentState;
+    appStateRef.currentState = "background";
+    await seedStorage({ [STORAGE_KEYS.colorMode]: "light" });
+    const locked = new Error("Failed to get values for keys");
+    // The three theme keys are read together, before preferences load.
+    for (let i = 0; i < 3; i += 1) jest.mocked(AsyncStorage.getItem).mockRejectedValueOnce(locked);
+
+    const { result } = await setup();
+    expect(mockPrefsStore.load).not.toHaveBeenCalled();
+
+    appStateRef.currentState = "active";
+    await act(async () => appState.emit("active"));
+    await waitFor(() => expect(result.current.colorMode).toBe("light"));
+    expect(mockPrefsStore.load).toHaveBeenCalledTimes(1);
+    expect(captureAppException).not.toHaveBeenCalled();
+    appStateRef.currentState = previous;
+  });
+
   it("defaults a fresh install to the system mode with forest and hides the splash", async () => {
     const { result } = await setup();
 

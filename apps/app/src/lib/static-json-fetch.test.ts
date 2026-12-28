@@ -238,6 +238,63 @@ describe("fetchStaticJson — structural check", () => {
   });
 });
 
+describe("fetchStaticJson — retryPrimary / isEmpty", () => {
+  const url = "https://cdn.jsdelivr.net/gh/owner/repo@main/rows.json";
+  const options = { retryPrimary: true, isEmpty: (d: unknown) => (d as unknown[]).length === 0 };
+  const context = {
+    contentKind: "quran_edition" as const,
+    contentKey: "k",
+    sourceProvider: "owner/repo",
+  };
+
+  beforeEach(() => {
+    clearStaticJsonCache();
+    jest.clearAllMocks();
+  });
+
+  it("retries the primary past the HTTP cache before the mirror", async () => {
+    const fetchMock = jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(asResponse(fakeResponse([])))
+      .mockResolvedValueOnce(asResponse(fakeResponse({}, { status: 503 })))
+      .mockResolvedValueOnce(asResponse(fakeResponse([1])));
+
+    await expect(fetchStaticJson(url, undefined, options)).resolves.toEqual([1]);
+    expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual([
+      url,
+      url,
+      "https://raw.githubusercontent.com/owner/repo/main/rows.json",
+    ]);
+    expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ cache: "reload" });
+  });
+
+  it("reports empty_payload even when another host was unreachable", async () => {
+    const report = jest
+      .spyOn(ossReport, "reportOssContentDownloadFailure")
+      .mockImplementation(() => {});
+    jest
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(asResponse(fakeResponse([])));
+
+    await expect(fetchStaticJson(url, context, options)).rejects.toThrow("Empty payload");
+    expect(report).toHaveBeenCalledWith(expect.objectContaining({ errorCode: "empty_payload" }));
+  });
+
+  it("goes straight to the mirror after a timeout", async () => {
+    const fetchMock = jest
+      .spyOn(globalThis, "fetch")
+      .mockImplementationOnce(() => new Promise<Response>(() => {}))
+      .mockResolvedValueOnce(asResponse(fakeResponse([1])));
+
+    await expect(fetchStaticJson(url, undefined, { ...options, timeoutMs: 20 })).resolves.toEqual([
+      1,
+    ]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("fetchStaticJson — timeouts (MOB-Q-6)", () => {
   const url = "https://cdn.jsdelivr.net/gh/owner/repo@1/slow.json";
   const mirror = "https://raw.githubusercontent.com/owner/repo/1/slow.json";

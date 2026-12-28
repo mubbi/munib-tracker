@@ -10,9 +10,10 @@ import {
   ayahMapFromSpa5kPayload,
   fetchTafsirAyah,
   fetchTafsirSurah,
+  fetchTafsirSurahWithFallback,
+  isAlQuranCloudPayload,
   isSpa5kAyahPayload,
   isSpa5kSurahPayload,
-  SPA5K_TAFSIR_COMMIT,
   tafsirCacheEditionId,
 } from "./quran-tafsir";
 
@@ -66,11 +67,10 @@ describe("fetchTafsirSurah", () => {
   it("fetches a spa5k surah and caches it under the tafsir: prefix", async () => {
     const fetchMock = mockFetch(fakeResponse({ ayahs: [{ ayah: 1, text: "Praise" }] }));
     await expect(fetchTafsirSurah(SPA5K, 1)).resolves.toEqual({ "1": "Praise" });
-    // MOB-SEC-7: pinned to the v1.2.3 commit, not the moving `main` branch.
+    // Tracks upstream `main`: a pinned commit served `[]` for surahs filled in since.
     expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
-      "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@b6d01854b1b2e019e66cdaef6132e25521ee86f2/tafsir/en-al-jalalayn/1.json",
+      "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/en-al-jalalayn/1.json",
     );
-    expect(SPA5K_TAFSIR_COMMIT).toMatch(/^[0-9a-f]{40}$/);
     await expect(QuranCacheRepository.get(`tafsir:${SPA5K}`, 1)).resolves.toEqual({
       "1": "Praise",
     });
@@ -111,7 +111,7 @@ describe("fetchTafsirSurah", () => {
     ["fawaz", FAWAZ, {}],
   ])("reports and rejects an empty %s payload", async (_label, edition, body) => {
     mockFetch(fakeResponse(body));
-    await expect(fetchTafsirSurah(edition, 5)).rejects.toThrow("Empty tafsir payload");
+    await expect(fetchTafsirSurah(edition, 5)).rejects.toThrow("Empty payload");
     expect(report).toHaveBeenCalledWith(expect.objectContaining({ errorCode: "empty_payload" }));
   });
 });
@@ -143,13 +143,100 @@ describe("tafsir payload shape checks (MOB-SEC-7)", () => {
   it("rejects and never caches a malformed surah from every mirror", async () => {
     const fetchMock = mockFetch(fakeResponse({ ayahs: [{ ayah: 1, text: ["injected"] }] }));
     await expect(fetchTafsirSurah(SPA5K, 10)).rejects.toThrow("Unexpected JSON shape");
-    // jsDelivr, then the GitHub raw mirror at the same pinned commit.
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(String(fetchMock.mock.calls[1]?.[0])).toBe(
-      `https://raw.githubusercontent.com/spa5k/tafsir_api/${SPA5K_TAFSIR_COMMIT}/tafsir/en-al-jalalayn/10.json`,
+    // jsDelivr, once more, then the GitHub raw mirror at the same ref.
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(String(fetchMock.mock.calls[2]?.[0])).toBe(
+      "https://raw.githubusercontent.com/spa5k/tafsir_api/main/tafsir/en-al-jalalayn/10.json",
     );
     expect(report).toHaveBeenCalledWith(expect.objectContaining({ errorCode: "parse_error" }));
     expect(await storedKeysUnder(DB_KEYS.quranEditionCache)).toEqual([]);
+  });
+});
+
+describe("fetchTafsirSurah — empty or failed downloads", () => {
+  const ID_JALALAYN = "in-tafsir-jalalayn";
+  const cloud = (text: string) =>
+    fakeResponse({ code: 200, data: { ayahs: [{ numberInSurah: 1, text }] } });
+
+  it("asks jsDelivr once more, bypassing the HTTP cache, when the surah is empty", async () => {
+    const fetchMock = mockFetch(fakeResponse([]), fakeResponse([{ ayah: 1, text: "Filled" }]));
+    await expect(fetchTafsirSurah(ID_JALALAYN, 50)).resolves.toEqual({ "1": "Filled" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1]?.[0]).toBe(fetchMock.mock.calls[0]?.[0]);
+    expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ cache: "reload" });
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["empty", fakeResponse([])],
+    ["unreachable", new Error("offline")],
+  ])("reads the same work from alquran.cloud when spa5k is %s", async (_label, reply) => {
+    const fetchMock = mockFetchByUrl({ tafsir_api: reply, "/50/id.jalalayn": cloud("Qaaf") });
+    await expect(fetchTafsirSurah(ID_JALALAYN, 50)).resolves.toEqual({ "1": "Qaaf" });
+    // jsDelivr twice, GitHub raw, then the other host.
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    await expect(QuranCacheRepository.get(`tafsir:${ID_JALALAYN}`, 50)).resolves.toEqual({
+      "1": "Qaaf",
+    });
+  });
+
+  it("rejects with the edition's own error when the other host fails too", async () => {
+    mockFetchByUrl({ tafsir_api: fakeResponse([]) });
+    await expect(fetchTafsirSurah(ID_JALALAYN, 51)).rejects.toThrow("Empty payload");
+    expect(await storedKeysUnder(DB_KEYS.quranEditionCache)).toEqual([]);
+  });
+
+  it.each([
+    [{ data: { ayahs: [{ numberInSurah: 1, text: "x" }] } }, true],
+    [{ data: { ayahs: [{ numberInSurah: 1, text: 5 }] } }, false],
+    [{ data: "not found" }, false],
+    [null, false],
+  ])("isAlQuranCloudPayload(%j) → %p", (data, expected) => {
+    expect(isAlQuranCloudPayload(data)).toBe(expected);
+  });
+});
+
+describe("fetchTafsirSurahWithFallback", () => {
+  // Upstream has no text for most surahs of this Arabic edition.
+  const PARTIAL = "tafsir-ibn-abi-hatim";
+  const AR_DEFAULT = "ar-tafsir-muyassar";
+
+  it("names the chosen edition when it has the surah", async () => {
+    mockFetch(fakeResponse([{ ayah: 1, text: "Own" }]));
+    await expect(fetchTafsirSurahWithFallback(PARTIAL, 2)).resolves.toEqual({
+      editionId: PARTIAL,
+      ayahs: { "1": "Own" },
+    });
+  });
+
+  it("serves and names the language default when the chosen edition is empty", async () => {
+    mockFetchByUrl({
+      [`/${PARTIAL}/`]: fakeResponse([]),
+      [`/${AR_DEFAULT}/`]: fakeResponse([{ ayah: 1, text: "Default" }]),
+    });
+    await expect(fetchTafsirSurahWithFallback(PARTIAL, 78)).resolves.toEqual({
+      editionId: AR_DEFAULT,
+      ayahs: { "1": "Default" },
+    });
+    // Never stored as if it were the chosen author's words.
+    await expect(QuranCacheRepository.get(`tafsir:${PARTIAL}`, 78)).resolves.toBeNull();
+  });
+
+  it("keeps the connectivity error instead of trying other editions offline", async () => {
+    const fetchMock = mockFetch(new TypeError("Network request failed"));
+    await expect(fetchTafsirSurahWithFallback(PARTIAL, 79)).rejects.toThrow(
+      "Network request failed",
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("rejects when no edition of the language has the surah", async () => {
+    mockFetch(fakeResponse([]));
+    await expect(fetchTafsirSurahWithFallback(PARTIAL, 80)).rejects.toThrow("Empty payload");
+  });
+
+  it("rejects an unknown edition", async () => {
+    await expect(fetchTafsirSurahWithFallback("nope", 1)).rejects.toThrow("Unknown tafsir");
   });
 });
 

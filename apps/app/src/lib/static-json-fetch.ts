@@ -98,6 +98,19 @@ export type StaticJsonFetchOptions = {
    */
   validate?: (data: unknown) => boolean;
   /**
+   * True when a well-formed payload has no content (upstream publishes some
+   * surahs as `[]`). Treated like a failed download: never cached, the retry and
+   * mirrors are tried, then reported as `empty_payload`.
+   */
+  isEmpty?: (data: unknown) => boolean;
+  /**
+   * Ask the primary URL once more before moving on to the mirrors (default
+   * false). The second request bypasses the HTTP cache, so a stale copy of a
+   * moving ref (`@main`) is not served twice. Skipped after a timeout: a hung
+   * host would only double the wait.
+   */
+  retryPrimary?: boolean;
+  /**
    * Keep the parsed payload in the in-process LRU (default true). Turn off for
    * multi-MB payloads the caller keeps in a processed form, so RAM does not
    * hold the same corpus twice.
@@ -116,6 +129,14 @@ class StaticJsonShapeError extends Error {
   constructor(url: string) {
     super(`Unexpected JSON shape for ${url}`);
     this.name = "StaticJsonShapeError";
+  }
+}
+
+/** Every host answered with a well-formed payload that has no content. */
+export class StaticJsonEmptyError extends Error {
+  constructor(url: string) {
+    super(`Empty payload for ${url}`);
+    this.name = "StaticJsonEmptyError";
   }
 }
 
@@ -159,7 +180,11 @@ function exceedsBytes(text: string, maxBytes: number): number | null {
   return bytes > maxBytes ? bytes : null;
 }
 
-async function fetchJsonOnce<T>(url: string, options: StaticJsonFetchOptions): Promise<T> {
+async function fetchJsonOnce<T>(
+  url: string,
+  options: StaticJsonFetchOptions,
+  bypassHttpCache: boolean,
+): Promise<T> {
   const maxBytes = options.maxBytes ?? STATIC_JSON_MAX_BYTES;
   const timeoutMs = options.timeoutMs ?? STATIC_JSON_TIMEOUT_MS;
   const controller = typeof AbortController === "undefined" ? null : new AbortController();
@@ -176,7 +201,11 @@ async function fetchJsonOnce<T>(url: string, options: StaticJsonFetchOptions): P
   });
   const attempt = async (): Promise<T> => {
     const init: RequestInit = {
-      ...(Platform.OS === "web" ? { cache: "force-cache" as const } : {}),
+      ...(bypassHttpCache
+        ? { cache: "reload" as const }
+        : Platform.OS === "web"
+          ? { cache: "force-cache" as const }
+          : {}),
       ...(controller ? { signal: controller.signal } : {}),
     };
     const res = await fetch(url, init);
@@ -192,6 +221,7 @@ async function fetchJsonOnce<T>(url: string, options: StaticJsonFetchOptions): P
     if (tooLarge != null) throw new StaticJsonTooLargeError(tooLarge, maxBytes, url);
     const data: unknown = JSON.parse(text);
     if (options.validate && !options.validate(data)) throw new StaticJsonShapeError(url);
+    if (options.isEmpty?.(data)) throw new StaticJsonEmptyError(url);
     return data as T;
   };
   try {
@@ -214,7 +244,7 @@ function callerAborted(options: StaticJsonFetchOptions): boolean {
  *
  * jsDelivr GitHub URLs fall back to GitHub raw ({@link staticJsonMirrorUrls})
  * on any HTTP / network failure, a timeout ({@link StaticJsonFetchOptions.timeoutMs})
- * or a payload that fails `validate`, so a transient or hung jsDelivr is invisible.
+ * or a payload that fails `validate` / `isEmpty`, so a transient or hung jsDelivr is invisible.
  * Bodies over {@link StaticJsonFetchOptions.maxBytes} are refused.
  *
  * When `context` is provided, failures (after every mirror) are reported
@@ -244,16 +274,25 @@ async function fetchFromCandidates<T>(
   context: StaticJsonFetchContext | undefined,
   options: StaticJsonFetchOptions,
 ): Promise<T> {
-  const candidates = [url, ...staticJsonMirrorUrls(url)];
+  const attempts = [
+    { candidate: url, isRetry: false },
+    ...(options.retryPrimary ? [{ candidate: url, isRetry: true }] : []),
+    ...staticJsonMirrorUrls(url).map((candidate) => ({ candidate, isRetry: false })),
+  ];
   let firstError: unknown;
-  for (const candidate of candidates) {
+  for (const { candidate, isRetry } of attempts) {
     if (callerAborted(options)) break;
+    if (isRetry && firstError instanceof StaticJsonTimeoutError) continue;
     try {
-      const data = await fetchJsonOnce<T>(candidate, options);
+      const data = await fetchJsonOnce<T>(candidate, options, isRetry);
       if (options.memoryCache !== false) memory.set(url, data);
       return data;
     } catch (error) {
       if (callerAborted(options)) throw error;
+      // "The file is empty" says more than a blocked or failing sibling host.
+      if (error instanceof StaticJsonEmptyError && !(firstError instanceof StaticJsonEmptyError)) {
+        firstError = error;
+      }
       firstError ??= error;
       // A 2xx body that isn't JSON (or is over the cap) is a content problem —
       // the mirror serves the same bytes, so don't bother retrying it.
@@ -283,11 +322,13 @@ async function fetchFromCandidates<T>(
       const errorCode =
         error instanceof StaticJsonTooLargeError
           ? "download_failed"
-          : error instanceof StaticJsonShapeError
-            ? "parse_error"
-            : classified.errorCode === "download_failed" && error instanceof SyntaxError
+          : error instanceof StaticJsonEmptyError
+            ? "empty_payload"
+            : error instanceof StaticJsonShapeError
               ? "parse_error"
-              : classified.errorCode;
+              : classified.errorCode === "download_failed" && error instanceof SyntaxError
+                ? "parse_error"
+                : classified.errorCode;
       reportOssContentDownloadFailure({
         ...context,
         sourceUrl: url,

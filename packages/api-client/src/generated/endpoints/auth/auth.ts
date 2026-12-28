@@ -276,6 +276,7 @@ export const useAuthControllerPollTvPairingWithSecret = <TError = unknown,
  * Disabled by default: always answers `expired`. With AUTH_TV_LEGACY_PAIRING=true it serves pairings created without a poll secret; secret-protected pairings answer `expired` here either way.
  * @deprecated
  * @summary Poll TV companion pairing status by code only (legacy TV builds)
+ * @param code Pairing code from POST /auth/tv/pairing
  */
 export const authControllerPollTvPairing = (
     code: string,
@@ -326,6 +327,7 @@ export type AuthControllerPollTvPairingQueryError = unknown
  * Disabled by default: always answers `expired`. With AUTH_TV_LEGACY_PAIRING=true it serves pairings created without a poll secret; secret-protected pairings answer `expired` here either way.
  * @deprecated
  * @summary Poll TV companion pairing status by code only (legacy TV builds)
+ * @param code Pairing code from POST /auth/tv/pairing
  */
 export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError = unknown>(
  code: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError, TData>> & Pick<
@@ -341,6 +343,7 @@ export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof
  * Disabled by default: always answers `expired`. With AUTH_TV_LEGACY_PAIRING=true it serves pairings created without a poll secret; secret-protected pairings answer `expired` here either way.
  * @deprecated
  * @summary Poll TV companion pairing status by code only (legacy TV builds)
+ * @param code Pairing code from POST /auth/tv/pairing
  */
 export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError = unknown>(
  code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError, TData>> & Pick<
@@ -356,6 +359,7 @@ export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof
  * Disabled by default: always answers `expired`. With AUTH_TV_LEGACY_PAIRING=true it serves pairings created without a poll secret; secret-protected pairings answer `expired` here either way.
  * @deprecated
  * @summary Poll TV companion pairing status by code only (legacy TV builds)
+ * @param code Pairing code from POST /auth/tv/pairing
  */
 export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError = unknown>(
  code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
@@ -365,6 +369,7 @@ export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof
  * Disabled by default: always answers `expired`. With AUTH_TV_LEGACY_PAIRING=true it serves pairings created without a poll secret; secret-protected pairings answer `expired` here either way.
  * @deprecated
  * @summary Poll TV companion pairing status by code only (legacy TV builds)
+ * @param code Pairing code from POST /auth/tv/pairing
  */
 export function useAuthControllerPollTvPairing<TData = Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError = unknown>(
  code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerPollTvPairing>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}

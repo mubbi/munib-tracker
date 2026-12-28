@@ -36,7 +36,19 @@ const mockRemoteQueries: Record<string, Query> = {};
 const mockUseRemoteEditionSurah = jest.fn((id: string | null, _surah: number) =>
   id ? (mockRemoteQueries[id] ?? query()) : query(),
 );
-let mockTafsirQuery = query();
+type TafsirQuery = Omit<Query, "data"> & {
+  data: { editionId: string; ayahs: Record<string, string> } | undefined;
+};
+const tafsirQuery = (overrides: Partial<TafsirQuery> = {}): TafsirQuery => ({
+  ...query(),
+  data: undefined,
+  ...overrides,
+});
+const IBN_KATHIR_AYAHS = {
+  editionId: "en-tafisr-ibn-kathir",
+  ayahs: { "1": "commentary" },
+};
+let mockTafsirQuery = tafsirQuery();
 const mockUseTafsirSurah = jest.fn((_id: string | null, _surah: number) => mockTafsirQuery);
 jest.mock("@/hooks/use-quran", () => ({
   useRemoteEditionSurah: (id: string | null, surah: number) => mockUseRemoteEditionSurah(id, surah),
@@ -79,7 +91,7 @@ describe("useSurahEditions", () => {
     mockTranslations.splice(0, mockTranslations.length, ...actualTranslations);
     for (const key of Object.keys(mockEditionsById)) delete mockEditionsById[key];
     for (const key of Object.keys(mockRemoteQueries)) delete mockRemoteQueries[key];
-    mockTafsirQuery = query();
+    mockTafsirQuery = tafsirQuery();
     mockGetBundledEdition.mockClear();
     mockUseRemoteEditionSurah.mockClear();
     mockUseTafsirSurah.mockClear();
@@ -226,7 +238,7 @@ describe("useSurahEditions", () => {
     });
 
     it("loads the locale default tafsir", async () => {
-      mockTafsirQuery = query({ isPending: true });
+      mockTafsirQuery = tafsirQuery({ isPending: true });
       const { result } = await setup({}, { preferredTafsirId: undefined });
       expect(result.current.activeTafsirId).toBe("en-tafisr-ibn-kathir");
       expect(result.current.tafsirEdition?.id).toBe("en-tafisr-ibn-kathir");
@@ -236,20 +248,29 @@ describe("useSurahEditions", () => {
     });
 
     it("exposes the tafsir map once loaded", async () => {
-      mockTafsirQuery = query({ data: { "1": "commentary" } });
+      mockTafsirQuery = tafsirQuery({ data: IBN_KATHIR_AYAHS });
       const { result } = await setup({}, { preferredTafsirId: undefined });
       expect(result.current.tafsirMap).toEqual({ "1": "commentary" });
       expect(result.current.tafsirOffline).toBe(false);
     });
 
+    it("credits the edition that stands in for the chosen one", async () => {
+      mockTafsirQuery = tafsirQuery({
+        data: { editionId: "en-al-jalalayn", ayahs: { "1": "commentary" } },
+      });
+      const { result } = await setup({}, { preferredTafsirId: undefined });
+      expect(result.current.tafsirEdition?.id).toBe("en-tafisr-ibn-kathir");
+      expect(result.current.shownTafsirEdition?.id).toBe("en-al-jalalayn");
+    });
+
     it("keeps a stale map visible after a failed refetch", async () => {
-      mockTafsirQuery = query({ data: { "1": "commentary" }, isError: true });
+      mockTafsirQuery = tafsirQuery({ data: IBN_KATHIR_AYAHS, isError: true });
       const { result } = await setup({}, { preferredTafsirId: undefined });
       expect(result.current.tafsirOffline).toBe(false);
     });
 
     it("reports offline after a failed load and retries on demand", async () => {
-      mockTafsirQuery = query({ isError: true });
+      mockTafsirQuery = tafsirQuery({ isError: true });
       const { result } = await setup({}, { preferredTafsirId: undefined });
       expect(result.current.tafsirOffline).toBe(true);
       await act(async () => result.current.retryTafsir());

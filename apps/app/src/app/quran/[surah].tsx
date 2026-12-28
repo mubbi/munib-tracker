@@ -211,6 +211,7 @@ export default function SurahReaderScreen() {
     secondaryDir,
     activeTafsirId,
     tafsirEdition,
+    shownTafsirEdition,
     tafsirMap,
     tafsirLoading,
     tafsirOffline,
@@ -841,10 +842,10 @@ export default function SurahReaderScreen() {
         onClose={() => setTafsirAyah(null)}
         surah={surahNumber}
         ayah={tafsirAyah ?? 1}
-        editionName={tafsirEdition?.name ?? t("quran.tafsir")}
-        author={tafsirEdition?.author ?? ""}
+        editionName={shownTafsirEdition?.name ?? t("quran.tafsir")}
+        author={shownTafsirEdition?.author ?? ""}
         text={tafsirAyah != null ? tafsirMap?.[String(tafsirAyah)] : undefined}
-        direction={tafsirEdition?.direction ?? "ltr"}
+        direction={shownTafsirEdition?.direction ?? "ltr"}
         loading={tafsirLoading}
         offline={tafsirOffline}
         onRetry={retryTafsir}

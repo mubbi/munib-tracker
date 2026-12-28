@@ -20,7 +20,7 @@ jest.mock("@/lib/settings/quran-shortcuts", () => ({
 }));
 
 type Query = {
-  data: Record<string, string> | undefined;
+  data: { editionId: string; ayahs: Record<string, string> } | undefined;
   isPending: boolean;
   isError: boolean;
   refetch: jest.Mock;
@@ -125,11 +125,13 @@ describe("AyahTafsirSheetHost", () => {
     });
 
     it("shows the ayah's tafsir text once loaded", async () => {
-      mockQuery.data = { "3": "Commentary on 2:3" };
+      mockQuery.data = { editionId: "en-al-jalalayn", ayahs: { "3": "Commentary on 2:3" } };
       await setup(3);
       expect(sheet()).toEqual(
         expect.objectContaining({ text: "Commentary on 2:3", loading: false, offline: false }),
       );
+      // Credits the edition the text came from, not the chosen Ibn Kathir.
+      expect(sheet().editionName).toMatch(/jalalayn/i);
     });
 
     it("reports offline after a failed load and retries", async () => {
@@ -142,7 +144,7 @@ describe("AyahTafsirSheetHost", () => {
 
     it("keeps cached text visible (not offline) after a failed refetch", async () => {
       mockQuery.isError = true;
-      mockQuery.data = { "3": "cached" };
+      mockQuery.data = { editionId: IBN_KATHIR, ayahs: { "3": "cached" } };
       await setup(3);
       expect(sheet()).toEqual(expect.objectContaining({ offline: false, text: "cached" }));
     });

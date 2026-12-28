@@ -250,7 +250,10 @@ async function handleAudio(request) {
   const cacheKey = new Request(request.url, { method: "GET" });
 
   // ignoreVary so a `Vary: Accept-Encoding` (some CDNs) can't cause a false miss.
-  const cached = await cache.match(cacheKey, { ignoreVary: true });
+  let cached = await cache.match(cacheKey, { ignoreVary: true });
+  // An opaque copy can only answer a no-cors request (a media element); handing it
+  // to a CORS fetch fails with "Response served by service worker is opaque".
+  if (cached && cached.type === "opaque" && request.mode !== "no-cors") cached = undefined;
   if (cached) {
     if (rangeHeader && cached.type !== "opaque" && cached.status === 200) {
       try {
@@ -268,11 +271,13 @@ async function handleAudio(request) {
   let full = null;
   try {
     full = await fetch(new Request(request.url, { mode: "cors", credentials: "omit" }));
-    if (!full.ok) full = null;
   } catch {
     full = null;
   }
-  if (!full) {
+  // The host answered with an error: pass it on. Asking again without CORS would
+  // hide the status and cache the error page as if it were the clip.
+  if (full && !full.ok) return full;
+  if (!full && request.mode === "no-cors") {
     try {
       full = await fetch(new Request(request.url, { mode: "no-cors", credentials: "omit" }));
     } catch {

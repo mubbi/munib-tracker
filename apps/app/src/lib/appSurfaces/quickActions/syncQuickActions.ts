@@ -4,7 +4,11 @@ import * as QuickActions from "expo-quick-actions";
 import type { TFunction } from "i18next";
 import { Platform } from "react-native";
 
-import { ANDROID_QUICK_ACTION_LIMIT, IOS_QUICK_ACTION_LIMIT } from "@/lib/appSurfaces/config";
+import {
+  ANDROID_QUICK_ACTION_LIMIT,
+  ANDROID_STATIC_SHORTCUT_COUNT,
+  IOS_QUICK_ACTION_LIMIT,
+} from "@/lib/appSurfaces/config";
 import {
   getActiveQuickActionDefinitions,
   getQuickActionById,
@@ -75,10 +79,15 @@ export function resolveQuickActionHref(action: Action): string | null {
   return def?.href ?? null;
 }
 
+/**
+ * How many dynamic shortcuts to register. Android's `maxCount` covers static and
+ * dynamic shortcuts together, so filling it with dynamic ones alone makes
+ * `setItems` reject with "Max number of dynamic shortcuts exceeded".
+ */
 export function resolveQuickActionLimit(isIos: boolean, maxCount?: number): number {
   if (isIos) return IOS_QUICK_ACTION_LIMIT;
   if (typeof maxCount === "number" && Number.isFinite(maxCount) && maxCount > 0) {
-    return Math.floor(maxCount);
+    return Math.max(0, Math.floor(maxCount) - ANDROID_STATIC_SHORTCUT_COUNT);
   }
   return ANDROID_QUICK_ACTION_LIMIT;
 }

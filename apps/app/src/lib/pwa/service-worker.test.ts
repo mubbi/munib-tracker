@@ -256,6 +256,56 @@ describe("service worker — app shell", () => {
   });
 });
 
+describe("service worker — audio", () => {
+  const CLIP = "https://cdn.jsdelivr.net/gh/x/y@1/01.mp3";
+
+  function opaque(): Response {
+    const res = new Response(null);
+    Object.defineProperty(res, "type", { value: "opaque" });
+    Object.defineProperty(res, "clone", { value: opaque });
+    return res;
+  }
+
+  it("never answers a CORS fetch with an opaque copy a media element cached", async () => {
+    const sw = loadWorker();
+    const cache = await sw.caches.open("munib-audio-v1");
+    await cache.put(CLIP, opaque());
+    sw.network.set(CLIP, "clip");
+
+    const media = await sw.dispatch("fetch", { request: request(CLIP, { mode: "no-cors" }) });
+    expect(media.response?.type).toBe("opaque");
+
+    const cors = await sw.dispatch("fetch", { request: request(CLIP, { mode: "cors" }) });
+    expect(await cors.response?.text()).toBe("clip");
+  });
+
+  it("only falls back to no-cors for a no-cors request", async () => {
+    const sw = loadWorker();
+    sw.fetch.mockImplementation(async (input) => {
+      if ((input as unknown as Request).mode === "no-cors") return opaque();
+      throw new TypeError("Failed to fetch");
+    });
+
+    const media = await sw.dispatch("fetch", {
+      request: request("https://archive.org/a.mp3", { mode: "no-cors" }),
+    });
+    expect(media.response?.type).toBe("opaque");
+    await expect(
+      sw.dispatch("fetch", { request: request("https://archive.org/b.mp3", { mode: "cors" }) }),
+    ).rejects.toThrow("Failed to fetch");
+  });
+
+  it("passes an HTTP error through without caching it", async () => {
+    const sw = loadWorker();
+    const { response } = await sw.dispatch("fetch", {
+      request: request(CLIP, { mode: "no-cors" }),
+    });
+    expect(response?.status).toBe(404);
+    expect(sw.caches.stores.get("munib-audio-v1")?.size).toBe(0);
+    expect(sw.fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("service worker — notification clicks", () => {
   const click = (data: Record<string, unknown>) => ({
     notification: { close: jest.fn(), data },

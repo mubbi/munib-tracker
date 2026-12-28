@@ -144,6 +144,7 @@ export function useMasjidsControllerList<TData = Awaited<ReturnType<typeof masji
 
 /**
  * @summary One masjid's public OpenStreetMap details (+ licence-cleared timetable)
+ * @param osmId OpenStreetMap element id
  */
 export const masjidsControllerDetail = (
     osmType: 'node' | 'way' | 'relation',
@@ -193,7 +194,10 @@ export type MasjidsControllerDetailQueryResult = NonNullable<Awaited<ReturnType<
 export type MasjidsControllerDetailQueryError = void
 
 
-/** @summary One masjid's public OpenStreetMap details (+ licence-cleared timetable) */
+/**
+ * @summary One masjid's public OpenStreetMap details (+ licence-cleared timetable)
+ * @param osmId OpenStreetMap element id
+ */
 export function useMasjidsControllerDetail<TData = Awaited<ReturnType<typeof masjidsControllerDetail>>, TError = void>(
  osmType: 'node' | 'way' | 'relation',
     osmId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof masjidsControllerDetail>>, TError, TData>> & Pick<
@@ -205,7 +209,10 @@ export function useMasjidsControllerDetail<TData = Awaited<ReturnType<typeof mas
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof masjidsControllerDetail>>, TError> }
-/** @summary One masjid's public OpenStreetMap details (+ licence-cleared timetable) */
+/**
+ * @summary One masjid's public OpenStreetMap details (+ licence-cleared timetable)
+ * @param osmId OpenStreetMap element id
+ */
 export function useMasjidsControllerDetail<TData = Awaited<ReturnType<typeof masjidsControllerDetail>>, TError = void>(
  osmType: 'node' | 'way' | 'relation',
     osmId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masjidsControllerDetail>>, TError, TData>> & Pick<
@@ -217,13 +224,19 @@ export function useMasjidsControllerDetail<TData = Awaited<ReturnType<typeof mas
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof masjidsControllerDetail>>, TError> }
-/** @summary One masjid's public OpenStreetMap details (+ licence-cleared timetable) */
+/**
+ * @summary One masjid's public OpenStreetMap details (+ licence-cleared timetable)
+ * @param osmId OpenStreetMap element id
+ */
 export function useMasjidsControllerDetail<TData = Awaited<ReturnType<typeof masjidsControllerDetail>>, TError = void>(
  osmType: 'node' | 'way' | 'relation',
     osmId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masjidsControllerDetail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof masjidsControllerDetail>>, TError> }
-/** @summary One masjid's public OpenStreetMap details (+ licence-cleared timetable) */
+/**
+ * @summary One masjid's public OpenStreetMap details (+ licence-cleared timetable)
+ * @param osmId OpenStreetMap element id
+ */
 export function useMasjidsControllerDetail<TData = Awaited<ReturnType<typeof masjidsControllerDetail>>, TError = void>(
  osmType: 'node' | 'way' | 'relation',
     osmId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masjidsControllerDetail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
