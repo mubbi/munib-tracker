@@ -61,7 +61,9 @@ console.log(`Copied ${copied}/${expected} ${STUDIO_THEME} captures into ${destRo
   const tabletSrc = path.join(repoRoot, spec.storeAssetsRoot, "captures-native", "android-tablet");
   let tabletCopied = 0;
   const tabletMissing = [];
-  for (const locale of LOCALES) {
+  // Also the Amazon listing locales (Fire tablet reuses the 10" landscape deck).
+  const tabletLocales = [...new Set([...LOCALES, ...spec.amazon.locales])];
+  for (const locale of tabletLocales) {
     for (const name of FILES) {
       const src = path.join(tabletSrc, locale, STUDIO_THEME, `${name}.png`);
       if (!fs.existsSync(src) || fs.statSync(src).size === 0) {
@@ -75,7 +77,7 @@ console.log(`Copied ${copied}/${expected} ${STUDIO_THEME} captures into ${destRo
     }
   }
   console.log(
-    `android-tablet: copied ${tabletCopied}/${LOCALES.length * FILES.length}` +
+    `android-tablet: copied ${tabletCopied}/${tabletLocales.length * FILES.length}` +
       (tabletMissing.length ? ` (missing: ${tabletMissing.join(", ")})` : ""),
   );
 }
@@ -101,10 +103,11 @@ const SURFACES = [
     locales: LOCALES,
   },
   {
+    // Also the Amazon listing locales (Fire TV reuses this deck — EXPORT_LOCALES=en,fr).
     surface: "android-tv",
     src: path.join(storeRoot, "android", "screenshots", "android-tv-1080p"),
     scenes: Object.values(spec.tv.slideScenes),
-    locales: LOCALES,
+    locales: [...new Set([...LOCALES, ...spec.amazon.locales])],
   },
   {
     // Raw 454×454 tile captures from the Wear OS emulator (English-only today).

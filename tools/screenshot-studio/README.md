@@ -98,6 +98,11 @@ Defined in `src/lib/constants.ts` (kept in step with `packages/store-screenshots
 | Android TV                   | 1920×1080                                             |
 | Android TV banner            | 1280×720                                              |
 | Play feature graphic         | 1024×500                                              |
+| Amazon promotional image     | 1024×500                                              |
+| Fire TV app icon             | 1280×720                                              |
+| Fire TV background           | 1920×1080                                             |
+| Fire TV featured background  | 1920×720                                              |
+| Fire TV featured logo        | 640×260 (transparent)                                 |
 
 Every size of a device shares its canvas aspect ratio — store slots whose accepted sizes differ in aspect (App Store universal 16:9, header 21:9, search results 3:2) are separate decks. Sizes within ~1% are scaled; larger drift (iPhone Duo compact) is centre-cropped, never stretched.
 
@@ -106,8 +111,9 @@ Every size of a device shares its canvas aspect ratio — store slots whose acce
 - **App Store creative assets** (universal / header / search results, iOS 27+): app icon + one short phrase inside Apple's art safe area (universal 1402×962 at 1921,660 · header 1646×661 at 1097,493 · search 2168×1030 at 836,765); two tilted phones (left/right screenshot pickers), girih pattern, mihrab arch and masjid skyline fill the auxiliary area that the App Store may crop.
 - **Play feature graphic**: app name + short value phrase centred in a conservative focal zone (704×350 at 160,75 — Google marks edge cutoff zones without pixel values); no device imagery or icon-style logo, brighter greens so it doesn't sink into Play's dark UI.
 - **Android TV banner**: the full logo only (icon + two-line app name) in the safe area — no tagline, per Android TV banner rules.
+- **Amazon Appstore** (Android tab; `AMAZON_NOTES` quotes Amazon's rules and the inspector shows them): the **promo image** and **Fire TV app icon** are the same icon + name lockup (the icon's 882×448 safe area sits left of centre and high, clear of Fire TV's badges and status band); the **Fire TV background** and **featured background** are artwork only — crescent and arch on the right, no logo or title; the **featured logo** is the bare lockup, left-aligned on a transparent canvas. None has copy, so all locales export the same image and `distribute` keeps the `en` one in `store-assets/amazon/`.
 
-The export route re-encodes every PNG as opaque 24-bit RGB (`src/lib/png-rgb.ts`): Apple's creative assets and Play's graphics reject alpha channels. `PLAYWRIGHT_CHANNEL=msedge pnpm export:screenshot-studio` runs the headless export on an installed Edge instead of Playwright's Chromium.
+The export route re-encodes every PNG as opaque 24-bit RGB (`src/lib/png-rgb.ts`): Apple's creative assets and Play's graphics reject alpha channels. The one exception is the Fire TV featured logo (`exportsTransparent()`), which keeps its alpha. `PLAYWRIGHT_CHANNEL=msedge pnpm export:screenshot-studio` runs the headless export on an installed Edge instead of Playwright's Chromium.
 
 **Watch / TV inputs:** `pnpm sync:screenshot-captures` also copies native `watch-ultra-3/`, `apple-tv-1080p/` and `android-tv-1080p/` PNGs into `public/screenshots/app/<apple-watch|apple-tv|android-tv>/<locale>/` when they exist (missing TV locales fall back to `en`). Wear OS tile captures (454×454, from the Wear emulator — see `docs/STORE_ASSETS.md`) live in `apps/app/store-assets/captures-native/wear-os/en/` and sync into the Wear OS deck.
 

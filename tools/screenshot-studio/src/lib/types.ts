@@ -18,7 +18,13 @@ export type Device =
   | "wear-os"
   | "android-tv"
   | "tv-banner"
-  | "feature-graphic";
+  | "feature-graphic"
+  // Amazon Appstore (Fire tablet + Fire TV) — see AMAZON_NOTES in constants.ts
+  | "amazon-promo" // promotional image 1024×500
+  | "firetv-icon" // Fire TV app icon 1280×720
+  | "firetv-background" // Fire TV background image 1920×1080
+  | "firetv-featured-bg" // Fire TV featured content background 1920×720
+  | "firetv-featured-logo"; // Fire TV featured content logo 640×260 (transparent)
 
 export type Orientation = "portrait" | "landscape";
 

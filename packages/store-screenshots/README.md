@@ -51,7 +51,7 @@ Native Maestro scripts map app scenes → these filenames via `STUDIO_ALIASES` i
 
 ### Apple TV / Android TV / Fire TV
 
-`pnpm screenshots:tvos` / `screenshots:android-tv` validate by default. With `RUN_CAPTURE=1`, PNGs land under `apple-tv-1080p/` and `android-tv-1080p/`. Amazon Fire TV banner/icons are `FIRE_TV_CONSOLE_ASSETS` paths under `apps/app/assets/images/tv/firetv-*` (generate via brand-assets script; upload in Amazon console — not packaged in the Leanback APK).
+`pnpm screenshots:tvos` / `screenshots:android-tv` validate by default. With `RUN_CAPTURE=1`, PNGs land under `apple-tv-1080p/` and `android-tv-1080p/`. Amazon Appstore listing assets (Fire tablet + Fire TV; `AMAZON_LOCALES`, `AMAZON_CONSOLE_ASSETS`) are assembled under `apps/app/store-assets/amazon/` by `pnpm distribute:screenshot-exports` — console uploads, not packaged in the APK.
 
 ## Files
 

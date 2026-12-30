@@ -5,7 +5,7 @@
   "connectedCanvas": false,
   "locales": ["en", "ar", "ur"],
   "locale": "en",
-  "device": "ipad",
+  "device": "android-10",
   "orientation": "landscape",
   "appIcon": "/app-icon.png",
   "slidesByDevice": {
@@ -16,12 +16,14 @@
         "label": {
           "en": "MUNIB TRACKER",
           "ar": "MUNIB TRACKER",
-          "ur": "MUNIB TRACKER"
+          "ur": "MUNIB TRACKER",
+          "fr": "MUNIB TRACKER"
         },
         "headline": {
           "en": "Track your journey\n**back to Allah**",
           "ar": "تتبّع رحلتك\n**إلى الله**",
-          "ur": "اپنا سفر\n**اللہ کی طرف**"
+          "ur": "اپنا سفر\n**اللہ کی طرف**",
+          "fr": "Suivez votre chemin\n**vers Allah**"
         },
         "screenshot": "/screenshots/app/ios/{locale}/home.jpg",
         "textElements": [
@@ -30,7 +32,8 @@
             "text": {
               "en": "Offline-first · Private · No ads",
               "ar": "بدون إنترنت · خصوصية · بلا إعلانات",
-              "ur": "آف لائن · نجی · بغیر اشتہارات"
+              "ur": "آف لائن · نجی · بغیر اشتہارات",
+              "fr": "Hors ligne · Privé · Sans publicité"
             },
             "transform": {
               "x": 132,
@@ -57,12 +60,14 @@
         "label": {
           "en": "SALAH TRACKER",
           "ar": "تتبّع الصلاة",
-          "ur": "نماز ٹریکر"
+          "ur": "نماز ٹریکر",
+          "fr": "SUIVI DE LA SALAH"
         },
         "headline": {
           "en": "Build unshakeable\n**salah** habits",
           "ar": "ثبّت **الصلاة**\nفي يومك",
-          "ur": "**نماز** میں\nاستقامت پائیں"
+          "ur": "**نماز** میں\nاستقامت پائیں",
+          "fr": "Ancrez la **salah**\ndans votre journée"
         },
         "screenshot": "/screenshots/app/ios/{locale}/tracker.jpg",
         "design": {
@@ -77,12 +82,14 @@
         "label": {
           "en": "QAZA",
           "ar": "القضاء",
-          "ur": "قضا"
+          "ur": "قضا",
+          "fr": "QAZA"
         },
         "headline": {
           "en": "Clear your **qaza**\nwith clarity",
           "ar": "أنجِ **القضاء**\nبوضوح",
-          "ur": "**قضا** واضح\nطریقے سے"
+          "ur": "**قضا** واضح\nطریقے سے",
+          "fr": "Rattrapez votre **qaza**\nen toute clarté"
         },
         "screenshot": "/screenshots/app/ios/{locale}/qaza.jpg",
         "inverted": true,
@@ -97,12 +104,14 @@
         "label": {
           "en": "LEARNING LIBRARY",
           "ar": "مكتبة التعلّم",
-          "ur": "لرننگ لائبریری"
+          "ur": "لرننگ لائبریری",
+          "fr": "BIBLIOTHÈQUE"
         },
         "headline": {
           "en": "Qur'an, Zikr &\n**hadith** — offline",
           "ar": "قرآن وأذكار\n**وحديث** — بدون إنترنت",
-          "ur": "قرآن، ذکر،\n**حدیث** — آف لائن"
+          "ur": "قرآن، ذکر،\n**حدیث** — آف لائن",
+          "fr": "Coran, zikr et\n**hadith** — hors ligne"
         },
         "screenshot": "/screenshots/app/ios/{locale}/zikr.jpg",
         "screenshotSecondary": "/screenshots/app/ios/{locale}/quran.jpg",
@@ -117,12 +126,14 @@
         "label": {
           "en": "QIBLA",
           "ar": "القبلة",
-          "ur": "قبلہ"
+          "ur": "قبلہ",
+          "fr": "QIBLA"
         },
         "headline": {
           "en": "Find the **Qibla**\nin seconds",
           "ar": "اعثر على **القبلة**\nفي ثوانٍ",
-          "ur": "**قبلہ** چند\nسیکنڈ میں"
+          "ur": "**قبلہ** چند\nسیکنڈ میں",
+          "fr": "Trouvez la **Qibla**\nen quelques secondes"
         },
         "screenshot": "/screenshots/app/ios/{locale}/qibla.jpg",
         "design": {
@@ -138,12 +149,14 @@
         "label": {
           "en": "99 NAMES",
           "ar": "الأسماء الحسنى",
-          "ur": "۹۹ نام"
+          "ur": "۹۹ نام",
+          "fr": "99 NOMS"
         },
         "headline": {
           "en": "Asma-ul-Husna\nwith **audio**",
           "ar": "الأسماء الحسنى\nمع **الصوت**",
-          "ur": "اسماء الحسنیٰ\nمع **آڈیو**"
+          "ur": "اسماء الحسنیٰ\nمع **آڈیو**",
+          "fr": "Asma-ul-Husna\navec **audio**"
         },
         "screenshot": "/screenshots/app/ios/{locale}/names-of-allah.jpg",
         "design": {
@@ -164,12 +177,14 @@
         "label": {
           "en": "AND MORE",
           "ar": "والمزيد",
-          "ur": "اور مزید"
+          "ur": "اور مزید",
+          "fr": "ET PLUS"
         },
         "headline": {
           "en": "Built for your\n**whole day**",
           "ar": "مصمَّم ليومك\n**كلّه**",
-          "ur": "آپ کے\n**پورے دن** کے لیے"
+          "ur": "آپ کے\n**پورے دن** کے لیے",
+          "fr": "Pensé pour\n**toute votre journée**"
         },
         "screenshot": "/screenshots/app/ios/{locale}/tasbeeh.jpg",
         "design": {
@@ -178,7 +193,8 @@
           "features": {
             "en": "Widgets\nPIN lock\nTasbeeh\nJournal\n24 languages",
             "ar": "ودجات\nقفل PIN\nتسبيح\nيوميات\n24 لغة",
-            "ur": "وجٹس\nPIN لاک\nتسبیح\nجرنل\n24 زبانیں"
+            "ur": "وجٹس\nPIN لاک\nتسبیح\nجرنل\n24 زبانیں",
+            "fr": "Widgets\nCode PIN\nTasbeeh\nJournal\n24 langues"
           }
         }
       }
@@ -190,12 +206,14 @@
         "label": {
           "en": "MUNIB TRACKER",
           "ar": "MUNIB TRACKER",
-          "ur": "MUNIB TRACKER"
+          "ur": "MUNIB TRACKER",
+          "fr": "MUNIB TRACKER"
         },
         "headline": {
           "en": "Track your journey\n**back to Allah**",
           "ar": "تتبّع رحلتك\n**إلى الله**",
-          "ur": "اپنا سفر\n**اللہ کی طرف**"
+          "ur": "اپنا سفر\n**اللہ کی طرف**",
+          "fr": "Suivez votre chemin\n**vers Allah**"
         },
         "screenshot": "/screenshots/app/ios/{locale}/home.jpg",
         "design": {
@@ -210,12 +228,14 @@
         "label": {
           "en": "SALAH TRACKER",
           "ar": "تتبّع الصلاة",
-          "ur": "نماز ٹریکر"
+          "ur": "نماز ٹریکر",
+          "fr": "SUIVI DE LA SALAH"
         },
         "headline": {
           "en": "Build unshakeable\n**salah** habits",
           "ar": "ثبّت **الصلاة**\nفي يومك",
-          "ur": "**نماز** میں\nاستقامت پائیں"
+          "ur": "**نماز** میں\nاستقامت پائیں",
+          "fr": "Ancrez la **salah**\ndans votre journée"
         },
         "screenshot": "/screenshots/app/ios/{locale}/tracker.jpg",
         "design": {
@@ -230,12 +250,14 @@
         "label": {
           "en": "QAZA",
           "ar": "القضاء",
-          "ur": "قضا"
+          "ur": "قضا",
+          "fr": "QAZA"
         },
         "headline": {
           "en": "Clear your **qaza**\nwith clarity",
           "ar": "أنجِ **القضاء**\nبوضوح",
-          "ur": "**قضا** واضح\nطریقے سے"
+          "ur": "**قضا** واضح\nطریقے سے",
+          "fr": "Rattrapez votre **qaza**\nen toute clarté"
         },
         "screenshot": "/screenshots/app/ios/{locale}/qaza.jpg",
         "inverted": true,
@@ -250,12 +272,14 @@
         "label": {
           "en": "LEARNING LIBRARY",
           "ar": "مكتبة التعلّم",
-          "ur": "لرننگ لائبریری"
+          "ur": "لرننگ لائبریری",
+          "fr": "BIBLIOTHÈQUE"
         },
         "headline": {
           "en": "Qur'an, Zikr &\n**hadith** — offline",
           "ar": "قرآن وأذكار\n**وحديث** — بدون إنترنت",
-          "ur": "قرآن، ذکر،\n**حدیث** — آف لائن"
+          "ur": "قرآن، ذکر،\n**حدیث** — آف لائن",
+          "fr": "Coran, zikr et\n**hadith** — hors ligne"
         },
         "screenshot": "/screenshots/app/ios/{locale}/zikr.jpg",
         "screenshotSecondary": "/screenshots/app/ios/{locale}/quran.jpg",
@@ -270,12 +294,14 @@
         "label": {
           "en": "QIBLA",
           "ar": "القبلة",
-          "ur": "قبلہ"
+          "ur": "قبلہ",
+          "fr": "QIBLA"
         },
         "headline": {
           "en": "Find the **Qibla**\nin seconds",
           "ar": "اعثر على **القبلة**\nفي ثوانٍ",
-          "ur": "**قبلہ** چند\nسیکنڈ میں"
+          "ur": "**قبلہ** چند\nسیکنڈ میں",
+          "fr": "Trouvez la **Qibla**\nen quelques secondes"
         },
         "screenshot": "/screenshots/app/ios/{locale}/qibla.jpg",
         "design": {
@@ -291,12 +317,14 @@
         "label": {
           "en": "99 NAMES",
           "ar": "الأسماء الحسنى",
-          "ur": "۹۹ نام"
+          "ur": "۹۹ نام",
+          "fr": "99 NOMS"
         },
         "headline": {
           "en": "Asma-ul-Husna\nwith **audio**",
           "ar": "الأسماء الحسنى\nمع **الصوت**",
-          "ur": "اسماء الحسنیٰ\nمع **آڈیو**"
+          "ur": "اسماء الحسنیٰ\nمع **آڈیو**",
+          "fr": "Asma-ul-Husna\navec **audio**"
         },
         "screenshot": "/screenshots/app/ios/{locale}/names-of-allah.jpg",
         "design": {
@@ -317,12 +345,14 @@
         "label": {
           "en": "AND MORE",
           "ar": "والمزيد",
-          "ur": "اور مزید"
+          "ur": "اور مزید",
+          "fr": "ET PLUS"
         },
         "headline": {
           "en": "Built for your\n**whole day**",
           "ar": "مصمَّم ليومك\n**كلّه**",
-          "ur": "آپ کے\n**پورے دن** کے لیے"
+          "ur": "آپ کے\n**پورے دن** کے لیے",
+          "fr": "Pensé pour\n**toute votre journée**"
         },
         "screenshot": "/screenshots/app/ios/{locale}/tasbeeh.jpg",
         "design": {
@@ -331,7 +361,8 @@
           "features": {
             "en": "Widgets\nPIN lock\nTasbeeh\nJournal\n24 languages",
             "ar": "ودجات\nقفل PIN\nتسبيح\nيوميات\n24 لغة",
-            "ur": "وجٹس\nPIN لاک\nتسبیح\nجرنل\n24 زبانیں"
+            "ur": "وجٹس\nPIN لاک\nتسبیح\nجرنل\n24 زبانیں",
+            "fr": "Widgets\nCode PIN\nTasbeeh\nJournal\n24 langues"
           }
         }
       }
@@ -343,12 +374,14 @@
         "label": {
           "en": "MUNIB TRACKER",
           "ar": "MUNIB TRACKER",
-          "ur": "MUNIB TRACKER"
+          "ur": "MUNIB TRACKER",
+          "fr": "MUNIB TRACKER"
         },
         "headline": {
           "en": "Track your journey\n**back to Allah**",
           "ar": "تتبّع رحلتك\n**إلى الله**",
-          "ur": "اپنا سفر\n**اللہ کی طرف**"
+          "ur": "اپنا سفر\n**اللہ کی طرف**",
+          "fr": "Suivez votre chemin\n**vers Allah**"
         },
         "screenshot": "/screenshots/app/ipad/{locale}/home.jpg",
         "textElements": [
@@ -357,7 +390,8 @@
             "text": {
               "en": "Offline-first · Private · No ads",
               "ar": "بدون إنترنت · خصوصية · بلا إعلانات",
-              "ur": "آف لائن · نجی · بغیر اشتہارات"
+              "ur": "آف لائن · نجی · بغیر اشتہارات",
+              "fr": "Hors ligne · Privé · Sans publicité"
             },
             "transform": {
               "x": 232,
@@ -384,12 +418,14 @@
         "label": {
           "en": "SALAH TRACKER",
           "ar": "تتبّع الصلاة",
-          "ur": "نماز ٹریکر"
+          "ur": "نماز ٹریکر",
+          "fr": "SUIVI DE LA SALAH"
         },
         "headline": {
           "en": "Build unshakeable\n**salah** habits",
           "ar": "ثبّت **الصلاة**\nفي يومك",
-          "ur": "**نماز** میں\nاستقامت پائیں"
+          "ur": "**نماز** میں\nاستقامت پائیں",
+          "fr": "Ancrez la **salah**\ndans votre journée"
         },
         "screenshot": "/screenshots/app/ipad/{locale}/tracker.jpg",
         "design": {
@@ -404,12 +440,14 @@
         "label": {
           "en": "QAZA",
           "ar": "القضاء",
-          "ur": "قضا"
+          "ur": "قضا",
+          "fr": "QAZA"
         },
         "headline": {
           "en": "Clear your **qaza**\nwith clarity",
           "ar": "أنجِ **القضاء**\nبوضوح",
-          "ur": "**قضا** واضح\nطریقے سے"
+          "ur": "**قضا** واضح\nطریقے سے",
+          "fr": "Rattrapez votre **qaza**\nen toute clarté"
         },
         "screenshot": "/screenshots/app/ipad/{locale}/qaza.jpg",
         "inverted": true,
@@ -424,12 +462,14 @@
         "label": {
           "en": "LEARNING LIBRARY",
           "ar": "مكتبة التعلّم",
-          "ur": "لرننگ لائبریری"
+          "ur": "لرننگ لائبریری",
+          "fr": "BIBLIOTHÈQUE"
         },
         "headline": {
           "en": "Qur'an, Zikr &\n**hadith** — offline",
           "ar": "قرآن وأذكار\n**وحديث** — بدون إنترنت",
-          "ur": "قرآن، ذکر،\n**حدیث** — آف لائن"
+          "ur": "قرآن، ذکر،\n**حدیث** — آف لائن",
+          "fr": "Coran, zikr et\n**hadith** — hors ligne"
         },
         "screenshot": "/screenshots/app/ipad/{locale}/zikr.jpg",
         "screenshotSecondary": "/screenshots/app/ipad/{locale}/quran.jpg",
@@ -444,12 +484,14 @@
         "label": {
           "en": "QIBLA",
           "ar": "القبلة",
-          "ur": "قبلہ"
+          "ur": "قبلہ",
+          "fr": "QIBLA"
         },
         "headline": {
           "en": "Find the **Qibla**\nin seconds",
           "ar": "اعثر على **القبلة**\nفي ثوانٍ",
-          "ur": "**قبلہ** چند\nسیکنڈ میں"
+          "ur": "**قبلہ** چند\nسیکنڈ میں",
+          "fr": "Trouvez la **Qibla**\nen quelques secondes"
         },
         "screenshot": "/screenshots/app/ipad/{locale}/qibla.jpg",
         "design": {
@@ -465,12 +507,14 @@
         "label": {
           "en": "99 NAMES",
           "ar": "الأسماء الحسنى",
-          "ur": "۹۹ نام"
+          "ur": "۹۹ نام",
+          "fr": "99 NOMS"
         },
         "headline": {
           "en": "Asma-ul-Husna\nwith **audio**",
           "ar": "الأسماء الحسنى\nمع **الصوت**",
-          "ur": "اسماء الحسنیٰ\nمع **آڈیو**"
+          "ur": "اسماء الحسنیٰ\nمع **آڈیو**",
+          "fr": "Asma-ul-Husna\navec **audio**"
         },
         "screenshot": "/screenshots/app/ipad/{locale}/names-of-allah.jpg",
         "design": {
@@ -491,12 +535,14 @@
         "label": {
           "en": "AND MORE",
           "ar": "والمزيد",
-          "ur": "اور مزید"
+          "ur": "اور مزید",
+          "fr": "ET PLUS"
         },
         "headline": {
           "en": "Built for your\n**whole day**",
           "ar": "مصمَّم ليومك\n**كلّه**",
-          "ur": "آپ کے\n**پورے دن** کے لیے"
+          "ur": "آپ کے\n**پورے دن** کے لیے",
+          "fr": "Pensé pour\n**toute votre journée**"
         },
         "screenshot": "/screenshots/app/ipad/{locale}/tasbeeh.jpg",
         "design": {
@@ -505,7 +551,8 @@
           "features": {
             "en": "Widgets\nPIN lock\nTasbeeh\nJournal\n24 languages",
             "ar": "ودجات\nقفل PIN\nتسبيح\nيوميات\n24 لغة",
-            "ur": "وجٹس\nPIN لاک\nتسبیح\nجرنل\n24 زبانیں"
+            "ur": "وجٹس\nPIN لاک\nتسبیح\nجرنل\n24 زبانیں",
+            "fr": "Widgets\nCode PIN\nTasbeeh\nJournal\n24 langues"
           }
         }
       }
@@ -540,12 +587,14 @@
         "label": {
           "en": "MUNIB TRACKER",
           "ar": "MUNIB TRACKER",
-          "ur": "MUNIB TRACKER"
+          "ur": "MUNIB TRACKER",
+          "fr": "MUNIB TRACKER"
         },
         "headline": {
           "en": "Track your journey\n**back to Allah**",
           "ar": "تتبّع رحلتك\n**إلى الله**",
-          "ur": "اپنا سفر\n**اللہ کی طرف**"
+          "ur": "اپنا سفر\n**اللہ کی طرف**",
+          "fr": "Suivez votre chemin\n**vers Allah**"
         },
         "screenshot": "/screenshots/app/apple-tv/{locale}/01-home.png",
         "design": {
@@ -560,12 +609,14 @@
         "label": {
           "en": "SALAH TRACKER",
           "ar": "تتبّع الصلاة",
-          "ur": "نماز ٹریکر"
+          "ur": "نماز ٹریکر",
+          "fr": "SUIVI DE LA SALAH"
         },
         "headline": {
           "en": "Build unshakeable\n**salah** habits",
           "ar": "ثبّت **الصلاة**\nفي يومك",
-          "ur": "**نماز** میں\nاستقامت پائیں"
+          "ur": "**نماز** میں\nاستقامت پائیں",
+          "fr": "Ancrez la **salah**\ndans votre journée"
         },
         "screenshot": "/screenshots/app/apple-tv/{locale}/02-tracker.png",
         "design": {
@@ -580,12 +631,14 @@
         "label": {
           "en": "LEARNING LIBRARY",
           "ar": "مكتبة التعلّم",
-          "ur": "لرننگ لائبریری"
+          "ur": "لرننگ لائبریری",
+          "fr": "BIBLIOTHÈQUE"
         },
         "headline": {
           "en": "Qur'an, Zikr &\n**hadith** — offline",
           "ar": "قرآن وأذكار\n**وحديث** — بدون إنترنت",
-          "ur": "قرآن، ذکر،\n**حدیث** — آف لائن"
+          "ur": "قرآن، ذکر،\n**حدیث** — آف لائن",
+          "fr": "Coran, zikr et\n**hadith** — hors ligne"
         },
         "screenshot": "/screenshots/app/apple-tv/{locale}/03-library.png",
         "inverted": true,
@@ -624,7 +677,8 @@
         "headline": {
           "en": "Track your journey\n**back to Allah**",
           "ar": "تتبّع رحلتك\n**إلى الله**",
-          "ur": "اپنا سفر\n**اللہ کی طرف**"
+          "ur": "اپنا سفر\n**اللہ کی طرف**",
+          "fr": "Suivez votre chemin\n**vers Allah**"
         },
         "screenshot": "/screenshots/app/ios/{locale}/home.jpg",
         "screenshotSecondary": "/screenshots/app/ios/{locale}/quran.jpg"
@@ -638,7 +692,8 @@
         "headline": {
           "en": "Track your journey\n**back to Allah**",
           "ar": "تتبّع رحلتك\n**إلى الله**",
-          "ur": "اپنا سفر\n**اللہ کی طرف**"
+          "ur": "اپنا سفر\n**اللہ کی طرف**",
+          "fr": "Suivez votre chemin\n**vers Allah**"
         },
         "screenshot": "/screenshots/app/ios/{locale}/home.jpg",
         "screenshotSecondary": "/screenshots/app/ios/{locale}/quran.jpg"
@@ -652,7 +707,8 @@
         "headline": {
           "en": "Track your journey\n**back to Allah**",
           "ar": "تتبّع رحلتك\n**إلى الله**",
-          "ur": "اپنا سفر\n**اللہ کی طرف**"
+          "ur": "اپنا سفر\n**اللہ کی طرف**",
+          "fr": "Suivez votre chemin\n**vers Allah**"
         },
         "screenshot": "/screenshots/app/ios/{locale}/home.jpg",
         "screenshotSecondary": "/screenshots/app/ios/{locale}/quran.jpg"
@@ -665,12 +721,14 @@
         "label": {
           "en": "MUNIB TRACKER",
           "ar": "MUNIB TRACKER",
-          "ur": "MUNIB TRACKER"
+          "ur": "MUNIB TRACKER",
+          "fr": "MUNIB TRACKER"
         },
         "headline": {
           "en": "Track your journey\n**back to Allah**",
           "ar": "تتبّع رحلتك\n**إلى الله**",
-          "ur": "اپنا سفر\n**اللہ کی طرف**"
+          "ur": "اپنا سفر\n**اللہ کی طرف**",
+          "fr": "Suivez votre chemin\n**vers Allah**"
         },
         "screenshot": "/screenshots/app/android/{locale}/home.jpg",
         "textElements": [
@@ -679,7 +737,8 @@
             "text": {
               "en": "Offline-first · Private · No ads",
               "ar": "بدون إنترنت · خصوصية · بلا إعلانات",
-              "ur": "آف لائن · نجی · بغیر اشتہارات"
+              "ur": "آف لائن · نجی · بغیر اشتہارات",
+              "fr": "Hors ligne · Privé · Sans publicité"
             },
             "transform": {
               "x": 90,
@@ -706,12 +765,14 @@
         "label": {
           "en": "SALAH TRACKER",
           "ar": "تتبّع الصلاة",
-          "ur": "نماز ٹریکر"
+          "ur": "نماز ٹریکر",
+          "fr": "SUIVI DE LA SALAH"
         },
         "headline": {
           "en": "Build unshakeable\n**salah** habits",
           "ar": "ثبّت **الصلاة**\nفي يومك",
-          "ur": "**نماز** میں\nاستقامت پائیں"
+          "ur": "**نماز** میں\nاستقامت پائیں",
+          "fr": "Ancrez la **salah**\ndans votre journée"
         },
         "screenshot": "/screenshots/app/android/{locale}/tracker.jpg",
         "design": {
@@ -726,12 +787,14 @@
         "label": {
           "en": "QAZA",
           "ar": "القضاء",
-          "ur": "قضا"
+          "ur": "قضا",
+          "fr": "QAZA"
         },
         "headline": {
           "en": "Clear your **qaza**\nwith clarity",
           "ar": "أنجِ **القضاء**\nبوضوح",
-          "ur": "**قضا** واضح\nطریقے سے"
+          "ur": "**قضا** واضح\nطریقے سے",
+          "fr": "Rattrapez votre **qaza**\nen toute clarté"
         },
         "screenshot": "/screenshots/app/android/{locale}/qaza.jpg",
         "inverted": true,
@@ -746,12 +809,14 @@
         "label": {
           "en": "LEARNING LIBRARY",
           "ar": "مكتبة التعلّم",
-          "ur": "لرننگ لائبریری"
+          "ur": "لرننگ لائبریری",
+          "fr": "BIBLIOTHÈQUE"
         },
         "headline": {
           "en": "Qur'an, Zikr &\n**hadith** — offline",
           "ar": "قرآن وأذكار\n**وحديث** — بدون إنترنت",
-          "ur": "قرآن، ذکر،\n**حدیث** — آف لائن"
+          "ur": "قرآن، ذکر،\n**حدیث** — آف لائن",
+          "fr": "Coran, zikr et\n**hadith** — hors ligne"
         },
         "screenshot": "/screenshots/app/android/{locale}/zikr.jpg",
         "screenshotSecondary": "/screenshots/app/android/{locale}/quran.jpg",
@@ -766,12 +831,14 @@
         "label": {
           "en": "QIBLA",
           "ar": "القبلة",
-          "ur": "قبلہ"
+          "ur": "قبلہ",
+          "fr": "QIBLA"
         },
         "headline": {
           "en": "Find the **Qibla**\nin seconds",
           "ar": "اعثر على **القبلة**\nفي ثوانٍ",
-          "ur": "**قبلہ** چند\nسیکنڈ میں"
+          "ur": "**قبلہ** چند\nسیکنڈ میں",
+          "fr": "Trouvez la **Qibla**\nen quelques secondes"
         },
         "screenshot": "/screenshots/app/android/{locale}/qibla.jpg",
         "design": {
@@ -787,12 +854,14 @@
         "label": {
           "en": "99 NAMES",
           "ar": "الأسماء الحسنى",
-          "ur": "۹۹ نام"
+          "ur": "۹۹ نام",
+          "fr": "99 NOMS"
         },
         "headline": {
           "en": "Asma-ul-Husna\nwith **audio**",
           "ar": "الأسماء الحسنى\nمع **الصوت**",
-          "ur": "اسماء الحسنیٰ\nمع **آڈیو**"
+          "ur": "اسماء الحسنیٰ\nمع **آڈیو**",
+          "fr": "Asma-ul-Husna\navec **audio**"
         },
         "screenshot": "/screenshots/app/android/{locale}/names-of-allah.jpg",
         "design": {
@@ -813,12 +882,14 @@
         "label": {
           "en": "AND MORE",
           "ar": "والمزيد",
-          "ur": "اور مزید"
+          "ur": "اور مزید",
+          "fr": "ET PLUS"
         },
         "headline": {
           "en": "Built for your\n**whole day**",
           "ar": "مصمَّم ليومك\n**كلّه**",
-          "ur": "آپ کے\n**پورے دن** کے لیے"
+          "ur": "آپ کے\n**پورے دن** کے لیے",
+          "fr": "Pensé pour\n**toute votre journée**"
         },
         "screenshot": "/screenshots/app/android/{locale}/tasbeeh.jpg",
         "design": {
@@ -827,7 +898,8 @@
           "features": {
             "en": "Widgets\nPIN lock\nTasbeeh\nJournal\n24 languages",
             "ar": "ودجات\nقفل PIN\nتسبيح\nيوميات\n24 لغة",
-            "ur": "وجٹس\nPIN لاک\nتسبیح\nجرنل\n24 زبانیں"
+            "ur": "وجٹس\nPIN لاک\nتسبیح\nجرنل\n24 زبانیں",
+            "fr": "Widgets\nCode PIN\nTasbeeh\nJournal\n24 langues"
           }
         }
       }
@@ -839,12 +911,14 @@
         "label": {
           "en": "MUNIB TRACKER",
           "ar": "MUNIB TRACKER",
-          "ur": "MUNIB TRACKER"
+          "ur": "MUNIB TRACKER",
+          "fr": "MUNIB TRACKER"
         },
         "headline": {
           "en": "Track your journey\n**back to Allah**",
           "ar": "تتبّع رحلتك\n**إلى الله**",
-          "ur": "اپنا سفر\n**اللہ کی طرف**"
+          "ur": "اپنا سفر\n**اللہ کی طرف**",
+          "fr": "Suivez votre chemin\n**vers Allah**"
         },
         "screenshot": "/screenshots/app/android/{locale}/home.jpg",
         "screenshotLandscape": "/screenshots/app/android-tablet/{locale}/home.jpg",
@@ -860,12 +934,14 @@
         "label": {
           "en": "SALAH TRACKER",
           "ar": "تتبّع الصلاة",
-          "ur": "نماز ٹریکر"
+          "ur": "نماز ٹریکر",
+          "fr": "SUIVI DE LA SALAH"
         },
         "headline": {
           "en": "Build unshakeable\n**salah** habits",
           "ar": "ثبّت **الصلاة**\nفي يومك",
-          "ur": "**نماز** میں\nاستقامت پائیں"
+          "ur": "**نماز** میں\nاستقامت پائیں",
+          "fr": "Ancrez la **salah**\ndans votre journée"
         },
         "screenshot": "/screenshots/app/android/{locale}/tracker.jpg",
         "screenshotLandscape": "/screenshots/app/android-tablet/{locale}/tracker.jpg",
@@ -881,12 +957,14 @@
         "label": {
           "en": "QAZA",
           "ar": "القضاء",
-          "ur": "قضا"
+          "ur": "قضا",
+          "fr": "QAZA"
         },
         "headline": {
           "en": "Clear your **qaza**\nwith clarity",
           "ar": "أنجِ **القضاء**\nبوضوح",
-          "ur": "**قضا** واضح\nطریقے سے"
+          "ur": "**قضا** واضح\nطریقے سے",
+          "fr": "Rattrapez votre **qaza**\nen toute clarté"
         },
         "screenshot": "/screenshots/app/android/{locale}/qaza.jpg",
         "screenshotLandscape": "/screenshots/app/android-tablet/{locale}/qaza.jpg",
@@ -902,12 +980,14 @@
         "label": {
           "en": "LEARNING LIBRARY",
           "ar": "مكتبة التعلّم",
-          "ur": "لرننگ لائبریری"
+          "ur": "لرننگ لائبریری",
+          "fr": "BIBLIOTHÈQUE"
         },
         "headline": {
           "en": "Qur'an, Zikr &\n**hadith** — offline",
           "ar": "قرآن وأذكار\n**وحديث** — بدون إنترنت",
-          "ur": "قرآن، ذکر،\n**حدیث** — آف لائن"
+          "ur": "قرآن، ذکر،\n**حدیث** — آف لائن",
+          "fr": "Coran, zikr et\n**hadith** — hors ligne"
         },
         "screenshot": "/screenshots/app/android/{locale}/zikr.jpg",
         "screenshotSecondary": "/screenshots/app/android/{locale}/quran.jpg",
@@ -924,12 +1004,14 @@
         "label": {
           "en": "QIBLA",
           "ar": "القبلة",
-          "ur": "قبلہ"
+          "ur": "قبلہ",
+          "fr": "QIBLA"
         },
         "headline": {
           "en": "Find the **Qibla**\nin seconds",
           "ar": "اعثر على **القبلة**\nفي ثوانٍ",
-          "ur": "**قبلہ** چند\nسیکنڈ میں"
+          "ur": "**قبلہ** چند\nسیکنڈ میں",
+          "fr": "Trouvez la **Qibla**\nen quelques secondes"
         },
         "screenshot": "/screenshots/app/android/{locale}/qibla.jpg",
         "screenshotLandscape": "/screenshots/app/android-tablet/{locale}/qibla.jpg",
@@ -946,12 +1028,14 @@
         "label": {
           "en": "99 NAMES",
           "ar": "الأسماء الحسنى",
-          "ur": "۹۹ نام"
+          "ur": "۹۹ نام",
+          "fr": "99 NOMS"
         },
         "headline": {
           "en": "Asma-ul-Husna\nwith **audio**",
           "ar": "الأسماء الحسنى\nمع **الصوت**",
-          "ur": "اسماء الحسنیٰ\nمع **آڈیو**"
+          "ur": "اسماء الحسنیٰ\nمع **آڈیو**",
+          "fr": "Asma-ul-Husna\navec **audio**"
         },
         "screenshot": "/screenshots/app/android/{locale}/names-of-allah.jpg",
         "screenshotLandscape": "/screenshots/app/android-tablet/{locale}/names-of-allah.jpg",
@@ -973,12 +1057,14 @@
         "label": {
           "en": "AND MORE",
           "ar": "والمزيد",
-          "ur": "اور مزید"
+          "ur": "اور مزید",
+          "fr": "ET PLUS"
         },
         "headline": {
           "en": "Built for your\n**whole day**",
           "ar": "مصمَّم ليومك\n**كلّه**",
-          "ur": "آپ کے\n**پورے دن** کے لیے"
+          "ur": "آپ کے\n**پورے دن** کے لیے",
+          "fr": "Pensé pour\n**toute votre journée**"
         },
         "screenshot": "/screenshots/app/android/{locale}/tasbeeh.jpg",
         "screenshotLandscape": "/screenshots/app/android-tablet/{locale}/tasbeeh.jpg",
@@ -988,7 +1074,8 @@
           "features": {
             "en": "Widgets\nPIN lock\nTasbeeh\nJournal\n24 languages",
             "ar": "ودجات\nقفل PIN\nتسبيح\nيوميات\n24 لغة",
-            "ur": "وجٹس\nPIN لاک\nتسبیح\nجرنل\n24 زبانیں"
+            "ur": "وجٹس\nPIN لاک\nتسبیح\nجرنل\n24 زبانیں",
+            "fr": "Widgets\nCode PIN\nTasbeeh\nJournal\n24 langues"
           }
         }
       }
@@ -1000,12 +1087,14 @@
         "label": {
           "en": "MUNIB TRACKER",
           "ar": "MUNIB TRACKER",
-          "ur": "MUNIB TRACKER"
+          "ur": "MUNIB TRACKER",
+          "fr": "MUNIB TRACKER"
         },
         "headline": {
           "en": "Track your journey\n**back to Allah**",
           "ar": "تتبّع رحلتك\n**إلى الله**",
-          "ur": "اپنا سفر\n**اللہ کی طرف**"
+          "ur": "اپنا سفر\n**اللہ کی طرف**",
+          "fr": "Suivez votre chemin\n**vers Allah**"
         },
         "screenshot": "/screenshots/app/android/{locale}/home.jpg",
         "screenshotLandscape": "/screenshots/app/android-tablet/{locale}/home.jpg",
@@ -1021,12 +1110,14 @@
         "label": {
           "en": "SALAH TRACKER",
           "ar": "تتبّع الصلاة",
-          "ur": "نماز ٹریکر"
+          "ur": "نماز ٹریکر",
+          "fr": "SUIVI DE LA SALAH"
         },
         "headline": {
           "en": "Build unshakeable\n**salah** habits",
           "ar": "ثبّت **الصلاة**\nفي يومك",
-          "ur": "**نماز** میں\nاستقامت پائیں"
+          "ur": "**نماز** میں\nاستقامت پائیں",
+          "fr": "Ancrez la **salah**\ndans votre journée"
         },
         "screenshot": "/screenshots/app/android/{locale}/tracker.jpg",
         "screenshotLandscape": "/screenshots/app/android-tablet/{locale}/tracker.jpg",
@@ -1042,12 +1133,14 @@
         "label": {
           "en": "QAZA",
           "ar": "القضاء",
-          "ur": "قضا"
+          "ur": "قضا",
+          "fr": "QAZA"
         },
         "headline": {
           "en": "Clear your **qaza**\nwith clarity",
           "ar": "أنجِ **القضاء**\nبوضوح",
-          "ur": "**قضا** واضح\nطریقے سے"
+          "ur": "**قضا** واضح\nطریقے سے",
+          "fr": "Rattrapez votre **qaza**\nen toute clarté"
         },
         "screenshot": "/screenshots/app/android/{locale}/qaza.jpg",
         "screenshotLandscape": "/screenshots/app/android-tablet/{locale}/qaza.jpg",
@@ -1063,12 +1156,14 @@
         "label": {
           "en": "LEARNING LIBRARY",
           "ar": "مكتبة التعلّم",
-          "ur": "لرننگ لائبریری"
+          "ur": "لرننگ لائبریری",
+          "fr": "BIBLIOTHÈQUE"
         },
         "headline": {
           "en": "Qur'an, Zikr &\n**hadith** — offline",
           "ar": "قرآن وأذكار\n**وحديث** — بدون إنترنت",
-          "ur": "قرآن، ذکر،\n**حدیث** — آف لائن"
+          "ur": "قرآن، ذکر،\n**حدیث** — آف لائن",
+          "fr": "Coran, zikr et\n**hadith** — hors ligne"
         },
         "screenshot": "/screenshots/app/android/{locale}/zikr.jpg",
         "screenshotSecondary": "/screenshots/app/android/{locale}/quran.jpg",
@@ -1085,12 +1180,14 @@
         "label": {
           "en": "QIBLA",
           "ar": "القبلة",
-          "ur": "قبلہ"
+          "ur": "قبلہ",
+          "fr": "QIBLA"
         },
         "headline": {
           "en": "Find the **Qibla**\nin seconds",
           "ar": "اعثر على **القبلة**\nفي ثوانٍ",
-          "ur": "**قبلہ** چند\nسیکنڈ میں"
+          "ur": "**قبلہ** چند\nسیکنڈ میں",
+          "fr": "Trouvez la **Qibla**\nen quelques secondes"
         },
         "screenshot": "/screenshots/app/android/{locale}/qibla.jpg",
         "screenshotLandscape": "/screenshots/app/android-tablet/{locale}/qibla.jpg",
@@ -1107,12 +1204,14 @@
         "label": {
           "en": "99 NAMES",
           "ar": "الأسماء الحسنى",
-          "ur": "۹۹ نام"
+          "ur": "۹۹ نام",
+          "fr": "99 NOMS"
         },
         "headline": {
           "en": "Asma-ul-Husna\nwith **audio**",
           "ar": "الأسماء الحسنى\nمع **الصوت**",
-          "ur": "اسماء الحسنیٰ\nمع **آڈیو**"
+          "ur": "اسماء الحسنیٰ\nمع **آڈیو**",
+          "fr": "Asma-ul-Husna\navec **audio**"
         },
         "screenshot": "/screenshots/app/android/{locale}/names-of-allah.jpg",
         "screenshotLandscape": "/screenshots/app/android-tablet/{locale}/names-of-allah.jpg",
@@ -1134,12 +1233,14 @@
         "label": {
           "en": "AND MORE",
           "ar": "والمزيد",
-          "ur": "اور مزید"
+          "ur": "اور مزید",
+          "fr": "ET PLUS"
         },
         "headline": {
           "en": "Built for your\n**whole day**",
           "ar": "مصمَّم ليومك\n**كلّه**",
-          "ur": "آپ کے\n**پورے دن** کے لیے"
+          "ur": "آپ کے\n**پورے دن** کے لیے",
+          "fr": "Pensé pour\n**toute votre journée**"
         },
         "screenshot": "/screenshots/app/android/{locale}/tasbeeh.jpg",
         "screenshotLandscape": "/screenshots/app/android-tablet/{locale}/tasbeeh.jpg",
@@ -1149,7 +1250,8 @@
           "features": {
             "en": "Widgets\nPIN lock\nTasbeeh\nJournal\n24 languages",
             "ar": "ودجات\nقفل PIN\nتسبيح\nيوميات\n24 لغة",
-            "ur": "وجٹس\nPIN لاک\nتسبیح\nجرنل\n24 زبانیں"
+            "ur": "وجٹس\nPIN لاک\nتسبیح\nجرنل\n24 زبانیں",
+            "fr": "Widgets\nCode PIN\nTasbeeh\nJournal\n24 langues"
           }
         }
       }
@@ -1177,12 +1279,14 @@
         "label": {
           "en": "MUNIB TRACKER",
           "ar": "MUNIB TRACKER",
-          "ur": "MUNIB TRACKER"
+          "ur": "MUNIB TRACKER",
+          "fr": "MUNIB TRACKER"
         },
         "headline": {
           "en": "Track your journey\n**back to Allah**",
           "ar": "تتبّع رحلتك\n**إلى الله**",
-          "ur": "اپنا سفر\n**اللہ کی طرف**"
+          "ur": "اپنا سفر\n**اللہ کی طرف**",
+          "fr": "Suivez votre chemin\n**vers Allah**"
         },
         "screenshot": "/screenshots/app/android-tv/{locale}/01-home.png",
         "design": {
@@ -1197,12 +1301,14 @@
         "label": {
           "en": "SALAH TRACKER",
           "ar": "تتبّع الصلاة",
-          "ur": "نماز ٹریکر"
+          "ur": "نماز ٹریکر",
+          "fr": "SUIVI DE LA SALAH"
         },
         "headline": {
           "en": "Build unshakeable\n**salah** habits",
           "ar": "ثبّت **الصلاة**\nفي يومك",
-          "ur": "**نماز** میں\nاستقامت پائیں"
+          "ur": "**نماز** میں\nاستقامت پائیں",
+          "fr": "Ancrez la **salah**\ndans votre journée"
         },
         "screenshot": "/screenshots/app/android-tv/{locale}/02-tracker.png",
         "design": {
@@ -1217,12 +1323,14 @@
         "label": {
           "en": "LEARNING LIBRARY",
           "ar": "مكتبة التعلّم",
-          "ur": "لرننگ لائبریری"
+          "ur": "لرننگ لائبریری",
+          "fr": "BIBLIOTHÈQUE"
         },
         "headline": {
           "en": "Qur'an, Zikr &\n**hadith** — offline",
           "ar": "قرآن وأذكار\n**وحديث** — بدون إنترنت",
-          "ur": "قرآن، ذکر،\n**حدیث** — آف لائن"
+          "ur": "قرآن، ذکر،\n**حدیث** — آف لائن",
+          "fr": "Coran, zikr et\n**hadith** — hors ligne"
         },
         "screenshot": "/screenshots/app/android-tv/{locale}/03-library.png",
         "inverted": true,
@@ -1270,8 +1378,54 @@
         "headline": {
           "en": "Track your journey\n**back to Allah**",
           "ar": "تتبّع رحلتك\n**إلى الله**",
-          "ur": "اپنا سفر\n**اللہ کی طرف**"
+          "ur": "اپنا سفر\n**اللہ کی طرف**",
+          "fr": "Suivez votre chemin\n**vers Allah**"
         },
+        "screenshot": ""
+      }
+    ],
+    "amazon-promo": [
+      {
+        "id": "mt-amazon-promo-01",
+        "layout": "feature-graphic",
+        "label": {},
+        "headline": {},
+        "screenshot": ""
+      }
+    ],
+    "firetv-icon": [
+      {
+        "id": "mt-firetv-icon-01",
+        "layout": "feature-graphic",
+        "label": {},
+        "headline": {},
+        "screenshot": ""
+      }
+    ],
+    "firetv-background": [
+      {
+        "id": "mt-firetv-background-01",
+        "layout": "feature-graphic",
+        "label": {},
+        "headline": {},
+        "screenshot": ""
+      }
+    ],
+    "firetv-featured-bg": [
+      {
+        "id": "mt-firetv-featured-bg-01",
+        "layout": "feature-graphic",
+        "label": {},
+        "headline": {},
+        "screenshot": ""
+      }
+    ],
+    "firetv-featured-logo": [
+      {
+        "id": "mt-firetv-featured-logo-01",
+        "layout": "feature-graphic",
+        "label": {},
+        "headline": {},
         "screenshot": ""
       }
     ]

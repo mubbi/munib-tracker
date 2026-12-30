@@ -40,7 +40,22 @@
       "05": "05-zikr",
       "06": "06-settings"
     },
-    "note": "Apple TV + Android TV / Fire TV screenshots. Default validate-only; RUN_CAPTURE=1 writes PNGs. Fire TV banner/icons are Amazon console uploads (firetv-* under assets/images/tv/), not APK."
+    "note": "Apple TV + Android TV / Fire TV screenshots. Default validate-only; RUN_CAPTURE=1 writes PNGs. Amazon listing assets are assembled under store-assets/amazon/ (see amazon below)."
+  },
+  "amazon": {
+    "locales": ["en", "fr"],
+    "tabletTheme": "light",
+    "tabletScenes": [
+      "home",
+      "tracker",
+      "qaza",
+      "quran",
+      "zikr",
+      "qibla",
+      "names-of-allah",
+      "tasbeeh"
+    ],
+    "note": "Amazon Appstore listing (Fire tablet + Fire TV), English + French. Screenshots are raw app UI (Amazon: 'Only show the app itself'): tablet = captures-native/android-tablet (2560×1600), Fire TV = android-tv-1080p (1920×1080). Graphics come from the studio's Amazon decks. pnpm distribute:screenshot-exports assembles store-assets/amazon/."
   },
   "storeAssetsRoot": "apps/app/store-assets"
 }

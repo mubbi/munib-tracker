@@ -169,6 +169,7 @@ Full detail: [`tools/screenshot-studio/README.md`](../tools/screenshot-studio/RE
 | `android/screenshots/`                      | Play Store PNGs (`phone/`, `tablet-7-inch/`, `tablet-10-inch/` portrait/landscape, `wear-os/`, `android-tv-1080p/` native + `android-tv/` studio)                                                                    |
 | `android/feature-graphic/`                  | Play feature graphic 1024×500 (`<locale>.png`)                                                                                                                                                                       |
 | `android/tv-banner/`                        | Play Android TV banner 1280×720 (`<locale>.png`)                                                                                                                                                                     |
+| `amazon/`                                   | Amazon Appstore listing, en + fr: `tablet/` (icons, promo, screenshots) and `fire-tv/` (icon, background, featured pair, screenshots) — see [Amazon Appstore](#amazon-appstore-fire-tablet--fire-tv)                 |
 
 Marketing slide order (`spec.json` → `slideScenes`): `01-home`, `02-salah`, `03-qaza`, `04-library`, `05-qibla`, `06-names`, `07-more`.
 
@@ -208,9 +209,18 @@ _Last reviewed: 2026-11-26 for App Store slots (simulators on iOS / tvOS / watch
 | Android TV banner        | 1280×720                                     | Studio                                                                                | ✅ 2026-11-26 — icon + name only, RGB (`android/tv-banner/`)                                                                |
 | Feature graphic          | 1024×500                                     | Studio                                                                                | ✅ 2026-11-26 — name + phrase centred, RGB (`android/feature-graphic/`)                                                     |
 
+**Amazon Appstore** (`amazon/`, en + fr)
+
+| Slot                                           | Size(s)                                   | Source                                  | Status                                                                 |
+| ---------------------------------------------- | ----------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------- |
+| Tablet screenshots                             | 2560×1600                                 | Native `captures-native/android-tablet` | ✅ 2026-12-30 — 8 scenes × en/fr, light, Tablet_API_35 (Nov 26 build)  |
+| Tablet icons · promo image                     | 512 · 114 · 1024×500                      | Brand generator · Studio                | ✅ 2026-12-31                                                          |
+| Fire TV screenshots                            | 1920×1080                                 | Native `android-tv-1080p`               | ✅ en 2026-11-26 · fr 2026-12-30 — 6 scenes, dark, same Leanback build |
+| Fire TV icon · background · featured logo + bg | 1280×720 · 1920×1080 · 640×260 · 1920×720 | Studio                                  | ✅ 2026-12-31                                                          |
+
 **Known capture caveats** (all devices):
 
-- **Android phone + tablet `home` (2026-11-26):** shows the first-run "Choose your madhhab for rulings" card in en/ar/ur. The seed fix (`madhhab: "shafii"` in `lib/demo-data.mjs`, 1ef4b6bd) landed mid-run; re-capture `SCENES=home` on Phone_API_35 and Tablet_API_35 (needs a release APK build), then `pnpm sync:screenshot-captures`.
+- **Android phone + tablet `home` (2026-11-26):** shows the first-run "Choose your madhhab for rulings" card in en/ar/ur. The seed fix (`madhhab: "shafii"` in `lib/demo-data.mjs`, 1ef4b6bd) landed mid-run; re-capture `SCENES=home` on Phone_API_35 and Tablet_API_35 (needs a release APK build), then `pnpm sync:screenshot-captures`. Tablet **en/light** (and the new fr) was re-captured clean on 2026-12-30; phone and tablet ar/ur are still open.
 - **Apple TV `home` / `library` (2026-11-26, en light):** captured scrolled down — home opens on the madhhab card's "Show all views" + Continue card instead of the hero. Re-capture on macOS (`RUN_CAPTURE=1 LOCALES=en THEMES=light pnpm screenshots:tvos`).
 - **Captures span midnight:** the hero clock and Hijri date are live, so a long run can show different dates per locale (the 2026-11-19 iPhone set: en/ar 18 Nov, ur 19 Nov).
 - **Qibla** shows "No compass sensor detected" and **0 km** — simulators have no magnetometer and the demo location is Makkah itself. Consider a demo city elsewhere for marketing shots.
@@ -239,14 +249,55 @@ Living-room builds use the same product binary (`EXPO_TV=1`) — see [`TV.md`](.
 | Android TV icon              | 512×512                      | `apps/app/assets/images/tv/android-icon.png`    | `androidTVIcon`                                    |
 | Apple TV icon                | 1280×768 / 400×240 / 800×480 | `apps/app/assets/images/tv/tvos-icon-*.png`     | `appleTVImages.icon*`                              |
 | Apple TV Top Shelf           | 1920×720 (+2x, wide, wide2x) | `apps/app/assets/images/tv/tvos-topshelf-*.png` | `appleTVImages.topShelf*`                          |
-| Fire TV background           | 1920×1080                    | `…/tv/firetv-background-1920x1080.png`          | **Amazon console only** (not APK)                  |
-| Fire TV icons                | 1280×720, 512, 114           | `…/tv/firetv-icon-*.png`                        | **Amazon console only**                            |
 
 ```bash
-pnpm generate:app:brand-assets   # Leanback + Apple TV + Fire TV console PNGs (overwrites)
+pnpm generate:app:brand-assets   # Leanback + Apple TV PNGs + Amazon listing icons (overwrites)
 ```
 
-**Screenshots:** Pipeline prepared in `capture-tvos.mjs` / `capture-android-tv.mjs`. Default and `pnpm screenshots:validate` are structure-only. Opt in with `RUN_CAPTURE=1` when submitting TV SKUs. Fire TV listing screenshots reuse `android-tv-1080p`; banner/icons upload from `firetv-*` in Amazon Appstore Details.
+**Screenshots:** Pipeline prepared in `capture-tvos.mjs` / `capture-android-tv.mjs`. Default and `pnpm screenshots:validate` are structure-only. Opt in with `RUN_CAPTURE=1` when submitting TV SKUs. `screenshots:android-tv` seeds the demo data per locale × theme (the Leanback build must already be on the emulator); on a slow emulator add `TV_SETTLE_MS=8000` so each shot waits for its screen.
+
+## Amazon Appstore (Fire tablet + Fire TV)
+
+Console uploads only — nothing here is packaged in the APK. The listing is **English + French** (`spec.json` → `amazon.locales`). Everything lands in `apps/app/store-assets/amazon/`:
+
+| Console slot                         | Size                 | File                                                 | Source                                                                                             |
+| ------------------------------------ | -------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Tablet icons                         | 512×512, 114×114     | `tablet/icons/icon-{512,114}.png`                    | `pnpm generate:app:brand-assets` (transparent PNG)                                                 |
+| Tablet screenshots (3–10)            | 2560×1600            | `tablet/screenshots/<locale>/NN-<scene>.png`         | Native `captures-native/android-tablet/<locale>/light` (8 scenes)                                  |
+| Tablet marketing screenshots (alt.)  | 2560×1600            | `tablet/screenshots-studio/<locale>/NN-<scene>.png`  | Studio deck **Android 10" Tablet** (landscape), exported with `EXPORT_LOCALES=en,fr` (7 captioned) |
+| Tablet promotional image             | 1024×500             | `tablet/promo-1024x500.png`                          | Studio deck **Amazon Promo Image**                                                                 |
+| Fire TV app icon                     | 1280×720             | `fire-tv/app-icon-1280x720.png`                      | Studio deck **Fire TV App Icon**                                                                   |
+| Fire TV screenshots (3–10)           | 1920×1080            | `fire-tv/screenshots/<locale>/NN-<scene>.png`        | Native `android/screenshots/android-tv-1080p/<locale>` (dark, 6 scenes)                            |
+| Fire TV marketing screenshots (alt.) | 1920×1080            | `fire-tv/screenshots-studio/<locale>/NN-<scene>.png` | Studio deck **Android TV**, exported with `EXPORT_LOCALES=en,fr` (3 captioned + 3 raw)             |
+| Fire TV background                   | 1920×1080            | `fire-tv/background-1920x1080.png`                   | Studio deck **Fire TV Background**                                                                 |
+| Featured content logo (optional)     | 640×260, transparent | `fire-tv/featured-logo-640x260.png`                  | Studio deck **Fire TV Featured Logo**                                                              |
+| Featured content background (opt.)   | 1920×720             | `fire-tv/featured-background-1920x720.png`           | Studio deck **Fire TV Featured Background**                                                        |
+
+```bash
+# 1. Captures (emulators with the screenshot build installed; add SKIP_INSTALL=1 to reuse it)
+CAPTURE_TARGET=android-tablet LOCALES=en,fr THEMES=light \
+  SCENES=home,tracker,qaza,quran,zikr,qibla,names-of-allah,tasbeeh pnpm screenshots:android
+RUN_CAPTURE=1 LOCALES=fr THEMES=dark pnpm screenshots:android-tv   # one locale per run
+
+# 2. Graphics (editor running: pnpm dev:screenshot-studio)
+EXPORT_DEVICES=amazon-promo,firetv-icon,firetv-background,firetv-featured-bg,firetv-featured-logo \
+  pnpm export:screenshot-studio
+pnpm sync:screenshot-captures                                     # brings the fr TV captures in
+EXPORT_LOCALES=en,fr EXPORT_DEVICES=android-tv pnpm export:screenshot-studio   # captioned Fire TV set
+EXPORT_LOCALES=en,fr EXPORT_DEVICES=android-10 EXPORT_ORIENTATIONS=landscape pnpm export:screenshot-studio   # captioned tablet set
+
+# 3. Assemble store-assets/amazon/ (only the Amazon folder)
+EXPORT_PLATFORMS=amazon pnpm distribute:screenshot-exports
+```
+
+What Amazon's [image asset guidelines](https://developer.amazon.com/docs/app-submission/add-store-listing-information.html#image-asset-guidelines) ask for, and how each asset meets it (the studio inspector shows the same notes per deck):
+
+- **Screenshots** — "Only show the app itself", on the right device type, in a logical progression from the main screen through the core features. So they are raw captures: no device frame, caption, price or other store's badge. PNGs are flattened to 24-bit RGB (Fire TV rejects transparency).
+- **Two screenshot sets per device** — `screenshots/` is the raw UI (the literal reading of the rule above); `screenshots-studio/` is the captioned marketing set in the same look as the Play / App Store decks (Fire TV: the Android TV deck; tablet: the 10" landscape deck), with French copy from `seed-project.mjs` / `deck-style.mjs`. Upload one set per language, not both.
+- **Fire TV app icon** — logo and title inside the 882×448 safe area, which sits left of centre and high (badges cover the top corners; a status band and progress bar cover the bottom 202 px). Full-bleed art, no border, no slogan.
+- **Fire TV background** — shown darkened behind the detail page with UI over the left 612 px and bottom 200 px, so the subject is on the right. "Logos and titles should not be in the background", and it should differ from the icon: it is artwork only.
+- **Promotional image** — not a screenshot; includes the app name, reads at 300×146, text ≥ 50 px from every edge, and no price, ratings, descriptive text or buttons.
+- **Featured content logo / background** — the Fire TV Feature Rotator pair, documented only in the [Amazon Ads spec](https://advertising.amazon.com/resources/ad-specs/fire-tv/feature-rotator). Logo: transparent, left-aligned lockup. Background: key art on the right, calm left third (the logo overlays it), top 64 px free, dark.
 
 ## Shared spec (`packages/store-screenshots/`)
 

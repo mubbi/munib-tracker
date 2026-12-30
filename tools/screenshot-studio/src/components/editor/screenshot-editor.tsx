@@ -4,6 +4,7 @@ import JSZip from "jszip";
 import * as React from "react";
 import { Toaster, toast } from "sonner";
 import {
+  exportsTransparent,
   getExportSizes,
   hasTheme,
   isBrandOnlyDevice,
@@ -393,8 +394,21 @@ export function ScreenshotEditor() {
       toast.error("Nothing to export");
       return;
     }
-    const locales = state.locales;
-    await preloadImages(assetPaths, { retryFailed: true });
+    // `?exportLocales=en,fr` exports other locales than the project's for this
+    // run only (the Amazon listing is en + fr), without touching the saved deck.
+    const override = new URLSearchParams(window.location.search)
+      .get("exportLocales")
+      ?.split(",")
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const locales = override?.length ? override : state.locales;
+    // assetPaths only covers the project locales: add this deck's captures for the rest.
+    const extraPaths = currentSlides.flatMap((s) =>
+      [s.screenshot, s.screenshotSecondary, s.screenshotLandscape, s.screenshotSecondaryLandscape]
+        .filter((raw): raw is string => !!raw && raw.includes("{locale}"))
+        .flatMap((raw) => locales.map((loc) => resolveScreenshot(raw, loc))),
+    );
+    await preloadImages([...new Set([...assetPaths, ...extraPaths])], { retryFailed: true });
     await waitForPaint();
 
     const missingScreens = currentSlides
@@ -479,7 +493,15 @@ export function ScreenshotEditor() {
             continue;
           }
           try {
-            const dataUrl = await captureSlide(el, cW, cH, size.w, size.h);
+            const dataUrl = await captureSlide(
+              el,
+              cW,
+              cH,
+              size.w,
+              size.h,
+              // Transparent decks keep their alpha; everything else gets an opaque base.
+              exportsTransparent(state.device) ? undefined : "#ffffff",
+            );
             const filename = `${String(i + 1).padStart(2, "0")}-${slide.layout}.png`;
             const path = `${platform}/${state.device}/${size.w}x${size.h}/${locale}/${filename}`;
             if (await writeToDisk(path, dataUrl)) {
@@ -543,6 +565,7 @@ export function ScreenshotEditor() {
     sourceH: number,
     exportW: number,
     exportH: number,
+    backgroundColor: string | undefined,
   ) {
     // html-to-image needs the node at (0,0). Let the library scale the source
     // canvas into the requested output dimensions; CSS transforms leave
@@ -572,7 +595,7 @@ export function ScreenshotEditor() {
           canvasHeight: exportH,
           pixelRatio: 1,
           cacheBust: false,
-          backgroundColor: "#ffffff",
+          backgroundColor,
         });
       }
       // Larger drift (e.g. iPhone Duo 2007×2853 → 1398×2034): scale uniformly to

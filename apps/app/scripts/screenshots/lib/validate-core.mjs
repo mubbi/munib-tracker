@@ -159,16 +159,11 @@ export function validateTvStructure() {
     );
   }
 
-  const fireTvDir = path.join(APP_ROOT, "assets", "images", "tv");
-  for (const name of [
-    "android-banner.png",
-    "android-icon.png",
-    "firetv-background-1920x1080.png",
-    "firetv-icon-1280x720.png",
-    "firetv-icon-512.png",
-    "firetv-icon-114.png",
-  ]) {
-    const full = path.join(fireTvDir, name);
+  // Amazon / Fire TV listing assets are not checked here: they are store uploads
+  // assembled under store-assets/amazon/ (pnpm distribute:screenshot-exports).
+  const tvBrandDir = path.join(APP_ROOT, "assets", "images", "tv");
+  for (const name of ["android-banner.png", "android-icon.png"]) {
+    const full = path.join(tvBrandDir, name);
     if (!fs.existsSync(full)) {
       warnings.push(
         `TV brand asset missing (run pnpm generate:app:brand-assets): assets/images/tv/${name}`,

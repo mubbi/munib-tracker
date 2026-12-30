@@ -1,8 +1,10 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
+import { exportsTransparent } from "@/lib/constants";
 import { flattenPngAlpha } from "@/lib/png-rgb";
 import { rejectCrossSiteWrite } from "@/lib/same-origin-guard";
+import type { Device } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -29,8 +31,11 @@ export async function POST(req: Request) {
   if (!m) {
     return NextResponse.json({ ok: false, error: "Expected PNG data URL" }, { status: 400 });
   }
-  // Store slots reject alpha channels — write opaque RGB PNGs.
-  const bytes = flattenPngAlpha(Buffer.from(m[1], "base64"));
+  // Store slots reject alpha channels — write opaque RGB PNGs. The one exception
+  // is a deck that is meant to be transparent (Fire TV featured content logo).
+  const device = rel.split("/")[1] as Device;
+  const png = Buffer.from(m[1], "base64");
+  const bytes = exportsTransparent(device) ? png : flattenPngAlpha(png);
   const abs = path.resolve(EXPORT_DIR, rel);
   if (!abs.startsWith(EXPORT_DIR + path.sep)) {
     return NextResponse.json({ ok: false, error: "Bad path" }, { status: 400 });

@@ -23,6 +23,9 @@ SOURCE = REPO_ROOT / "munib-logo.png"
 APP_IMAGES = Path(__file__).resolve().parent.parent / "assets" / "images"
 APP_PUBLIC_IMAGES = Path(__file__).resolve().parent.parent / "public" / "assets" / "images"
 APP_PUBLIC = Path(__file__).resolve().parent.parent / "public"
+AMAZON_ICONS = (
+    Path(__file__).resolve().parent.parent / "store-assets" / "amazon" / "tablet" / "icons"
+)
 MARKETING_PUBLIC = REPO_ROOT / "apps" / "marketing-web" / "public"
 WATCH_APPICON = (
     Path(__file__).resolve().parent.parent
@@ -359,7 +362,7 @@ def _generate_watch_app_icon() -> None:
 
 
 def _generate_tv_assets(logo: Image.Image) -> None:
-    """Android Leanback + Apple TV + Amazon Fire TV console brand assets."""
+    """Android Leanback + Apple TV brand assets, plus the Amazon Appstore listing icons."""
     tv_dir = APP_IMAGES / "tv"
     tv_dir.mkdir(parents=True, exist_ok=True)
 
@@ -384,18 +387,18 @@ def _generate_tv_assets(logo: Image.Image) -> None:
             tv_dir / name,
         )
 
-    # Amazon Fire TV Appstore Details — console upload only (not packaged in APK).
-    # Background 1920×1080; icons 1280×720 / 512 / 114 (opaque RGB).
-    _save_png(
-        _landscape_brand(logo, 1920, 1080, logo_scale=0.36, wordmark=True),
-        tv_dir / "firetv-background-1920x1080.png",
-    )
-    _save_png(
-        _landscape_brand(logo, 1280, 720, logo_scale=0.5, wordmark=True),
-        tv_dir / "firetv-icon-1280x720.png",
-    )
-    _save_png(_flatten_on_bg(logo, 512), tv_dir / "firetv-icon-512.png")
-    _save_png(_flatten_on_bg(logo, 114), tv_dir / "firetv-icon-114.png")
+    _generate_amazon_icons(logo)
+
+
+def _generate_amazon_icons(logo: Image.Image) -> None:
+    """Amazon Appstore listing icons (console upload only — not packaged in the APK).
+
+    Amazon asks for 512×512 and 114×114 "PNG (with transparency)": the app icon on a
+    transparent canvas, same design at both sizes. The Fire TV icon, background and
+    promotional image are composed in tools/screenshot-studio (Amazon decks), not here.
+    """
+    for size in (512, 114):
+        _save_png(_contain_transparent(logo, size), AMAZON_ICONS / f"icon-{size}.png")
 
 
 def _save_gold_logo(logo: Image.Image) -> None:

@@ -25,8 +25,10 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  AMAZON_NOTES,
   allowsLayout,
   creativeSafeArea,
+  hasCreativePhrase,
   isBrandOnlyDevice,
   isCreativeAssetDevice,
   LAYOUT_HINT,
@@ -216,7 +218,7 @@ export function Inspector({
           </div>
         )}
 
-        {!isFullBleed && device !== "tv-banner" && (
+        {!isFullBleed && (!brandOnly || hasCreativePhrase(device)) && (
           <div className="space-y-1.5">
             <div className="flex items-baseline justify-between">
               <Label className="text-xs">
@@ -304,6 +306,12 @@ export function Inspector({
             cover. Per Google, there&apos;s no device imagery, no icon-style logo and no
             &ldquo;#1&rdquo; / &ldquo;Free&rdquo; / &ldquo;New&rdquo; / pricing claims. Localize the
             phrase.
+          </p>
+        )}
+
+        {AMAZON_NOTES[device] && (
+          <p className="rounded-md border bg-muted/40 p-3 text-[11px] leading-relaxed text-muted-foreground">
+            {AMAZON_NOTES[device]}
           </p>
         )}
 

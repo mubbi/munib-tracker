@@ -1139,16 +1139,25 @@ function CreativeAssetCanvas({
   // logo only (icon + name), nothing else.
   const variant = creativeVariant(device);
   const appStore = variant === "app-store";
-  const tvBanner = variant === "tv-banner";
+  // Fire TV backgrounds: artwork only (Amazon bans logos and titles there).
+  const backdrop = variant === "backdrop";
+  // Fire TV featured logo: the bare lockup on a transparent canvas.
+  const logoOnly = variant === "logo";
+  const tvBanner = variant === "tv-banner" || logoOnly;
   const glow = mix(theme.bg, theme.accent, appStore ? 0.16 : 0.34);
   const base = mix(theme.bg, theme.accent, appStore ? 0.04 : 0.16);
   const edge = appStore ? shade(theme.bg, -7) : mix(theme.bg, theme.accent, 0.03);
 
   // --- Auxiliary art geometry ---
   const crescentR = cH * 0.034;
-  const archW = Math.min(S.w * 1.1, cW * 0.8);
-  const archTop = Math.max(S.y - S.h * 0.42, crescentR * 3.4);
+  const archW = backdrop ? S.w * 0.62 : Math.min(S.w * 1.1, cW * 0.8);
+  // Backdrops keep the whole arch (finial included) inside the safe area, which
+  // is the only part of the canvas no UI covers.
+  const archTop = backdrop ? S.y + crescentR * 3.6 : Math.max(S.y - S.h * 0.42, crescentR * 3.4);
   const archInset = archW * 0.035;
+  // Backdrop subject (crescent + star), centred in the arch, inside the safe area.
+  const moonR = Math.min(archW * 0.2, S.h * 0.16);
+  const moonCy = S.y + S.h * 0.62;
   const skyU = cH * (cW / cH > 2 ? 0.15 : 0.12);
   const tile = cH * 0.12;
 
@@ -1178,7 +1187,11 @@ function CreativeAssetCanvas({
     const out: { x: number; y: number; r: number; o: number }[] = [];
     const padX = S.w * 0.04;
     const padY = S.h * 0.06;
-    while (out.length < 170) {
+    // Fire TV backdrops sit under UI and a logo overlay: keep the sky sparse.
+    // The logo deck has no sky at all (its safe area is the whole canvas, so the
+    // rejection loop below would never finish).
+    const count = logoOnly ? 0 : backdrop ? 70 : 170;
+    while (out.length < count) {
       const x = rand() * cW;
       const y = rand() * cH * 0.72;
       const r = cH * (0.0009 + rand() * 0.0022);
@@ -1190,7 +1203,7 @@ function CreativeAssetCanvas({
       out.push({ x, y, r, o });
     }
     return out;
-  }, [cW, cH, S.x, S.y, S.w, S.h]);
+  }, [cW, cH, S.x, S.y, S.w, S.h, backdrop, logoOnly]);
 
   // --- Safe-area message: icon + optional label + one short phrase ---
   const headline = pickText(slide.headline, locale);
@@ -1217,7 +1230,7 @@ function CreativeAssetCanvas({
   // TV banner lockup: icon + (two-line) app name, sized to fill the safe area.
   const nameLines = (appName || "App").trim().split(/\s+/);
   const nameLongest = Math.max(1, ...nameLines.map((l) => [...l].length));
-  const tvIcon = innerH * 0.78;
+  const tvIcon = innerH * (logoOnly ? 0.92 : 0.78);
   const tvGap = innerH * 0.12;
   const tvNameSize = Math.min(
     innerH / (nameLines.length * 1.04),
@@ -1240,7 +1253,9 @@ function CreativeAssetCanvas({
         position: "relative",
         overflow: "hidden",
         color: theme.fg,
-        background: `radial-gradient(ellipse ${S.w * 1.25}px ${S.h * 1.7}px at ${scx}px ${scy}px, ${glow} 0%, transparent 72%),
+        background: logoOnly
+          ? "transparent"
+          : `radial-gradient(ellipse ${S.w * 1.25}px ${S.h * 1.7}px at ${scx}px ${scy}px, ${glow} 0%, transparent 72%),
           radial-gradient(140% 120% at 50% 30%, ${mix(base, theme.accent, 0.04)} 0%, ${base} 48%, ${edge} 100%)`,
       }}
     >
@@ -1249,7 +1264,12 @@ function CreativeAssetCanvas({
         width={cW}
         height={cH}
         viewBox={`0 0 ${cW} ${cH}`}
-        style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+        style={{
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          display: logoOnly ? "none" : undefined,
+        }}
       >
         <defs>
           <pattern
@@ -1325,6 +1345,26 @@ function CreativeAssetCanvas({
               fill="#000"
             />
           </mask>
+          <mask id={`${uid}-moon`}>
+            <circle cx={scx} cy={moonCy} r={moonR} fill="#fff" />
+            <circle
+              cx={scx + moonR * 0.36}
+              cy={moonCy - moonR * 0.2}
+              r={moonR * 0.84}
+              fill="#000"
+            />
+          </mask>
+          <radialGradient
+            id={`${uid}-moon-glow`}
+            gradientUnits="userSpaceOnUse"
+            cx={scx}
+            cy={moonCy}
+            r={moonR * 3.2}
+          >
+            <stop offset="0" stopColor={CREATIVE_GOLD} stopOpacity="0.26" />
+            <stop offset="0.5" stopColor={CREATIVE_GOLD} stopOpacity="0.07" />
+            <stop offset="1" stopColor={CREATIVE_GOLD} stopOpacity="0" />
+          </radialGradient>
         </defs>
 
         {/* Girih pattern, faded out behind the message */}
@@ -1385,6 +1425,19 @@ function CreativeAssetCanvas({
             />
           </>
         )}
+
+        {/* Backdrop subject: a crescent moon and star glowing inside the arch */}
+        {backdrop && (
+          <>
+            <circle cx={scx} cy={moonCy} r={moonR * 3.2} fill={`url(#${uid}-moon-glow)`} />
+            <rect width={cW} height={cH} fill={CREATIVE_GOLD} mask={`url(#${uid}-moon)`} />
+            <polygon
+              transform={`translate(${scx + moonR * 0.3 - moonR * 0.31} ${moonCy - moonR * 0.34 - moonR * 0.31})`}
+              points={khatamPoints(moonR * 0.62)}
+              fill={CREATIVE_GOLD}
+            />
+          </>
+        )}
       </svg>
 
       {/* Product, peeking in from the auxiliary area */}
@@ -1415,7 +1468,12 @@ function CreativeAssetCanvas({
         width={cW}
         height={cH}
         viewBox={`0 0 ${cW} ${cH}`}
-        style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+        style={{
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          display: logoOnly ? "none" : undefined,
+        }}
       >
         <defs>
           <linearGradient id={`${uid}-floor`} x1="0" y1="0" x2="0" y2="1">
@@ -1441,7 +1499,7 @@ function CreativeAssetCanvas({
             padding: `${padY}px ${padX}px`,
             display: "flex",
             alignItems: "center",
-            justifyContent: "center",
+            justifyContent: logoOnly ? "flex-start" : "center",
             gap: tvGap,
             zIndex: 2,
           }}
@@ -1490,7 +1548,7 @@ function CreativeAssetCanvas({
           height: S.h,
           boxSizing: "border-box",
           padding: `${padY}px ${padX}px`,
-          display: tvBanner ? "none" : "flex",
+          display: tvBanner || backdrop ? "none" : "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
@@ -1597,8 +1655,14 @@ function CreativeAssetCanvas({
               whiteSpace: "nowrap",
             }}
           >
-            {appStore ? "Apple art safe area" : tvBanner ? "Logo safe area" : "Focal zone"} · {S.w}×
-            {S.h} at ({S.x}, {S.y})
+            {appStore
+              ? "Apple art safe area"
+              : tvBanner
+                ? "Logo safe area"
+                : backdrop
+                  ? "Subject safe area"
+                  : "Focal zone"}{" "}
+            · {S.w}×{S.h} at ({S.x}, {S.y})
           </span>
         </div>
       )}

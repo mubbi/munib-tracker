@@ -24,7 +24,7 @@ Part of the store-assets pipeline — see [`docs/STORE_ASSETS.md`](../../../../d
 >
 > **Watch note:** Requires macOS + paired iPhone/Watch simulators. Prefer **Apple Watch Ultra 3 (49mm)** so captures match App Store 422×514. Apple scales that set to smaller watches.
 >
-> **TV note:** Default commands only validate. Real PNGs need `RUN_CAPTURE=1`, an `EXPO_TV=1` install, and a TV simulator/emulator. Fire TV console banner/icons come from `pnpm generate:app:brand-assets` → `assets/images/tv/firetv-*` (Amazon upload, not APK).
+> **TV note:** Default commands only validate. Real PNGs need `RUN_CAPTURE=1`, an `EXPO_TV=1` install, and a TV simulator/emulator. `screenshots:android-tv` seeds each locale × theme with the demo data (`SKIP_SEED=1` to keep the app's state; `TV_SETTLE_MS=8000` on a slow emulator). Amazon / Fire TV listing assets are assembled under `store-assets/amazon/` — see [`docs/STORE_ASSETS.md`](../../../../docs/STORE_ASSETS.md#amazon-appstore-fire-tablet--fire-tv).
 
 ## Locales
 

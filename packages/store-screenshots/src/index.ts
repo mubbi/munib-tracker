@@ -43,7 +43,13 @@ export type DeviceKind =
   | "wear-os"
   | "android-tv"
   | "tv-banner"
-  | "feature-graphic";
+  | "feature-graphic"
+  // Amazon Appstore (Fire tablet + Fire TV)
+  | "amazon-promo"
+  | "firetv-icon"
+  | "firetv-background"
+  | "firetv-featured-bg"
+  | "firetv-featured-logo";
 
 export const CANVAS: Record<DeviceKind, { w: number; h: number; wL?: number; hL?: number }> = {
   iphone: { w: 1320, h: 2868 },
@@ -71,6 +77,13 @@ export const CANVAS: Record<DeviceKind, { w: number; h: number; wL?: number; hL?
   /** Play Android TV banner: exactly 1280×720. */
   "tv-banner": { w: 1280, h: 720 },
   "feature-graphic": { w: 1024, h: 500 },
+  /** Amazon Appstore: every slot takes one exact size. */
+  "amazon-promo": { w: 1024, h: 500 },
+  "firetv-icon": { w: 1280, h: 720 },
+  "firetv-background": { w: 1920, h: 1080 },
+  "firetv-featured-bg": { w: 1920, h: 720 },
+  /** Transparent PNG — the only deck exported with alpha. */
+  "firetv-featured-logo": { w: 640, h: 260 },
 };
 
 export const EXPORT_SIZES: Record<DeviceKind, ExportSize[]> = {
@@ -107,6 +120,11 @@ export const EXPORT_SIZES: Record<DeviceKind, ExportSize[]> = {
   "android-tv": [{ label: "Android TV 1080p", w: 1920, h: 1080 }],
   "tv-banner": [{ label: "TV banner", w: 1280, h: 720 }],
   "feature-graphic": [{ label: "Feature Graphic", w: 1024, h: 500 }],
+  "amazon-promo": [{ label: "Promotional image", w: 1024, h: 500 }],
+  "firetv-icon": [{ label: "Fire TV app icon", w: 1280, h: 720 }],
+  "firetv-background": [{ label: "Fire TV background", w: 1920, h: 1080 }],
+  "firetv-featured-bg": [{ label: "Featured content background", w: 1920, h: 720 }],
+  "firetv-featured-logo": [{ label: "Featured content logo", w: 640, h: 260 }],
 };
 
 /** Accepted Apple Watch screenshot sizes (upload one size consistently across locales). */
@@ -131,12 +149,27 @@ export const TV_PREFERRED_SIZE: ExportSize = spec.tv.preferredSize;
 /** TV store slide filenames from `pnpm screenshots:tvos` / `screenshots:android-tv`. */
 export const TV_SLIDE_SCENES: SlideScenes = spec.tv.slideScenes;
 
-/** Amazon Fire TV console assets (not in APK) — regenerate via `pnpm generate:app:brand-assets`. */
-export const FIRE_TV_CONSOLE_ASSETS = [
-  { file: "firetv-background-1920x1080.png", w: 1920, h: 1080, role: "background" },
-  { file: "firetv-icon-1280x720.png", w: 1280, h: 720, role: "icon-large" },
-  { file: "firetv-icon-512.png", w: 512, h: 512, role: "icon-512" },
-  { file: "firetv-icon-114.png", w: 114, h: 114, role: "icon-114" },
+/** Amazon Appstore listing locales (Fire tablet + Fire TV). */
+export const AMAZON_LOCALES: readonly StoreScreenshotLocale[] = spec.amazon.locales;
+
+/**
+ * Amazon Appstore listing assets under `store-assets/amazon/` (console uploads, not
+ * in the APK). `pnpm distribute:screenshot-exports` assembles them; the icons come
+ * from `pnpm generate:app:brand-assets`. Screenshots sit in `<slot>/screenshots/<locale>/`.
+ */
+export const AMAZON_CONSOLE_ASSETS = [
+  { file: "tablet/icons/icon-512.png", w: 512, h: 512, role: "tablet-icon-large" },
+  { file: "tablet/icons/icon-114.png", w: 114, h: 114, role: "tablet-icon-small" },
+  { file: "tablet/promo-1024x500.png", w: 1024, h: 500, role: "tablet-promo" },
+  { file: "fire-tv/app-icon-1280x720.png", w: 1280, h: 720, role: "firetv-icon" },
+  { file: "fire-tv/background-1920x1080.png", w: 1920, h: 1080, role: "firetv-background" },
+  {
+    file: "fire-tv/featured-background-1920x720.png",
+    w: 1920,
+    h: 720,
+    role: "firetv-featured-background",
+  },
+  { file: "fire-tv/featured-logo-640x260.png", w: 640, h: 260, role: "firetv-featured-logo" },
 ] as const;
 
 export const EXPORT_SIZES_LANDSCAPE: Partial<Record<DeviceKind, ExportSize[]>> = {

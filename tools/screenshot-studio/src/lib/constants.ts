@@ -23,6 +23,12 @@ export const CANVAS: Record<Device, { w: number; h: number; wL?: number; hL?: nu
   "android-tv": { w: 1920, h: 1080 },
   "tv-banner": { w: 1280, h: 720 },
   "feature-graphic": { w: 1024, h: 500 },
+  // Amazon Appstore: every slot takes one exact size.
+  "amazon-promo": { w: 1024, h: 500 },
+  "firetv-icon": { w: 1280, h: 720 },
+  "firetv-background": { w: 1920, h: 1080 },
+  "firetv-featured-bg": { w: 1920, h: 720 },
+  "firetv-featured-logo": { w: 640, h: 260 },
 };
 
 // ---------- Export sizes per device ----------
@@ -67,6 +73,11 @@ export const EXPORT_SIZES: Record<Device, ExportSize[]> = {
   "android-tv": [{ label: "Android TV 1080p", w: 1920, h: 1080 }],
   "tv-banner": [{ label: "TV banner", w: 1280, h: 720 }],
   "feature-graphic": [{ label: "Feature Graphic", w: 1024, h: 500 }],
+  "amazon-promo": [{ label: "Promotional image", w: 1024, h: 500 }],
+  "firetv-icon": [{ label: "Fire TV app icon", w: 1280, h: 720 }],
+  "firetv-background": [{ label: "Fire TV background", w: 1920, h: 1080 }],
+  "firetv-featured-bg": [{ label: "Featured content background", w: 1920, h: 720 }],
+  "firetv-featured-logo": [{ label: "Featured content logo", w: 640, h: 260 }],
 };
 
 // Landscape sizes (tablets + foldable). TV / banner canvases are landscape by
@@ -97,6 +108,13 @@ export const DEVICE_PLATFORM: Record<Device, Platform> = {
   "android-tv": "android",
   "tv-banner": "android",
   "feature-graphic": "android",
+  // Amazon decks live on the Android tab (same APK family); exports land in
+  // exports/android/<device>/ and are distributed to store-assets/amazon/.
+  "amazon-promo": "android",
+  "firetv-icon": "android",
+  "firetv-background": "android",
+  "firetv-featured-bg": "android",
+  "firetv-featured-logo": "android",
 };
 
 /** Toolbar dropdown order per platform tab. */
@@ -119,11 +137,24 @@ export const DEVICES_BY_PLATFORM: Record<Platform, Device[]> = {
     "android-tv",
     "tv-banner",
     "feature-graphic",
+    "amazon-promo",
+    "firetv-icon",
+    "firetv-background",
+    "firetv-featured-bg",
+    "firetv-featured-logo",
   ],
 };
 
-/** Devices that only render the brand banner (icon + name + tagline). */
-const BRAND_ONLY_DEVICES: ReadonlySet<Device> = new Set<Device>(["feature-graphic", "tv-banner"]);
+/** Devices that only render brand artwork (no per-slide device or layout). */
+const BRAND_ONLY_DEVICES: ReadonlySet<Device> = new Set<Device>([
+  "feature-graphic",
+  "tv-banner",
+  "amazon-promo",
+  "firetv-icon",
+  "firetv-background",
+  "firetv-featured-bg",
+  "firetv-featured-logo",
+]);
 
 // ---------- App Store creative assets (product page header / search results) ----------
 // Apple, "Creative assets specifications" (App Store Connect Help) +
@@ -149,10 +180,72 @@ export const CREATIVE_SAFE_AREA: Partial<Record<Device, SafeArea>> = {
   // Google Play / Android TV banner 1280×720: "full logo, icon + text", kept in
   // the safe area with no border and nothing cropped.
   "tv-banner": { x: 160, y: 170, w: 960, h: 380 },
+  // ----- Amazon Appstore (AMAZON_NOTES below quotes the rules) -----
+  // Promotional image 1024×500: Amazon only asks for text ≥ 50 px from every
+  // edge; the lockup sits in a tighter box so it still reads at 300×146.
+  "amazon-promo": { x: 132, y: 96, w: 760, h: 308 },
+  // Fire TV app icon 1280×720: "The 882 x 448px area represents where the main
+  // subject and title art are safe" — margins left 228, right 170, top 70,
+  // bottom 202 on Amazon's diagram (badges top corners, status band + progress
+  // bar along the bottom), so the box sits left of centre and high.
+  "firetv-icon": { x: 228, y: 70, w: 882, h: 448 },
+  // Fire TV background 1920×1080: the fully safe (green) 908×630 part of
+  // Amazon's 1214×830 subject box. The left 612 px and bottom 200 px sit under
+  // opaque UI; the top 50 px and right 94 px may be clipped.
+  "firetv-background": { x: 918, y: 50, w: 908, h: 630 },
+  // Featured content background 1920×720 (Fire TV Feature Rotator): key art on
+  // the right. The logo overlays the left (about x 105–745), the top 64 px stay
+  // free and the bottom fades under UI. Measured off Amazon's unlabelled diagram.
+  "firetv-featured-bg": { x: 950, y: 66, w: 867, h: 486 },
+  // Featured content logo 640×260: the whole (transparent) canvas is the lockup.
+  "firetv-featured-logo": { x: 0, y: 0, w: 640, h: 260 },
 };
 
-/** Which composition a safe-area canvas renders. */
-export type CreativeVariant = "app-store" | "feature-graphic" | "tv-banner";
+/**
+ * Which composition a safe-area canvas renders:
+ * - `app-store`: icon + phrase, phones in the auxiliary area
+ * - `feature-graphic`: app name label + value phrase
+ * - `tv-banner`: the full logo (icon + app name) and nothing else
+ * - `backdrop`: artwork only — no logo, title or text
+ * - `logo`: the bare lockup on a transparent canvas, left-aligned
+ */
+export type CreativeVariant = "app-store" | "feature-graphic" | "tv-banner" | "backdrop" | "logo";
+
+const CREATIVE_VARIANT: Partial<Record<Device, CreativeVariant>> = {
+  "feature-graphic": "feature-graphic",
+  "tv-banner": "tv-banner",
+  "amazon-promo": "tv-banner",
+  "firetv-icon": "tv-banner",
+  "firetv-background": "backdrop",
+  "firetv-featured-bg": "backdrop",
+  "firetv-featured-logo": "logo",
+};
+
+/** Decks exported with their alpha channel intact (everything else is flattened to RGB). */
+const TRANSPARENT_DEVICES: ReadonlySet<Device> = new Set<Device>(["firetv-featured-logo"]);
+
+export function exportsTransparent(device: Device): boolean {
+  return TRANSPARENT_DEVICES.has(device);
+}
+
+/**
+ * Amazon Appstore rules each deck is built to. Source: "Add Store Listing
+ * Information → Image asset guidelines" (developer.amazon.com/docs/app-submission/
+ * add-store-listing-information.html); the two featured-content slots follow the
+ * Amazon Ads "Feature Rotator" spec, the only place Amazon documents them.
+ */
+export const AMAZON_NOTES: Partial<Record<Device, string>> = {
+  "amazon-promo":
+    "Amazon promotional image (PNG/JPG, 1024×500). Not a screenshot: “an attractive representation of your app that includes your app’s name”, legible when scaled down to 300×146, with all text at least 50 px from any edge. No price, screenshots, descriptive text, ratings or buttons — so it is the icon + app name only.",
+  "firetv-icon":
+    "Fire TV app icon (PNG, no transparency). The logo sits inside Amazon’s 882×448 safe area (dashed box), which is left of centre and high: badges cover the top corners and a status band + progress bar cover the bottom 202 px. Artwork is full-bleed with no border or rounded corners, and carries no slogan.",
+  "firetv-background":
+    "Fire TV background (JPG / 24-bit PNG, no transparency). Shown behind the app’s detail page, darkened, with UI over the left 612 px and the bottom 200 px. The subject sits on the right inside the safe area (dashed box). Amazon: “Logos and titles should not be in the background”, use different imagery than the app icon, and avoid busy detail.",
+  "firetv-featured-bg":
+    "Featured content background (optional; Fire TV Feature Rotator). Key art on the right inside the dashed box; the left third stays calm because the featured logo overlays it, the top 64 px stay free and the bottom fades under UI. No logo or title here — they belong in the featured logo. Keep it dark: Amazon rejects white or light backgrounds.",
+  "firetv-featured-logo":
+    "Featured content logo (optional; 24-bit PNG on a transparent canvas). Overlaid on the left of the featured background, so the lockup is left-aligned and vertically centred, as Amazon requires. No call-to-action, price or QR code.",
+};
 
 const APP_STORE_CREATIVE: ReadonlySet<Device> = new Set<Device>([
   "ios-universal",
@@ -170,9 +263,13 @@ export function isCreativeAssetDevice(device: Device): boolean {
 }
 
 export function creativeVariant(device: Device): CreativeVariant {
-  if (device === "feature-graphic") return "feature-graphic";
-  if (device === "tv-banner") return "tv-banner";
-  return "app-store";
+  return CREATIVE_VARIANT[device] ?? "app-store";
+}
+
+/** Whether the deck has an editable phrase (the logo-only and artwork-only ones don't). */
+export function hasCreativePhrase(device: Device): boolean {
+  const variant = creativeVariant(device);
+  return variant === "app-store" || variant === "feature-graphic";
 }
 
 export function isBrandOnlyDevice(device: Device): boolean {
@@ -386,6 +483,11 @@ export const DEVICE_LABEL: Record<Device, string> = {
   "android-tv": "Android TV",
   "tv-banner": "Android TV Banner",
   "feature-graphic": "Feature Graphic",
+  "amazon-promo": "Amazon Promo Image",
+  "firetv-icon": "Fire TV App Icon",
+  "firetv-background": "Fire TV Background",
+  "firetv-featured-bg": "Fire TV Featured Background",
+  "firetv-featured-logo": "Fire TV Featured Logo",
 };
 
 // Friendly labels for slide layouts (used in dropdowns)
@@ -414,7 +516,7 @@ export const LAYOUT_HINT: Record<SlideLayout, string> = {
   "split-landscape": "Caption left, device right",
   "full-bleed": "Raw app screenshot fills the canvas — no frame or caption",
   "feature-graphic":
-    "Feature graphic: name + value phrase centred, pattern at the edges · TV banner: icon + name",
+    "Feature graphic: name + value phrase · TV banner / Amazon icon + promo: icon + name · Fire TV backgrounds: artwork only",
   "creative-asset":
     "Icon + short phrase inside Apple's art safe area; phones and pattern fill the auxiliary area",
   "bleed-bottom": "Fixed headline band, large device docked to the bottom edge and bleeding off it",

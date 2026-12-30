@@ -116,8 +116,13 @@ From `tools/screenshot-studio/src/lib/constants.ts` (mirrors `packages/store-scr
 | Android 7"            | 1200×1920 portrait, 1920×1200 landscape                                                                     |
 | Android 10"           | 1600×2560 portrait, 2560×1600 landscape                                                                     |
 | Feature graphic       | 1024×500                                                                                                    |
+| Amazon Appstore       | Promo 1024×500 · Fire TV icon 1280×720 · background 1920×1080 · featured bg 1920×720 · featured logo 640×260 |
 | Apple Watch           | 422×514 (Ultra 3) — via `pnpm screenshots:watch`, not Screenshot Studio                                     |
 | Apple TV / Android TV | 1920×1080 — via `pnpm screenshots:tvos` / `screenshots:android-tv` (`RUN_CAPTURE=1`), not Screenshot Studio |
+
+## Amazon Appstore (Fire tablet + Fire TV)
+
+English + French (`spec.json` → `amazon`). Screenshots are **raw native captures** (Amazon: "Only show the app itself"): tablet from `captures-native/android-tablet/<locale>/light`, Fire TV from `android-tv-1080p/<locale>`. Graphics are the five Amazon decks on the studio's Android tab. `EXPORT_PLATFORMS=amazon pnpm distribute:screenshot-exports` assembles `apps/app/store-assets/amazon/{tablet,fire-tv}/`. Rules and commands: `docs/STORE_ASSETS.md` → "Amazon Appstore".
 
 ## Apple Watch captures
 

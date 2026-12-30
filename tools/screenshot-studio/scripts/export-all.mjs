@@ -7,7 +7,11 @@
  */
 import { chromium } from "playwright";
 
-const BASE = process.env.STUDIO_URL || "http://localhost:3010";
+const ROOT = process.env.STUDIO_URL || "http://localhost:3010";
+// EXPORT_LOCALES=en,fr exports those locales instead of the project's (this run only).
+const BASE = process.env.EXPORT_LOCALES
+  ? `${ROOT}/?exportLocales=${encodeURIComponent(process.env.EXPORT_LOCALES)}`
+  : ROOT;
 
 // `label` must match DEVICE_LABEL in src/lib/constants.ts (the dropdown option text).
 /** @type {{ platform: "ios"|"android", device: string, label: string, orientations?: string[] }[]} */
@@ -42,6 +46,12 @@ const ALL_DECKS = [
   { platform: "android", device: "android-tv", label: "Android TV" },
   { platform: "android", device: "tv-banner", label: "Android TV Banner" },
   { platform: "android", device: "feature-graphic", label: "Feature Graphic" },
+  // Amazon Appstore (listed on the Android tab; distributed to store-assets/amazon/).
+  { platform: "android", device: "amazon-promo", label: "Amazon Promo Image" },
+  { platform: "android", device: "firetv-icon", label: "Fire TV App Icon" },
+  { platform: "android", device: "firetv-background", label: "Fire TV Background" },
+  { platform: "android", device: "firetv-featured-bg", label: "Fire TV Featured Background" },
+  { platform: "android", device: "firetv-featured-logo", label: "Fire TV Featured Logo" },
 ];
 
 const csv = (v) =>
@@ -52,6 +62,8 @@ const csv = (v) =>
 // EXPORT_PLATFORMS=ios|android|all, EXPORT_DEVICES=iphone,apple-tv,… (studio device ids)
 const platformFilter = csv(process.env.EXPORT_PLATFORMS || "all");
 const deviceFilter = csv(process.env.EXPORT_DEVICES);
+// EXPORT_ORIENTATIONS=landscape limits two-orientation decks (tablets, iPhone Duo).
+const orientationFilter = csv(process.env.EXPORT_ORIENTATIONS);
 const DECKS = ALL_DECKS.filter(
   (d) =>
     (platformFilter.includes("all") ||
@@ -128,7 +140,9 @@ async function main() {
   await page.getByRole("button", { name: /Export bundle/i }).waitFor({ state: "visible" });
 
   for (const deck of DECKS) {
-    const orients = deck.orientations ?? ["portrait"];
+    const orients = (deck.orientations ?? ["portrait"]).filter(
+      (o) => !deck.orientations || orientationFilter.length === 0 || orientationFilter.includes(o),
+    );
     for (const orientation of orients) {
       console.log(`Exporting ${deck.device} (${orientation})…`);
       await selectDevice(page, deck);

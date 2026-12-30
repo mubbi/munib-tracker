@@ -16,6 +16,7 @@
  *   GROUPS=tabs,track pnpm screenshots:android
  *   VALIDATE_ONLY=1 pnpm screenshots:android
  *   SKIP_EMULATOR=1 SKIP_BUILD=1 pnpm screenshots:android
+ *   SKIP_EMULATOR=1 SKIP_INSTALL=1 pnpm screenshots:android   # reuse the installed build
  *   CAPTURE_TARGET=android-tablet ANDROID_SERIAL=emulator-5558 SKIP_EMULATOR=1 pnpm screenshots:android
  *
  * Output:
@@ -84,11 +85,17 @@ async function main() {
   const serial = process.env.ANDROID_SERIAL || devices[0];
   log(`Using device: ${serial}`);
 
-  buildAndInstallScreenshotApk({
-    adb,
-    serial,
-    skipBuild: process.env.SKIP_BUILD === "1",
-  });
+  // SKIP_INSTALL=1 captures the screenshot build already on the device — the only
+  // option while android/ holds another form factor's prebuild (e.g. the TV tree).
+  if (process.env.SKIP_INSTALL === "1") {
+    warn("SKIP_INSTALL=1 — using the app already installed on the device.");
+  } else {
+    buildAndInstallScreenshotApk({
+      adb,
+      serial,
+      skipBuild: process.env.SKIP_BUILD === "1",
+    });
+  }
 
   fs.mkdirSync(WORK_DIR, { recursive: true });
 

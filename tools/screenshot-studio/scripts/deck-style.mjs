@@ -10,12 +10,14 @@ export const MORE_HEADLINE = {
   en: "Built for your\n**whole day**",
   ar: "مصمَّم ليومك\n**كلّه**",
   ur: "آپ کے\n**پورے دن** کے لیے",
+  fr: "Pensé pour\n**toute votre journée**",
 };
 
 export const MORE_FEATURES = {
   en: "Widgets\nPIN lock\nTasbeeh\nJournal\n24 languages",
   ar: "ودجات\nقفل PIN\nتسبيح\nيوميات\n24 لغة",
   ur: "وجٹس\nPIN لاک\nتسبیح\nجرنل\n24 زبانیں",
+  fr: "Widgets\nCode PIN\nTasbeeh\nJournal\n24 langues",
 };
 
 /** Phone / tablet / foldable decks, keyed by slide number (mt-<device>-NN). */

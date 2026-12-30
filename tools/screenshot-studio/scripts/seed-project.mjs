@@ -8,6 +8,8 @@
 // Copy rules: one idea per headline, 3–5 words per line, intentional line breaks,
 // one **emphasis** word per slide (rendered as the Forest accent gradient).
 // App ships 24 UI locales (en + 23) — never claim "3 languages".
+// `fr` copy exists for the Amazon Appstore listing (spec.json → amazon.locales):
+// export it with EXPORT_LOCALES=en,fr — it is not one of the default deck locales.
 
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -24,16 +26,19 @@ const COPY = {
       en: "MUNIB TRACKER",
       ar: "MUNIB TRACKER",
       ur: "MUNIB TRACKER",
+      fr: "MUNIB TRACKER",
     },
     headline: {
       en: "Track your journey\n**back to Allah**",
       ar: "تتبّع رحلتك\n**إلى الله**",
       ur: "اپنا سفر\n**اللہ کی طرف**",
+      fr: "Suivez votre chemin\n**vers Allah**",
     },
     badge: {
       en: "Offline-first · Private · No ads",
       ar: "بدون إنترنت · خصوصية · بلا إعلانات",
       ur: "آف لائن · نجی · بغیر اشتہارات",
+      fr: "Hors ligne · Privé · Sans publicité",
     },
   },
   salah: {
@@ -41,11 +46,13 @@ const COPY = {
       en: "SALAH TRACKER",
       ar: "تتبّع الصلاة",
       ur: "نماز ٹریکر",
+      fr: "SUIVI DE LA SALAH",
     },
     headline: {
       en: "Build unshakeable\n**salah** habits",
       ar: "ثبّت **الصلاة**\nفي يومك",
       ur: "**نماز** میں\nاستقامت پائیں",
+      fr: "Ancrez la **salah**\ndans votre journée",
     },
   },
   qaza: {
@@ -53,11 +60,13 @@ const COPY = {
       en: "QAZA",
       ar: "القضاء",
       ur: "قضا",
+      fr: "QAZA",
     },
     headline: {
       en: "Clear your **qaza**\nwith clarity",
       ar: "أنجِ **القضاء**\nبوضوح",
       ur: "**قضا** واضح\nطریقے سے",
+      fr: "Rattrapez votre **qaza**\nen toute clarté",
     },
   },
   library: {
@@ -65,11 +74,13 @@ const COPY = {
       en: "LEARNING LIBRARY",
       ar: "مكتبة التعلّم",
       ur: "لرننگ لائبریری",
+      fr: "BIBLIOTHÈQUE",
     },
     headline: {
       en: "Qur'an, Zikr &\n**hadith** — offline",
       ar: "قرآن وأذكار\n**وحديث** — بدون إنترنت",
       ur: "قرآن، ذکر،\n**حدیث** — آف لائن",
+      fr: "Coran, zikr et\n**hadith** — hors ligne",
     },
   },
   qibla: {
@@ -77,11 +88,13 @@ const COPY = {
       en: "QIBLA",
       ar: "القبلة",
       ur: "قبلہ",
+      fr: "QIBLA",
     },
     headline: {
       en: "Find the **Qibla**\nin seconds",
       ar: "اعثر على **القبلة**\nفي ثوانٍ",
       ur: "**قبلہ** چند\nسیکنڈ میں",
+      fr: "Trouvez la **Qibla**\nen quelques secondes",
     },
   },
   names: {
@@ -89,11 +102,13 @@ const COPY = {
       en: "99 NAMES",
       ar: "الأسماء الحسنى",
       ur: "۹۹ نام",
+      fr: "99 NOMS",
     },
     headline: {
       en: "Asma-ul-Husna\nwith **audio**",
       ar: "الأسماء الحسنى\nمع **الصوت**",
       ur: "اسماء الحسنیٰ\nمع **آڈیو**",
+      fr: "Asma-ul-Husna\navec **audio**",
     },
   },
   more: {
@@ -101,11 +116,13 @@ const COPY = {
       en: "AND MORE",
       ar: "والمزيد",
       ur: "اور مزید",
+      fr: "ET PLUS",
     },
     headline: {
       en: "Widgets · PIN lock\nTasbeeh · Journal\n**24 languages**",
       ar: "ودجات · قفل PIN\nتسبيح · يوميات\n**24 لغة**",
       ur: "وجٹس · PIN لاک\nتسبیح · جرنل\n**24 زبانیں**",
+      fr: "Widgets · Code PIN\nTasbeeh · Journal\n**24 langues**",
     },
   },
 };
@@ -313,6 +330,21 @@ function creativeDeck(device) {
   ];
 }
 
+const AMAZON_DECKS = [
+  "amazon-promo",
+  "firetv-icon",
+  "firetv-background",
+  "firetv-featured-bg",
+  "firetv-featured-logo",
+];
+
+/** One brand slide with no copy (logo-only / artwork-only decks). */
+function brandDeck(device) {
+  return [
+    { id: `mt-${device}-01`, layout: "feature-graphic", label: {}, headline: {}, screenshot: "" },
+  ];
+}
+
 const state = {
   schemaVersion: 2,
   appName: "Munib Tracker",
@@ -359,6 +391,10 @@ const state = {
         screenshot: "",
       },
     ],
+    // Amazon Appstore (Fire tablet + Fire TV). Logo-only or artwork-only, so
+    // there is no copy and every locale exports the same image; the rules each
+    // one follows are in AMAZON_NOTES (src/lib/constants.ts).
+    ...Object.fromEntries(AMAZON_DECKS.map((device) => [device, brandDeck(device)])),
   },
   crossScreenMockupsByDevice: {
     iphone: [],

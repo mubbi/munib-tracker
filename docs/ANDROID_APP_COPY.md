@@ -8,7 +8,7 @@
 >
 > **Play policy tip:** Avoid ranking-style words in the short description (e.g. `first`, `best`, `#1`) — Google may reject superlative claims.
 >
-> **Android TV / Fire TV:** Same package (`app.munibtracker`) with `EXPO_TV=1` Leanback build. Banner/icon: `apps/app/assets/images/tv/`. Fire TV store banner/icons (`firetv-*`) are Amazon console uploads, not APK. Screenshots: `pnpm screenshots:android-tv` validates; `RUN_CAPTURE=1` writes 1080p PNGs — see [`TV.md`](./TV.md) and [`STORE_ASSETS.md`](./STORE_ASSETS.md#apple-tv--android-tv-assets). Phone short descriptions below apply until a TV-specific listing is created.
+> **Android TV / Fire TV:** Same package (`app.munibtracker`) with `EXPO_TV=1` Leanback build. Banner/icon: `apps/app/assets/images/tv/`. Amazon Appstore listing assets (Fire tablet + Fire TV, en + fr) are console uploads in `apps/app/store-assets/amazon/`, not APK. Screenshots: `pnpm screenshots:android-tv` validates; `RUN_CAPTURE=1` writes 1080p PNGs — see [`TV.md`](./TV.md) and [`STORE_ASSETS.md`](./STORE_ASSETS.md#apple-tv--android-tv-assets). Phone short descriptions below apply until a TV-specific listing is created.
 >
 > **Wear OS (quality item WO-G2, review blocker):** the Play full description must name the tiles and complications the watch ships. The full description is shared with [`IOS_APP_COPY.md`](./IOS_APP_COPY.md), which must never mention Wear OS (App Store 2.3.10), so append this paragraph **in Play Console only**, in each listing language (en / ar / ur below; other locales use the English one until translated):
 >

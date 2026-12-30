@@ -5,6 +5,8 @@
 // Pipeline: docs/STORE_ASSETS.md
 import fs from "node:fs";
 import path from "node:path";
+// Node strips the types from this file on import (same helper as /api/export).
+import { flattenPngAlpha } from "../src/lib/png-rgb.ts";
 import { readSpec, repoRoot, studioRoot } from "./paths.mjs";
 
 const spec = readSpec();
@@ -115,6 +117,20 @@ const SINGLE_TARGETS = [
   { src: ["android", "feature-graphic", "1024x500"], dest: ["android", "feature-graphic"] },
 ];
 
+// Amazon Appstore graphics: logo-only / artwork-only, so every locale exports the
+// same image — one file each, taken from the `en` export.
+//   exports/android/<device>/<WxH>/en/*.png → store-assets/amazon/<dest>
+const AMAZON_GRAPHICS = [
+  { src: ["amazon-promo", "1024x500"], dest: ["tablet", "promo-1024x500.png"] },
+  { src: ["firetv-icon", "1280x720"], dest: ["fire-tv", "app-icon-1280x720.png"] },
+  { src: ["firetv-background", "1920x1080"], dest: ["fire-tv", "background-1920x1080.png"] },
+  {
+    src: ["firetv-featured-bg", "1920x720"],
+    dest: ["fire-tv", "featured-background-1920x720.png"],
+  },
+  { src: ["firetv-featured-logo", "640x260"], dest: ["fire-tv", "featured-logo-640x260.png"] },
+];
+
 const platformFilter = (process.env.EXPORT_PLATFORMS || "all")
   .split(",")
   .map((s) => s.trim())
@@ -177,6 +193,111 @@ for (const t of PHONE_TARGETS) {
 }
 for (const t of SINGLE_TARGETS) {
   if (wantPlatform(t.src[0])) copySingleAssets(t.src, t.dest);
+}
+
+if (wantPlatform("android") || wantPlatform("amazon")) distributeAmazon();
+
+/** Newest PNG in a folder (a stale export from an older layout never ships). */
+function newestPng(dir) {
+  if (!fs.existsSync(dir)) return null;
+  const png = fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith(".png"))
+    .sort(
+      (a, b) => fs.statSync(path.join(dir, b)).mtimeMs - fs.statSync(path.join(dir, a)).mtimeMs,
+    )[0];
+  return png ? path.join(dir, png) : null;
+}
+
+/** Copy a screenshot as an opaque 24-bit PNG (adb screencaps carry an alpha channel). */
+function copyOpaque(src, dest) {
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.writeFileSync(dest, flattenPngAlpha(fs.readFileSync(src)));
+  copied += 1;
+}
+
+/**
+ * Amazon Appstore listing → store-assets/amazon/{tablet,fire-tv}/ (spec.json → amazon).
+ * Graphics come from the studio's Amazon decks; screenshots are the raw native
+ * captures, because Amazon asks for the app itself on the right device type.
+ */
+function distributeAmazon() {
+  const amazon = path.join(storeAssets, "amazon");
+  for (const g of AMAZON_GRAPHICS) {
+    const src = newestPng(path.join(exportsDir, "android", ...g.src, "en"));
+    if (!src) {
+      missing.push(`android/${g.src.join("/")}`);
+      continue;
+    }
+    const dest = path.join(amazon, ...g.dest);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(src, dest);
+    copied += 1;
+  }
+
+  const { locales, tabletScenes, tabletTheme } = spec.amazon;
+  for (const locale of locales) {
+    // Fire TV: the 1920×1080 Leanback captures (`RUN_CAPTURE=1 pnpm screenshots:android-tv`).
+    const tvSrc = path.join(storeAssets, "android", "screenshots", "android-tv-1080p", locale);
+    if (fs.existsSync(tvSrc)) {
+      for (const file of fs.readdirSync(tvSrc).filter((f) => f.endsWith(".png"))) {
+        copyOpaque(
+          path.join(tvSrc, file),
+          path.join(amazon, "fire-tv", "screenshots", locale, file),
+        );
+      }
+    } else {
+      missing.push(`amazon fire-tv screenshots (${locale}): android-tv-1080p/${locale}`);
+    }
+
+    // Fire TV marketing set (optional alternative to the raw screenshots): the
+    // studio's Android TV deck exported for this locale (EXPORT_LOCALES=en,fr).
+    const tvStudio = path.join(exportsDir, "android", "android-tv", "1920x1080", locale);
+    if (fs.existsSync(tvStudio)) {
+      for (const file of fs.readdirSync(tvStudio).filter((f) => f.endsWith(".png"))) {
+        const name = TV_NAMES[file.slice(0, 2)] ? `${TV_NAMES[file.slice(0, 2)]}.png` : file;
+        copyOpaque(
+          path.join(tvStudio, file),
+          path.join(amazon, "fire-tv", "screenshots-studio", locale, name),
+        );
+      }
+    } else {
+      missing.push(
+        `amazon fire-tv studio screenshots (${locale}): android/android-tv/1920x1080/${locale}`,
+      );
+    }
+
+    // Fire tablet marketing set: the 10" landscape deck (native tablet captures)
+    // exported for this locale (EXPORT_LOCALES=en,fr EXPORT_ORIENTATIONS=landscape).
+    const tabStudio = path.join(exportsDir, "android", "android-10", "2560x1600", locale);
+    if (fs.existsSync(tabStudio)) {
+      for (const file of fs.readdirSync(tabStudio).filter((f) => f.endsWith(".png"))) {
+        const scene = SLIDE_NAMES[file.slice(0, 2)];
+        copyOpaque(
+          path.join(tabStudio, file),
+          path.join(amazon, "tablet", "screenshots-studio", locale, scene ? `${scene}.png` : file),
+        );
+      }
+    } else {
+      missing.push(
+        `amazon tablet studio screenshots (${locale}): android/android-10/2560x1600/${locale}`,
+      );
+    }
+
+    // Fire tablet: native 2560×1600 tablet captures, in listing order.
+    const tabSrc = path.join(storeAssets, "captures-native", "android-tablet", locale, tabletTheme);
+    tabletScenes.forEach((scene, i) => {
+      const src = path.join(tabSrc, `${scene}.png`);
+      if (!fs.existsSync(src)) {
+        missing.push(
+          `amazon tablet screenshot (${locale}): android-tablet/${locale}/${tabletTheme}/${scene}.png`,
+        );
+        return;
+      }
+      const name = `${String(i + 1).padStart(2, "0")}-${scene}.png`;
+      copyOpaque(src, path.join(amazon, "tablet", "screenshots", locale, name));
+    });
+  }
 }
 
 console.log(`Copied ${copied} files into ${storeAssets}`);

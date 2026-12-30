@@ -107,6 +107,11 @@ function fgStarter(): Slide[] {
   ];
 }
 
+// Logo-only / artwork-only brand decks (TV banner style): no phrase to edit.
+function brandStarter(): Slide[] {
+  return [{ id: nid(), layout: "feature-graphic", label: {}, headline: {}, screenshot: "" }];
+}
+
 // Watch / Wear OS store screenshots should show only the app UI.
 function fullBleedStarter(count: number): Slide[] {
   return Array.from({ length: count }, () => ({
@@ -184,6 +189,11 @@ export const DEFAULT_PROJECT: ProjectState = {
     "android-tv": tvStarter(),
     "tv-banner": fgStarter(),
     "feature-graphic": fgStarter(),
+    "amazon-promo": brandStarter(),
+    "firetv-icon": brandStarter(),
+    "firetv-background": brandStarter(),
+    "firetv-featured-bg": brandStarter(),
+    "firetv-featured-logo": brandStarter(),
   },
 };
 
