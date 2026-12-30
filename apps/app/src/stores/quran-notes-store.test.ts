@@ -7,8 +7,12 @@ import { applyRemoteBlob, buildBlobRecords, isBlobEntity } from "@/sync/blob-syn
 
 import { quranNotesStore } from "./quran-notes-store";
 
-const T1 = "2026-11-20T00:00:00.000Z";
-const T2 = "2026-11-21T00:00:00.000Z";
+// Relative to now: deleted notes are pruned once their marker is old enough.
+const DAY_MS = 24 * 60 * 60 * 1000;
+const NOW_MS = Date.now();
+const T1 = new Date(NOW_MS - 2 * DAY_MS).toISOString();
+const T2 = new Date(NOW_MS - DAY_MS).toISOString();
+const T3 = new Date(NOW_MS).toISOString();
 
 async function reset() {
   await AsyncStorage.clear();
@@ -166,7 +170,7 @@ describe("quran_notes blob sync (two devices)", () => {
     expect(quranNotesStore.getState().index.live.map((n) => n.id)).toEqual(["b"]);
 
     // The merged value differs from the server's, so the next push carries it.
-    const records = await buildBlobRecords("2026-11-22T00:00:00.000Z");
+    const records = await buildBlobRecords(T3);
     const pushed = records.find((r) => r.entity === "quran_notes");
     const pushedValue = (pushed?.data as { value: QuranNotesMap } | undefined)?.value;
     expect(pushedValue?.a?.deletedAt).toBe(T2);
