@@ -25,7 +25,7 @@
       }
     },
     "moonTitle": "ہلال",
-    "platforms": "iPhone، iPad، Android، Apple Watch، Wear OS، Apple TV، Android TV اور ویب پر"
+    "platforms": "iPhone، iPad، Android، Apple Watch، Wear OS، Apple TV، Android TV، Fire TV اور ویب پر"
   },
   "stats": {
     "ayahs": "قرآنی آیات، مکمل طور پر آف لائن",
@@ -205,7 +205,7 @@
     "more": "تمام ڈیوائسز اور ویجٹس دیکھیں",
     "items": {
       "tv": {
-        "name": "Apple TV اور Android TV",
+        "name": "Apple TV، Android TV اور Fire TV",
         "text": "بڑی اسکرین پر مل کر قرآن پڑھیں"
       },
       "androidTablet": {

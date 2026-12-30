@@ -21,7 +21,7 @@ export const qiblaFinder: FeaturePage = {
   ],
   cluster: "prayer-times",
   published: "2026-11-27",
-  updated: "2026-11-27",
+  updated: "2026-12-31",
   eyebrow: "Qibla finder",
   intro:
     "Open the Qibla screen, hold your phone flat and turn until it tells you that you're facing the Kaaba. The direction is worked out on your device from your location, so it is ready in a hotel room, an office or a friend's house.",
@@ -70,7 +70,7 @@ export const qiblaFinder: FeaturePage = {
         title: "Without a compass sensor",
         items: [
           "In a web browser, the arrow shows the Qibla bearing from north for you to line up with a physical compass",
-          "On Apple TV and Android TV, the bearing for your chosen city",
+          "On Apple TV, Android TV and Fire TV, the bearing for your chosen city",
           "On a phone with no compass sensor, the bearing measured clockwise from true north",
         ],
       },

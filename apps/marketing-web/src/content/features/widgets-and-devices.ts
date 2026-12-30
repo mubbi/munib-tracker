@@ -9,9 +9,9 @@ export const widgetsAndDevices: FeaturePage = {
   title: "Munib Tracker on your phone, watch, TV and browser",
   seoTitle: "Salah App for iPhone, Android, Apple Watch, Wear OS & TV",
   seoDescription:
-    "Use Munib Tracker on iPhone, iPad, Android, the web, Apple TV and Android TV, with home-screen widgets, Live Activities, Apple Watch and Wear OS tiles.",
+    "Use Munib Tracker on iPhone, iPad, Android, the web, Apple TV, Android TV and Fire TV, with home-screen widgets, Live Activities, Apple Watch and Wear OS tiles.",
   description:
-    "iOS, Android, web, Apple TV and Android TV, plus widgets, Live Activities, Apple Watch, Wear OS and voice shortcuts.",
+    "iOS, Android, web, Apple TV, Android TV and Fire TV, plus widgets, Live Activities, Apple Watch, Wear OS and voice shortcuts.",
   keywords: [
     "apple watch prayer app",
     "wear os salah tile",
@@ -21,7 +21,7 @@ export const widgetsAndDevices: FeaturePage = {
   ],
   cluster: "devices",
   published: "2026-11-23",
-  updated: "2026-11-30",
+  updated: "2026-12-31",
   eyebrow: "Every device",
   intro:
     "Check the next Salah on your lock screen, mark it from your wrist, read the Qur'an on the big screen, and pick up on your laptop where you left off on your phone.",
@@ -62,7 +62,7 @@ export const widgetsAndDevices: FeaturePage = {
       {
         title: "Big screen and browser",
         items: [
-          "Apple TV and Android TV apps for reading and tracking on the TV",
+          "Apple TV, Android TV and Fire TV apps for reading and tracking on the TV",
           "A web app at my.munibtracker.app that works in any modern browser",
           "Installable as a PWA with offline support",
           "Sign in to sync between all of them",
@@ -176,7 +176,8 @@ export const widgetsAndDevices: FeaturePage = {
     },
     {
       question: "Is there a TV app?",
-      answer: "Yes. Munib Tracker runs on Apple TV and Android TV.",
+      answer:
+        "Yes. Munib Tracker runs on Apple TV, Android TV and Fire TV. On Fire TV, install it from the Amazon Appstore.",
     },
   ],
   related: ["prayer-times-qibla", "salah-tracker", "zikr-tracker", "quran"],

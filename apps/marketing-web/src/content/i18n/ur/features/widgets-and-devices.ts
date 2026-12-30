@@ -9,9 +9,9 @@ export const widgetsAndDevicesUr: FeaturePage = {
   title: "Munib Tracker آپ کے فون، گھڑی، TV اور براؤزر پر",
   seoTitle: "iPhone، Android، Apple Watch، Wear OS اور TV کے لیے نماز ایپ",
   seoDescription:
-    "Munib Tracker کو iPhone، iPad، Android، ویب، Apple TV اور Android TV پر استعمال کریں، ہوم اسکرین وجیٹس، Live Activities، Apple Watch اور Wear OS ٹائلز کے ساتھ۔",
+    "Munib Tracker کو iPhone، iPad، Android، ویب، Apple TV، Android TV اور Fire TV پر استعمال کریں، ہوم اسکرین وجیٹس، Live Activities، Apple Watch اور Wear OS ٹائلز کے ساتھ۔",
   description:
-    "iOS، Android، ویب، Apple TV اور Android TV، ساتھ میں وجیٹس، Live Activities، Apple Watch، Wear OS اور آواز کے شارٹ کٹس۔",
+    "iOS، Android، ویب، Apple TV، Android TV اور Fire TV، ساتھ میں وجیٹس، Live Activities، Apple Watch، Wear OS اور آواز کے شارٹ کٹس۔",
   keywords: [
     "ایپل واچ نماز ایپ",
     "Wear OS نماز ٹائل",
@@ -21,7 +21,7 @@ export const widgetsAndDevicesUr: FeaturePage = {
   ],
   cluster: "devices",
   published: "2026-11-23",
-  updated: "2026-11-30",
+  updated: "2026-12-31",
   eyebrow: "ہر ڈیوائس پر",
   intro:
     "اگلی نماز اپنی لاک اسکرین پر دیکھیں، کلائی سے اسے نشان زد کریں، بڑی اسکرین پر قرآن پڑھیں، اور فون پر جہاں چھوڑا تھا لیپ ٹاپ پر وہیں سے جاری رکھیں۔",
@@ -62,7 +62,7 @@ export const widgetsAndDevicesUr: FeaturePage = {
       {
         title: "بڑی اسکرین اور براؤزر",
         items: [
-          "TV پر پڑھنے اور ٹریک کرنے کے لیے Apple TV اور Android TV ایپس",
+          "TV پر پڑھنے اور ٹریک کرنے کے لیے Apple TV، Android TV اور Fire TV ایپس",
           "my.munibtracker.app پر ویب ایپ جو کسی بھی جدید براؤزر میں چلتی ہے",
           "آف لائن سپورٹ کے ساتھ PWA کے طور پر انسٹال کی جا سکتی ہے",
           "ان سب کے درمیان ہم آہنگی کے لیے سائن اِن کریں",
@@ -176,7 +176,8 @@ export const widgetsAndDevicesUr: FeaturePage = {
     },
     {
       question: "کیا TV ایپ موجود ہے؟",
-      answer: "جی ہاں۔ Munib Tracker، Apple TV اور Android TV پر چلتا ہے۔",
+      answer:
+        "جی ہاں۔ Munib Tracker، Apple TV، Android TV اور Fire TV پر چلتا ہے۔ Fire TV پر اسے Amazon Appstore سے انسٹال کریں۔",
     },
   ],
   related: ["prayer-times-qibla", "salah-tracker", "zikr-tracker", "quran"],

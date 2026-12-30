@@ -37,7 +37,7 @@
     },
     "platforms": {
       "question": "ما المنصات المدعومة؟",
-      "answer": "يعمل {appName} على iOS وAndroid والويب وApple TV وAndroid TV من قاعدة شيفرة Expo واحدة. ثبّته من App Store أو Google Play، أو استخدم تطبيق الويب في أي متصفح حديث (مع دعم PWA للعمل دون اتصال). وتضيف إصدارات الهاتف الأصلية أدوات الشاشة الرئيسية، والأنشطة المباشرة (iOS)، وتطبيقات مرافقة لـ Apple Watch وWear OS، واختصارات Siri / Assistant، والاهتزاز اللمسي، وقفل التطبيق."
+      "answer": "يعمل {appName} على iOS وAndroid والويب وApple TV وAndroid TV وFire TV من قاعدة شيفرة Expo واحدة. ثبّته من App Store أو Google Play، أو استخدم تطبيق الويب في أي متصفح حديث (مع دعم PWA للعمل دون اتصال). وعلى Fire TV، ثبّته من Amazon Appstore. وتضيف إصدارات الهاتف الأصلية أدوات الشاشة الرئيسية، والأنشطة المباشرة (iOS)، وتطبيقات مرافقة لـ Apple Watch وWear OS، واختصارات Siri / Assistant، والاهتزاز اللمسي، وقفل التطبيق."
     },
     "teach": {
       "question": "هل هو مجرد متتبّع للصلاة، أم يعلّم أيضًا؟",

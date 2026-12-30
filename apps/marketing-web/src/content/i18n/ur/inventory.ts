@@ -558,7 +558,7 @@ export const TRANSLATIONS: readonly InventoryGroup[] = [
         status: "shipped",
         detail: "کسی بھی براؤزر میں چلتی ہے اور PWA کے طور پر انسٹال ہوتی ہے",
       },
-      { name: "Apple TV اور Android TV", status: "shipped" },
+      { name: "Apple TV، Android TV اور Fire TV", status: "shipped" },
       {
         name: "وجیٹس اور Live Activities",
         status: "shipped",

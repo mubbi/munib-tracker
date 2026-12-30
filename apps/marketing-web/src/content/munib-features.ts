@@ -474,7 +474,7 @@ export const MUNIB_FEATURE_INVENTORY: readonly InventoryGroup[] = [
     items: [
       shipped("iPhone, iPad and Android", undefined, "/features/widgets-and-devices"),
       shipped("Web app", "Works in any browser and installs as a PWA"),
-      shipped("Apple TV and Android TV"),
+      shipped("Apple TV, Android TV and Fire TV"),
       shipped(
         "Widgets and Live Activities",
         `${WIDGET_KIND_COUNT} widgets on iPhone and Android, the lock screen, Dynamic Island, Android Live Updates`,

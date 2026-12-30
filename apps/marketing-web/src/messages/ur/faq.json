@@ -37,7 +37,7 @@
     },
     "platforms": {
       "question": "کون سے پلیٹ فارمز معاون ہیں؟",
-      "answer": "{appName} ایک ہی Expo کوڈ بیس سے iOS، Android، ویب، Apple TV اور Android TV پر چلتا ہے۔ App Store یا Google Play سے انسٹال کریں، یا کسی بھی جدید براؤزر میں ویب ایپ استعمال کریں (آف لائن PWA سپورٹ کے ساتھ)۔ فون کے نیٹو بلڈز میں ہوم اسکرین ویجیٹس، لائیو سرگرمیاں (iOS)، Apple Watch اور Wear OS کے ساتھی ایپس، Siri / Assistant شارٹ کٹس، ہیپٹکس اور ایپ لاک بھی شامل ہیں۔"
+      "answer": "{appName} ایک ہی Expo کوڈ بیس سے iOS، Android، ویب، Apple TV، Android TV اور Fire TV پر چلتا ہے۔ App Store یا Google Play سے انسٹال کریں، یا کسی بھی جدید براؤزر میں ویب ایپ استعمال کریں (آف لائن PWA سپورٹ کے ساتھ)۔ Fire TV پر اسے Amazon Appstore سے انسٹال کریں۔ فون کے نیٹو بلڈز میں ہوم اسکرین ویجیٹس، لائیو سرگرمیاں (iOS)، Apple Watch اور Wear OS کے ساتھی ایپس، Siri / Assistant شارٹ کٹس، ہیپٹکس اور ایپ لاک بھی شامل ہیں۔"
     },
     "teach": {
       "question": "کیا یہ صرف نماز ٹریکر ہے، یا تعلیم بھی دیتا ہے؟",

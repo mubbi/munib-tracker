@@ -21,7 +21,7 @@ export const duasHisnulMuslim: FeaturePage = {
   ],
   cluster: "duas",
   published: "2026-11-27",
-  updated: "2026-11-27",
+  updated: "2026-12-31",
   eyebrow: "Duas",
   intro: `All ${DUA_COUNT} duas of Hisnul Muslim (Fortress of the Muslim), sorted into 16 categories and then by occasion, each with its Arabic, meaning and reference. Search for what you need, save the ones you return to, and learn how dua is made in a short course.`,
   hero: null,
@@ -159,7 +159,7 @@ export const duasHisnulMuslim: FeaturePage = {
     {
       tone: "info",
       title: "On TV",
-      text: "The dua library can be read on Apple TV and Android TV. Sharing, the recite-along check and counting a dua in the tasbeeh counter are for phones, tablets and the web.",
+      text: "The dua library can be read on Apple TV, Android TV and Fire TV. Sharing, the recite-along check and counting a dua in the tasbeeh counter are for phones, tablets and the web.",
     },
   ],
   faqs: [

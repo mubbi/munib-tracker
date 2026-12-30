@@ -9,7 +9,7 @@
   "effectiveDate": "Effective date: 26 November 2026",
   "service": {
     "heading": "The service",
-    "body": "{appName} is a free worship companion for personal and educational use on iPhone, iPad, Android, the web, Apple Watch, Wear OS, Apple TV and Android TV. It is provided by {author}. Features include Salah and Qaza tracking, Zikr, Qur'an and hadith libraries, Qur'an practice, learning content, prayer times, reminders, family and group circles, a private vault, optional cloud sync, and related tools described on our <features>Features</features> page."
+    "body": "{appName} is a free worship companion for personal and educational use on iPhone, iPad, Android, the web, Apple Watch, Wear OS, Apple TV, Android TV and Fire TV. It is provided by {author}. Features include Salah and Qaza tracking, Zikr, Qur'an and hadith libraries, Qur'an practice, learning content, prayer times, reminders, family and group circles, a private vault, optional cloud sync, and related tools described on our <features>Features</features> page."
   },
   "use": {
     "heading": "Personal & educational use",
@@ -45,7 +45,7 @@
   },
   "thirdParty": {
     "heading": "Third-party services & app stores",
-    "body": "Some optional features rely on other services — for example sign-in with Google, Apple or Facebook, Quran Lab's pronunciation listener, maps, weather and push delivery — and their own terms and policies also apply when you use them. If you install the app from the App Store or Google Play, their terms apply to your download and device, and Apple or Google are not responsible for the app or its support. On iOS, Apple's standard licensed application end user licence agreement applies alongside these terms."
+    "body": "Some optional features rely on other services — for example sign-in with Google, Apple or Facebook, Quran Lab's pronunciation listener, maps, weather and push delivery — and their own terms and policies also apply when you use them. If you install the app from the App Store, Google Play or the Amazon Appstore, their terms apply to your download and device, and Apple, Google or Amazon are not responsible for the app or its support. On iOS, Apple's standard licensed application end user licence agreement applies alongside these terms."
   },
   "warranty": {
     "heading": "No warranty",

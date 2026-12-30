@@ -583,7 +583,7 @@ export const TRANSLATIONS: readonly InventoryGroup[] = [
         status: "shipped",
       },
       {
-        name: "Apple TV وAndroid TV",
+        name: "Apple TV وAndroid TV وFire TV",
         status: "shipped",
       },
       {

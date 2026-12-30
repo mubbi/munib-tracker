@@ -5,7 +5,7 @@
   },
   "eyebrow": "ڈاؤن لوڈ",
   "title": "ایپ حاصل کریں",
-  "intro": "{appName} iPhone، iPad، Android، ویب، Apple Watch، Wear OS، Apple TV اور Android TV پر چلتا ہے۔ اسٹورز سے انسٹال کریں یا اپنے براؤزر میں شروع کریں۔",
+  "intro": "{appName} iPhone، iPad، Android، ویب، Apple Watch، Wear OS، Apple TV، Android TV اور Fire TV پر چلتا ہے۔ اسٹورز سے انسٹال کریں یا اپنے براؤزر میں شروع کریں۔",
   "available": "دستیاب",
   "platforms": {
     "web": {
@@ -35,12 +35,13 @@
       "how": "Apple Watch ایپ iPhone ایپ کے ساتھ انسٹال ہو جاتی ہے۔ Wear OS پر اسے اپنے فون یا گھڑی پر Google Play سے انسٹال کریں۔"
     },
     "tv": {
-      "name": "Apple TV اور Android TV",
-      "status": "{appStore} اور {googlePlay}",
+      "name": "Apple TV، Android TV اور Fire TV",
+      "status": "{appStore}، {googlePlay} اور {amazonAppstore}",
       "description": "بڑی اسکرین پر قرآن پڑھیں، اذکار کریں اور اپنا ٹریکر دیکھیں، ریموٹ کے لیے ڈیزائن کیا گیا۔",
       "ctaIos": "{appStore} · Apple TV",
       "ctaAndroid": "{googlePlay} · Android TV",
-      "how": "اپنے ٹی وی پر App Store یا Google Play کھولیں اور {appName} تلاش کریں۔"
+      "how": "اپنے ٹی وی پر App Store، Google Play یا Amazon Appstore کھولیں اور {appName} تلاش کریں۔",
+      "ctaFireTv": "{amazonAppstore} · Fire TV"
     }
   },
   "grabIt": "جیسے چاہیں حاصل کریں",
@@ -52,6 +53,7 @@
       "android": "Android: Android 7 (API 24) یا اس سے جدید",
       "watch": "Apple Watch: watchOS 10 یا اس سے جدید · Wear OS: Android 11 (API 30) یا اس سے جدید",
       "tv": "Apple TV: tvOS 17 یا اس سے جدید · Android TV: Android 12 (API 31) یا اس سے جدید",
+      "fireTv": "Fire TV: Fire OS 6 یا اس سے جدید",
       "internet": "انٹرنیٹ صرف سائن اِن، سنک اور ضرورت پر مواد ڈاؤن لوڈ کرنے کے لیے درکار ہے"
     }
   },

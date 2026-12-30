@@ -22,7 +22,7 @@ export const tasbeehCounter: FeaturePage = {
   ],
   cluster: "zikr",
   published: "2026-11-27",
-  updated: "2026-11-27",
+  updated: "2026-12-31",
   eyebrow: "Tasbeeh counter",
   intro:
     "Count any Zikr with one thumb, a turn of your watch crown, or your voice. Pick a target, choose a counter that suits you, from sliding beads to a plain dim number for the night, and keep the counts you want to come back to.",
@@ -169,7 +169,7 @@ export const tasbeehCounter: FeaturePage = {
     {
       tone: "info",
       title: "What differs by device",
-      text: "On Apple TV and Android TV the counter offers four designs (Ring, sliding beads, digital clicker and Focus / Night) and has no hands-free counting. The Apple Watch and Wear OS counters keep their own count, separate from the counters on your phone.",
+      text: "On Apple TV, Android TV and Fire TV the counter offers four designs (Ring, sliding beads, digital clicker and Focus / Night) and has no hands-free counting. The Apple Watch and Wear OS counters keep their own count, separate from the counters on your phone.",
     },
     {
       tone: "info",

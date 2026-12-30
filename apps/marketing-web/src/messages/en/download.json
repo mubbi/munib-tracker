@@ -5,7 +5,7 @@
   },
   "eyebrow": "Download",
   "title": "Get the app",
-  "intro": "{appName} runs on iPhone, iPad, Android, the web, Apple Watch, Wear OS, Apple TV and Android TV. Install from the stores or start in your browser.",
+  "intro": "{appName} runs on iPhone, iPad, Android, the web, Apple Watch, Wear OS, Apple TV, Android TV and Fire TV. Install from the stores or start in your browser.",
   "available": "Available",
   "platforms": {
     "web": {
@@ -35,12 +35,13 @@
       "how": "The Apple Watch app installs with the iPhone app. On Wear OS, install it from Google Play on your phone or watch."
     },
     "tv": {
-      "name": "Apple TV & Android TV",
-      "status": "{appStore} and {googlePlay}",
+      "name": "Apple TV, Android TV & Fire TV",
+      "status": "{appStore}, {googlePlay} and {amazonAppstore}",
       "description": "Read the Qur'an, follow adhkar and check your tracker on the big screen, designed for the remote.",
       "ctaIos": "{appStore} · Apple TV",
       "ctaAndroid": "{googlePlay} · Android TV",
-      "how": "On your TV, open the App Store or Google Play and search for {appName}."
+      "how": "On your TV, open the App Store, Google Play or Amazon Appstore and search for {appName}.",
+      "ctaFireTv": "{amazonAppstore} · Fire TV"
     }
   },
   "grabIt": "Grab it your way",
@@ -52,6 +53,7 @@
       "android": "Android: Android 7 (API 24) or later",
       "watch": "Apple Watch: watchOS 10 or later · Wear OS: Android 11 (API 30) or later",
       "tv": "Apple TV: tvOS 17 or later · Android TV: Android 12 (API 31) or later",
+      "fireTv": "Fire TV: Fire OS 6 or later",
       "internet": "Internet required only for sign-in, sync, and on-demand content downloads"
     }
   },

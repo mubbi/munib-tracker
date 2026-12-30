@@ -37,7 +37,7 @@
     },
     "platforms": {
       "question": "Which platforms are supported?",
-      "answer": "{appName} runs on iOS, Android, web, Apple TV, and Android TV from a single Expo codebase. Install from the App Store or Google Play, or use the web app in any modern browser (with offline PWA support). Native phone builds add home-screen widgets, Live Activities (iOS), Apple Watch and Wear OS companions, Siri / Assistant shortcuts, haptics, and app lock."
+      "answer": "{appName} runs on iOS, Android, web, Apple TV, Android TV, and Fire TV from a single Expo codebase. Install from the App Store or Google Play, or use the web app in any modern browser (with offline PWA support). On Fire TV, install it from the Amazon Appstore. Native phone builds add home-screen widgets, Live Activities (iOS), Apple Watch and Wear OS companions, Siri / Assistant shortcuts, haptics, and app lock."
     },
     "teach": {
       "question": "Is it just a prayer tracker, or does it teach too?",

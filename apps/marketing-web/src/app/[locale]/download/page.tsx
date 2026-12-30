@@ -13,7 +13,7 @@ import { SpotlightCard } from "@/components/ui/interactive";
 import { Stagger, StaggerItem } from "@/components/ui/motion";
 import { capture, captureAlt, type Device } from "@/lib/screenshots";
 import { pageMetadata } from "@/lib/seo";
-import { storeUrls, webAppUrl } from "@/lib/site";
+import { fireTvStoreUrl, storeUrls, webAppUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,7 +27,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Store brand names are never translated; they reach the catalog as ICU params. */
-const STORE_NAMES = { appStore: "App Store", googlePlay: "Google Play" } as const;
+const STORE_NAMES = {
+  appStore: "App Store",
+  googlePlay: "Google Play",
+  amazonAppstore: "Amazon Appstore",
+} as const;
 
 /** A real capture shown on a platform card; `size` is its width within the card. */
 type CardShot = { device: Device; scene: string; size: string; sizes: string };
@@ -38,6 +42,7 @@ type CardShot = { device: Device; scene: string; size: string; sizes: string };
  * App Store id with the Watch app embedded and Apple TV on the same bundle;
  * one Play package for phone, Wear OS and Android TV), so their cards link to
  * those listings, labelled by device, with a line on installing on the device.
+ * Fire TV has its own build and listing on the Amazon Appstore, linked from the TV card.
  */
 type Platform =
   | {
@@ -187,6 +192,17 @@ function PlatformActions({ platform }: { platform: Platform }) {
           >
             {t(`platforms.${platform.id}.ctaAndroid`, values)}
           </TrackedLink>
+          {platform.id === "tv" ? (
+            <TrackedLink
+              track="download"
+              platform="firetv"
+              placement={placement}
+              href={fireTvStoreUrl({ placement })}
+              className={buttonClass("outline", "sm")}
+            >
+              {t("platforms.tv.ctaFireTv", values)}
+            </TrackedLink>
+          ) : null}
         </div>
       </>
     );
@@ -236,7 +252,7 @@ function PlatformActions({ platform }: { platform: Platform }) {
   );
 }
 
-const REQUIREMENTS = ["web", "ios", "android", "watch", "tv", "internet"] as const;
+const REQUIREMENTS = ["web", "ios", "android", "watch", "tv", "fireTv", "internet"] as const;
 
 export default function DownloadPage() {
   const t = useTranslations("download");

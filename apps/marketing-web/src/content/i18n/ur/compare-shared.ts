@@ -14,8 +14,8 @@ const UR: Readonly<Record<string, string>> = {
   "No ads": "کوئی اشتہار نہیں",
   "Not required (guest mode); optional sign-in to sync":
     "ضروری نہیں (مہمان موڈ)؛ سنک کے لیے سائن اِن اختیاری",
-  "iOS, Android, web, Apple TV, Android TV; Apple Watch and Wear OS companions":
-    "iOS، Android، ویب، Apple TV، Android TV؛ ساتھ Apple Watch اور Wear OS کی ساتھی ایپس",
+  "iOS, Android, web, Apple TV, Android TV, Fire TV; Apple Watch and Wear OS companions":
+    "iOS، Android، ویب، Apple TV، Android TV، Fire TV؛ ساتھ Apple Watch اور Wear OS کی ساتھی ایپس",
   "13 methods, Hanafi/Shafi'i Asr, per-Salah offsets":
     "حساب کے 13 طریقے، حنفی/شافعی عصر، ہر نماز کے وقت میں الگ کمی بیشی",
   "Optional, five styles": "اختیاری، پانچ انداز",
@@ -61,7 +61,7 @@ const UR: Readonly<Record<string, string>> = {
   "Today's Goal checklist": "آج کے ہدف کی چیک لسٹ",
   "Achievements and Noor levels": "کامیابیاں اور نور کے لیول",
   "PIN or biometrics": "PIN یا بایومیٹرکس",
-  "Apple TV and Android TV": "Apple TV اور Android TV",
+  "Apple TV, Android TV and Fire TV": "Apple TV، Android TV اور Fire TV",
   "Web app / PWA": "ویب ایپ / PWA",
   "Flash cards across Qur'an, hadith and guides": "قرآن، حدیث اور گائیڈز کے فلیش کارڈز",
   // MUNIB_NF

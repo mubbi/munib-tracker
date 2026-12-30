@@ -25,7 +25,7 @@
       }
     },
     "moonTitle": "هلال",
-    "platforms": "على iPhone وiPad وAndroid وApple Watch وWear OS وApple TV وAndroid TV والويب"
+    "platforms": "على iPhone وiPad وAndroid وApple Watch وWear OS وApple TV وAndroid TV وFire TV والويب"
   },
   "stats": {
     "ayahs": "آيات القرآن، دون اتصال بالكامل",
@@ -205,7 +205,7 @@
     "more": "اطّلع على كل الأجهزة والودجات",
     "items": {
       "tv": {
-        "name": "Apple TV و Android TV",
+        "name": "Apple TV وAndroid TV وFire TV",
         "text": "اقرؤوا القرآن معًا على الشاشة الكبيرة"
       },
       "androidTablet": {

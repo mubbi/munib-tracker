@@ -9,9 +9,9 @@ export const widgetsAndDevices: FeaturePage = {
   title: "Munib Tracker على هاتفك وساعتك وتلفازك ومتصفحك",
   seoTitle: "تطبيق الصلاة لـ iPhone وAndroid وApple Watch وWear OS والتلفاز",
   seoDescription:
-    "استخدم Munib Tracker على iPhone وiPad وAndroid والويب وApple TV وAndroid TV، مع أدوات للشاشة الرئيسية والأنشطة المباشرة وApple Watch وبلاطات Wear OS.",
+    "استخدم Munib Tracker على iPhone وiPad وAndroid والويب وApple TV وAndroid TV وFire TV، مع أدوات للشاشة الرئيسية والأنشطة المباشرة وApple Watch وبلاطات Wear OS.",
   description:
-    "iOS وAndroid والويب وApple TV وAndroid TV، إضافة إلى الأدوات المصغّرة والأنشطة المباشرة وApple Watch وWear OS والاختصارات الصوتية.",
+    "iOS وAndroid والويب وApple TV وAndroid TV وFire TV، إضافة إلى الأدوات المصغّرة والأنشطة المباشرة وApple Watch وWear OS والاختصارات الصوتية.",
   keywords: [
     "تطبيق صلاة لساعة Apple Watch",
     "بلاطة الصلاة على Wear OS",
@@ -21,7 +21,7 @@ export const widgetsAndDevices: FeaturePage = {
   ],
   cluster: "devices",
   published: "2026-11-23",
-  updated: "2026-11-30",
+  updated: "2026-12-31",
   eyebrow: "على كل جهاز",
   intro:
     "اطّلع على الصلاة القادمة من شاشة القفل، وسجّلها من معصمك، واقرأ القرآن على الشاشة الكبيرة، وتابع على حاسوبك من حيث توقفت على هاتفك.",
@@ -62,7 +62,7 @@ export const widgetsAndDevices: FeaturePage = {
       {
         title: "الشاشة الكبيرة والمتصفح",
         items: [
-          "تطبيقا Apple TV وAndroid TV للقراءة والمتابعة على التلفاز",
+          "تطبيقات Apple TV وAndroid TV وFire TV للقراءة والمتابعة على التلفاز",
           "تطبيق ويب على my.munibtracker.app يعمل في أي متصفح حديث",
           "قابل للتثبيت بوصفه PWA مع دعم العمل دون اتصال",
           "سجّل الدخول للمزامنة بينها جميعًا",
@@ -177,7 +177,8 @@ export const widgetsAndDevices: FeaturePage = {
     },
     {
       question: "هل يوجد تطبيق للتلفاز؟",
-      answer: "نعم. يعمل Munib Tracker على Apple TV وAndroid TV.",
+      answer:
+        "نعم. يعمل Munib Tracker على Apple TV وAndroid TV وFire TV. وعلى Fire TV، ثبّته من Amazon Appstore.",
     },
   ],
   related: ["prayer-times-qibla", "salah-tracker", "zikr-tracker", "quran"],

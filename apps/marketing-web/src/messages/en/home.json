@@ -25,7 +25,7 @@
       }
     },
     "moonTitle": "Crescent moon",
-    "platforms": "On iPhone, iPad, Android, Apple Watch, Wear OS, Apple TV, Android TV and the web"
+    "platforms": "On iPhone, iPad, Android, Apple Watch, Wear OS, Apple TV, Android TV, Fire TV and the web"
   },
   "stats": {
     "ayahs": "Qur'an ayahs, fully offline",
@@ -205,7 +205,7 @@
     "more": "See every device and widget",
     "items": {
       "tv": {
-        "name": "Apple TV & Android TV",
+        "name": "Apple TV, Android TV & Fire TV",
         "text": "Read the Qur'an together on the big screen"
       },
       "androidTablet": {

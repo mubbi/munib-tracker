@@ -22,7 +22,7 @@ export const namesOfAllah: FeaturePage = {
   ],
   cluster: "duas",
   published: "2026-11-27",
-  updated: "2026-11-27",
+  updated: "2026-12-31",
   eyebrow: "Asma ul-Husna",
   intro:
     "Read, hear and learn the 99 Names of Allah (Asma ul-Husna). Each Name is shown in Arabic with its transliteration and a one-line meaning, and has its own audio. Search by name or meaning, save the ones you are learning, and test yourself with flash cards.",
@@ -165,7 +165,7 @@ export const namesOfAllah: FeaturePage = {
     {
       tone: "info",
       title: "Flash cards and TV",
-      text: "Flash cards draw from the whole app, including the Qur'an, hadith and the Learn guides, so cards about the Names come up among other topics. On Apple TV and Android TV you can read, play and save the Names; sharing is for phones, tablets and the web.",
+      text: "Flash cards draw from the whole app, including the Qur'an, hadith and the Learn guides, so cards about the Names come up among other topics. On Apple TV, Android TV and Fire TV you can read, play and save the Names; sharing is for phones, tablets and the web.",
     },
   ],
   faqs: [

@@ -31,7 +31,9 @@ export const MUNIB_CELLS = {
   price: text("Free. No subscriptions or in-app purchases"),
   ads: text("No ads"),
   account: text("Not required (guest mode); optional sign-in to sync"),
-  platforms: text("iOS, Android, web, Apple TV, Android TV; Apple Watch and Wear OS companions"),
+  platforms: text(
+    "iOS, Android, web, Apple TV, Android TV, Fire TV; Apple Watch and Wear OS companions",
+  ),
   times: yes("13 methods, Hanafi/Shafi'i Asr, per-Salah offsets"),
   adhan: yes("Optional, five styles"),
   qibla: yes(),
@@ -71,7 +73,7 @@ export const MUNIB_CELLS = {
   goals: yes("Today's Goal checklist"),
   achievements: yes("Achievements and Noor levels"),
   appLock: yes("PIN or biometrics"),
-  tv: yes("Apple TV and Android TV"),
+  tv: yes("Apple TV, Android TV and Fire TV"),
   webApp: yes("Web app / PWA"),
   flashCards: yes("Flash cards across Qur'an, hadith and guides"),
 } as const satisfies Record<string, CompareCell>;

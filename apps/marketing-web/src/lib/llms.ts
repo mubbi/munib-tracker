@@ -2,6 +2,7 @@ import {
   APP_AUTHOR,
   APP_NAME,
   DUA_COUNT,
+  OFFICIAL_AMAZON_APPSTORE_URL,
   OFFICIAL_ANDROID_PLAY_STORE_URL,
   OFFICIAL_IOS_APP_STORE_URL,
 } from "@munib-tracker/shared/constants";
@@ -145,8 +146,8 @@ function keyFacts(): string[] {
     .join(" and ");
   return [
     `- Price: free for personal use, with no ads, no subscriptions and no in-app purchases. No account is needed; signing in (Google, Apple or Facebook) is optional and only adds sync and sharing.`,
-    `- Platforms: iPhone, iPad, Android phones and tablets, the web (installable as a PWA), Apple TV and Android TV, with Apple Watch and Wear OS companions.`,
-    `- Download: [App Store](${OFFICIAL_IOS_APP_STORE_URL}), [Google Play](${OFFICIAL_ANDROID_PLAY_STORE_URL}), [web app](${PRODUCT_APP_URL}).`,
+    `- Platforms: iPhone, iPad, Android phones and tablets, the web (installable as a PWA), Apple TV, Android TV and Fire TV, with Apple Watch and Wear OS companions.`,
+    `- Download: [App Store](${OFFICIAL_IOS_APP_STORE_URL}), [Google Play](${OFFICIAL_ANDROID_PLAY_STORE_URL}), [Amazon Appstore](${OFFICIAL_AMAZON_APPSTORE_URL}) (Fire TV), [web app](${PRODUCT_APP_URL}).`,
     `- Privacy: personal records stay on the device unless you sign in to sync. Qur'an practice audio is processed on the device and never recorded, stored or uploaded.`,
     `- Content: the Qur'an, hadith, adhkar and ${DUA_COUNT} duas come from credited open datasets, never written by hand or by AI; sources are listed on the [credits page](${url(SITE_PATHS.credits)}).`,
     `- Languages: the app interface has 24 languages. This site is in English, ${otherLocales}.`,

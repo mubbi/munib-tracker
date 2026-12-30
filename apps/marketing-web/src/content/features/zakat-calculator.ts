@@ -21,7 +21,7 @@ export const zakatCalculator: FeaturePage = {
   ],
   cluster: "tools",
   published: "2026-11-27",
-  updated: "2026-11-27",
+  updated: "2026-12-31",
   eyebrow: "Zakat calculator",
   intro:
     "Add up what you own, take off what you owe, and see an estimate of your zakat next to the nisab it was measured against. It is a planning tool with short guides beside it, not a fatwa: check the result with a qualified scholar before you pay.",
@@ -164,7 +164,7 @@ export const zakatCalculator: FeaturePage = {
     {
       tone: "info",
       title: "Prices and platforms",
-      text: "Gold, silver and exchange rates come from public market feeds and are indicative, so compare them with your local rate; without a connection you enter prices yourself. On Apple TV and Android TV the finance tools are hidden until you turn them on in Settings, so amounts stay private on a shared screen.",
+      text: "Gold, silver and exchange rates come from public market feeds and are indicative, so compare them with your local rate; without a connection you enter prices yourself. On Apple TV, Android TV and Fire TV the finance tools are hidden until you turn them on in Settings, so amounts stay private on a shared screen.",
     },
   ],
   faqs: [

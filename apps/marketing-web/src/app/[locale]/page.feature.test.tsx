@@ -67,7 +67,7 @@ describe("Home page feature", () => {
       expect(source(img)).toMatch(/^\/screenshots\/[a-z-]+\/en\/dark\/[a-z-]+\.webp$/);
       expect(img).toHaveAccessibleName();
     }
-    for (const name of ["Apple TV & Android TV", "iPad", "Apple Watch", "Wear OS"]) {
+    for (const name of ["Apple TV, Android TV & Fire TV", "iPad", "Apple Watch", "Wear OS"]) {
       expect(within(devices).getByText(name)).toBeInTheDocument();
     }
     expect(within(devices).getByRole("link", { name: /every device/i })).toHaveAttribute(

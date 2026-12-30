@@ -292,6 +292,7 @@ The ARM-only APK crashes at launch on the x86 TV emulator (`couldn't find DSO to
 3. **Release notes** are asked for on updates only. Leave the release date empty to publish on approval.
 4. **Apply Amazon DRM?** → **No**. The "outdated SDK version that does not include DRM integration" notice only means the app does not include the Appstore SDK; it is not an error. The app is free, so it needs no DRM.
 5. Answer export compliance, then **Submit for review**.
+6. After Amazon publishes it, raise the `fire-tv` row in admin → Versions. The marketing site already links to the listing by package name.
 
 ## TV home surfaces & voice search
 

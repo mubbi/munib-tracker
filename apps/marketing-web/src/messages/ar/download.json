@@ -5,7 +5,7 @@
   },
   "eyebrow": "التنزيل",
   "title": "احصل على التطبيق",
-  "intro": "يعمل {appName} على iPhone وiPad وAndroid والويب وApple Watch وWear OS وApple TV وAndroid TV. ثبّته من المتاجر أو ابدأ من متصفحك.",
+  "intro": "يعمل {appName} على iPhone وiPad وAndroid والويب وApple Watch وWear OS وApple TV وAndroid TV وFire TV. ثبّته من المتاجر أو ابدأ من متصفحك.",
   "available": "متوفّر",
   "platforms": {
     "web": {
@@ -35,12 +35,13 @@
       "how": "يُثبَّت تطبيق Apple Watch مع تطبيق iPhone. على Wear OS، ثبّته من Google Play على هاتفك أو ساعتك."
     },
     "tv": {
-      "name": "Apple TV وAndroid TV",
-      "status": "{appStore} و{googlePlay}",
+      "name": "Apple TV وAndroid TV وFire TV",
+      "status": "{appStore} و{googlePlay} و{amazonAppstore}",
       "description": "اقرأ القرآن، وتابع الأذكار، وراجع متتبّعك على الشاشة الكبيرة، بتصميم مهيّأ لجهاز التحكم عن بُعد.",
       "ctaIos": "{appStore} · Apple TV",
       "ctaAndroid": "{googlePlay} · Android TV",
-      "how": "على التلفاز، افتح App Store أو Google Play وابحث عن {appName}."
+      "how": "على التلفاز، افتح App Store أو Google Play أو Amazon Appstore وابحث عن {appName}.",
+      "ctaFireTv": "{amazonAppstore} · Fire TV"
     }
   },
   "grabIt": "احصل عليه بالطريقة التي تناسبك",
@@ -52,6 +53,7 @@
       "android": "Android: Android 7 (API 24) أو أحدث",
       "watch": "Apple Watch: watchOS 10 أو أحدث · Wear OS: Android 11 (API 30) أو أحدث",
       "tv": "Apple TV: tvOS 17 أو أحدث · Android TV: Android 12 (API 31) أو أحدث",
+      "fireTv": "Fire TV: Fire OS 6 أو أحدث",
       "internet": "لا يلزم الإنترنت إلا لتسجيل الدخول والمزامنة وتنزيل المحتوى عند الطلب"
     }
   },

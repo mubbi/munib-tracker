@@ -1,6 +1,7 @@
 import {
   buildLocalizedAndroidPlayStoreUrl,
   buildLocalizedIosAppStoreUrl,
+  OFFICIAL_AMAZON_APPSTORE_URL,
 } from "@munib-tracker/shared/constants";
 import type { FeatureIconKey } from "@/content/types";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config";
@@ -152,6 +153,13 @@ export function storeUrls(
       : ios,
     android: withParams(android, { referrer }),
   };
+}
+
+/** Amazon Appstore listing for Fire TV; `ref` is Amazon's own link tag. */
+export function fireTvStoreUrl(campaign?: StoreCampaign): string {
+  return campaign
+    ? withParams(OFFICIAL_AMAZON_APPSTORE_URL, { ref: `munib_${campaign.placement}` })
+    : OFFICIAL_AMAZON_APPSTORE_URL;
 }
 
 export const SITE_PATHS = {

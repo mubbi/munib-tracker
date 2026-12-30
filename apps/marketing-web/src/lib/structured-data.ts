@@ -2,6 +2,7 @@ import {
   APP_AUTHOR,
   APP_AUTHOR_URL,
   APP_NAME,
+  OFFICIAL_AMAZON_APPSTORE_URL,
   OFFICIAL_ANDROID_PLAY_STORE_URL,
   OFFICIAL_IOS_APP_STORE_URL,
 } from "@munib-tracker/shared/constants";
@@ -12,7 +13,7 @@ import type { Locale } from "@/i18n/routing";
 import { PROJECT_LICENSE_URL } from "@/lib/open-source";
 import { capture } from "@/lib/screenshots";
 import { absoluteUrl, localizedUrl } from "@/lib/seo";
-import { GITHUB_REPO_URL, productAppUrl, SITE_URL, storeUrls } from "@/lib/site";
+import { fireTvStoreUrl, GITHUB_REPO_URL, productAppUrl, SITE_URL, storeUrls } from "@/lib/site";
 
 /**
  * schema.org builders. Rules we follow (Google Search Central):
@@ -51,7 +52,12 @@ export function organizationSchema(): Json {
     url: SITE_URL,
     logo: { "@type": "ImageObject", url: absoluteUrl("/icon-512.png"), width: 512, height: 512 },
     founder: { "@type": "Person", name: APP_AUTHOR, url: APP_AUTHOR_URL },
-    sameAs: [GITHUB_REPO_URL, OFFICIAL_IOS_APP_STORE_URL, OFFICIAL_ANDROID_PLAY_STORE_URL],
+    sameAs: [
+      GITHUB_REPO_URL,
+      OFFICIAL_IOS_APP_STORE_URL,
+      OFFICIAL_ANDROID_PLAY_STORE_URL,
+      OFFICIAL_AMAZON_APPSTORE_URL,
+    ],
   };
 }
 
@@ -95,13 +101,18 @@ export function softwareApplicationSchema({
     description,
     slogan,
     applicationCategory: "LifestyleApplication",
-    operatingSystem: "iOS, Android, Web, tvOS, Android TV, watchOS, Wear OS",
+    operatingSystem: "iOS, Android, Web, tvOS, Android TV, Fire OS, watchOS, Wear OS",
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     isAccessibleForFree: true,
     url: localizedUrl("/", locale),
     // Store listings and the web app in the page's language.
-    downloadUrl: [storeUrls(locale).ios, storeUrls(locale).android],
-    installUrl: [storeUrls(locale).ios, storeUrls(locale).android, productAppUrl(locale)],
+    downloadUrl: [storeUrls(locale).ios, storeUrls(locale).android, fireTvStoreUrl()],
+    installUrl: [
+      storeUrls(locale).ios,
+      storeUrls(locale).android,
+      fireTvStoreUrl(),
+      productAppUrl(locale),
+    ],
     // The app home screen, in the page language.
     screenshot: absoluteUrl(capture("iphone", "home", locale).src),
     publisher: { "@id": ORGANIZATION_ID },

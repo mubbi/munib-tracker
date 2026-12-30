@@ -30,6 +30,13 @@ export const OFFICIAL_IOS_APP_STORE_URL =
 export const OFFICIAL_ANDROID_PLAY_STORE_URL =
   `https://play.google.com/store/apps/details?id=${OFFICIAL_ANDROID_PACKAGE}` as const;
 
+/**
+ * Official Amazon Appstore listing (Fire TV build), linked by package name — Amazon's
+ * documented form, so no ASIN is needed.
+ */
+export const OFFICIAL_AMAZON_APPSTORE_URL =
+  `https://www.amazon.com/gp/mas/dl/android?p=${OFFICIAL_ANDROID_PACKAGE}` as const;
+
 /** App locales supported for storefront URL hints (en, ar, ur). */
 export type AppLocaleCode = "en" | "ar" | "ur";
 

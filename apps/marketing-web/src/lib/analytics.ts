@@ -1,6 +1,6 @@
 import { type GtagEventParams, trackGtagEvent } from "@/lib/gtag";
 
-export type DownloadPlatform = "ios" | "android" | "web";
+export type DownloadPlatform = "ios" | "android" | "web" | "firetv";
 export type DownloadPlacement =
   | "hero"
   | "cta"

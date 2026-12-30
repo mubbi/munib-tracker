@@ -56,7 +56,7 @@ export const familiesAr: AudiencePage = {
     },
     {
       title: "على الشاشة الكبيرة",
-      text: "افتح القرآن أو أسماء الله الحسنى على Apple TV أو Android TV بعد المغرب.",
+      text: "افتح القرآن أو أسماء الله الحسنى على Apple TV أو Android TV أو Fire TV بعد المغرب.",
       feature: "widgets-and-devices",
     },
     {

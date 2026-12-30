@@ -56,7 +56,7 @@ export const familiesUr: AudiencePage = {
     },
     {
       title: "بڑی اسکرین پر",
-      text: "مغرب کے بعد Apple TV یا Android TV پر قرآن یا اسمائے حسنیٰ کھولیں۔",
+      text: "مغرب کے بعد Apple TV، Android TV یا Fire TV پر قرآن یا اسمائے حسنیٰ کھولیں۔",
       feature: "widgets-and-devices",
     },
     {

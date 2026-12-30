@@ -391,7 +391,7 @@ export const AUDIENCE_PAGES: readonly AudiencePage[] = [
       },
       {
         title: "On the big screen",
-        text: "Open the Qur'an or the 99 Names on Apple TV or Android TV after Maghrib.",
+        text: "Open the Qur'an or the 99 Names on Apple TV, Android TV or Fire TV after Maghrib.",
         feature: "widgets-and-devices",
       },
       {
