@@ -164,14 +164,16 @@ describe("removal markers through sync", () => {
   });
 
   it("applies another device's dua favorite removal", async () => {
+    // Relative to now: markers older than TOMBSTONE_TTL_DAYS are pruned on merge.
+    const removedAt = new Date().toISOString();
     await applyRemoteDuaFavorites(["a", "b"], "2026-07-01T00:00:00.000Z");
     mockPull.mockResolvedValue(
       pullResult([
         {
           entity: "dua_favorites",
           id: "dua_favorites",
-          data: { order: ["b"], removed: { a: "2026-07-02T00:00:00.000Z" } },
-          updatedAt: "2026-07-02T00:00:00.000Z",
+          data: { order: ["b"], removed: { a: removedAt } },
+          updatedAt: removedAt,
         },
       ] as SyncRecordDto[]),
     );
