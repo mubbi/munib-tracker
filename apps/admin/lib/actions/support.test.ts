@@ -56,15 +56,18 @@ describe("upsertAppVersion platforms", () => {
     });
   });
 
-  it.each(["tvos", "android-tv"])("rejects a web store URL on the TV row %s", async (platform) => {
-    const { getDb } = await import("@/lib/db");
-    await expect(
-      upsertAppVersion(ctx, {
-        platform,
-        ...gate,
-        storeUrl: "https://apps.apple.com/app/id1",
-      }),
-    ).rejects.toMatchObject({ code: "invalid_store_url" });
-    expect(getDb).not.toHaveBeenCalled();
-  });
+  it.each(["tvos", "android-tv", "fire-tv"])(
+    "rejects a web store URL on the TV row %s",
+    async (platform) => {
+      const { getDb } = await import("@/lib/db");
+      await expect(
+        upsertAppVersion(ctx, {
+          platform,
+          ...gate,
+          storeUrl: "https://apps.apple.com/app/id1",
+        }),
+      ).rejects.toMatchObject({ code: "invalid_store_url" });
+      expect(getDb).not.toHaveBeenCalled();
+    },
+  );
 });

@@ -20,7 +20,8 @@ describe("normalizeAppVersionPlatform", () => {
     ["appletv", "tvos"],
     ["android-tv", "android-tv"],
     ["AndroidTV", "android-tv"],
-    ["fire-tv", "android-tv"],
+    ["fire-tv", "fire-tv"],
+    ["FireTV", "fire-tv"],
     ["wear", "web"],
     ["windows", "web"],
   ] as const)("maps %p to %s", (input, expected) => {
@@ -44,6 +45,7 @@ describe("resolveAppVersionPlatform", () => {
   it("moves TV builds onto their own rows", () => {
     expect(resolveAppVersionPlatform("ios", { tv: true })).toBe("tvos");
     expect(resolveAppVersionPlatform("android", { tv: true })).toBe("android-tv");
+    expect(resolveAppVersionPlatform("android", { tv: true, fireTv: true })).toBe("fire-tv");
   });
 
   it("never treats web as TV", () => {
@@ -60,7 +62,11 @@ describe("platform guards", () => {
   });
 
   it("flags the TV rows", () => {
-    expect(APP_VERSION_PLATFORMS.filter(isTvAppVersionPlatform)).toEqual(["tvos", "android-tv"]);
+    expect(APP_VERSION_PLATFORMS.filter(isTvAppVersionPlatform)).toEqual([
+      "tvos",
+      "android-tv",
+      "fire-tv",
+    ]);
   });
 
   it("labels every platform", () => {

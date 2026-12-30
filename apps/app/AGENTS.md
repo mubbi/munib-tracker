@@ -81,6 +81,7 @@ pnpm dev:app:tv:ios
 # Local release (after TV prebuild)
 pnpm release:app:android-tv
 pnpm release:app:android-tv:upload
+pnpm release:app:fireos:all        # Fire TV / Amazon Appstore (own prebuild + EXPO_FIREOS_* versions)
 pnpm release:app:tvos              # macOS
 pnpm release:app:tvos:upload
 

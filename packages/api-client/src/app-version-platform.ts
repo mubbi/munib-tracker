@@ -1,6 +1,6 @@
 /**
  * `X-App-Platform` values — one per separately versioned build (phone, web, Apple TV,
- * Android TV). Canonical list and rules: `@munib-tracker/shared/app-version-platforms`.
+ * Android TV, Fire TV). Canonical list and rules: `@munib-tracker/shared/app-version-platforms`.
  */
 export {
   type AppVersionPlatform as AppPlatform,

@@ -97,6 +97,25 @@ function assertAndroidTvLeanbackRequired(projectRoot) {
 }
 
 /**
+ * The Amazon Appstore does not document `android.software.leanback` as a supported filter, so
+ * the Fire OS tree declares it `required="false"` (app.config.js, EXPO_FIREOS=1). Refuse the
+ * Play Android TV tree, where it is `required="true"`.
+ * @param {string} projectRoot
+ */
+function assertFireOsProject(projectRoot) {
+  const manifest = path.join(projectRoot, "android", "app", "src", "main", "AndroidManifest.xml");
+  const xml = fs.existsSync(manifest) ? fs.readFileSync(manifest, "utf8") : "";
+  const leanbackFeature = xml.match(/<uses-feature\b[^>]*android\.software\.leanback[^>]*>/);
+  if (!leanbackFeature || /android:required\s*=\s*"true"/.test(leanbackFeature[0])) {
+    console.error(
+      "\nandroid/ is not a Fire OS project (leanback must be optional for the Amazon Appstore).\n" +
+        "  Run: pnpm prebuild:app:fireos\n",
+    );
+    process.exit(1);
+  }
+}
+
+/**
  * @param {string} projectRoot
  * @param {{ expectTv: boolean }} opts
  */
@@ -129,6 +148,12 @@ function assertIosProjectMode(projectRoot, { expectTv }) {
   }
 }
 
+/** Fire OS = the Android TV build with Amazon versioning and manifest (see platform-versions). */
+function enableFireOsEnv() {
+  enableExpoTvEnv();
+  process.env.EXPO_FIREOS = "1";
+}
+
 /** Ensure process.env.EXPO_TV=1 for Metro / config during TV native builds. */
 function enableExpoTvEnv() {
   process.env.EXPO_TV = "1";
@@ -139,6 +164,8 @@ module.exports = {
   isIosTvProject,
   assertAndroidProjectMode,
   assertAndroidTvLeanbackRequired,
+  assertFireOsProject,
   assertIosProjectMode,
+  enableFireOsEnv,
   enableExpoTvEnv,
 };

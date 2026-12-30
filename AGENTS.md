@@ -96,8 +96,9 @@ pnpm dev:app:ios:signs      # Xcode signing settings (macOS)
 pnpm release:app:android          # local signed AAB (Gradle)
 pnpm release:app:android:upload   # upload AAB to Play internal testing
 pnpm release:app:android-tv       # Leanback AAB (after TV prebuild)
-pnpm release:app:android-tv:apk   # Leanback APK (Amazon / sideload)
+pnpm release:app:android-tv:apk   # Leanback APK (sideload)
 pnpm release:app:android-tv:upload
+pnpm release:app:fireos:all       # Fire TV: bump EXPO_FIREOS_VERSION_CODE, prebuild, signed APK → root fireos-<code>-<ver>.apk (manual Amazon upload)
 pnpm release:app:wear             # Wear OS AAB (phone prebuild; :wear module)
 pnpm release:app:wear:upload      # upload to the Play wear:internal track
 pnpm release:app:android:all      # phone+Wear+TV AABs → root <device>-<code>-<ver>.aab (bumps versionCode; /android-release-all)

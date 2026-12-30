@@ -1,6 +1,7 @@
 const { loadAppEnv } = require("./scripts/lib/release-app-env.cjs");
 const {
   resolvePlatformVersion,
+  isFireOsBuild,
   resolveVersionPlatform,
   resolveIosBuildNumber,
   resolveAndroidVersionCode,
@@ -166,7 +167,9 @@ module.exports = ({ config }) => {
       ? resolveVersionPlatform(prebuildPlatform, { tv: tvPrebuild })
       : "web";
   const appVersion = resolvePlatformVersion(versionPlatform, __dirname);
-  const androidVersionCode = resolveAndroidVersionCode(tvPrebuild ? "android-tv" : "android");
+  const androidVersionCode = resolveAndroidVersionCode(
+    resolveVersionPlatform("android", { tv: tvPrebuild }),
+  );
   const iosBuildNumber = resolveIosBuildNumber(tvPrebuild ? "tvos" : "ios");
   const vapidPublicKey = (process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY ?? "").trim();
   const appleTeamId = process.env.EXPO_APPLE_TEAM_ID?.trim() || undefined;
@@ -241,8 +244,9 @@ module.exports = ({ config }) => {
       /**
        * `<uses-feature android.software.leanback required="true">` — Play's Android TV
        * track rejects bundles that don't require Leanback. Phone ships a separate AAB.
+       * The Amazon Appstore doesn't document that filter, so Fire OS keeps it optional.
        */
-      androidTVRequired: true,
+      androidTVRequired: !isFireOsBuild(),
       androidTVBanner: "./assets/images/tv/android-banner.png",
       androidTVIcon: "./assets/images/tv/android-icon.png",
       appleTVImages: {
@@ -360,7 +364,10 @@ module.exports = ({ config }) => {
       eas: easExtra,
       /** Per-platform marketing semver from .env — used by runtime version helpers on native. */
       iosAppVersion: resolvePlatformVersion(tvPrebuild ? "tvos" : "ios", __dirname),
-      androidAppVersion: resolvePlatformVersion(tvPrebuild ? "android-tv" : "android", __dirname),
+      androidAppVersion: resolvePlatformVersion(
+        resolveVersionPlatform("android", { tv: tvPrebuild }),
+        __dirname,
+      ),
       webAppVersion: resolvePlatformVersion("web", __dirname),
       tvosAppVersion: resolvePlatformVersion("tvos", __dirname),
       androidTvAppVersion: resolvePlatformVersion("android-tv", __dirname),

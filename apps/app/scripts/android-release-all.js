@@ -25,25 +25,12 @@
  */
 const fs = require("node:fs");
 const path = require("node:path");
-const { appRoot, run, runReleaseAll } = require("./lib/release-all.cjs");
+const { appRoot, releaseAndroidDirLocks, runReleaseAll } = require("./lib/release-all.cjs");
 const { isAndroidTvProject } = require("./lib/tv-native-project.cjs");
 
 const androidDir = path.join(appRoot, "android");
 const CODE_KEY = "EXPO_ANDROID_VERSION_CODE";
 const PHONE_PREBUILD = ["cleanbuild:app:android"];
-
-/** A clean prebuild hits EBUSY on android/ if adb or a Gradle daemon holds it. */
-function releaseAndroidDirLocks() {
-  const sdk =
-    process.env.ANDROID_HOME ||
-    process.env.ANDROID_SDK_ROOT ||
-    (process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Android", "Sdk"));
-  const adb =
-    sdk && path.join(sdk, "platform-tools", process.platform === "win32" ? "adb.exe" : "adb");
-  if (adb && fs.existsSync(adb)) run(`"${adb}"`, ["kill-server"], { stdio: "ignore" });
-  const gradlew = path.join(androidDir, process.platform === "win32" ? "gradlew.bat" : "gradlew");
-  if (fs.existsSync(gradlew)) run(`"${gradlew}"`, ["--stop"], { cwd: androidDir, stdio: "ignore" });
-}
 
 /** android/ is already the phone tree with the `:wear` module (e.g. from an earlier phone build). */
 function hasPhoneTreeWithWear() {

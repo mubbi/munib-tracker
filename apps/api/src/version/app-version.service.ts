@@ -16,7 +16,7 @@ import {
 import type { UpdateRequired, VersionMetaResponseDto } from "./dto/version.dto";
 import { isVersionLessThan } from "./lib/semver";
 
-/** One `app_versions` row each — phone, web, Apple TV and Android TV are gated apart. */
+/** One `app_versions` row each — phone, web, Apple TV, Android TV and Fire TV are gated apart. */
 export type AppPlatform = AppVersionPlatform;
 
 /** Platform config from DB is cached in memory for this long. */

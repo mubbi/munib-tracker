@@ -1,6 +1,6 @@
 /**
  * Shared runner for the one-shot multi-device release scripts
- * (`android-release-all.js`, `ios-release-all.js`).
+ * (`android-release-all.js`, `fireos-release-all.js`, `ios-release-all.js`).
  *
  * Per device, strictly one at a time (a clean prebuild wipes the native dir):
  *   bump its build counter in apps/app/.env → prebuild (if any) → release → copy the artifact
@@ -60,6 +60,20 @@ function pnpm(args) {
     console.error(`\n✖ pnpm ${args.join(" ")} failed (exit ${status}).`);
     process.exit(status);
   }
+}
+
+/** A clean prebuild hits EBUSY on android/ if adb or a Gradle daemon holds it. */
+function releaseAndroidDirLocks() {
+  const androidDir = path.join(appRoot, "android");
+  const sdk =
+    process.env.ANDROID_HOME ||
+    process.env.ANDROID_SDK_ROOT ||
+    (process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Android", "Sdk"));
+  const adb =
+    sdk && path.join(sdk, "platform-tools", process.platform === "win32" ? "adb.exe" : "adb");
+  if (adb && fs.existsSync(adb)) run(`"${adb}"`, ["kill-server"], { stdio: "ignore" });
+  const gradlew = path.join(androidDir, process.platform === "win32" ? "gradlew.bat" : "gradlew");
+  if (fs.existsSync(gradlew)) run(`"${gradlew}"`, ["--stop"], { cwd: androidDir, stdio: "ignore" });
 }
 
 /**
@@ -171,4 +185,4 @@ function runReleaseAll(config) {
   console.log(`\napps/app/.env now has ${finalCodes.join(", ")}.`);
 }
 
-module.exports = { appRoot, repoRoot, run, runReleaseAll };
+module.exports = { appRoot, repoRoot, releaseAndroidDirLocks, run, runReleaseAll };

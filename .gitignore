@@ -94,6 +94,7 @@ apps/api/uploads/
 
 # Local signed Android release bundles (pnpm release:app:* copies, named <device>-<versionCode>-<versionName>.aab)
 /*.aab
+/*.apk
 
 # Private keys / certificates and store service-account credentials
 *.pem

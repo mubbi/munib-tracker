@@ -42,12 +42,14 @@ function loadAppEnv(projectRoot) {
 }
 
 /**
- * @param {{ tv?: boolean }} [opts] When `tv: true`, require the Apple TV build number instead of
+ * @param {{ tv?: boolean; fireos?: boolean }} [opts] When `tv: true`, require the Apple TV build number instead of
  *   the iPhone one. Android phone / TV / Wear always share EXPO_ANDROID_VERSION_CODE.
+ * `fireos: true` requires EXPO_FIREOS_VERSION_CODE (Amazon counter) instead of the Play one.
  */
-function assertVersionEnv({ tv = false } = {}) {
+function assertVersionEnv({ tv = false, fireos = false } = {}) {
   const iosBuildKey = tv ? "EXPO_TVOS_APP_BUILD_NUMBER" : "EXPO_IOS_APP_BUILD_NUMBER";
-  const required = [iosBuildKey, "EXPO_ANDROID_VERSION_CODE"];
+  const androidCodeKey = fireos ? "EXPO_FIREOS_VERSION_CODE" : "EXPO_ANDROID_VERSION_CODE";
+  const required = [iosBuildKey, androidCodeKey];
   const missing = required.filter((key) => !process.env[key]?.trim());
   if (missing.length > 0) {
     console.error(
@@ -57,9 +59,9 @@ function assertVersionEnv({ tv = false } = {}) {
     process.exit(1);
   }
 
-  const androidVersionCode = Number.parseInt(process.env.EXPO_ANDROID_VERSION_CODE, 10);
+  const androidVersionCode = Number.parseInt(process.env[androidCodeKey], 10);
   if (!Number.isFinite(androidVersionCode) || androidVersionCode < 1) {
-    console.error("EXPO_ANDROID_VERSION_CODE must be a positive integer.");
+    console.error(`${androidCodeKey} must be a positive integer.`);
     process.exit(1);
   }
 
@@ -80,6 +82,8 @@ function logReleaseVersionSummary(projectRoot, { activePlatform } = {}) {
   console.log(`  EXPO_TVOS_APP_VERSION         → ${v.tvosMarketing}`);
   console.log(`  EXPO_TVOS_APP_BUILD_NUMBER    → ${v.tvosBuildNumber}`);
   console.log(`  EXPO_ANDROID_TV_APP_VERSION   → ${v.androidTvMarketing}`);
+  console.log(`  EXPO_FIREOS_APP_VERSION       → ${v.fireOsMarketing}`);
+  console.log(`  EXPO_FIREOS_VERSION_CODE      → ${v.fireOsVersionCode} (Amazon Appstore)`);
   console.log(`  EXPO_PUBLIC_APP_VERSION       → ${v.webMarketing} (web .env)`);
   if (v.bundleVersion) {
     const bakeNote = v.bundleOverridden

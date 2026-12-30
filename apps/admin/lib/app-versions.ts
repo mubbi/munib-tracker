@@ -1,6 +1,6 @@
 /**
  * Supported platforms for the `app_versions` table (Versions module): phone, web and the
- * two TV builds, each gated on its own row. Canonical list in `@munib-tracker/shared`.
+ * three TV builds, each gated on its own row. Canonical list in `@munib-tracker/shared`.
  */
 import {
   APP_VERSION_PLATFORMS,
@@ -62,7 +62,7 @@ type AppVersionRowLike = { platform: string };
 
 /**
  * Every supported platform in display order (phones, web, TVs), each paired with its
- * row or `null` when it has none — so the table always shows all five and flags the
+ * row or `null` when it has none — so the table always shows every one and flags the
  * unconfigured ones instead of hiding them.
  */
 export function listAppVersionSlots<T extends AppVersionRowLike>(

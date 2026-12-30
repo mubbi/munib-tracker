@@ -15,7 +15,14 @@
 // Self-contained on purpose: the API type-checks shared sources as NodeNext,
 // where an extensionless relative import fails (TS2835). The test asserts this
 // list equals `APP_VERSION_PLATFORMS`.
-export const REMOTE_CONFIG_PLATFORMS = ["ios", "android", "web", "tvos", "android-tv"] as const;
+export const REMOTE_CONFIG_PLATFORMS = [
+  "ios",
+  "android",
+  "web",
+  "tvos",
+  "android-tv",
+  "fire-tv",
+] as const;
 type AppVersionPlatform = (typeof REMOTE_CONFIG_PLATFORMS)[number];
 
 function isAppVersionPlatform(value: string): value is AppVersionPlatform {

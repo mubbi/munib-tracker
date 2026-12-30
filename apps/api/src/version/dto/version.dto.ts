@@ -13,7 +13,7 @@ export class VersionMetaQueryDto {
   @ApiPropertyOptional({
     enum: APP_VERSION_PLATFORMS,
     description:
-      "Version platform. TV builds send tvos / android-tv so they are gated apart from phones.",
+      "Version platform. TV builds send tvos / android-tv / fire-tv so they are gated apart from phones.",
   })
   @IsOptional()
   @IsString()

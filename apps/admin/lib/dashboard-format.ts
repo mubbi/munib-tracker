@@ -54,6 +54,7 @@ const PLATFORM_LABELS: Record<string, string> = {
   web: "Web",
   tvos: "Apple TV",
   "android-tv": "Android TV",
+  "fire-tv": "Fire TV",
 };
 
 /** Push-token client platform for chart labels ("ios" → "iOS"). */

@@ -40,7 +40,14 @@ describe("summarizeInstalledVersions", () => {
         { platform: "web", row: null },
       ],
     );
-    expect(summary.map((s) => s.platform)).toEqual(["ios", "android", "web", "tvos", "android-tv"]);
+    expect(summary.map((s) => s.platform)).toEqual([
+      "ios",
+      "android",
+      "web",
+      "tvos",
+      "android-tv",
+      "fire-tv",
+    ]);
     const ios = summary[0];
     expect(ios?.versions).toEqual([
       { version: "1.10.0", devices: 5 },

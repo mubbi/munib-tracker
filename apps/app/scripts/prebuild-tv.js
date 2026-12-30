@@ -9,6 +9,8 @@
  * Switching TV ↔ phone always needs --clean. Usage:
  *   node scripts/prebuild-tv.js [--clean] [--platform android|ios]
  *   (default: both platforms)
+ *   --fireos   Fire TV / Amazon Appstore variant (Android only): EXPO_FIREOS_* version keys
+ *              and an optional Leanback feature
  */
 const path = require("node:path");
 const {
@@ -29,17 +31,26 @@ const {
   prepareWindowsAndroidBuild,
 } = require("./lib/native-script-utils.cjs");
 
+const { enableFireOsEnv } = require("./lib/tv-native-project.cjs");
+
 const appRoot = DEFAULT_APP_ROOT;
 const androidDir = path.join(appRoot, "android");
 const iosDir = path.join(appRoot, "ios");
 
-loadAppEnv(appRoot);
-assertVersionEnv({ tv: true });
+const isFireOs = process.argv.includes("--fireos");
+if (isFireOs) enableFireOsEnv();
 
-const rawArgs = process.argv.slice(2);
+loadAppEnv(appRoot);
+assertVersionEnv({ tv: true, fireos: isFireOs });
+
+const rawArgs = process.argv.slice(2).filter((arg) => arg !== "--fireos");
 const isClean = rawArgs.includes("--clean");
 const platformIdx = rawArgs.indexOf("--platform");
 const platformArg = platformIdx >= 0 && rawArgs[platformIdx + 1] ? rawArgs[platformIdx + 1] : null;
+if (isFireOs && platformArg !== "android") {
+  console.error("\n--fireos needs --platform android.\n");
+  process.exit(1);
+}
 const platforms =
   platformArg === "android" || platformArg === "ios" ? [platformArg] : ["android", "ios"];
 
@@ -49,6 +60,7 @@ const passthrough = rawArgs.filter((arg, i) => {
   return true;
 });
 
+const androidPlatform = isFireOs ? "fireos" : "android-tv";
 const tvEnv = {
   ...process.env,
   EXPO_TV: "1",
@@ -67,7 +79,7 @@ for (const platform of platforms) {
 
   if (platform === "android") {
     const { marketingVersion, versionCode, versionEnvKey, buildEnvKey } = preparePlatformRelease(
-      "android-tv",
+      androidPlatform,
       appRoot,
     );
     syncAndroidVersionName(androidDir, marketingVersion, {
@@ -104,7 +116,7 @@ for (const platform of platforms) {
 
 logReleaseVersionSummary(appRoot, {
   activePlatform:
-    platforms.length === 1 ? (platforms[0] === "android" ? "android-tv" : "tvos") : null,
+    platforms.length === 1 ? (platforms[0] === "android" ? androidPlatform : "tvos") : null,
 });
 
 console.log(

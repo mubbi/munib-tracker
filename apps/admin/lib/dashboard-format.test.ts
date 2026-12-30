@@ -84,6 +84,7 @@ describe("dashboard chart labels", () => {
     expect(providerLabel(null)).toBe("Unknown");
     expect(platformLabel("ios")).toBe("iOS");
     expect(platformLabel("android-tv")).toBe("Android TV");
+    expect(platformLabel("fire-tv")).toBe("Fire TV");
     expect(platformLabel("unknown")).toBe("Unknown");
     expect(platformLabel(null)).toBe("Unknown");
     expect(platformLabel("kaios")).toBe("kaios");

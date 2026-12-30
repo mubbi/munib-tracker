@@ -22,5 +22,6 @@ describe("normalizeAppPlatform", () => {
   it("keeps TV builds on their own platforms, apart from the phone rows", () => {
     expect(normalizeAppPlatform("tvos")).toBe("tvos");
     expect(normalizeAppPlatform("android-tv")).toBe("android-tv");
+    expect(normalizeAppPlatform("fire-tv")).toBe("fire-tv");
   });
 });

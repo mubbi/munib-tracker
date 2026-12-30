@@ -76,6 +76,7 @@ describe("normalizePlatform", () => {
     ["Android", "android"],
     ["tvos", "tvos"],
     ["android-tv", "android-tv"],
+    ["fire-tv", "fire-tv"],
     ["wear", "web"],
     ["windows", "web"],
   ])("%j → %s", (input, expected) => {
@@ -124,7 +125,7 @@ describe("AppVersionService", () => {
     expect(repo.findOne).toHaveBeenCalledWith({ where: { platform: "ios" } });
   });
 
-  it.each(["tvos", "android-tv"] as const)(
+  it.each(["tvos", "android-tv", "fire-tv"] as const)(
     "gates %s on its own row, never the phone row",
     async (platform) => {
       const { repo, service } = await setup();

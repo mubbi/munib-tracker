@@ -38,4 +38,6 @@ Script: `apps/app/scripts/android-release-all.js` (shared runner `apps/app/scrip
 3. On failure: read the log tail, fix, then resume with `--only <remaining devices> --start <next unused code>`. Gaps in versionCodes are fine on Play; reused codes are not.
 4. Report the root `.aab` paths and sizes, plus the final `EXPO_ANDROID_VERSION_CODE`.
 
+Fire TV (Amazon Appstore) is separate: `pnpm release:app:fireos:all` → `fireos-<code>-<ver>.apk`, with its own `EXPO_FIREOS_VERSION_CODE` counter. See `docs/TV.md` → "Fire OS release".
+
 Windows env notes (ANDROID_HOME, CMake 3.31, EBUSY on `android/`): see the `android-emulator-testing` project memory and `docs/RELEASES.md`.

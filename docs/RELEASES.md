@@ -99,7 +99,7 @@ still reformats `app.json` with Biome on pending app Release PRs after each run.
 | --------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | `package.json` / `app.json` `expo.version`                                  | `EXPO_ANDROID_VERSION_CODE` (phone + Android TV + Wear OS) |
 | `EXPO_*_APP_VERSION` / `EXPO_PUBLIC_APP_VERSION` defaults in `.env.example` | `EXPO_IOS_APP_BUILD_NUMBER` / `EXPO_TVOS_APP_BUILD_NUMBER` |
-| `apps/app/CHANGELOG.md`                                                     |                                                            |
+| `apps/app/CHANGELOG.md`                                                     | `EXPO_FIREOS_VERSION_CODE` (Fire TV, Amazon Appstore)      |
 
 ### Build integers: `.env` is the single source of truth
 
@@ -110,6 +110,8 @@ still reformats `app.json` with Biome on pending app Release PRs after each run.
   all three form factors. So they all read **one** counter,
   `EXPO_ANDROID_VERSION_CODE` — bump it before each Play upload (e.g. phone 30 →
   TV 31 → Wear 32). See [`TV.md`](./TV.md).
+- **Fire OS has its own counter**, `EXPO_FIREOS_VERSION_CODE`: the Amazon Appstore is a
+  separate store. `pnpm release:app:fireos:all` bumps it — see [`TV.md`](./TV.md#fire-os-release).
 - **Bump before every store upload.** Set the code above the highest one in Play
   Console / App Store Connect. (Before SDK 58, EAS kept its own remote counter, so
   check the stores the first time.)

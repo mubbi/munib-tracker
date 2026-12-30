@@ -86,7 +86,7 @@ function sameVersionMeta(a: AppVersionMeta | null, b: AppVersionMeta | null): bo
 export function AppVersionProvider({ children }: { children: ReactNode }) {
   const { isReady } = useAuth();
   const clientVersion = resolveAppVersion();
-  // Phone, web, Apple TV and Android TV each report their own version platform, so the
+  // Phone, web, Apple TV, Android TV and Fire TV each report their own version platform, so the
   // API compares this build against its own `app_versions` row (never the phone's).
   const clientPlatform = resolveAppVersionPlatform();
   setAppVersionInfo(clientVersion, clientPlatform);

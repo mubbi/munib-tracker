@@ -158,4 +158,17 @@ describe("resolveAppPlatform / resolveAppVersionPlatform", () => {
       expect(resolveAppPlatform()).toBe("android");
     });
   });
+
+  describe("on Fire TV", () => {
+    usePlatform({
+      OS: "android",
+      isTV: true,
+      constants: { Manufacturer: "Amazon", Model: "AFTKA" },
+    });
+
+    it("gates on the fire-tv row, apart from Android TV", () => {
+      expect(resolveAppVersionPlatform()).toBe("fire-tv");
+      expect(resolveAppPlatform()).toBe("android");
+    });
+  });
 });

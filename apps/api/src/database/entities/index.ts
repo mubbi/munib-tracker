@@ -236,7 +236,7 @@ export class ContentReportEntity {
 
 /**
  * Per-platform semver thresholds for soft/hard update prompts. One row per
- * separately versioned build — phone, web, Apple TV, Android TV (`APP_VERSION_PLATFORMS`).
+ * separately versioned build — phone, web, Apple TV, Android TV, Fire TV (`APP_VERSION_PLATFORMS`).
  */
 @Entity("app_versions")
 export class AppVersionEntity {

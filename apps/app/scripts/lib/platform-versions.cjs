@@ -6,13 +6,15 @@
  *   EXPO_IOS_APP_VERSION            – iPhone CFBundleShortVersionString / MARKETING_VERSION
  *   EXPO_ANDROID_APP_VERSION        – phone Android versionName
  *   EXPO_TVOS_APP_VERSION           – Apple TV CFBundleShortVersionString / MARKETING_VERSION
- *   EXPO_ANDROID_TV_APP_VERSION     – Android TV / Fire TV versionName
+ *   EXPO_ANDROID_TV_APP_VERSION     – Android TV versionName
+ *   EXPO_FIREOS_APP_VERSION         – Fire TV (Fire OS, Amazon Appstore) versionName
  *   EXPO_PUBLIC_APP_VERSION         – Web + JS bundle X-App-Version (native release/prebuild set per platform)
  *
  * Build integers (NOT managed by Release Please — bump manually or via EAS autoIncrement):
  *   EXPO_IOS_APP_BUILD_NUMBER       – iPhone CFBundleVersion (integer string)
  *   EXPO_ANDROID_VERSION_CODE       – Android versionCode (integer) for phone, Android TV
  *                                     AND Wear OS — one shared counter
+ *   EXPO_FIREOS_VERSION_CODE        – Fire OS versionCode (integer) — Amazon Appstore only
  *   EXPO_TVOS_APP_BUILD_NUMBER      – Apple TV CFBundleVersion (integer string)
  *
  * Marketing semver falls back to app.json expo.version when a platform env key is unset.
@@ -20,6 +22,7 @@
  * Note: phone, Android TV and Wear OS share package app.munibtracker on Play — every uploaded
  * versionCode must be unique and increasing across all form factors, so they use a single
  * counter. Bump EXPO_ANDROID_VERSION_CODE before EVERY Play upload (phone, TV or Wear).
+ * The Amazon Appstore is a separate store with its own sequence, so Fire OS has its own counter.
  */
 const path = require("node:path");
 
@@ -28,7 +31,7 @@ const DEFAULT_FALLBACK_VERSION = "1.0.0";
 
 const SEMVER_RE = /^\d{1,5}\.\d{1,5}\.\d{1,5}$/;
 
-/** @typedef {"ios" | "android" | "web" | "tvos" | "android-tv"} VersionPlatform */
+/** @typedef {"ios" | "android" | "web" | "tvos" | "android-tv" | "fireos"} VersionPlatform */
 
 const PLATFORM_ENV_KEYS = {
   ios: "EXPO_IOS_APP_VERSION",
@@ -36,6 +39,7 @@ const PLATFORM_ENV_KEYS = {
   web: "EXPO_PUBLIC_APP_VERSION",
   tvos: "EXPO_TVOS_APP_VERSION",
   "android-tv": "EXPO_ANDROID_TV_APP_VERSION",
+  fireos: "EXPO_FIREOS_APP_VERSION",
   // The Wear OS app ships under the phone listing, so it shares the phone marketing version.
   wear: "EXPO_ANDROID_APP_VERSION",
 };
@@ -52,7 +56,16 @@ const ANDROID_VERSION_CODE_ENV_KEYS = {
   android: ANDROID_VERSION_CODE_ENV_KEY,
   "android-tv": ANDROID_VERSION_CODE_ENV_KEY,
   wear: ANDROID_VERSION_CODE_ENV_KEY,
+  fireos: "EXPO_FIREOS_VERSION_CODE",
 };
+
+/**
+ * Fire OS variant of the Android TV build (Amazon Appstore). Set by `prebuild-tv.js --fireos`
+ * and `android-release.js --fireos`; always together with EXPO_TV=1.
+ */
+function isFireOsBuild() {
+  return process.env.EXPO_FIREOS?.trim() === "1";
+}
 
 /**
  * `.env` is the single source of truth for version codes / build numbers (EAS uses
@@ -110,7 +123,7 @@ function assertSemver(version, label) {
  */
 function resolveVersionPlatform(platform, { tv = false } = {}) {
   if (tv && platform === "ios") return "tvos";
-  if (tv && platform === "android") return "android-tv";
+  if (tv && platform === "android") return isFireOsBuild() ? "fireos" : "android-tv";
   return platform;
 }
 
@@ -133,7 +146,7 @@ function resolvePlatformVersion(platform, appRoot = DEFAULT_APP_ROOT) {
  * Resolve marketing semver, bake EXPO_PUBLIC_APP_VERSION for Metro, return native metadata.
  * Used by iOS/Android/TV prebuild and release scripts.
  *
- * @param {"ios" | "android" | "tvos" | "android-tv" | "wear"} platform
+ * @param {"ios" | "android" | "tvos" | "android-tv" | "fireos" | "wear"} platform
  * @param {string} [appRoot]
  * @param {{ requireVersionCodes?: boolean }} [options] release builds pass `true`, so a
  *   missing version code / build number fails instead of falling back to 1.
@@ -144,10 +157,10 @@ function preparePlatformRelease(
   { requireVersionCodes = false } = {},
 ) {
   if (requireVersionCodes) process.env.MUNIB_REQUIRE_VERSION_CODES = "1";
-  const allowed = new Set(["ios", "android", "tvos", "android-tv", "wear"]);
+  const allowed = new Set(["ios", "android", "tvos", "android-tv", "fireos", "wear"]);
   if (!allowed.has(platform)) {
     console.error(
-      `preparePlatformRelease supports ios/android/tvos/android-tv/wear only, got: ${platform}`,
+      `preparePlatformRelease supports ios/android/tvos/android-tv/fireos/wear only, got: ${platform}`,
     );
     process.exit(1);
   }
@@ -183,7 +196,7 @@ function resolveIosBuildNumber(platform = "ios") {
 }
 
 /**
- * @param {"android" | "android-tv" | "wear"} [platform]
+ * @param {"android" | "android-tv" | "fireos" | "wear"} [platform]
  */
 function resolveAndroidVersionCode(platform = "android") {
   const envKey = ANDROID_VERSION_CODE_ENV_KEYS[platform] || ANDROID_VERSION_CODE_ENV_KEYS.android;
@@ -217,9 +230,11 @@ function getVersionEnvSummary(appRoot = DEFAULT_APP_ROOT, { activePlatform } = {
     androidMarketing: readEnvOrFallback("EXPO_ANDROID_APP_VERSION", fallback),
     tvosMarketing: readEnvOrFallback("EXPO_TVOS_APP_VERSION", fallback),
     androidTvMarketing: readEnvOrFallback("EXPO_ANDROID_TV_APP_VERSION", fallback),
+    fireOsMarketing: readEnvOrFallback("EXPO_FIREOS_APP_VERSION", fallback),
     webMarketing: webFromDotEnv,
     iosBuildNumber: process.env.EXPO_IOS_APP_BUILD_NUMBER?.trim() || "1",
     androidVersionCode: formatVersionCodeSummary(ANDROID_VERSION_CODE_ENV_KEY),
+    fireOsVersionCode: formatVersionCodeSummary(ANDROID_VERSION_CODE_ENV_KEYS.fireos),
     tvosBuildNumber: process.env.EXPO_TVOS_APP_BUILD_NUMBER?.trim() || "1",
     bundleVersion,
     activePlatform: activePlatform || null,
@@ -248,5 +263,6 @@ module.exports = {
   resolveIosBuildNumber,
   resolveAndroidVersionCode,
   isStrictVersionMode,
+  isFireOsBuild,
   getVersionEnvSummary,
 };

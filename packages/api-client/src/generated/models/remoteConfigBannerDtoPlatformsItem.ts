@@ -15,4 +15,5 @@ export const RemoteConfigBannerDtoPlatformsItem = {
   web: 'web',
   tvos: 'tvos',
   'android-tv': 'android-tv',
+  'fire-tv': 'fire-tv',
 } as const;

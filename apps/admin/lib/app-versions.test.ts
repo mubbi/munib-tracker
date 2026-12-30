@@ -39,11 +39,19 @@ describe("isAppVersionOrderValid (minHard ≤ minSoft ≤ latest)", () => {
 describe("listAppVersionSlots", () => {
   it("lists every platform in display order and flags the missing ones", () => {
     const slots = listAppVersionSlots([{ platform: "tvos" }, { platform: "ios" }]);
-    expect(slots.map((s) => s.platform)).toEqual(["ios", "android", "web", "tvos", "android-tv"]);
+    expect(slots.map((s) => s.platform)).toEqual([
+      "ios",
+      "android",
+      "web",
+      "tvos",
+      "android-tv",
+      "fire-tv",
+    ]);
     expect(slots.filter((s) => s.row == null).map((s) => s.platform)).toEqual([
       "android",
       "web",
       "android-tv",
+      "fire-tv",
     ]);
   });
 
